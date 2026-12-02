@@ -17,6 +17,9 @@ coverage/
 public/js/sentry.min.js
 public/js/cap/
 public/js/leaflet*.js
+public/js/htmx.min.js
+public/js/trix.min.js
+public/js/vanilla-calendar.min.js
 public/js/inventory-map.min.js
 public/js/location-picker.min.js
 tile-cache/
