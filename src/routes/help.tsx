@@ -64,6 +64,15 @@ const emph = (text: string) => text.split(/(Von-Datum)/).map((part) => part === 
 // Ersetzt {active}/{passive}/{supporting} im i18n-Text durch das jeweilige Status-Badge.
 const withStatusBadges = (text: string) => text.split(/\{(active|passive|supporting)\}/).map((part, i) => i % 2 === 0 ? part : <StatusBadge status={part as MemberStatus} />);
 
+// Hilfe „Mein Mitglied hat nicht den erwarteten Status“: erwartet statt angezeigt (Fall 5: nur erwartet).
+const CASE_STATUS: Record<number, [MemberStatus[], MemberStatus[]]> = {
+  1: [["active"], ["supporting"]], 2: [["active"], ["supporting"]], 3: [["passive"], ["supporting"]],
+  4: [["passive"], ["active"]], 5: [["youth", "children"], []], 6: [["active"], ["left", "deceased"]],
+};
+
+// Angezeigter Status -> erster passender Fall (Schnellwahl über den Fällen).
+const TROUBLE_SHOWN: [MemberStatus, number][] = [["supporting", 1], ["active", 4], ["left", 6], ["deceased", 6]];
+
 // Öffnet das per #case-N verlinkte <details>.
 const OpenCaseOnHash = () => <script dangerouslySetInnerHTML={{ __html: `
 (function(){var o=function(){var e=location.hash&&document.querySelector('details'+location.hash.replace(/[^#\\w-]/g,''));if(e){e.open=true;e.scrollIntoView();}};o();addEventListener('hashchange',o);})();` }} />;
@@ -75,17 +84,17 @@ export function linkify(text: string, href: string | null) {
 
 type CasesProps = { prefix: "members" | "rights" | "cash" | "inventory" | "lending" | "donations"; count: number; params?: Record<string, number>; body?: (n: number) => unknown; fixExtra?: (n: number) => unknown };
 // Aufklappbare Fehlerfälle (Ursache/Lösung); `body` ersetzt den Standardinhalt eines Falls.
-function HelpCases({ prefix, count, params, body, fixExtra }: CasesProps) {
+function HelpCases({ prefix, count, params, body, fixExtra, lead }: CasesProps & { lead?: (n: number) => unknown }) {
   const k = (n: number, f: "title" | "cause" | "fix") => `help.${prefix}.case.${n}.${f}` as Parameters<typeof t>[0];
   return (
     <div class="space-y-2">
       {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
         <details id={`case-${n}`} class="scroll-mt-48 collapse collapse-arrow border border-base-300 bg-base-100">
-          <summary class="collapse-title font-semibold">{t(k(n, "title"), params)}</summary>
+          <summary class="collapse-title font-semibold">{(lead?.(n) as never) ?? null}<span class="block">{t(k(n, "title"), params)}</span></summary>
           <div class="collapse-content space-y-2">
             {(body?.(n) as never) ?? <>
-              <p><span class="font-semibold">{t("help.common.cause")}:</span> {t(k(n, "cause"), params)}</p>
-              <p><span class="font-semibold">{t("help.common.fix")}:</span> {t(k(n, "fix"), params)} {fixExtra?.(n) as never}</p>
+              <p><span class="font-semibold">{t("help.common.cause")}:</span> {withStatusBadges(t(k(n, "cause"), params))}</p>
+              <p><span class="font-semibold">{t("help.common.fix")}:</span> {withStatusBadges(t(k(n, "fix"), params))} {fixExtra?.(n) as never}</p>
             </>}
           </div>
         </details>
@@ -556,7 +565,8 @@ helpRoutes.get("/members", requireAuth(), (c) => {
         </Section>
 
         <Section id="trouble" class="scroll-mt-48" title={t("help.members.trouble")} collapsible={false}>
-          <HelpCases prefix="members" count={cases.length} params={p} body={(n) => n === 1
+          <p class="mb-3 flex flex-wrap items-center gap-2">{t("help.members.shows")}{TROUBLE_SHOWN.map(([s, n]) => <a href={`#case-${n}`} class="no-underline"><StatusBadge status={s} /></a>)}</p>
+          <HelpCases prefix="members" count={cases.length} params={p} lead={(n) => { const c = CASE_STATUS[n]; const b = (l: MemberStatus[]) => l.map((x, i) => <>{i > 0 && t("help.members.case.or")}<StatusBadge status={x} /></>); return c ? <span class="mb-1 flex flex-wrap items-center gap-1 text-sm font-normal">{b(c[0])}{c[1].length > 0 && <>{t("help.members.case.instead")}{b(c[1])}</>}</span> : null; }} body={(n) => n === 1
             // Gleicher Text wie die Fehlermeldung beim Anlegen, keine zweite Formulierung.
             ? <p>{t("members.error.status.activeNoRole", { name: t("members.form.thisMember") })}</p>
             : n === 8
