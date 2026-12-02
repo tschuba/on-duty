@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  glob: '>=14.0.2'
+  glob: '>=15.0.0'
   minimatch: '>=11.0.1'
   '@esbuild-kit/core-utils>esbuild': ^0.28.2
   drizzle-kit>esbuild: ^0.28.2
