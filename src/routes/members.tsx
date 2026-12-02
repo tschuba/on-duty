@@ -190,6 +190,7 @@ function genderBreakdown(c: { m: number; w: number; o: number }) {
 // Kachel-Filter (status/age) wie in den Links; Reihenfolge egal.
 const TILE_FILTERS = {
   requested: { status: ["requested"], age: [] },
+  activeAll: { status: ["active"], age: [] },
   active: { status: ["active"], age: ["adult", "senior"] },
   passive: { status: ["passive"], age: [] },
   supporting: { status: ["supporting"], age: [] },
@@ -225,15 +226,18 @@ export function StatsCards({ all, openRequests = null, current }: { all: MemberW
   const children = genderCount("children");
 
   return (
-    <StatGrid id="members-stats" cols={openRequests ? 7 : 6} class={openRequests ? "pt-3" : undefined}>
+    <StatGrid id="members-stats" cols={openRequests ? 8 : 7} class={openRequests ? "pt-3" : undefined}>
       {openRequests ? <StatCard label={t("members.stats.requested")} value={openRequests} tone="text-warning font-bold" href="/members?status=requested" link="filter" highlight {...sx("requested")} /> : null}
-      <StatCard label={t("members.stats.active")} value={counts.active} tone="text-success" inline hint={t("members.stats.activeFrom", { age: env.YOUTH_AGE_LIMIT })} {...link("status=active&age=adult&age=senior", counts.active)} {...sx("active")}>
+      <StatCard label={t("members.stats.activeAll")} value={counts.active + counts.youth + counts.children} tone="text-base-content" inline accent="border-t-4 border-success" {...link("status=active", counts.active + counts.youth + counts.children)} {...sx("activeAll")}>
+        <div class="stat-desc text-sm flex gap-x-2">{genderBreakdown({ m: active.m + youth.m + children.m, w: active.w + youth.w + children.w, o: active.o + youth.o + children.o })}</div>
+      </StatCard>
+      <StatCard label={t("members.stats.active", { age: env.YOUTH_AGE_LIMIT })} value={counts.active} tone="text-success" inline accent="border-t-4 border-success/30" {...link("status=active&age=adult&age=senior", counts.active)} {...sx("active")}>
         <div class="stat-desc text-sm flex gap-x-2">{genderBreakdown(active)}</div>
       </StatCard>
-      <StatCard label={t("members.stats.youth")} value={counts.youth} tone="text-secondary" inline {...link("status=active&age=youth", counts.youth)} {...sx("youth")}>
+      <StatCard label={t("members.stats.youth")} value={counts.youth} tone="text-secondary" inline accent="border-t-4 border-success/30" {...link("status=active&age=youth", counts.youth)} {...sx("youth")}>
         <div class="stat-desc text-sm flex gap-x-2">{genderBreakdown(youth)}</div>
       </StatCard>
-      <StatCard label={t("members.stats.children")} value={counts.children} tone="text-info" inline {...link("status=active&age=children", counts.children)} {...sx("children")}>
+      <StatCard label={t("members.stats.children")} value={counts.children} tone="text-info" inline accent="border-t-4 border-success/30" {...link("status=active&age=children", counts.children)} {...sx("children")}>
         <div class="stat-desc text-sm flex gap-x-2">{genderBreakdown(children)}</div>
       </StatCard>
       <StatCard label={t("members.stats.passive")} value={counts.passive} {...link("status=passive", counts.passive)} {...sx("passive")} />

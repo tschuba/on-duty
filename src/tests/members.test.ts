@@ -391,7 +391,7 @@ describe("StatsCards", () => {
     const render = async (status: string[], age: string[], narrowed = false) =>
       (await (await renderApp(StatsCards({ all, current: { status, age, narrowed } }))).text()).match(/aria-current="true"/g)?.length ?? 0;
     expect(await render(["passive"], [])).toBe(1);
-    expect(await render(["active"], [])).toBe(0);
+    expect(await render(["active"], [])).toBe(1); // „Aktive gesamt“
     expect(await render(["active"], ["adult", "senior"])).toBe(1);
     expect(await render(["passive", "supporting"], [])).toBe(0);
     expect(await render(["passive"], [], true)).toBe(0);
