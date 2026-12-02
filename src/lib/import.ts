@@ -336,7 +336,7 @@ export function planMembers(
         const { roleChoice, newIdx, grants, typeId } = pick(str(body, `arole_${m.mid}_${k}`), own);
         const skipped = posted && str(body, `ause_${m.mid}_${k}`) !== "1";
         if (!skipped && !m.active && grants && !(m.birthDate && ageInYears(m.birthDate) >= env.ACTIVE_AGE_LIMIT)) warnings.push(t("import.row.activeWarning", { title: title }));
-        // Angenommen: fehlendes Beförderungsdatum. Funktionen ohne Von bleiben leer (Warnung „Von fehlt“).
+        // Angenommen: fehlendes Beförderungsdatum. Funktionen ohne Von bleiben leer (Warnung „Datum fehlt“).
         assignments.push({ key: String(k), title, kind, roleChoice, grants, newIdx, typeId, from, note, assumed: !skipped && kind === "rank" && !rankDate, skipped, suggested: roleChoice.kind === "new" ? newIdx === own.newIdx : sameChoice(roleChoice, d.choice) });
       });
       // Basisrolle nur als Fallback, wenn keine (nicht ausgelassene) Zuweisung den aktiven Status vergibt. Wie jede andere Zuweisung pro Mitglied überschreibbar.

@@ -1,6 +1,6 @@
 // Kartenseite /inventory/map: liest data-markers vom Kartenelement (Server rendert Popup-HTML und Icon-SVG mit).
 import L from "leaflet";
-import "leaflet.markercluster";
+import { MarkerClusterGroup } from "leaflet.markercluster";
 import { COLOR, pin, type Status } from "./pin.js";
 
 declare module "leaflet" { interface MarkerCluster extends Marker { getAllChildMarkers(): Marker[]; getChildCount(): number } }
@@ -15,7 +15,7 @@ const markers: Marker[] = JSON.parse(el.dataset.markers ?? "[]");
 const map = L.map(el, { zoomControl: true }).setView([51.1657, 10.4515], 6);
 L.tileLayer("/tiles/{z}/{x}/{y}.png", { maxZoom: 19, attribution: el.dataset.attribution ?? "", referrerPolicy: "no-referrer" } as L.TileLayerOptions).addTo(map);
 
-const cluster = (L as any).markerClusterGroup({
+const cluster = new MarkerClusterGroup({
   disableClusteringAtZoom: 18,
   spiderfyOnMaxZoom: true,
   iconCreateFunction: (c: L.MarkerCluster) => {
@@ -35,7 +35,7 @@ for (const m of markers) {
   byId.set(m.id, marker);
   cluster.addLayer(marker);
 }
-map.addLayer(cluster);
+map.addLayer(cluster as unknown as L.Layer);
 
 const focus = new URLSearchParams(location.search).get("focus");
 const target = focus ? byId.get(focus) : undefined;

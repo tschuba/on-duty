@@ -1684,7 +1684,6 @@ inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
         )}
       </div>
       <link rel="stylesheet" href="/css/leaflet.css" />
-      <link rel="stylesheet" href="/css/MarkerCluster.css" />
       <div id="inventory-map" role="region" aria-label={t("inventory.map.aria")} data-markers={JSON.stringify(markers)} data-attribution={t("inventory.map.attribution")} class="flex-1 min-h-[24rem] rounded-box border border-base-300 z-0" />
       <script src="/js/inventory-map.min.js"></script>
     </Layout>,

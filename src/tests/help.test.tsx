@@ -96,7 +96,8 @@ describe("Hilfe", () => {
   it("Fehlersuche zeigt alle Fälle, Mail-Tipps nur auf /help/tips", async () => {
     perms = new Set(["members:read"]);
     const html = await (await app.request("/help/members")).text();
-    expect(html.match(/<details/g)?.length).toBe(7);
+    expect(html.match(/<details/g)?.length).toBe(8);
+    expect(html).toContain("Funktionen in der Detailansicht");
     expect(html).not.toContain("Platzhalter in Mail-Vorlagen");
     expect(await (await app.request("/help/tips")).text()).toContain("Platzhalter in Mail-Vorlagen");
   });

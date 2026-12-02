@@ -4,6 +4,8 @@ import { Layout } from "../components/layout.js";
 import { PageHeader } from "../components/page-header.js";
 import { Section } from "../components/section.js";
 import { Icon, type IconName } from "../components/icon.js";
+import { StatCard } from "../components/stat-card.js";
+import { RoleChip } from "../components/role-chip.js";
 import { StatusBadge } from "../components/status-badge.js";
 import { env } from "../env.js";
 import { t } from "../i18n/index.js";
@@ -55,6 +57,12 @@ function ScopeBadges({ scope }: { scope: StatusScope }) {
   if (scope === "all" || scope.size === 0) return <span>{t("help.rights.scope.all")}</span>;
   return <span class="flex flex-wrap gap-1">{MEMBER_STATUSES.filter((x) => scope.has(x)).map((x) => <StatusBadge status={x} />)}</span>;
 }
+
+// Hebt den Feldnamen „Von-Datum“ im Fließtext fett hervor.
+const emph = (text: string) => text.split(/(Von-Datum)/).map((part) => part === "Von-Datum" ? <strong>{part}</strong> : part);
+
+// Ersetzt {active}/{passive}/{supporting} im i18n-Text durch das jeweilige Status-Badge.
+const withStatusBadges = (text: string) => text.split(/\{(active|passive|supporting)\}/).map((part, i) => i % 2 === 0 ? part : <StatusBadge status={part as MemberStatus} />);
 
 // Öffnet das per #case-N verlinkte <details>.
 const OpenCaseOnHash = () => <script dangerouslySetInnerHTML={{ __html: `
@@ -469,7 +477,7 @@ helpRoutes.get("/members", requireAuth(), (c) => {
     { status: "supporting", text: t("help.members.step.supporting") },
   ];
   const timeline: MemberStatus[] = ["children", "youth", "active", "passive"];
-  const cases = [1, 2, 3, 4, 5, 6, 7] as const;
+  const cases = [1, 2, 3, 4, 5, 6, 7, 8] as const;
   return c.html(
     <Layout title={t("help.members.title")} user={user}>
       <div class="max-w-4xl mx-auto">
@@ -510,6 +518,39 @@ helpRoutes.get("/members", requireAuth(), (c) => {
           <div role="alert" class="alert alert-warning mt-4"><Icon name="icon-[tabler--alert-triangle]" class="h-5 w-5" /><span>{t("help.members.endRole")}</span></div>
         </Section>
 
+        <Section id="roles" class="scroll-mt-48" title={t("help.members.chips.title")} collapsible={false}>
+          <p class="mb-4">{emph(t("help.members.chips.intro"))}</p>
+          <ul class="space-y-3">
+            <li class="flex flex-wrap items-center gap-3"><RoleChip item={{ label: t("help.members.chips.exampleActive"), active: true }} /><span>{withStatusBadges(t("help.members.chips.active"))}</span></li>
+            <li class="flex flex-wrap items-center gap-3"><RoleChip item={{ label: t("help.members.chips.exampleOther"), active: false }} /><span>{t("help.members.chips.other")}</span></li>
+            <li>{t("help.members.chips.fromMissing").split("{warn}").flatMap((part, i) => i ? [<Icon name="icon-[tabler--alert-triangle]" class="inline-block h-4 w-4 align-text-bottom text-warning" />, ...emph(part)] : emph(part))}</li>
+          </ul>
+          <p class="mt-4">{emph(t("help.members.chips.order"))}</p>
+          <div role="alert" class="alert alert-info mt-4"><Icon name="icon-[tabler--info-circle]" class="h-5 w-5" /><span>{emph(t("help.members.chips.rights"))}</span></div>
+        </Section>
+
+        <Section id="stats" class="scroll-mt-48" title={t("help.members.stats.title")} collapsible={false}>
+          <p class="mb-4">{t("help.members.stats.intro")}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+            {([["active", "text-success"], ["youth", "text-secondary"], ["children", "text-info"]] as const).map(([k, tone]) => (
+              <StatCard label={t(`members.stats.${k}` as const, { age: l.youth })} value={t(`help.members.stats.range.${k}` as const, { ...p, bis: l.youth - 1 })} tone={tone} accent="border-t-4 border-success/30">
+                <div class="stat-desc text-sm whitespace-normal">{t(`help.members.stats.${k}` as const, p)}</div>
+              </StatCard>
+            ))}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 my-4" aria-label={t("members.stats.activeAll")}>
+            <span class="badge badge-lg badge-soft badge-success">{t("members.stats.active", { age: l.youth })}</span>
+            <Icon name="icon-[tabler--plus]" class="h-4 w-4 opacity-60" />
+            <span class="badge badge-lg badge-soft badge-secondary">{t("members.stats.youth")}</span>
+            <Icon name="icon-[tabler--plus]" class="h-4 w-4 opacity-60" />
+            <span class="badge badge-lg badge-soft badge-info">{t("members.stats.children")}</span>
+            <Icon name="icon-[tabler--equal]" class="h-4 w-4 opacity-60" />
+            <span class="badge badge-lg badge-success">{t("members.stats.activeAll")}</span>
+          </div>
+          <p class="mb-4">{t("help.members.stats.total")}</p>
+          <div role="alert" class="alert alert-info"><Icon name="icon-[tabler--info-circle]" class="h-5 w-5" /><span>{t("help.members.stats.others")}</span></div>
+        </Section>
+
         <Section id="tips" class="scroll-mt-48" title={t("help.members.tips")} collapsible={false}>
           <TipCards tips={visibleTips(user.permissions, ["members"])} max={2} />
         </Section>
@@ -518,7 +559,12 @@ helpRoutes.get("/members", requireAuth(), (c) => {
           <HelpCases prefix="members" count={cases.length} params={p} body={(n) => n === 1
             // Gleicher Text wie die Fehlermeldung beim Anlegen, keine zweite Formulierung.
             ? <p>{t("members.error.status.activeNoRole", { name: t("members.form.thisMember") })}</p>
-            : undefined} />
+            : n === 8
+              ? <>
+                <p><span class="font-semibold">{t("help.common.cause")}:</span> {emph(t("help.members.case.8.cause"))}</p>
+                <p><span class="font-semibold">{t("help.common.fix")}:</span> {emph(t("help.members.case.8.fix"))}</p>
+              </>
+              : undefined} />
         </Section>
 
         <OpenCaseOnHash />

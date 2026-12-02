@@ -279,7 +279,7 @@ function MemberPreview({ plan, roles, roleTypes, confirmed }: { plan: MemberPlan
                 <td><input name={`note_${m.mid}_${a.key}`} value={a.note ?? ""} maxlength={ASSIGNMENT_NOTE_MAX_LENGTH} class="input input-sm" disabled={a.skipped} /></td>
                 <td>
                   <input type="date" name={`from_${m.mid}_${a.key}`} value={a.from ?? ""} class="input input-sm" disabled={a.skipped} />
-                  {!a.from && !a.skipped && <FromMissingBadge />}
+                  {!a.from && !a.skipped && a.grants && <FromMissingBadge />}
                   {a.assumed && <span class="badge badge-warning badge-sm ml-1">{t("import.badge.assumed")}</span>}
                 </td>
                 <td><input type="checkbox" name={`ause_${m.mid}_${a.key}`} value="1" class="toggle toggle-sm" checked={!a.skipped} /></td>

@@ -123,6 +123,15 @@ Der `Pager` klebt unten am Viewport (`z-10`, `z-30` solange die Seitenwahl offen
 - `display: contents` am Sticky-Element selbst ist wirkungslos; Klasse an das umgebende `<div>` setzen.
 - `--header-h` ist geschätzt (4rem). Ändert sich die Höhe des `PageHeader`, muss der Wert mit.
 
+## Dialoge (iOS Safari)
+
+Dialoge mit Suchfeld (z. B. `AssignmentModalForm` in `src/routes/members.tsx`) dürfen auf Touch-Geräten kein Textfeld automatisch fokussieren. Fehlerbild: Die Liste im Dialog scrollt in iOS Safari beim ersten Öffnen nicht (es scrollt der ganze Dialog), bis man einen Eintrag antippt oder das Gerät dreht; außerdem blinkt ein Cursor ohne Tastatur an einer falschen Stelle.
+
+- `focus()` nur mit `!matchMedia('(pointer:coarse)').matches` aufrufen.
+- Nach `showModal()` auf Touch den Standardfokus mit `document.activeElement.blur()` entziehen, denn `showModal()` fokussiert das erste fokussierbare Element selbst.
+- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail-templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt (auf dem Gerät geprüft). Vermutung, nicht gemessen: Das Problem entsteht nur, wenn der Fokus ohne Geste gesetzt wird (`setTimeout`, nach htmx-Request).
+- Belegt per Einzeltest im iOS-Simulator (iPhone 13 Pro): Allein der Fokus war die Ursache. `max-h-dvh`, `transition-none`, `overscroll-contain touch-pan-y` und eine kleinere Listenhöhe waren nicht nötig. Chrome zeigt das Problem nicht.
+
 ## Ansichten-Umschalter
 
 Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B. `/donations`: Zuwendungen | Spender; `/roles`: Funktionen | Funktionstypen), stehen sie als Umschalter im Seitentitel statt als eigene Menüeinträge: `TitleSwitch` (`src/components/title-switch.tsx`) als `title` des `PageHeader`.
