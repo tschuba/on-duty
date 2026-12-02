@@ -371,7 +371,7 @@ const toRowData = (a: Assignment): AssignmentRowData => ({ id: a.id, roleId: a.m
 // Offene (ohne „bis“) zuerst, danach „von“ absteigend.
 const sortRows = (rows: AssignmentRowData[]) => [...rows].sort((a, b) => (a.to ? 1 : 0) - (b.to ? 1 : 0) || (b.from ?? "").localeCompare(a.from ?? ""));
 
-const ADD_CLICK = "if(event.detail.successful){var d=document.getElementById('assignment-modal');d.showModal();setTimeout(function(){var f=d.querySelector('.role-picker-search');if(f)f.focus()},50)}";
+const ADD_CLICK = "if(event.detail.successful){var d=document.getElementById('assignment-modal');d.showModal();if(matchMedia('(pointer:coarse)').matches&&document.activeElement)document.activeElement.blur();setTimeout(function(){var f=d.querySelector('.role-picker-search');if(f&&!matchMedia('(pointer:coarse)').matches)f.focus()},50)}";
 
 export function FromMissingBadge() {
   return <span class="badge badge-warning badge-sm" title={t("members.assignment.fromMissingHint")}>{t("members.assignment.fromMissing")}</span>;
@@ -461,7 +461,7 @@ function AssignmentModalScaffold() {
           });
           document.body.addEventListener('assignment-modal', function (e) {
             if (e.detail.value === 'close') d.close();
-            else { var t = d.querySelector('.role-picker-search'); if (t) t.focus(); }
+            else { var t = d.querySelector('.role-picker-search'); if (t && !matchMedia('(pointer:coarse)').matches) t.focus(); }
           });
         })();
       ` }} />
@@ -564,7 +564,7 @@ export function AssignmentModalForm({ roles, action, values = {}, error, title, 
           var sel = opts.find(function (o) { return o.getAttribute('aria-selected') === 'true'; });
           if (sel) { var t = tabs.find(function (x) { return x.dataset.type === sel.dataset.type; }); if (t) setTab(t); sel.classList.add('menu-active'); sel.scrollIntoView({ block: 'nearest' }); }
           else filter();
-          search.focus();
+          if (!matchMedia('(pointer:coarse)').matches) search.focus();
           var note = root.closest('form').querySelector('.note-input'), counter = root.closest('form').querySelector('.note-counter');
           function count() {
             // Browser und Server zählen einen Umbruch gleich als 1 Zeichen.
