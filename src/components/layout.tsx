@@ -86,7 +86,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       <script src="/js/busy.min.js" defer />
       {user && readDsn() && <script src="/js/sentry.min.js" />}
     </head>
-    <body class="bg-base-100 min-h-dvh flex flex-col">
+    <body class="bg-base-100 min-h-dvh flex flex-col" ontouchstart="">
       {/* Toast container — filled by HX-Trigger: showToast */}
       <div id="toast-container" class="toast toast-top toast-end z-50" />
       <div id="busy-bar" hidden class="busy-bar" aria-hidden="true"><i /><i /><i /><i /><i /></div>
