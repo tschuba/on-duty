@@ -11,6 +11,9 @@ let showT: ReturnType<typeof setTimeout> | undefined, cancelT: typeof showT, hid
 let shownAt = 0, focusId = "", bars = 0;
 const locked = new Set<HTMLButtonElement>();
 const forms = new Set<HTMLFormElement>();
+const pending = new Set<Element>();
+// Sofortiges Tap-Feedback am Element (vor dem Overlay nach SHOW_MS)
+const mark = (el: Element | null) => { if (el) { el.setAttribute("data-pending", ""); pending.add(el); } };
 
 const visible = () => $("busy-overlay")?.hidden === false;
 
@@ -29,6 +32,7 @@ function hide() {
   // Reihenfolge: entsperren → inert weg → Fokus (ein gesperrter Button nimmt keinen Fokus an)
   locked.forEach((b) => (b.disabled = false)); locked.clear();
   forms.forEach((f) => delete f.dataset.busy); forms.clear();
+  pending.forEach((el) => el.removeAttribute("data-pending")); pending.clear();
   $("busy-main")?.toggleAttribute("inert", false);
   $("busy-main")?.removeAttribute("aria-busy");
   const o = $("busy-overlay"), c = $("busy-cancel");
@@ -70,6 +74,7 @@ document.addEventListener("submit", (e) => {
   const target = s?.getAttribute("formtarget") ?? f.target;
   if (method !== "post" || (target && target !== "_self")) return;
   f.dataset.busy = "1"; forms.add(f);
+  mark(s ?? null);
   // Erst nach dem Submit sperren: ein disabled-Button liefert name/value nicht mit
   setTimeout(() => {
     const btns = [...f.querySelectorAll<HTMLButtonElement>("button"), ...(f.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${f.id}"]`) : [])];
@@ -84,6 +89,18 @@ document.addEventListener("click", (e) => {
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || skip(a)) return;
   if ((a.target && a.target !== "_self") || a.hasAttribute("download") || a.origin !== location.origin) return;
   if (a.hash && a.pathname + a.search === location.pathname + location.search) return;
+  mark(a.matches(".btn") ? a : a.closest(".card, tr") ?? a);
+  begin(() => window.stop());
+});
+
+// Zeilen/Zellen mit inline-onclick-Navigation (location=...): kein <a>, daher eigener Pfad.
+// Bubble-Phase: stopPropagation in Popovers verhindert den Treffer.
+document.addEventListener("click", (e) => {
+  const t = e.target as Element;
+  const row = t.closest?.('[onclick*="location"]');
+  if (!row || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || skip(row)) return;
+  if (t.closest("a,button,input,select,textarea,label,summary")) return;
+  mark(row.closest("tr") ?? row);
   begin(() => window.stop());
 });
 

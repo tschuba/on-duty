@@ -383,3 +383,14 @@ input[data-combo]::-webkit-calendar-picker-indicator { display: none !important;
 /* Kontrast im Dark Mode: base-300 ist dunkler als die Seite, daher Ränder aus base-content ableiten. */
 .input, .select, .textarea { border-color: color-mix(in oklab, var(--color-base-content) 30%, transparent); }
 .join > input.btn:not(:checked) { background-color: var(--color-base-100); border-color: color-mix(in oklab, var(--color-base-content) 30%, transparent); }
+
+/* Tap-Feedback auf Touch: sofortiger Press-Zustand, Pending bis die Seite lädt (busy.ts). Zeilen ohne transform (Grid-Layout). */
+@media (hover: none) {
+  .btn:active, a.card:active, a.stat:active { transform: scale(.97); filter: brightness(.92); }
+  tr:active > *, a:active { opacity: .7; }
+}
+.btn, a.card, a.stat { transition: transform .08s, filter .08s; }
+[data-pending], :is(a,tr,button,.card).htmx-request { cursor: progress; }
+tr[data-pending], a[data-pending]:not(.btn), .card[data-pending], :is(a,tr,.card).htmx-request:not(.btn) { opacity: .6; }
+.btn[data-pending]::before, .btn.htmx-request::before { content: ""; width: 1em; height: 1em; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .btn[data-pending]::before, .btn.htmx-request::before { animation-duration: 2s; } }
