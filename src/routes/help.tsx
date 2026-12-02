@@ -4,6 +4,7 @@ import { Layout } from "../components/layout.js";
 import { PageHeader } from "../components/page-header.js";
 import { Section } from "../components/section.js";
 import { Icon, type IconName } from "../components/icon.js";
+import { StatCard } from "../components/stat-card.js";
 import { StatusBadge } from "../components/status-badge.js";
 import { env } from "../env.js";
 import { t } from "../i18n/index.js";
@@ -508,6 +509,28 @@ helpRoutes.get("/members", requireAuth(), (c) => {
           </div>
           <p class="mt-4">{t("help.members.roles")}</p>
           <div role="alert" class="alert alert-warning mt-4"><Icon name="icon-[tabler--alert-triangle]" class="h-5 w-5" /><span>{t("help.members.endRole")}</span></div>
+        </Section>
+
+        <Section id="stats" class="scroll-mt-48" title={t("help.members.stats.title")} collapsible={false}>
+          <p class="mb-4">{t("help.members.stats.intro")}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+            {([["active", "text-success"], ["youth", "text-secondary"], ["children", "text-info"]] as const).map(([k, tone]) => (
+              <StatCard label={t(`members.stats.${k}` as const, { age: l.youth })} value={t(`help.members.stats.range.${k}` as const, { ...p, bis: l.youth - 1 })} tone={tone} accent="border-t-4 border-success/30">
+                <div class="stat-desc text-sm whitespace-normal">{t(`help.members.stats.${k}` as const, p)}</div>
+              </StatCard>
+            ))}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 my-4" aria-label={t("members.stats.activeAll")}>
+            <span class="badge badge-lg badge-soft badge-success">{t("members.stats.active", { age: l.youth })}</span>
+            <Icon name="icon-[tabler--plus]" class="h-4 w-4 opacity-60" />
+            <span class="badge badge-lg badge-soft badge-secondary">{t("members.stats.youth")}</span>
+            <Icon name="icon-[tabler--plus]" class="h-4 w-4 opacity-60" />
+            <span class="badge badge-lg badge-soft badge-info">{t("members.stats.children")}</span>
+            <Icon name="icon-[tabler--equal]" class="h-4 w-4 opacity-60" />
+            <span class="badge badge-lg badge-success">{t("members.stats.activeAll")}</span>
+          </div>
+          <p class="mb-4">{t("help.members.stats.total")}</p>
+          <div role="alert" class="alert alert-info"><Icon name="icon-[tabler--info-circle]" class="h-5 w-5" /><span>{t("help.members.stats.others")}</span></div>
         </Section>
 
         <Section id="tips" class="scroll-mt-48" title={t("help.members.tips")} collapsible={false}>
