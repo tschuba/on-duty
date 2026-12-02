@@ -1,11 +1,11 @@
 {
   "name": "on-duty",
-  "version": "0.181.1",
+  "version": "0.181.2",
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "repository": "github:tschuba/on-duty",
   "homepage": "https://github.com/tschuba/on-duty",
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=24"
   },
