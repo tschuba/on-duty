@@ -93,7 +93,7 @@ export function FormActions({ formId, saveAndNew, cancelHref }: { formId: string
   return (<>
     <HeaderAction icon="icon-[tabler--arrow-back-up]" label={t("common.discard")} type="reset" form={formId} class="btn-outline hidden" attrs={{ "data-discard": formId }} />
     {cancelHref && <HeaderAction icon="icon-[tabler--x]" label={t("common.cancel")} href={cancelHref} class="btn-outline" attrs={{ onclick: confirmJs }} />}
-    {saveAndNew && <HeaderAction icon="icon-[tabler--plus]" label={t("common.saveAndNew")} form={formId} name="_action" value="save_and_new" class="btn-outline btn-primary" />}
+    {saveAndNew && <HeaderAction icon="icon-[tabler--stack-plus]" label={t("common.saveAndNew")} form={formId} name="_action" value="save_and_new" class="btn-outline btn-primary" />}
     <HeaderAction variant="primary" icon="icon-[tabler--check]" label={t("common.save")} form={formId} class="btn-primary" />
   </>);
 }
