@@ -32,14 +32,15 @@ function setup(markers: unknown[], search = "") {
         return m;
       }),
       latLngBounds: vi.fn((pts: unknown) => ({ bounds: pts })),
-      markerClusterGroup: vi.fn((opts: any) => {
-        iconCreateFunction = opts.iconCreateFunction;
-        return cluster;
-      }),
     };
     return { default: L };
   });
-  vi.doMock("leaflet.markercluster", () => ({}));
+  vi.doMock("leaflet.markercluster", () => ({
+    MarkerClusterGroup: vi.fn(function (opts: any) {
+      iconCreateFunction = opts.iconCreateFunction;
+      return cluster;
+    }),
+  }));
 
   vi.stubGlobal("document", { getElementById: vi.fn(() => ({ dataset: { markers: JSON.stringify(markers) } })) });
   vi.stubGlobal("location", { search });
