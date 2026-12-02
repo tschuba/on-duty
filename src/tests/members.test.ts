@@ -701,12 +701,12 @@ describe("firstEntryDate", () => {
 
 describe("assignment without from-date", () => {
   it("shows the warning badge in the detail view instead of 'seit'", async () => {
-    currentUser = { id: "u1", permissions: new Set(), disabled: false };
+    currentUser = { id: "u1", permissions: new Set(["members:write"]), disabled: false };
     findFirstResult = memberWithAssignments({}, [makeAssignment({ from: null })]);
     const html = await (await memberRoutes.request("/m1")).text();
-    expect(html).toContain("Von fehlt");
+    expect(html).toContain("Datum fehlt");
     findFirstResult = memberWithAssignments({}, [makeAssignment({ from: "2010-01-01" })]);
-    expect(await (await memberRoutes.request("/m1")).text()).not.toContain("Von fehlt");
+    expect(await (await memberRoutes.request("/m1")).text()).not.toContain("Datum fehlt");
   });
 });
 
