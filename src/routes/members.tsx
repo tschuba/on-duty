@@ -525,7 +525,7 @@ export function AssignmentModalForm({ roles, action, values = {}, error, title, 
       <div class="modal-action @container">
         <div class="flex w-full justify-end gap-2">
           <button type="button" class="btn" aria-label={t("common.cancel")} title={t("common.cancel")} onclick="this.closest('dialog').close()"><ActionContent icon="icon-[tabler--x]" label={t("common.cancel")} variant="primary" /></button>
-          <button type="submit" name="more" value="1" class="btn btn-outline btn-primary" aria-label={t("common.saveAndNew")} title={t("common.saveAndNew")}><ActionContent icon="icon-[tabler--plus]" label={t("common.saveAndNew")} variant="primary" /></button>
+          <button type="submit" name="more" value="1" class="btn btn-outline btn-primary" aria-label={t("common.saveAndNew")} title={t("common.saveAndNew")}><ActionContent icon="icon-[tabler--stack-plus]" label={t("common.saveAndNew")} variant="primary" /></button>
           <button type="submit" class="btn btn-primary" aria-label={t("common.save")} title={t("common.save")}><ActionContent icon="icon-[tabler--check]" label={t("common.save")} variant="primary" /></button>
         </div>
       </div>
