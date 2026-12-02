@@ -1,4 +1,4 @@
-import { t } from "../i18n/index.js";
+import { RoleChip, type RoleItem } from "./role-chip.js";
 
 // Hover popover rendered in the top layer (Popover API + anchor positioning), so
 // ancestors with overflow clipping (e.g. overflow-x-auto tables) cannot cut it off.
@@ -19,7 +19,7 @@ if (!window.__rolePopoverBound) {
   document.addEventListener('focusout', (e) => toggle(e, false));
 }`;
 
-export function RolePopover({ roles, label, class: cls }: { roles: string[]; label: string; class?: string }) {
+export function RolePopover({ roles, label, class: cls }: { roles: (string | RoleItem)[]; label: string; class?: string }) {
   const id = `role-popover-${++popoverSeq}`;
   return (
     <div class={cls} onclick="event.stopPropagation()">
@@ -34,7 +34,7 @@ export function RolePopover({ roles, label, class: cls }: { roles: string[]; lab
       </div>
       <div id={id} popover="manual" class="role-popover bg-base-100 border border-base-300 rounded-box shadow p-2" style={`position-anchor:--${id}`}>
         <div class="flex flex-wrap gap-1 max-w-[min(20rem,90vw)]">
-          {roles.map((r) => <span class="badge badge-outline badge-sm h-auto py-0.5 whitespace-normal text-left">{r}</span>)}
+          {roles.map((r) => typeof r === "string" ? <span class="badge badge-outline badge-sm h-auto py-0.5 whitespace-normal text-left">{r}</span> : <RoleChip item={r} />)}
         </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: HOVER_SCRIPT }} />

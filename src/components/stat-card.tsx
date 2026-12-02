@@ -3,7 +3,8 @@ import { Icon } from "./icon.js";
 
 // Statistikkachel. Mit `href` klickbar: `funnel` = filtert die Liste, `arrow-right` = wechselt die Ansicht.
 // Doku: docs/style-guide.md → „Statistikkarten".
-export function StatCard({ label, value, tone, href, link, inline, highlight, selected, hint, children }: {
+export function StatCard({ label, value, tone, href, link, inline, highlight, selected, hint, accent, children }: {
+  accent?: string; // Klassen für einen Akzentrand, z. B. zur Gruppierung
   selected?: boolean; // Liste ist genau auf diese Karte gefiltert; Klick hebt den Filter auf
   hint?: string; // kleine Zeile unter dem Label
   highlight?: boolean; // Aufmerksamkeit: Ring, Glow, getönter Hintergrund
@@ -21,11 +22,11 @@ export function StatCard({ label, value, tone, href, link, inline, highlight, se
       {href && <Icon name={selected ? "icon-[tabler--x]" : link === "view" ? "icon-[tabler--arrow-right]" : "icon-[tabler--filter]"} class="absolute top-2 right-2 w-4 h-4 opacity-50" />}
       <div class="stat-title text-xs">{label}{hint && <span class="block opacity-60">{hint}</span>}</div>
       {inline
-        ? <div class="flex flex-wrap items-baseline gap-x-2">{num}{children}</div>
+        ? <div class="flex flex-col items-start @md:flex-row @md:flex-wrap @md:items-baseline @6xl:flex-col @6xl:items-start gap-x-2">{num}{children}</div>
         : <>{num}{children}</>}
     </>
   );
-  const cls = `stat ${highlight ? "bg-base-200 text-base-content" : "bg-base-200"} rounded-box px-3 py-2 @4xl:p-4 relative${selected ? " ring-2 ring-primary" : ""}`;
+  const cls = `stat border-e-0 ${highlight ? "bg-base-200 text-base-content" : "bg-base-200"} rounded-box px-3 py-2 @4xl:p-4 relative${accent ? ` ${accent}` : ""}${selected ? " ring-2 ring-primary" : ""}`;
   const card = href
     ? <a href={href} aria-current={selected ? "true" : undefined} class={`${cls} hover:bg-base-300 focus-visible:outline-2 focus-visible:outline-primary`}>{body}</a>
     : <div class={cls}>{body}</div>;
@@ -37,7 +38,7 @@ export function StatCard({ label, value, tone, href, link, inline, highlight, se
 export function StatGrid({ id, cols, class: cls, children }: { id: string; cols: number; class?: string; children?: Child }) {
   return (
     <div id={id} class={`@container mb-6${cls ? ` ${cls}` : ""}`}>
-      <div style={`--stat-cols:${cols}`} class="grid auto-rows-fr grid-cols-1 @xs:grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-[repeat(var(--stat-cols),minmax(0,1fr))] gap-2 @4xl:gap-4">
+      <div style={`--stat-cols:${cols}`} class={`grid auto-rows-fr grid-cols-1 @xs:grid-cols-2 @xl:grid-cols-3 ${cols >= 7 ? "@6xl:grid-cols-[repeat(var(--stat-cols),minmax(0,1fr))]" : "@4xl:grid-cols-[repeat(var(--stat-cols),minmax(0,1fr))]"} gap-2 @4xl:gap-4`}>
         {children}
       </div>
     </div>

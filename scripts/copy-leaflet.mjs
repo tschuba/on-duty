@@ -15,8 +15,5 @@ copyFileSync(join(lf, "leaflet.css"), join(cssDest, "leaflet.css"));
 // leaflet.css references images/ relative to itself (layer/marker icons, controls)
 cpSync(join(lf, "images"), join(cssDest, "images"), { recursive: true });
 
-const mc = join(nm, "leaflet.markercluster", "dist");
-copyFileSync(join(mc, "leaflet.markercluster.js"), join(jsDest, "leaflet.markercluster.min.js"));
-copyFileSync(join(mc, "MarkerCluster.css"), join(cssDest, "MarkerCluster.css"));
-copyFileSync(join(mc, "MarkerCluster.Default.css"), join(cssDest, "MarkerCluster.Default.css"));
+// markercluster is bundled by build-browser-sentry.mjs; v2 ships no MarkerCluster.css (custom icons, no default CSS needed)
 console.log("  copied leaflet + markercluster");
