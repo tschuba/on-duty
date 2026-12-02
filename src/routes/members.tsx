@@ -19,6 +19,7 @@ import { StatusBadge, STATUS_LABELS } from "../components/status-badge.js";
 import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { StatusReasonPopover } from "../components/status-reason-popover.js";
 import { RolePopover } from "../components/role-popover.js";
+import { RoleChip, sortRoleItems, type RoleItem } from "../components/role-chip.js";
 import { AGE_GROUPS, ageGroupOf, ageLimitDate, deriveMemberStatus, explainMemberStatus, isFormer, type AgeGroup, type MemberStatus } from "../lib/status.js";
 import { setFlash } from "../lib/flash.js";
 import { FilterDialog } from "../components/filter-dialog.js";
@@ -282,8 +283,7 @@ export function MembersTable({
     return buildListUrl("/members", currentState, { page: p });
   }
 
-  const openRoles = (m: MemberWithStatus) =>
-    m.assignments.filter((a) => !a.to).map((a) => roleLabel(a.role.title, a.note));
+  const openRoles = (m: MemberWithStatus) => sortRoleItems(m.assignments.filter((a) => !a.to).map(toRoleItem));
 
   return (
     <div id="members-results">
@@ -329,7 +329,7 @@ export function MembersTable({
                     return (
                       <div class="flex flex-nowrap gap-1 items-center">
                         {roles.length === 1
-                          ? <span class="badge badge-outline badge-sm whitespace-nowrap">{roles[0]}</span>
+                          ? <RoleChip item={roles[0]} class="badge-sm whitespace-nowrap" />
                           : roles.length > 1 && (
                             <RolePopover roles={roles} label={t("members.table.roleCount", { count: roles.length })} />
                           )}
@@ -369,9 +369,10 @@ const normalizeNote = (v?: string) => v?.replace(/\r\n?/g, "\n").trim().slice(0,
 const singleLine = (v: string) => v.replace(/\s*\n\s*/g, " ");
 const roleLabel = (title: string, note?: string | null) => (note ? `${title} (${singleLine(note)})` : title);
 
-type AssignmentRowData = { id: string; roleId: string; roleTitle: string; from: string | null; to: string | null; note: string | null; idx?: string };
+type AssignmentRowData = { id: string; roleId: string; roleTitle: string; grantsActive: boolean; from: string | null; to: string | null; note: string | null; idx?: string };
 
-const toRowData = (a: Assignment): AssignmentRowData => ({ id: a.id, roleId: a.memberRoleId, roleTitle: a.role.title, from: a.from, to: a.to, note: a.note });
+const toRoleItem = (a: Assignment): RoleItem => ({ label: roleLabel(a.role.title, a.note), active: a.role.grantsActiveStatus, fromMissing: !a.from });
+const toRowData = (a: Assignment): AssignmentRowData => ({ id: a.id, roleId: a.memberRoleId, roleTitle: a.role.title, grantsActive: a.role.grantsActiveStatus, from: a.from, to: a.to, note: a.note });
 // Offene (ohne „bis“) zuerst, danach „von“ absteigend.
 const sortRows = (rows: AssignmentRowData[]) => [...rows].sort((a, b) => (a.to ? 1 : 0) - (b.to ? 1 : 0) || (b.from ?? "").localeCompare(a.from ?? ""));
 
@@ -399,7 +400,7 @@ function AssignmentRow({ r, memberId, index, readOnly }: { r: AssignmentRowData;
           )}
           {r.roleTitle}
         </td>
-        <td class="assignment-from" data-label={t("members.form.from")}>{r.from ? formatDate(r.from) : <FromMissingBadge />}</td>
+        <td class="assignment-from" data-label={t("members.form.from")}>{r.from ? formatDate(r.from) : r.grantsActive ? <FromMissingBadge /> : ""}</td>
         <td data-label={t("members.form.to")} data-empty={!r.to || undefined}>{r.to ? formatDate(r.to) : ""}</td>
         <td class="whitespace-pre-line" data-label={t("members.form.note")} data-empty={!r.note || undefined}>{r.note}</td>
         <td class="text-right whitespace-nowrap">
@@ -1415,7 +1416,7 @@ function rowsFromBody(body: Record<string, any>, allRoles: Role[]): AssignmentRo
   const [ids, roleIds, froms, tos, notes, idxs] = ["id", "role", "from", "to", "note", "idx"].map(col);
   return roleIds.flatMap((roleId, i) => {
     const role = allRoles.find((r) => r.id === roleId);
-    return role ? [{ id: ids[i] ?? "", roleId, roleTitle: role.title, from: froms[i] || null, to: tos[i] || null, note: notes[i] || null, idx: idxs[i] ?? String(i) }] : [];
+    return role ? [{ id: ids[i] ?? "", roleId, roleTitle: role.title, grantsActive: role.grantsActiveStatus, from: froms[i] || null, to: tos[i] || null, note: notes[i] || null, idx: idxs[i] ?? String(i) }] : [];
   });
 }
 
@@ -1464,7 +1465,7 @@ memberRoutes.post("/assignments/validate", requireAuth("members:write"), async (
   if (err) return c.html(form(v, err), 422);
   const idx = String(Math.max(-1, ...rows.map((r) => Number(r.idx))) + 1);
   const role = roles.find((r) => r.id === v.roleId)!;
-  rows.push({ id: "", roleId: v.roleId, roleTitle: role.title, from: v.from, to: v.to, note: v.note, idx });
+  rows.push({ id: "", roleId: v.roleId, roleTitle: role.title, grantsActive: role.grantsActiveStatus, from: v.from, to: v.to, note: v.note, idx });
   return assignmentResult(c, <AssignmentsBox rows={rows} />, trimmed(body, "more") === "1", form({}));
 });
 
@@ -1816,6 +1817,7 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
   const assignedItemsCount = canDelete ? await countAssignedInventoryItems(m.id) : 0;
 
   const openRoles = m.assignments.filter((a) => !a.to);
+  const roleItems = sortRoleItems(openRoles.map((a) => ({ ...toRoleItem(a), label: roleLabel(a.role.title, a.note) + (a.from ? ` ${t("members.view.sinceDate", { date: formatDate(a.from) })}` : "") })));
   return c.html(
     <Layout title={`${m.firstName} ${m.lastName}`} user={user}>
       <PageHeader title={<>{m.firstName} {m.lastName} <StatusReasonPopover status={m.status} reason={explainMemberStatus(m, m.assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT).reason} /> </>} backHref={backHref(c)} actions={<DetailActions editHref={isEditor || canWriteBank ? `/members/${m.id}/edit` : undefined} copyHref={isEditor ? `/members/new?copyFrom=${m.id}` : undefined} remove={canDelete && <DeleteMemberButton member={m} blockedBy={blockedBy} assignedItemsCount={assignedItemsCount} />} />} />
@@ -1842,9 +1844,7 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
       {openRoles.length > 0 && (
         <Section title={t("members.view.activeFunctions")} open>
           <div class="flex flex-wrap gap-2">
-            {openRoles.map((a) => (
-              <span class="inline-flex items-center gap-1"><span class="badge badge-outline">{roleLabel(a.role.title, a.note)}{a.from ? ` ${t("members.view.sinceDate", { date: formatDate(a.from) })}` : ""}</span>{!a.from && <FromMissingBadge />}</span>
-            ))}
+            {roleItems.map((r) => <RoleChip item={r} warn={isEditor} class="" />)}
           </div>
         </Section>
       )}
