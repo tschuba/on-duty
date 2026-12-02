@@ -1319,6 +1319,62 @@ describe("GET /:id location section", () => {
   });
 });
 
+describe("GET /:id lending card", () => {
+  const lending = (o: Record<string, unknown> = {}, loans: any[] = []) => ({ id: "li1", individualTracking: false, publicRequestable: true, timesRequired: true, maxRequestQuantity: 3, publicDescription: "<p>Hallo</p>", loans, ...o });
+  const view = async (item: Record<string, unknown>, l: any, user = lendingManager()) => {
+    currentUser = user;
+    itemsFindFirstResult = makeItem(item);
+    lendingItemFindFirstResult = l;
+    return (await inventoryRoutes.request("/item1")).text();
+  };
+  const borrower = { firstName: "Max", lastName: "Muster" };
+
+  it("shows availability, flags, request link and manageable open loans", async () => {
+    const loans = [
+      { id: "l1", quantity: 1, plannedFrom: "2000-01-01", plannedTo: "2000-01-02", returnedAt: null, pickedUpAt: null, borrower },
+      { id: "l2", quantity: 2, plannedFrom: null, plannedTo: null, returnedAt: null, pickedUpAt: "2000-01-01T10:00", borrower },
+      { id: "l3", quantity: 1, plannedFrom: "2000-01-01", plannedTo: "2000-01-02", returnedAt: "2000-01-02", borrower },
+    ];
+    const html = await view({ quantity: 5 }, lending({}, loans));
+    expect(html).toContain("/lend/li1");
+    expect(html).toContain(t("inventory.lending.openForm"));
+    expect(html).toContain(t("lend.form.timesRequired"));
+    expect(html).toContain("/inventory/lending/loans/l1");
+    expect(html).not.toContain("/inventory/lending/loans/l3");
+    expect(html).toContain("(2×)");
+    expect(html).toContain("Hallo");
+    expect(html).toContain("3 / 5");
+  });
+
+  it("shows unavailable, no link and plain rows for read-only users", async () => {
+    const loans = [{ id: "l2", quantity: 1, plannedFrom: null, plannedTo: null, returnedAt: null, pickedUpAt: "2000-01-01T10:00", borrower }];
+    const html = await view({ retiredAt: "2024-01-01" }, lending({ individualTracking: true, publicDescription: null }, loans), { id: "u1", permissions: new Set(["inventory:read", "lending:read"]), disabled: false });
+    expect(html).toContain(t("inventory.lending.statusUnavailable"));
+    expect(html).not.toContain("/lend/li1");
+    expect(html).not.toContain("/inventory/lending/loans/l2");
+  });
+
+  it("shows empty state", async () => {
+    const html = await view({}, lending({ publicRequestable: false }));
+    expect(html).toContain(t("inventory.lending.noOpenLoans"));
+    expect(html).toContain(t("inventory.lending.statusAvailable"));
+  });
+});
+
+describe("GET /:id header and cards", () => {
+  it("links the inspection badge, shows tags, identification and custom values", async () => {
+    itemsFindFirstResult = makeItem({
+      quantity: 2, tags: [{ tag: "Atemschutz" }], numbers: [{ number: "N1" }], serials: [{ serial: "S1" }],
+      enabledFields: ["inspection"], inspections: [{ id: "i1", name: "P", dueDate: "2000-01-01" }],
+      fieldValues: [{ value: "1", fieldDef: { name: "B", type: "boolean" } }, { value: "2020-01-02", fieldDef: { name: "A", type: "date" } }],
+    });
+    const html = await (await inventoryRoutes.request("/item1")).text();
+    expect(html).toContain('href="#inspections"');
+    expect(html).toContain('id="inspections"');
+    expect(html).toContain("Atemschutz");
+  });
+});
+
 testDetailPageContract({
   name: "inventory",
   request: (path) => inventoryRoutes.request(path),

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
-import { Field, RichTextField, ViewField, ViewGrid } from "../components/field.js";
+import { Field, PublicDescription, RichTextField, ViewField, ViewGrid } from "../components/field.js";
 import { and, asc, eq, gte, ilike, inArray, lte, isNull, max, or } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { inventoryItems, inventoryTemplates, inventoryItemTags, inventoryItemNumbers, inventoryItemSerials, inventoryInspections, inventoryInspectionRecords, inventoryInspectionTemplates, inventoryItemAssignments, lendingItems, lendingLoans, members, persons } from "../db/schema/index.js";
@@ -29,7 +29,7 @@ import { addMonths, parseRange, rangeParams, rangePresets } from "../lib/quick-r
 import { Pager } from "../components/pager.js";
 import { matchesTagFilter, splitByCoordinates, earliestDueStatus, dueText, type DueStatus, dueSoonEnd, generateInspectionDueItems, isIsoDate, isUniqueViolation, isInspectionNameViolation, renamedInspectionIds, nextDueDate, parseInspectionRows, diffInspections, INSPECTION_NAME_MAX, type InspectionFormRow, type InspectionRowError, INVENTORY_FIELDS, type InventoryField, hasField, isFieldEmpty, parseCoordinates, normalizeFieldValue, type FieldDefType } from "../lib/inventory.js";
 import { inventoryFieldDefs, inventoryFieldValues } from "../db/schema/index.js";
-import { availableQuantity, itemStatus } from "../lib/lending.js";
+import { availableQuantity, itemStatus, loanStatus } from "../lib/lending.js";
 import { deriveMemberStatus } from "../lib/status.js";
 import { env } from "../env.js";
 import { inventoryFieldRoutes, inventoryTitle, renderFieldList } from "./inventory-fields.js";
@@ -2110,27 +2110,140 @@ inventoryRoutes.post("/:id/inspections/:recordId/delete", requireAuth("inventory
   return c.redirect(`/inventory/${id}`);
 });
 
+const BadgeList = ({ label, values }: { label: string; values: string[] }) => values.length === 0 ? null : (
+  <div>
+    <div class="text-sm opacity-60">{label}</div>
+    <div class="flex flex-wrap gap-1 mt-1">{values.map((n) => <span class="badge badge-outline font-mono">{n}</span>)}</div>
+  </div>
+);
+
+function InspectionBadge({ item, today }: { item: ItemWithRelations; today: string }) {
+  const dates = item.inspections.map((r) => r.dueDate);
+  const due = earliestDueStatus(dates, today);
+  if (!hasField(item.enabledFields, "inspection") || due === "none" || item.retiredAt) return null;
+  const next = dates.filter((d): d is string => !!d).sort()[0];
+  const tone = { ok: "badge-success", soon: "badge-warning", overdue: "badge-error" }[due];
+  return <span class={`badge ${tone}`}><Icon name="icon-[tabler--calendar-check]" class="h-4 w-4" />{t("inventory.field.inspection")}: {dueText(next, today)}</span>;
+}
+
+function LocationCard({ item, today }: { item: ItemWithRelations; today: string }) {
+  const hasCoords = item.latitude != null && item.longitude != null;
+  const dueStatus = earliestDueStatus(item.inspections.map((r) => r.dueDate), today);
+  const styleTag = item.tags.map((x) => x.tag).find((x) => TAG_STYLES[x.toLowerCase()]);
+  const pinIcon = (<Icon name={styleTag ? TAG_STYLES[styleTag.toLowerCase()].icon : "icon-[tabler--map-pin]"} />).toString();
+  const coords = hasCoords ? `${Number(item.latitude).toFixed(6)}, ${Number(item.longitude).toFixed(6)}` : null;
+  return (
+    <InvSection icon="icon-[tabler--map-pin]" title={t("inventory.section.location")}>
+      <div class="sm:col-span-2 space-y-2">
+        <ViewField hideEmpty label={t("inventory.form.locationText")} value={item.locationText} />
+        {hasCoords && <>
+          <link rel="stylesheet" href="/css/leaflet.css" />
+          <div id="location-view-map" role="region" aria-label={t("inventory.form.mapAria")} data-lat={item.latitude} data-lng={item.longitude} data-status={dueStatus} data-icon={pinIcon} data-attribution={t("inventory.map.attribution")} class="h-56 rounded-box border border-base-300 z-0" />
+          <script src="/js/location-view.min.js" defer></script>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div class="flex flex-col gap-1 md:flex-row md:gap-4">
+              <span class="inline-flex items-center gap-1" title={t("inventory.location.latitude")}><Icon name="icon-[tabler--world-latitude]" class="h-4 w-4 opacity-60" /><span class="sr-only">{t("inventory.location.latitude")}: </span>{Number(item.latitude).toFixed(6)}</span>
+              <span class="inline-flex items-center gap-1" title={t("inventory.location.longitude")}><Icon name="icon-[tabler--world-longitude]" class="h-4 w-4 opacity-60" /><span class="sr-only">{t("inventory.location.longitude")}: </span>{Number(item.longitude).toFixed(6)}</span>
+            </div>
+            <div class="dropdown dropdown-end">
+              <div tabindex={0} role="button" class="btn btn-ghost btn-sm min-h-11">{t("inventory.location.openIn")} <Icon name="icon-[tabler--chevron-down]" class="h-4 w-4" /></div>
+              <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-64 p-2 shadow">
+                <li><button type="button" data-url={coords} onclick="navigator.clipboard.writeText(this.dataset.url)">{t("inventory.location.copyCoords")}</button></li>
+                <li class="hidden pointer-coarse:flex"><a href={`geo:${item.latitude},${item.longitude}`}>{t("inventory.location.navigate")}</a></li>
+                <li><a href={`https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=18/${item.latitude}/${item.longitude}`} target="_blank" rel="noopener noreferrer">{t("inventory.location.osm")}</a></li>
+                {!item.retiredAt && <li><a href={`/inventory/map?focus=${item.id}`}>{t("inventory.location.showOnMap")}</a></li>}
+              </ul>
+            </div>
+          </div>
+        </>}
+      </div>
+    </InvSection>
+  );
+}
+
+type LendingDetail = typeof lendingItems.$inferSelect & { loans: (typeof lendingLoans.$inferSelect & { borrower: { firstName: string; lastName: string } })[] };
+
+function LendingCard({ item, lending, today, canManage }: { item: ItemWithRelations; lending: LendingDetail; today: string; canManage: boolean }) {
+  const href = new URL(`/lend/${lending.id}`, env.OIDC_APP_URL).toString();
+  const showLink = lending.publicRequestable && !item.retiredAt;
+  const available = availableQuantity(item, lending.loans, today);
+  const plural = item.quantity > 1;
+  const open = lending.loans.filter((l) => !l.returnedAt).sort((a, b) => (a.plannedFrom ?? "").localeCompare(b.plannedFrom ?? ""));
+  const flags = [
+    lending.individualTracking && t("inventory.lending.individualTracking"),
+    lending.publicRequestable && t("lend.form.publicRequestable"),
+    lending.publicRequestable && lending.timesRequired && t("lend.form.timesRequired"),
+  ].filter(Boolean) as string[];
+  return (
+    <InvSection icon="icon-[tabler--arrows-exchange]" title={t("inventory.section.lending")}>
+      <div class={`sm:col-span-2 flex items-center gap-4 rounded-box p-4 ${available > 0 ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+        <Icon name={available > 0 ? "icon-[tabler--circle-check]" : "icon-[tabler--circle-x]"} class="h-10 w-10 shrink-0" />
+        <div>
+          <div class="text-2xl font-bold">{plural ? `${available} / ${item.quantity}` : t(available > 0 ? "inventory.lending.statusAvailable" : "inventory.lending.statusUnavailable")}</div>
+          <div class="text-sm opacity-80">{t("inventory.lending.availableToday")}</div>
+        </div>
+      </div>
+      {flags.length > 0 && <div class="sm:col-span-2 flex flex-wrap gap-1">{flags.map((f) => <span class="badge badge-outline">{f}</span>)}</div>}
+      {lending.publicRequestable && !lending.individualTracking && <ViewField label={t("lend.form.maxRequestQuantity")} value={String(lending.maxRequestQuantity)} />}
+      {lending.publicDescription && <div class="sm:col-span-2"><ViewField label={t("lend.form.publicDescription")} value={<PublicDescription html={lending.publicDescription} />} /></div>}
+      {showLink && (
+        <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
+          <a href={href} target="_blank" rel="noopener" class="btn btn-outline btn-sm min-h-11"><Icon name="icon-[tabler--external-link]" class="h-5 w-5" />{t("inventory.lending.openForm")}</a>
+          <button type="button" class="btn btn-ghost btn-sm min-h-11" data-url={href} onclick="navigator.clipboard.writeText(this.dataset.url)"><Icon name="icon-[tabler--copy]" class="h-5 w-5" />{t("lend.form.requestLink")}</button>
+        </div>
+      )}
+      <div class="sm:col-span-2">
+        <div class="text-sm opacity-60">{t("inventory.lending.openLoans")}</div>
+        {open.length === 0 ? <div class="opacity-60">{t("inventory.lending.noOpenLoans")}</div> : (
+          <ul class="mt-1 space-y-1">
+            {open.map((l) => {
+              const state = loanStatus(l, today);
+              const row = `flex flex-wrap items-center gap-2 rounded-box px-2 py-1 min-h-11 ${state === "overdue" ? "bg-error/10" : ""}`;
+              const inner = <>
+                <span class={`badge badge-sm ${state === "overdue" ? "badge-error" : state === "active" ? "badge-info" : "badge-ghost"}`}>{t(`lending.overview.status.${state}`)}</span>
+                <span>{personName(l.borrower)}{l.quantity > 1 ? ` (${l.quantity}×)` : ""} · {[l.plannedFrom, l.plannedTo].map((d) => (d ? formatDate(d) : "…")).join(" – ")}</span>
+              </>;
+              return <li>{canManage ? <a class={`${row} hover:bg-base-200`} href={`/inventory/lending/loans/${l.id}`}>{inner}</a> : <div class={row}>{inner}</div>}</li>;
+            })}
+          </ul>
+        )}
+      </div>
+    </InvSection>
+  );
+}
+
 // Muss nach den statischen Pfaden (/inspections, /search-members) stehen.
 inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const user = c.get("user")!;
   const item = await fetchItem(c.req.param("id"));
   if (!item) return c.notFound();
   const canManage = user.permissions.has("inventory:manage");
+  const today = new Date().toISOString().slice(0, 10);
+  const showInspections = hasField(item.enabledFields, "inspection") && item.inspections.length > 0;
 
-  const lending = user.permissions.has("lending:read")
-    ? await db.query.lendingItems.findFirst({ where: eq(lendingItems.inventoryItemId, item.id) })
-    : undefined;
+  const [lending, records] = await Promise.all([
+    user.permissions.has("lending:read")
+      ? db.query.lendingItems.findFirst({ where: eq(lendingItems.inventoryItemId, item.id), with: { loans: { with: { borrower: true } } } }) as Promise<LendingDetail | undefined>
+      : undefined,
+    showInspections
+      ? (db.query.inventoryInspectionRecords.findMany({
+        where: inArray(inventoryInspectionRecords.inspectionId, item.inspections.map((r) => r.id)),
+        with: { inspection: true, inspector: true, recorder: true },
+      }) as Promise<InspectionRecordRow[]>)
+      : [],
+  ]);
   const status = itemStatus(item, !!lending);
   const assigned = assignmentDisplayList(item);
   const availableToRetire = item.quantity - item.retiredQuantity - assigned.reduce((sum, x) => sum + x.quantity, 0);
   const retireAction = canManage ? <RetireAction item={item} isBatch={item.quantity > 1} availableToRetire={availableToRetire} /> : undefined;
   const price = item.purchasePrice ? `${item.purchasePrice} €` : null;
-  const records = item.inspections.length === 0 ? [] : ((await db.query.inventoryInspectionRecords.findMany({
-    where: inArray(inventoryInspectionRecords.inspectionId, item.inspections.map((r) => r.id)),
-    with: { inspection: true, inspector: true, recorder: true },
-  })) as InspectionRecordRow[]);
-  const hasMaster = !!(item.tags.length > 0 || item.commissionedAt || price || item.quantity > 1 || (hasField(item.enabledFields, "assignments") && assigned.length > 0));
-  const cards = +hasMaster + +(item.numbers.length > 0 || item.serials.length > 0) + +(item.fieldValues ?? []).some((fv) => fv.value != null && fv.value !== "") + +(hasField(item.enabledFields, "location") || !!item.locationText || item.latitude != null || item.longitude != null);
+  const hasAssignments = hasField(item.enabledFields, "assignments") && assigned.length > 0;
+  const customValues = (item.fieldValues ?? []).filter((fv) => fv.value != null && fv.value !== "");
+  const hasLocation = hasField(item.enabledFields, "location") || !!item.locationText || item.latitude != null || item.longitude != null;
+  const hasMaster = !!(item.commissionedAt || price || hasAssignments);
+  const hasIds = item.numbers.length > 0 || item.serials.length > 0;
+  const cards = [hasMaster, hasIds, customValues.length > 0, hasLocation, !!lending].filter(Boolean).length;
+  const plural = item.quantity > 1;
   return c.html(
     <Layout title={item.name} user={user}>
       <PageHeader title={<>{item.name} <span class={`badge badge-sm ${status === "retired" ? "badge-neutral" : status === "lendable" ? "badge-info" : "badge-success"}`}>{t(`inventory.status.${status}`)}</span></>} backHref="/inventory" actions={<DetailActions editHref={canManage ? `/inventory/${item.id}/edit` : undefined} remove={retireAction} />} />
@@ -2140,111 +2253,39 @@ inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
         </div>
       )}
       <div class="mb-6 flex flex-wrap items-center gap-2">
-        {(() => {
-          const today = new Date().toISOString().slice(0, 10);
-          const due = earliestDueStatus(item.inspections.map((r) => r.dueDate), today);
-          const next = item.inspections.map((r) => r.dueDate).filter((d): d is string => !!d).sort()[0];
-          if (!hasField(item.enabledFields, "inspection") || due === "none" || item.retiredAt) return null;
-          const tone = { ok: "badge-success", soon: "badge-warning", overdue: "badge-error" }[due];
-          return <span class={`badge ${tone}`}><Icon name="icon-[tabler--calendar-check]" class="h-4 w-4" />{t("inventory.field.inspection")}: {dueText(next, today)}</span>;
-        })()}
-        {item.quantity > 1 && <span class="badge badge-outline">{t("inventory.form.quantity")}: {item.quantity}</span>}
+        {showInspections && <a href="#inspections" class="no-underline"><InspectionBadge item={item} today={today} /></a>}
+        {item.tags.length > 0 && <span class="flex flex-wrap gap-1 [&_.badge]:h-auto [&_.badge]:min-h-5 [&_.badge]:py-0.5"><TagBadges tags={item.tags.map((tg) => tg.tag)} /></span>}
+        {plural && <span class="badge badge-outline">{t("inventory.form.quantity")}: {item.quantity}</span>}
       </div>
       <div class={`gap-6 max-w-5xl ${cards > 1 ? "lg:columns-2" : ""}`}>
-          {hasMaster && (
+        {hasMaster && (
           <InvSection icon="icon-[tabler--info-circle]" title={t("inventory.section.master")}>
-            <div class="sm:col-span-2"><ViewField hideEmpty label={t("inventory.form.tags")} value={item.tags.length > 0 ? <span class="flex flex-wrap gap-1 [&_.badge]:h-auto [&_.badge]:min-h-5 [&_.badge]:py-0.5"><TagBadges tags={item.tags.map((tg) => tg.tag)} /></span> : null} /></div>
             <ViewField hideEmpty label={t("inventory.form.commissionedAt")} value={item.commissionedAt ? formatDate(item.commissionedAt) : null} />
             <ViewField hideEmpty label={t("inventory.form.purchasePrice")} value={price} />
-            {item.quantity > 1 && <ViewField label={t("inventory.form.quantity")} value={String(item.quantity)} />}
-            {hasField(item.enabledFields, "assignments") && <ViewField hideEmpty
+            {hasAssignments && <ViewField
               label={t("inventory.form.assignedMember")}
-              value={assigned.length > 0 ? <span class="flex flex-wrap gap-1">{assigned.map((a) => <span class="badge badge-ghost">{item.quantity > 1 ? `${a.name} (${a.quantity}×)` : a.name}</span>)}</span> : null}
+              value={<span class="flex flex-wrap gap-1">{assigned.map((a) => <span class="badge badge-ghost">{plural ? `${a.name} (${a.quantity}×)` : a.name}</span>)}</span>}
             />}
           </InvSection>
-          )}
-          {(item.numbers.length > 0 || item.serials.length > 0) && (
-            <InvSection icon="icon-[tabler--barcode]" title={t("inventory.section.identification")}>
-        {item.numbers.length > 0 && (
-          <div>
-            <div class="text-sm opacity-60">{t(item.quantity > 1 ? "inventory.form.inventoryNumbers" : "inventory.form.inventoryNumber")}</div>
-            <div class="flex flex-wrap gap-1 mt-1">{sortedNumbers(item).map((n) => <span class="badge badge-outline font-mono">{n}</span>)}</div>
-          </div>
         )}
-        {item.serials.length > 0 && (
-          <div>
-            <div class="text-sm opacity-60">{t(item.quantity > 1 ? "inventory.form.serialNumbers" : "inventory.form.serialNumber")}</div>
-            <div class="flex flex-wrap gap-1 mt-1">{sortedSerials(item).map((n) => <span class="badge badge-outline font-mono">{n}</span>)}</div>
-          </div>
+        {hasIds && (
+          <InvSection icon="icon-[tabler--barcode]" title={t("inventory.section.identification")}>
+            <BadgeList label={t(plural ? "inventory.form.inventoryNumbers" : "inventory.form.inventoryNumber")} values={sortedNumbers(item)} />
+            <BadgeList label={t(plural ? "inventory.form.serialNumbers" : "inventory.form.serialNumber")} values={sortedSerials(item)} />
+          </InvSection>
         )}
-            </InvSection>
-          )}
-          {(item.fieldValues ?? []).some((fv) => fv.value != null && fv.value !== "") && (
-            <InvSection icon="icon-[tabler--list-details]" title={t("inventory.section.custom")}>
-        {(item.fieldValues ?? []).slice().sort((a, b) => a.fieldDef.name.localeCompare(b.fieldDef.name, "de")).map((fv) => (
-          <ViewField hideEmpty label={fv.fieldDef.name} value={fv.value == null ? null : fv.fieldDef.type === "boolean" ? t(fv.value === "1" ? "common.yes" : "common.no") : fv.fieldDef.type === "date" ? formatDate(fv.value) : fv.value} />
-        ))}
-            </InvSection>
-          )}
-          {(hasField(item.enabledFields, "location") || item.locationText || item.latitude != null || item.longitude != null) && (
-            <InvSection icon="icon-[tabler--map-pin]" title={t("inventory.section.location")}>
-        {(hasField(item.enabledFields, "location") || item.locationText || item.latitude != null || item.longitude != null) && (() => {
-          const hasCoords = item.latitude != null && item.longitude != null;
-          const status = earliestDueStatus(item.inspections.map((r) => r.dueDate), new Date().toISOString().slice(0, 10));
-          const styleTag = item.tags.map((x) => x.tag).find((x) => TAG_STYLES[x.toLowerCase()]);
-          const pinIcon = (<Icon name={styleTag ? TAG_STYLES[styleTag.toLowerCase()].icon : "icon-[tabler--map-pin]"} />).toString();
-          const coords = hasCoords ? `${Number(item.latitude).toFixed(6)}, ${Number(item.longitude).toFixed(6)}` : null;
-          return (
-            <div class="sm:col-span-2 space-y-2">
-              <ViewField hideEmpty label={t("inventory.form.locationText")} value={item.locationText} />
-              {hasCoords && <>
-                <link rel="stylesheet" href="/css/leaflet.css" />
-                <div id="location-view-map" role="region" aria-label={t("inventory.form.mapAria")} data-lat={item.latitude} data-lng={item.longitude} data-status={status} data-icon={pinIcon} data-attribution={t("inventory.map.attribution")} class="h-56 rounded-box border border-base-300 z-0" />
-                <script src="/js/location-view.min.js" defer></script>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <div class="flex flex-col gap-1 md:flex-row md:gap-4">
-                    <span class="inline-flex items-center gap-1" title={t("inventory.location.latitude")}><Icon name="icon-[tabler--world-latitude]" class="h-4 w-4 opacity-60" /><span class="sr-only">{t("inventory.location.latitude")}: </span>{Number(item.latitude).toFixed(6)}</span>
-                    <span class="inline-flex items-center gap-1" title={t("inventory.location.longitude")}><Icon name="icon-[tabler--world-longitude]" class="h-4 w-4 opacity-60" /><span class="sr-only">{t("inventory.location.longitude")}: </span>{Number(item.longitude).toFixed(6)}</span>
-                  </div>
-                  <button type="button" class="btn btn-ghost btn-sm min-h-11 min-w-11" aria-label={t("common.copy")} title={t("common.copy")} data-url={coords} onclick="navigator.clipboard.writeText(this.dataset.url)">
-                    <Icon name="icon-[tabler--copy]" class="h-5 w-5 shrink-0" />
-                  </button>
-                  <div class="dropdown dropdown-end">
-                    <div tabindex={0} role="button" class="btn btn-ghost btn-sm min-h-11">{t("inventory.location.openIn")} <Icon name="icon-[tabler--chevron-down]" class="h-4 w-4" /></div>
-                    <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-64 p-2 shadow">
-                      <li class="hidden pointer-coarse:flex"><a href={`geo:${item.latitude},${item.longitude}`}>{t("inventory.location.navigate")}</a></li>
-                      <li><a href={`https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=18/${item.latitude}/${item.longitude}`} target="_blank" rel="noopener noreferrer">{t("inventory.location.osm")}</a></li>
-                      {!item.retiredAt && <li><a href={`/inventory/map?focus=${item.id}`}>{t("inventory.location.showOnMap")}</a></li>}
-                    </ul>
-                  </div>
-                </div>
-              </>}
-            </div>
-          );
-        })()}
-            </InvSection>
-          )}
+        {customValues.length > 0 && (
+          <InvSection icon="icon-[tabler--list-details]" title={t("inventory.section.custom")}>
+            {customValues.sort((a, b) => a.fieldDef.name.localeCompare(b.fieldDef.name, "de")).map((fv) => (
+              <ViewField hideEmpty label={fv.fieldDef.name} value={fv.fieldDef.type === "boolean" ? t(fv.value === "1" ? "common.yes" : "common.no") : fv.fieldDef.type === "date" ? formatDate(fv.value!) : fv.value} />
+            ))}
+          </InvSection>
+        )}
+        {hasLocation && <LocationCard item={item} today={today} />}
+        {lending && <LendingCard item={item} lending={lending} today={today} canManage={user.permissions.has("lending:manage")} />}
       </div>
-      {lending?.publicRequestable && !item.retiredAt && (() => {
-        const href = new URL(`/lend/${lending.id}`, env.OIDC_APP_URL).toString();
-        return (
-          <div class="mt-6 max-w-2xl">
-            <InvSection icon="icon-[tabler--link]" title={t("inventory.section.lending")}>
-              <div class="sm:col-span-2 min-w-0">
-                <div class="text-sm opacity-60">{t("lend.form.requestLink")}</div>
-                <div class="flex items-center gap-2">
-                  <a href={href} target="_blank" rel="noopener" class="link link-primary break-all min-w-0">{href}</a>
-                  <button type="button" class="btn btn-ghost btn-sm min-h-11 min-w-11" aria-label={t("common.copy")} title={t("common.copy")} data-url={href} onclick="navigator.clipboard.writeText(this.dataset.url)">
-                    <Icon name="icon-[tabler--copy]" class="h-5 w-5 shrink-0" />
-                  </button>
-                </div>
-              </div>
-            </InvSection>
-          </div>
-        );
-      })()}
-      {hasField(item.enabledFields, "inspection") && item.inspections.length > 0 && (
-        <InspectionList item={item} records={records} canInspect={user.permissions.has("inventory:inspect") && !item.retiredAt} today={new Date().toISOString().slice(0, 10)} />
+      {showInspections && (
+        <div id="inspections"><InspectionList item={item} records={records} canInspect={user.permissions.has("inventory:inspect") && !item.retiredAt} today={today} /></div>
       )}
       {item.notes && <div class="mt-6 max-w-5xl"><InvSection icon="icon-[tabler--notes]" title={t("inventory.form.notes")}><p class="whitespace-pre-line">{item.notes}</p></InvSection></div>}
     </Layout>
