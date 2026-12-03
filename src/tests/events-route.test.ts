@@ -99,6 +99,16 @@ vi.mock("../middleware/auth.js", async () => {
   };
 });
 
+// Schnellantwort: Mitglied/Einladung/Speichern gezielt steuerbar, sonst echtes Verhalten.
+const rsvpMocks = vi.hoisted(() => ({ memberForUser: vi.fn(), invitedMembers: vi.fn(), setRsvp: vi.fn() }));
+vi.mock("../lib/events.js", async () => {
+  const actual = await vi.importActual<any>("../lib/events.js");
+  rsvpMocks.memberForUser.mockImplementation(actual.memberForUser);
+  rsvpMocks.invitedMembers.mockImplementation(actual.invitedMembers);
+  rsvpMocks.setRsvp.mockImplementation(actual.setRsvp);
+  return { ...actual, ...rsvpMocks };
+});
+
 const { eventRoutes } = await import("../routes/events.js");
 
 beforeEach(() => {
@@ -196,7 +206,7 @@ describe("event place in lists", () => {
   it("links the location to OSM with coordinates, falls back to text and to 'Auf Karte'", async () => {
     eventsFindManyResult = [makeEvent(coords)];
     const body = await (await eventRoutes.request("/")).text();
-    expect(body).toMatch(/<a href="https:\/\/www\.openstreetmap\.org\/\?mlat=48\.100000&(amp;)?mlon=11\.500000[^"]*" target="_blank" rel="noopener"[^>]*>Gerätehaus<\/a>/);
+    expect(body).toMatch(/<a href="https:\/\/www\.openstreetmap\.org\/\?mlat=48\.100000&(amp;)?mlon=11\.500000[^"]*" target="_blank" rel="noopener"[^>]*>(<span[^>]*><\/span>)?Gerätehaus<\/a>/);
     expect(body).toContain("event.stopPropagation()");
     eventsFindManyResult = [makeEvent({ ...coords, location: null })];
     expect(await (await eventRoutes.request("/")).text()).toContain(t("events.location.onMap"));
@@ -236,6 +246,21 @@ describe("GET /events/public", () => {
     expect(body).not.toContain("<table");
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(body).toContain("webcal://localhost:3000/events/public.ics");
+    expect(body).toContain("<svg");
+    expect(body).toContain("<section");
+  });
+});
+
+describe("GET /events/public.ics", () => {
+  it("is 404 when disabled, else serves text/calendar", async () => {
+    publicEnabled = "false";
+    expect((await eventRoutes.request("/public.ics")).status).toBe(404);
+    publicEnabled = "true";
+    eventsFindManyResult = [makeEvent({ visibility: "public" })];
+    const res = await eventRoutes.request("/public.ics");
+    expect(res.headers.get("Content-Type")).toContain("text/calendar");
+    expect(await res.text()).toContain("BEGIN:VEVENT");
   });
 });
 
@@ -350,6 +375,39 @@ describe("event cancel / RSVP access", () => {
     eventFindFirstResult = makeEvent({ rsvpEnabled: false });
     const res = await eventRoutes.request("/e1/rsvp", { method: "POST", body: formBody({ status: "yes" }) });
     expect(res.status).toBe(404);
+  });
+  describe("POST /:id/rsvp/quick (Zu-/Absage aus der Liste)", () => {
+    const post = (status: string) => eventRoutes.request("/e1/rsvp/quick", { method: "POST", body: formBody({ status }) });
+    beforeEach(() => {
+      currentUser = { ...currentUser, permissions: new Set() };
+      eventFindFirstResult = makeEvent({ rsvpEnabled: true });
+      rsvpMocks.memberForUser.mockResolvedValue({ id: "m1", exitDate: null, deathDate: null });
+      rsvpMocks.invitedMembers.mockResolvedValue(["m1"]);
+      rsvpMocks.setRsvp.mockResolvedValue("ok");
+    });
+    it("saves the answer and redirects to the month of the event", async () => {
+      const res = await post("yes");
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe("/events?month=2026-11");
+      expect(rsvpMocks.setRsvp).toHaveBeenCalledWith("e1", "m1", "yes", false);
+    });
+    it("rejects unknown status and members who are not invited", async () => {
+      expect((await post("maybe")).status).toBe(403);
+      rsvpMocks.invitedMembers.mockResolvedValue(["other"]);
+      expect((await post("no")).status).toBe(403);
+      expect(rsvpMocks.setRsvp).not.toHaveBeenCalled();
+    });
+    it("404s when RSVP is disabled", async () => {
+      eventFindFirstResult = makeEvent({ rsvpEnabled: false });
+      expect((await post("yes")).status).toBe(404);
+    });
+    it("list shows the buttons only to invited members before the deadline", async () => {
+      const open = makeEvent({ rsvpEnabled: true, startsAt: new Date("2099-01-01T10:00:00Z"), endsAt: new Date("2099-01-01T12:00:00Z"), rsvpDeadline: null, maxParticipants: null, cancelledAt: null });
+      eventsFindManyResult = [open];
+      expect(await (await eventRoutes.request("/")).text()).toContain('action="/events/e1/rsvp/quick"');
+      eventsFindManyResult = [{ ...open, visibility: "members", invitees: [{ memberId: "other" }] }]; // nicht eingeladen
+      expect(await (await eventRoutes.request("/")).text()).not.toContain("/rsvp/quick");
+    });
   });
   it("saves RSVP settings on create", async () => {
     await eventRoutes.request("/new", {

@@ -4,7 +4,7 @@ import { db } from "../db/index.js";
 import { events, eventTags, mailLog, members, persons } from "../db/schema/index.js";
 import { requireAuth, type Variables, type AuthedUser } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
-import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
+import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
 import { Icon } from "../components/icon.js";
 import type { IconName } from "../components/icon.js";
@@ -23,6 +23,8 @@ import { getSettings, setSetting } from "../lib/settings.js";
 import { PublicFooter } from "../components/public-form.js";
 import { ImpressumHint } from "../components/impressum-hint.js";
 import { env } from "../env.js";
+import { buildIcs } from "../lib/ics.js";
+import { QrCode } from "../components/qr-code.js";
 import { isSmtpConfigured } from "../lib/mail.js";
 import { countRecipients, createdTargets, infoMailRecipients, sendEventInfoMail, eventChanges, eventDelivery, eventMailRecipients, mailRecipientsFor, sendChangeMails, snapshot, startEventMails, type DeliveryState, type EventMailRecipient } from "../lib/event-mail.js";
 import { detachCashEvent, eventSummary, hasCash } from "../lib/cash.js";
@@ -78,11 +80,22 @@ async function withRsvpInfo(rows: EventRow[], user: AuthedUser): Promise<EventRo
   });
 }
 
+// Zu-/Absage direkt in der Listenzeile (normales Formular, Antwort leitet zurück; Klick löst keinen Zeilen-Link aus).
+function RsvpQuick({ ev, mine, full }: { ev: EventRow; mine: RsvpStatus | null; full: boolean }) {
+  return (
+    <form method="post" action={`/events/${ev.id}/rsvp/quick`} class="inline-flex join align-middle ml-1" onclick="event.stopPropagation()">
+      <button name="status" value="yes" disabled={full && mine !== "yes"} class={`btn btn-xs join-item ${mine === "yes" ? "btn-success" : "btn-outline"}`} aria-pressed={mine === "yes"}><Icon name="icon-[tabler--check]" class="h-4 w-4" />{t("events.rsvp.yes")}</button>
+      <button name="status" value="no" class={`btn btn-xs join-item ${mine === "no" ? "btn-neutral" : "btn-outline"}`} aria-pressed={mine === "no"}><Icon name="icon-[tabler--x]" class="h-4 w-4" />{t("events.rsvp.no")}</button>
+    </form>
+  );
+}
+
 function RsvpLine({ ev }: { ev: EventRow }) {
   const r = ev.rsvp;
   if (!ev.rsvpEnabled || !r || ev.cancelledAt) return null;
   const free = ev.maxParticipants == null ? null : ev.maxParticipants - r.yes;
-  const mine = r.mine ? t(r.mine === "yes" ? "events.rsvp.mineYes" : "events.rsvp.mineNo") : r.invited && !rsvpLock(ev, false) ? <span class="badge badge-sm badge-primary">{t("events.rsvp.mineOpen")}</span> : null;
+  const canAnswer = r.invited && !rsvpLock(ev, false);
+  const mine = canAnswer ? <RsvpQuick ev={ev} mine={r.mine} full={free != null && free <= 0} /> : r.mine ? <span class={`badge badge-sm ${r.mine === "yes" ? "badge-success" : "badge-ghost"}`}>{t(r.mine === "yes" ? "events.rsvp.mineYes" : "events.rsvp.mineNo")}</span> : r.invited && !rsvpLock(ev, false) ? <span class="badge badge-sm badge-primary">{t("events.rsvp.mineOpen")}</span> : null;
   return (
     <div class="text-sm opacity-70">
       {free == null ? t("events.rsvp.yesCount", { n: r.yes }) : free <= 0 ? <span class="badge badge-sm badge-warning">{t("events.rsvp.soldOut")}</span> : free === 1 ? t("events.rsvp.listFreeOne") : t("events.rsvp.listFree", { n: free })}
@@ -157,13 +170,16 @@ function EventTimeLabel({ ev, tz, card }: { ev: Event; tz: string; card?: boolea
     if (card && sameDay) return <>{t("events.allDayShort")}</>; // Datum steht schon im Datumsblock
     return <>{formatDay(ev.startsAt, tz)}{!sameDay && <> – {formatDay(ev.endsAt, tz)}</>}</>;
   }
-  return <span data-utc-start={ev.startsAt.getTime()} data-utc-end={ev.endsAt.getTime()}>{formatDateTime(ev.startsAt, tz)} – {formatTime(ev.endsAt, tz)}</span>;
+  const sameDay = toLocalDate(ev.startsAt, tz) === toLocalDate(ev.endsAt, tz);
+  const start = card && sameDay ? formatTime(ev.startsAt, tz) : formatDateTime(ev.startsAt, tz); // Datum steht schon im Datumsblock
+  return <span data-utc-start={ev.startsAt.getTime()} data-utc-end={ev.endsAt.getTime()}>{start} – {formatTime(ev.endsAt, tz)}</span>;
 }
 
 // Ort in der Liste: bei Koordinaten OSM-Link (neuer Tab, ohne Zeilenklick), sonst Text.
 function EventPlace({ ev }: { ev: Pick<Event, "location" | "latitude" | "longitude"> }) {
-  if (ev.latitude == null || ev.longitude == null) return <>{ev.location}</>;
-  return <a href={osmUrl(ev.latitude, ev.longitude)} target="_blank" rel="noopener" class="link" onclick="event.stopPropagation()">{ev.location || t("events.location.onMap")}</a>;
+  const pin = <Icon name="icon-[tabler--map-pin]" class="h-4 w-4 inline-block align-[-0.2em] mr-0.5" />;
+  if (ev.latitude == null || ev.longitude == null) return <>{pin}{ev.location}</>;
+  return <a href={osmUrl(ev.latitude, ev.longitude)} target="_blank" rel="noopener" class="link link-hover" onclick="event.stopPropagation()">{pin}{ev.location || t("events.location.onMap")}</a>;
 }
 
 // Koordinatenfeld des Formulars -> Spaltenwerte (leer = null).
@@ -197,7 +213,6 @@ function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: str
               <div class="bg-primary text-primary-content rounded-box shrink-0 w-14 sm:w-16 flex flex-col items-center justify-center py-2 leading-tight">
                 <span class="text-xl sm:text-2xl font-bold">{Number(day.slice(8, 10))}</span>
                 <span class="text-xs uppercase">{MONTH_ABBR[monthIdx]}</span>
-                <span class="text-xs opacity-80">{day.slice(0, 4)}</span>
               </div>
               <div class="min-w-0 space-y-1 lg:space-y-1.5">
                 <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}{linked && ev.visibility === "public" && <span class="inline-block ml-2 align-middle text-primary" title={t("events.form.visibility.public")}><Icon name="icon-[tabler--world]" class="h-4 w-4" /><span class="sr-only">{t("events.form.visibility.public")}</span></span>}</div>
@@ -224,10 +239,62 @@ function monthFragment(c: Context, rows: EventRow[], tz: string, canManage: bool
 
 // Ein Schalter im PageHeader: ab lg blendet er den Kalender neben der Liste ein/aus (gedrückt = sichtbar),
 // darunter wechselt er zwischen Liste und Kalender (Label der jeweils anderen Ansicht). Zustand setzt EVENTS_SCRIPT.
+const feedHttp = () => new URL("/events/public.ics", env.OIDC_APP_URL).toString();
+const pageUrl = () => new URL("/events/public", env.OIDC_APP_URL).toString();
+const feedWebcal = () => feedHttp().replace(/^https?:/, "webcal:");
+
+// QR-Code + Hinweis + Link; derselbe Inhalt im Seitenkopf-Popover und im Admin-Dropdown.
+function SubscribePanel({ size = "w-40 h-40" }: { size?: string }) {
+  return (
+    <div class="flex flex-col items-center gap-2">
+      <QrCode value={pageUrl()} class={size} />
+      <p class="text-xs opacity-70 text-center">{t("events.subscribe.hint")}</p>
+      <a class="btn btn-sm btn-primary" href={feedWebcal()}>{t("events.subscribe.open")}</a>
+    </div>
+  );
+}
+
+// Abo-Aktion im Seitenkopf neben dem Kalender-Schalter; im Druck stattdessen ein großer Aushang (CalendarPrintSheet).
+function CalendarSubscribe() {
+  return (
+    <details class="dropdown dropdown-end print:hidden">
+      <summary class="btn btn-outline" aria-label={t("events.subscribe.short")} title={t("events.subscribe.short")}>
+        <ActionContent icon="icon-[tabler--bell]" label={t("events.subscribe.short")} />
+      </summary>
+      <div class="dropdown-content bg-base-100 border border-base-300 rounded-box shadow-lg z-30 p-3 mt-1 w-64"><SubscribePanel /></div>
+    </details>
+  );
+}
+
+// Zweiter Weg am Seitenende (Aushang/Bildschirm): QR erst ab sm, am Handy kann man den eigenen Bildschirm nicht scannen.
+function CalendarFooterCard() {
+  return (
+    <section class="mt-10 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200">
+      <QrCode value={pageUrl()} class="hidden sm:block w-24 h-24 shrink-0" />
+      <div class="text-sm space-y-1 text-center sm:text-left">
+        <h2 class="font-semibold">{t("events.subscribe.title")}</h2>
+        <p class="opacity-70">{t("events.subscribe.hint")}</p>
+        <a class="link" href={feedWebcal()}>{t("events.subscribe.open")}</a>
+      </div>
+    </section>
+  );
+}
+
+function CalendarPrintSheet() {
+  return (
+    <div class="hidden print:flex flex-col items-center gap-4 text-center py-8">
+      <h2 class="text-3xl font-bold">{t("events.subscribe.title")}</h2>
+      <QrCode value={pageUrl()} class="w-72 h-72" />
+      <p class="text-lg">{t("events.subscribe.print")}</p>
+      <p class="font-mono text-sm">{pageUrl()}</p>
+    </div>
+  );
+}
+
 function CalendarSwitch() {
   return (
-    <button type="button" id="ev-switch" class="btn btn-outline btn-primary gap-2" aria-pressed="true">
-      <span data-ev-icon class="icon-[tabler--calendar] h-5 w-5" aria-hidden="true" />
+    <button type="button" id="ev-switch" class="btn btn-soft gap-2" aria-pressed="true">
+      <span data-ev-icon class="icon-[tabler--calendar-off] h-5 w-5" aria-hidden="true" />
       <span data-ev-label class="@max-xl:hidden">{t("events.view.calendar")}</span>
     </button>
   );
@@ -248,8 +315,8 @@ function EventsBrowser({ rows, tz, canManage, base, tagFilter, monthParam }: { r
   const data = { days, months, focus: months[fi], base, tags: tagFilter, dayColors };
   return (
     <>
-      <div id="ev-wrap" data-m="list" data-dc="1" class="group">
-        <div class="hidden group-data-[m=cal]:block lg:group-data-[dc=1]:block lg:group-data-[dc=0]:hidden lg:sticky lg:top-[calc(var(--nav-h)+var(--header-h))] lg:z-10 bg-base-100 pb-2 mb-4">
+      <div id="ev-wrap" data-m="list" data-dc="1" class="group xl:data-[dc=1]:grid xl:data-[dc=1]:grid-cols-[19rem_minmax(0,1fr)] xl:data-[dc=1]:gap-8 xl:data-[dc=1]:items-start">
+        <div class="hidden group-data-[m=cal]:block lg:group-data-[dc=1]:block lg:group-data-[dc=0]:hidden lg:sticky lg:top-[calc(var(--nav-h)+var(--header-h))] lg:z-10 bg-base-100 pb-2 mb-4 lg:group-data-[dc=1]:border-b lg:group-data-[dc=1]:border-base-300 xl:group-data-[dc=1]:border xl:group-data-[dc=1]:rounded-box xl:group-data-[dc=1]:p-2">
           <div id="ev-calendar"></div>
         </div>
         <div class="min-w-0 group-data-[m=cal]:hidden lg:group-data-[m=cal]:block">
@@ -258,7 +325,7 @@ function EventsBrowser({ rows, tz, canManage, base, tagFilter, monthParam }: { r
       </div>
       <script type="application/json" id="ev-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <link rel="stylesheet" href="/css/vanilla-calendar.css" />
-      <style>{`#ev-calendar [data-vc-date][data-vc-date-month=prev],#ev-calendar [data-vc-date][data-vc-date-month=next]{visibility:hidden}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--ev-dot,currentColor) 2.5px,transparent 3px)}`}</style>
+      <style>{`#ev-calendar [data-vc-date][data-vc-date-month=prev],#ev-calendar [data-vc-date][data-vc-date-month=next]{visibility:hidden}@media(min-width:1024px) and (max-width:1279px){#ev-calendar .vc-column:nth-child(3){display:none}}@media(min-width:1280px){#ev-calendar .vc-column:nth-child(2){display:none}#ev-calendar .vc-column:nth-child(3){display:none}}@media(min-width:1280px) and (min-height:900px){#ev-calendar .vc-column:nth-child(2){display:block}}@media(min-width:1280px) and (min-height:1180px){#ev-calendar .vc-column:nth-child(3){display:block}}#ev-calendar [data-vc=grid]{column-gap:2.5rem;justify-content:center}#ev-calendar .vc-column{flex:0 0 auto;width:17.5rem}#ev-calendar{--vc-date-disabled-color:color-mix(in oklab,var(--color-base-content) 55%,transparent);--vc-date-weekend-disabled-color:color-mix(in oklab,var(--color-error) 55%,transparent)}#ev-calendar [data-vc-date-disabled] [data-vc-date-btn]{opacity:1}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{font-weight:700}#ev-calendar [data-vc-date-today] [data-vc-date-btn]{outline:2px solid var(--color-primary);outline-offset:-2px;border-radius:.5rem;opacity:1;font-weight:700}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--ev-dot,currentColor) 2.5px,transparent 3px)}`}</style>
       <script type="module" dangerouslySetInnerHTML={{ __html: EVENTS_SCRIPT }} />
     </>
   );
@@ -274,17 +341,16 @@ const EVENTS_SCRIPT = `
   const sw = document.getElementById("ev-switch");
   const rows = (sel) => [...tbody.querySelectorAll(sel)];
   const isDesktop = () => matchMedia("(min-width: 1024px)").matches;
+  const isWide = () => matchMedia("(min-width: 1280px)").matches; // ab xl steht der Kalender neben der Liste
   const pad = (n) => String(n).padStart(2, "0");
 
-  const LABELS = { cal: ${JSON.stringify(t("events.view.calendar"))}, list: ${JSON.stringify(t("events.view.list"))} };
   wrap.dataset.dc = localStorage.getItem("ev-cal") === "0" ? "0" : "1";
-  // Desktop: Kalender neben der Liste an/aus; mobil: Ansicht wechseln, beschriftet mit der anderen Ansicht.
+  // Das Icon zeigt den Zustand nach dem Klick. Gleicher Button auf allen Breiten: Desktop = Kalender neben der Liste an/aus; mobil = Kalender- statt Listenansicht.
   function syncSwitch() {
-    const desk = isDesktop(), other = wrap.dataset.m === "cal" ? "list" : "cal", on = wrap.dataset.dc === "1";
-    sw.setAttribute("aria-pressed", String(desk ? on : false));
-    sw.classList.toggle("btn-active", desk && on);
-    sw.querySelector("[data-ev-label]").textContent = desk ? LABELS.cal : LABELS[other];
-    sw.querySelector("[data-ev-icon]").className = (desk || other === "cal" ? "icon-[tabler--calendar]" : "icon-[tabler--list]") + " h-5 w-5";
+    const on = isDesktop() ? wrap.dataset.dc === "1" : wrap.dataset.m === "cal";
+    sw.setAttribute("aria-pressed", String(on));
+    sw.classList.toggle("btn-outline", !on); sw.classList.toggle("btn-soft", on); sw.blur();
+    sw.querySelector("[data-ev-icon]").className = (on ? "icon-[tabler--calendar-off]" : "icon-[tabler--calendar]") + " h-5 w-5";
   }
   sw.onclick = () => {
     if (isDesktop()) { wrap.dataset.dc = wrap.dataset.dc === "1" ? "0" : "1"; localStorage.setItem("ev-cal", wrap.dataset.dc); syncOff(); }
@@ -297,7 +363,8 @@ const EVENTS_SCRIPT = `
   // Die Liste scrollt unter dem klebenden Kalender: dessen Höhe wird zum oberen Versatz für Ankerzeile und Scroll-Ziel.
   const calEl = document.getElementById("ev-calendar").parentElement;
   let off = 80;
-  const syncOff = () => { const top = isDesktop() ? parseFloat(getComputedStyle(calEl).top) || 80 : 80; off = top + (isDesktop() && wrap.dataset.dc === "1" ? calEl.offsetHeight : 0); wrap.style.setProperty("--ev-off", off + "px"); };
+  const hdrBottom = () => { const h = document.querySelector(".page-header"); return h ? h.getBoundingClientRect().bottom + 8 : 80; }; // Liste nicht unter den klebenden Kopf scrollen
+  const syncOff = () => { const top = isDesktop() ? parseFloat(getComputedStyle(calEl).top) || 80 : hdrBottom(); off = top + (isDesktop() && !isWide() && wrap.dataset.dc === "1" ? calEl.offsetHeight : 0); wrap.style.setProperty("--ev-off", off + "px"); };
   new ResizeObserver(syncOff).observe(calEl);
   addEventListener("resize", syncOff);
   syncSwitch();
@@ -437,49 +504,65 @@ eventRoutes.get("/", requireAuth(), async (c) => {
         {rows.length > 0 && <CalendarSwitch />}
         {canManage ? (
           <div class="dropdown dropdown-end">
-            <div tabindex={0} role="button" class="btn btn-ghost gap-2" aria-label={t("events.settings")}>
+            <div tabindex={0} role="button" class="btn btn-outline" aria-label={t("events.settings")} title={t("events.settings")}>
               <Icon name="icon-[tabler--settings]" class="h-5 w-5" />
-              <span class="@max-2xl:hidden">{t("events.settings")}</span>
             </div>
-            <div tabindex={0} class="dropdown-content bg-base-200 rounded-box z-10 w-72 p-3 shadow space-y-2">
-              <h3 class="text-xs font-semibold uppercase opacity-60">{t("events.publicLink")}</h3>
-              <form method="post" action="/events/public-settings">
-                <label class="label cursor-pointer justify-between gap-3">
-                  <span class="text-sm">{publicEnabled ? t("events.publicSettings.on") : t("events.publicSettings.off")}</span>
-                  <input type="checkbox" name="enabled" value="1" class="toggle toggle-success" checked={publicEnabled} onchange="this.form.requestSubmit()" />
-                </label>
-              </form>
-              {publicEnabled ? (
-                <div class="flex items-center gap-2">
-                  <a href="/events/public" target="_blank" rel="noopener" class="btn btn-sm btn-ghost flex-1 justify-start">
-                    <Icon name="icon-[tabler--external-link]" class="h-4 w-4" />{t("events.publicSettings.open")}
-                  </a>
-                  <button type="button" class="btn btn-sm btn-ghost btn-square" title={t("applications.links.copy")} aria-label={t("applications.links.copy")}
-                    data-url={new URL("/events/public", env.OIDC_APP_URL).toString()}
-                    onclick={`navigator.clipboard.writeText(this.dataset.url).then(function(){document.body.dispatchEvent(new CustomEvent('showToast',{detail:{message:${JSON.stringify(t("applications.links.copied")).replace(/</g, "\\u003c")},type:'info'}}))})`}>
-                    <Icon name="icon-[tabler--clipboard]" class="h-4 w-4" />
-                  </button>
-                </div>
-              ) : <p class="text-xs opacity-60">{t("events.publicSettings.hint")}</p>}
-              {publicEnabled && <ImpressumHint />}
-              <div class="divider my-1" />
-              <a href="/mail/templates?category=event" class="btn btn-sm btn-ghost w-full justify-start">
-                <Icon name="icon-[tabler--mail]" class="h-4 w-4" />{t("mailTemplates.settings")}
-              </a>
-              {infoMail && (
-                <>
-                  <div class="divider my-1" />
-                  <h3 class="text-xs font-semibold uppercase opacity-60">{t("events.infoMail.section")}</h3>
+            <div tabindex={0} class="dropdown-content bg-base-200 rounded-box z-50 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
+              <div class="px-2 py-2">
+                <form method="post" action="/events/public-settings" class="flex items-center gap-2 text-sm">
+                  <span class={`inline-block h-2 w-2 shrink-0 rounded-full ${publicEnabled ? "bg-success" : "bg-error"}`} />
+                  <span class="font-semibold">{t("events.publicLink")}</span>
+                  <span class="text-xs opacity-60 flex-1">{publicEnabled ? t("events.publicSettings.badgeOn") : t("events.publicSettings.badgeOff")}</span>
+                  <input type="checkbox" name="enabled" value="1" class="toggle toggle-success toggle-sm" checked={publicEnabled} aria-label={t("events.publicLink")} onchange="this.form.requestSubmit()" />
+                </form>
+                {publicEnabled && <div class="join w-full mt-2">
+                    <>
+                      <button type="button" class="btn join-item flex-1 h-11" title={t("applications.links.copy")} aria-label={t("applications.links.copy")}
+                        data-url={pageUrl()}
+                        onclick={`navigator.clipboard.writeText(this.dataset.url).then(function(){document.body.dispatchEvent(new CustomEvent('showToast',{detail:{message:${JSON.stringify(t("applications.links.copied")).replace(/</g, "\\u003c")},type:'info'}}))})`}>
+                        <Icon name="icon-[tabler--clipboard]" class="h-5 w-5" />
+                      </button>
+                      <a href="/events/public" target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("events.publicSettings.open")} aria-label={t("events.publicSettings.open")} onclick="document.activeElement.blur()">
+                        <Icon name="icon-[tabler--external-link]" class="h-5 w-5" />
+                      </a>
+                      <button type="button" class="btn join-item flex-1 h-11" title={t("events.subscribe.short")} aria-label={t("events.subscribe.short")}
+                        onclick="document.getElementById('events-subscribe-dialog').showModal();document.activeElement.blur()">
+                        <Icon name="icon-[tabler--qrcode]" class="h-5 w-5" />
+                      </button>
+                    </>
+                </div>}
+                <div class="mt-2 empty:hidden"><ImpressumHint /></div>
+              </div>
+              <div class="divider my-0" />
+              <div class="px-2 py-2 space-y-1">
+                <h3 class="text-xs font-semibold uppercase opacity-60">{t("events.infoMail.section")}</h3>
+                <a href="/mail/templates?category=event" class="btn btn-sm btn-ghost w-full justify-start">
+                  <Icon name="icon-[tabler--mail]" class="h-4 w-4" />{t("mailTemplates.settings")}
+                </a>
+                {infoMail && (
                   <button type="button" class="btn btn-sm btn-ghost w-full justify-start" onclick="document.getElementById('info-mail-dialog').showModal()">
                     <Icon name="icon-[tabler--mail]" class="h-4 w-4" />{t("events.infoMail.button")}
                   </button>
-                </>
-              )}
+                )}
+              </div>
             </div>
           </div>
         ) : publicEnabled && <HeaderAction icon="icon-[tabler--external-link]" label={t("events.publicLink")} href="/events/public" attrs={{ target: "_blank", rel: "noopener" }} />}
         {canManage && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("events.newEvent")} href="/events/new" class="btn-primary" />}
       </>} />
+      {canManage && (
+        <>
+          {publicEnabled && (
+            <dialog id="events-subscribe-dialog" class="modal">
+              <div class="modal-box">
+                <SubscribePanel />
+                <div class="modal-action"><form method="dialog"><button class="btn">{t("common.close")}</button></form></div>
+              </div>
+              <form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form>
+            </dialog>
+          )}
+        </>
+      )}
       {infoMail && (
         <dialog id="info-mail-dialog" class="modal">
           <div class="modal-box">
@@ -526,6 +609,21 @@ eventRoutes.post("/info-mail", manage, async (c) => {
   return c.redirect("/events");
 });
 
+eventRoutes.get("/public.ics", async (c) => {
+  if ((await getSettings()).eventsPublicEnabled !== "true") return c.notFound();
+  const tz = resolveTimezone(c);
+  const today = todayStr();
+  const rows = await db.query.events.findMany({
+    where: and(eq(events.visibility, "public"), overlapsRange(today, addMonths(today, PUBLIC_WINDOW_MONTHS), tz)),
+    orderBy: asc(events.startsAt),
+    limit: PUBLIC_MAX_ROWS,
+  });
+  if (!env.EVENTS_PUBLIC_INDEXING) c.header("X-Robots-Tag", "noindex");
+  c.header("Content-Type", "text/calendar; charset=utf-8");
+  c.header("Cache-Control", "public, max-age=300");
+  return c.body(buildIcs(rows, tz, new URL(env.OIDC_APP_URL).host, t("events.title")));
+});
+
 eventRoutes.get("/public", async (c) => {
   if ((await getSettings()).eventsPublicEnabled !== "true") return c.notFound();
   const tz = resolveTimezone(c);
@@ -548,10 +646,14 @@ eventRoutes.get("/public", async (c) => {
   return c.html(
     <Layout title={t("events.title")}>
       <div class="max-w-6xl mx-auto">
-      <PageHeader title={t("events.title")} actions={filtered.length > 0 ? <CalendarSwitch /> : undefined} />
+      <PageHeader title={t("events.title")} actions={filtered.length > 0 ? <><CalendarSubscribe /><span class="print:hidden"><CalendarSwitch /></span></> : undefined} />
       <LocalTimes tz={tz} />
-      <EventsBrowser rows={filtered} tz={tz} canManage={false} base="/events/public" tagFilter={[]} monthParam={c.req.query("month")} />
-      <PublicFooter />
+      <CalendarPrintSheet />
+      <div class="print:hidden">
+        <EventsBrowser rows={filtered} tz={tz} canManage={false} base="/events/public" tagFilter={[]} monthParam={c.req.query("month")} />
+        {filtered.length > 0 && <CalendarFooterCard />}
+        <PublicFooter />
+      </div>
       </div>
     </Layout>,
   );
@@ -1347,6 +1449,17 @@ eventRoutes.post("/:id/rsvp", requireAuth(), async (c) => {
   const member = await memberForUser(user.id);
   if (!status || !member || !(await invitedMembers(ev)).includes(member.id)) return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
   return rsvpResponse(c, ev, user, await setRsvp(ev.id, member.id, status, user.permissions.has("events:manage")), status);
+});
+
+// POST /events/:id/rsvp/quick — Zu-/Absage aus der Liste, danach zurück in den Monat des Termins.
+eventRoutes.post("/:id/rsvp/quick", requireAuth(), async (c) => {
+  const { user, ev } = await rsvpEvent(c);
+  if (!ev) return c.notFound();
+  const status = toStatus((await c.req.parseBody()).status);
+  const member = await memberForUser(user.id);
+  if (!status || !member || !(await invitedMembers(ev)).includes(member.id)) return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
+  await setRsvp(ev.id, member.id, status, user.permissions.has("events:manage")); // gesperrt/voll: Liste zeigt danach den echten Stand
+  return c.redirect(`/events?month=${toLocalDate(ev.startsAt, resolveTimezone(c)).slice(0, 7)}`, 303);
 });
 
 // GET /events/:id/rsvp/section — Abschnitt neu sortiert (HTMX-Fragment).
