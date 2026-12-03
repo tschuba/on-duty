@@ -252,6 +252,20 @@ function CalendarSubscribe() {
   );
 }
 
+// Zweiter Weg am Seitenende (Aushang/Bildschirm): QR erst ab sm, am Handy kann man den eigenen Bildschirm nicht scannen.
+function CalendarFooterCard() {
+  return (
+    <section class="mt-10 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200">
+      <QrCode value={feedWebcal()} class="hidden sm:block w-24 h-24 shrink-0" />
+      <div class="text-sm space-y-1 text-center sm:text-left">
+        <h2 class="font-semibold">{t("events.subscribe.title")}</h2>
+        <p class="opacity-70">{t("events.subscribe.hint")}</p>
+        <a class="link" href={feedWebcal()}>{t("events.subscribe.open")}</a>
+      </div>
+    </section>
+  );
+}
+
 function CalendarPrintSheet() {
   return (
     <div class="hidden print:flex flex-col items-center gap-4 text-center py-8">
@@ -610,6 +624,7 @@ eventRoutes.get("/public", async (c) => {
       <CalendarPrintSheet />
       <div class="print:hidden">
         <EventsBrowser rows={filtered} tz={tz} canManage={false} base="/events/public" tagFilter={[]} monthParam={c.req.query("month")} />
+        {filtered.length > 0 && <CalendarFooterCard />}
         <PublicFooter />
       </div>
       </div>

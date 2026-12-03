@@ -238,6 +238,7 @@ describe("GET /events/public", () => {
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
     expect(body).toContain("webcal://localhost:3000/events/public.ics");
     expect(body).toContain("<svg");
+    expect(body).toContain("<section");
   });
 });
 
