@@ -244,7 +244,7 @@ function SubscribePanel({ size = "w-40 h-40" }: { size?: string }) {
 function CalendarSubscribe() {
   return (
     <details class="dropdown dropdown-end print:hidden">
-      <summary class="btn btn-outline" aria-label={t("events.subscribe.title")} title={t("events.subscribe.title")}>
+      <summary class="btn btn-outline" aria-label={t("events.subscribe.short")} title={t("events.subscribe.short")}>
         <ActionContent icon="icon-[tabler--calendar-plus]" label={t("events.subscribe.short")} />
       </summary>
       <div class="dropdown-content bg-base-100 border border-base-300 rounded-box shadow-lg z-30 p-3 mt-1 w-64"><SubscribePanel /></div>
@@ -271,7 +271,7 @@ function CalendarPrintSheet() {
     <div class="hidden print:flex flex-col items-center gap-4 text-center py-8">
       <h2 class="text-3xl font-bold">{t("events.subscribe.title")}</h2>
       <QrCode value={feedWebcal()} class="w-72 h-72" />
-      <p class="text-lg">{t("events.subscribe.hint")}</p>
+      <p class="text-lg">{t("events.subscribe.print")}</p>
       <p class="font-mono text-sm">{feedHttp()}</p>
     </div>
   );
