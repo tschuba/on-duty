@@ -34,7 +34,7 @@ Eingeladen sind alle aktiven Mitglieder, bei Sichtbarkeit „Nur ausgewählte Mi
 
 ## Absagen und Löschen
 
-„Termin absagen“ / „Absage zurücknehmen“ stehen im Kopf der Detailseite. Der Termin bleibt mit Badge „Abgesagt“ sichtbar, auch öffentlich. Löschen ist nur für abgesagte oder vergangene Termine möglich (serverseitig 422). Der Dialog nennt die Zahl der Antworten, die dabei verloren gehen.
+„Absagen“ / „Absage zurücknehmen“ stehen im Kopf der Detailseite. Der Termin bleibt mit Badge „Abgesagt“ sichtbar, auch öffentlich. Löschen ist nur für abgesagte oder vergangene Termine möglich (serverseitig 422). Der Dialog nennt die Zahl der Antworten, die dabei verloren gehen.
 
 ## Verwaltung (Führung)
 

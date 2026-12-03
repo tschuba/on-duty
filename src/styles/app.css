@@ -378,6 +378,10 @@ input[data-combo]::-webkit-calendar-picker-indicator { display: none !important;
   .print-page .print-only.print-sign { margin-top: 4rem; break-inside: avoid; }
 }
 
+/* Aushang (Einzeltermin): im Druck nur das Blatt, ohne Seitenzähler. */
+@media print { .print-page:has(.print-aushang) > :not(.print-aushang) { display: none !important; } .print-aushang { page: aushang; } }
+@page aushang { margin: 20mm; @bottom-right { content: none; } }
+
 /* @page muss auf oberster Ebene stehen, innerhalb von @media wird es ignoriert. */
 @page { margin: 20mm 18mm 22mm 25mm; @bottom-right { content: "Seite " counter(page) " / " counter(pages); font-size: 9pt; } }
 
