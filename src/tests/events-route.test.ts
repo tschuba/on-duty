@@ -236,6 +236,20 @@ describe("GET /events/public", () => {
     expect(body).not.toContain("<table");
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(body).toContain("webcal://localhost:3000/events/public.ics");
+    expect(body).toContain("<svg");
+  });
+});
+
+describe("GET /events/public.ics", () => {
+  it("is 404 when disabled, else serves text/calendar", async () => {
+    publicEnabled = "false";
+    expect((await eventRoutes.request("/public.ics")).status).toBe(404);
+    publicEnabled = "true";
+    eventsFindManyResult = [makeEvent({ visibility: "public" })];
+    const res = await eventRoutes.request("/public.ics");
+    expect(res.headers.get("Content-Type")).toContain("text/calendar");
+    expect(await res.text()).toContain("BEGIN:VEVENT");
   });
 });
 

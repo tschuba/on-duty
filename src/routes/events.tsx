@@ -4,7 +4,7 @@ import { db } from "../db/index.js";
 import { events, eventTags, mailLog, members, persons } from "../db/schema/index.js";
 import { requireAuth, type Variables, type AuthedUser } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
-import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
+import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
 import { Icon } from "../components/icon.js";
 import type { IconName } from "../components/icon.js";
@@ -23,6 +23,8 @@ import { getSettings, setSetting } from "../lib/settings.js";
 import { PublicFooter } from "../components/public-form.js";
 import { ImpressumHint } from "../components/impressum-hint.js";
 import { env } from "../env.js";
+import { buildIcs } from "../lib/ics.js";
+import { QrCode } from "../components/qr-code.js";
 import { isSmtpConfigured } from "../lib/mail.js";
 import { countRecipients, createdTargets, infoMailRecipients, sendEventInfoMail, eventChanges, eventDelivery, eventMailRecipients, mailRecipientsFor, sendChangeMails, snapshot, startEventMails, type DeliveryState, type EventMailRecipient } from "../lib/event-mail.js";
 import { detachCashEvent, eventSummary, hasCash } from "../lib/cash.js";
@@ -224,6 +226,43 @@ function monthFragment(c: Context, rows: EventRow[], tz: string, canManage: bool
 
 // Ein Schalter im PageHeader: ab lg blendet er den Kalender neben der Liste ein/aus (gedrückt = sichtbar),
 // darunter wechselt er zwischen Liste und Kalender (Label der jeweils anderen Ansicht). Zustand setzt EVENTS_SCRIPT.
+const feedHttp = () => new URL("/events/public.ics", env.OIDC_APP_URL).toString();
+const feedWebcal = () => feedHttp().replace(/^https?:/, "webcal:");
+
+// QR-Code + Hinweis + Link; derselbe Inhalt im Seitenkopf-Popover und im Admin-Dropdown.
+function SubscribePanel({ size = "w-40 h-40" }: { size?: string }) {
+  return (
+    <div class="flex flex-col items-center gap-2">
+      <QrCode value={feedWebcal()} class={size} />
+      <p class="text-xs opacity-70 text-center">{t("events.subscribe.hint")}</p>
+      <a class="btn btn-sm btn-primary" href={feedWebcal()}>{t("events.subscribe.open")}</a>
+    </div>
+  );
+}
+
+// Abo-Aktion im Seitenkopf neben dem Kalender-Schalter; im Druck stattdessen ein großer Aushang (CalendarPrintSheet).
+function CalendarSubscribe() {
+  return (
+    <details class="dropdown dropdown-end print:hidden">
+      <summary class="btn btn-outline" aria-label={t("events.subscribe.title")} title={t("events.subscribe.title")}>
+        <ActionContent icon="icon-[tabler--calendar-plus]" label={t("events.subscribe.short")} />
+      </summary>
+      <div class="dropdown-content bg-base-100 border border-base-300 rounded-box shadow-lg z-30 p-3 mt-1 w-64"><SubscribePanel /></div>
+    </details>
+  );
+}
+
+function CalendarPrintSheet() {
+  return (
+    <div class="hidden print:flex flex-col items-center gap-4 text-center py-8">
+      <h2 class="text-3xl font-bold">{t("events.subscribe.title")}</h2>
+      <QrCode value={feedWebcal()} class="w-72 h-72" />
+      <p class="text-lg">{t("events.subscribe.hint")}</p>
+      <p class="font-mono text-sm">{feedHttp()}</p>
+    </div>
+  );
+}
+
 function CalendarSwitch() {
   return (
     <button type="button" id="ev-switch" class="btn btn-outline btn-primary gap-2" aria-pressed="true">
@@ -461,6 +500,9 @@ eventRoutes.get("/", requireAuth(), async (c) => {
                   </button>
                 </div>
               ) : <p class="text-xs opacity-60">{t("events.publicSettings.hint")}</p>}
+              {publicEnabled && (
+                <SubscribePanel size="w-32 h-32" />
+              )}
               {publicEnabled && <ImpressumHint />}
               <div class="divider my-1" />
               <a href="/mail/templates?category=event" class="btn btn-sm btn-ghost w-full justify-start">
@@ -526,6 +568,21 @@ eventRoutes.post("/info-mail", manage, async (c) => {
   return c.redirect("/events");
 });
 
+eventRoutes.get("/public.ics", async (c) => {
+  if ((await getSettings()).eventsPublicEnabled !== "true") return c.notFound();
+  const tz = resolveTimezone(c);
+  const today = todayStr();
+  const rows = await db.query.events.findMany({
+    where: and(eq(events.visibility, "public"), overlapsRange(today, addMonths(today, PUBLIC_WINDOW_MONTHS), tz)),
+    orderBy: asc(events.startsAt),
+    limit: PUBLIC_MAX_ROWS,
+  });
+  if (!env.EVENTS_PUBLIC_INDEXING) c.header("X-Robots-Tag", "noindex");
+  c.header("Content-Type", "text/calendar; charset=utf-8");
+  c.header("Cache-Control", "public, max-age=300");
+  return c.body(buildIcs(rows, tz, new URL(env.OIDC_APP_URL).host, t("events.title")));
+});
+
 eventRoutes.get("/public", async (c) => {
   if ((await getSettings()).eventsPublicEnabled !== "true") return c.notFound();
   const tz = resolveTimezone(c);
@@ -548,10 +605,13 @@ eventRoutes.get("/public", async (c) => {
   return c.html(
     <Layout title={t("events.title")}>
       <div class="max-w-6xl mx-auto">
-      <PageHeader title={t("events.title")} actions={filtered.length > 0 ? <CalendarSwitch /> : undefined} />
+      <PageHeader title={t("events.title")} actions={filtered.length > 0 ? <><CalendarSubscribe /><span class="print:hidden"><CalendarSwitch /></span></> : undefined} />
       <LocalTimes tz={tz} />
-      <EventsBrowser rows={filtered} tz={tz} canManage={false} base="/events/public" tagFilter={[]} monthParam={c.req.query("month")} />
-      <PublicFooter />
+      <CalendarPrintSheet />
+      <div class="print:hidden">
+        <EventsBrowser rows={filtered} tz={tz} canManage={false} base="/events/public" tagFilter={[]} monthParam={c.req.query("month")} />
+        <PublicFooter />
+      </div>
       </div>
     </Layout>,
   );
