@@ -12,7 +12,7 @@ Definiert in `src/styles/app.css`. daisyUI liest die Farbtokens aus `:root`, dah
 |---|---|---|
 | `--color-primary` | `#2a5280` (Dark: `#5b8fd0`) | Blau; treibt alle daisyUI-`primary`-Klassen (`btn-primary`, `text-primary`, Badges, Datumsblock) |
 | `--color-error` | `#cc0000` (Dark: `#ff6b6b`) | Feuerwehr-Rot, nur für Fehler und Destruktives |
-| `--color-gold` | `#ffc107` | Nur für die Menü-Icons (`text-gold`) |
+| `--color-gold` | `#ffc107` | Menü-Icons (`text-gold`) und die Globus-Plakette „Öffentlich“ am Datumsblock (`bg-gold text-black`); nie als Textfarbe |
 
 Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `info`, `warning`, `neutral`), keine Hex-Werte oder Arbitrary-Values im Markup.
 
@@ -245,6 +245,8 @@ Rot = eingetreten, Primär = wartet auf Entscheidung, Gelb = drohender Konflikt.
 
 - Tag-Badges: `badge badge-sm`, neutral (`badge-ghost`) als Standard.
 - Die mitgelieferten Vorlagennamen haben feste Stile (`TAG_STYLES` in `components/tag-badges.tsx`, Name ohne Groß-/Kleinschreibung): Fahrzeug `badge-primary`, Atemschutz `badge-info`, Gerät `badge-secondary`, PSA `badge-accent`, Sonstiges `badge-neutral`, Hydrant `badge-secondary badge-outline`. Bei mehreren Treffern erscheinen alle als Badge, das Icon trägt der erste.
+- Sichtbarkeit (Termine): `VisibilityBadge` (`components/visibility-badge.tsx`), `badge badge-sm` mit Icon. „Öffentlich“ `badge-primary font-semibold` (gefüllt, Globus), „Alle eingeloggten Nutzer“ und „Nur ausgewählte Mitglieder“ `badge-ghost` (Users, Schloss). In der Terminliste (intern) steht über dem Titel eine Überzeile (`text-xs font-bold uppercase tracking-wider`): „Öffentlich“ in `text-primary` (Gold nie als Text, nur als Plakette), sonst „Intern“ in `opacity-60`. Der Datumsblock hat feste Höhe (`h-16 self-start`, nicht `py-*`), damit er unabhängig von der Zeilenhöhe gleich groß bleibt. Er ist bei öffentlichen Terminen gefüllt (`bg-primary`) mit Globus-Plakette `bg-gold text-black` (Icon immer dunkel, auch im Dark Mode) an der Ecke, bei internen nur Umriss (`border-2 border-primary text-primary`). Kein Label-Feld in der Detailansicht.
+- Termin-Tags (`EventTagBadges`): `badge badge-sm badge-outline` plus Farbe des Tags (`badge-error` Pflicht, `badge-info` Übung usw. aus `lib/event-tags.ts`); das ist die Ausnahme zum Status-Vorbehalt unten. Die Sichtbarkeit steht als gefülltes Badge davor.
 - Ergebnis-Anzeige (z. B. Prüfergebnis): daisyUI-`status`-Punkt (`status status-success` / `status-error` / `status-neutral`) mit Klartext daneben, kein Badge.
 - `badge-success`, `badge-warning` und `badge-error` sind dem Status vorbehalten (Prüffrist, Verleih), nie für Tags.
 
@@ -276,3 +278,7 @@ Jede Detailseite im Umfang (members, inventory, events, roles, role-types, donor
 ## Touch-Ziele
 
 Bei `pointer: coarse` (Handy, Tablet) sind interaktive Elemente mindestens 44×44 px. Das regelt zentral `src/styles/app.css` (`min-height: 2.75rem` für `.btn`, `.join-item`, Menü-Einträge; `min-width` nur für icon-only Buttons). Checkboxen bleiben klein (daisyUI-Größe); die Trefferfläche entsteht über das umgebende `<label>` mit `pointer-coarse:min-h-11`. Einzelne Buttons bekommen dafür keine eigenen Klassen.
+
+## QR-Codes
+
+`QrCode` (`src/components/qr-code.tsx`) ist immer dunkel auf Weiß, auch im Dark Mode und im Druck (Scanner-Kontrast); kein `bg-base-*` oder Theme-Farben darum herum ändern. Das Mittel-Icon nennt das Ziel: `world` = Webseite teilen, `calendar` = Kalender abonnieren bzw. Termin hinzufügen.

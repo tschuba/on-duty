@@ -71,6 +71,9 @@ export function formatDateTime(date: Date, tz: string, locale = "de"): string {
 export function formatDay(date: Date, tz: string, locale = "de"): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
+export function formatDayLong(date: Date, tz: string, locale = "de"): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+}
 export function formatTime(date: Date, tz: string, locale = "de"): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(date);
 }

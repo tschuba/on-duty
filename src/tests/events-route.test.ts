@@ -264,6 +264,20 @@ describe("GET /events/public.ics", () => {
   });
 });
 
+describe("GET /events/public/:id.ics", () => {
+  it("is 404 when disabled or unknown, else serves a single VEVENT", async () => {
+    publicEnabled = "false";
+    expect((await eventRoutes.request("/public/e1.ics")).status).toBe(404);
+    publicEnabled = "true";
+    eventFindFirstResult = null;
+    expect((await eventRoutes.request("/public/e1.ics")).status).toBe(404);
+    eventFindFirstResult = makeEvent({ visibility: "public" });
+    const res = await eventRoutes.request("/public/e1.ics");
+    expect(res.headers.get("Content-Type")).toContain("text/calendar");
+    expect(await res.text()).toContain("BEGIN:VEVENT");
+  });
+});
+
 describe("GET /events/public?rows=", () => {
   it("returns card fragment with month heading and allDay text", async () => {
     eventsFindManyResult = [makeEvent({ visibility: "public", allDay: true, startsAt: new Date("2026-11-14T23:00:00Z"), endsAt: new Date("2026-11-15T22:59:00Z") })];

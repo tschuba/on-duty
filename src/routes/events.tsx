@@ -20,10 +20,12 @@ import { parseMulti } from "../lib/list-query.js";
 import { setFlash } from "../lib/flash.js";
 import { HTTP_STATUS } from "../lib/constants.js";
 import { getSettings, setSetting } from "../lib/settings.js";
+import { VisibilityBadge, type Visibility } from "../components/visibility-badge.js";
 import { PublicFooter } from "../components/public-form.js";
 import { ImpressumHint } from "../components/impressum-hint.js";
 import { env } from "../env.js";
 import { buildIcs } from "../lib/ics.js";
+import { slugify } from "../lib/slug.js";
 import { QrCode } from "../components/qr-code.js";
 import { isSmtpConfigured } from "../lib/mail.js";
 import { countRecipients, createdTargets, infoMailRecipients, sendEventInfoMail, eventChanges, eventDelivery, eventMailRecipients, mailRecipientsFor, sendChangeMails, snapshot, startEventMails, type DeliveryState, type EventMailRecipient } from "../lib/event-mail.js";
@@ -58,7 +60,8 @@ import {
   type RsvpStatus,
   type EventFormValues,
 } from "../lib/events.js";
-import { formatDateTime, formatDay, formatTime, now, resolveTimezone, toLocalDate, toLocalInput } from "../lib/datetime.js";
+import { loadOrgNameSafe } from "../lib/org-config.js";
+import { formatDateTime, formatDay, formatDayLong, formatTime, now, resolveTimezone, toLocalDate, toLocalInput } from "../lib/datetime.js";
 
 export const eventRoutes = new Hono<{ Variables: Variables }>();
 const manage = requireAuth("events:manage");
@@ -186,9 +189,9 @@ function EventPlace({ ev }: { ev: Pick<Event, "location" | "latitude" | "longitu
 const rsvpColumns = (v: EventFormValues, r: { maxParticipants: number | null; rsvpDeadline: Date | null }) => ({ rsvpEnabled: v.rsvpEnabled, maxParticipants: r.maxParticipants, rsvpDeadline: r.rsvpDeadline });
 const dbCoords = (raw: string) => { const c = parseCoordinates(raw); return { latitude: c.latitude || null, longitude: c.longitude || null }; };
 
-function EventTagBadges({ tags }: { tags: string[] }) {
-  if (!tags.length) return null;
-  return <div class="flex flex-wrap gap-1 mt-1">{sortEventTags(tags).map((tag) => <span class={`badge badge-sm ${eventTagDef(tag)?.badge ?? "badge-outline"}`}>{eventTagLabel(tag)}</span>)}</div>;
+function EventTagBadges({ tags, children }: { tags: string[]; children?: any }) {
+  if (!tags.length && !children) return null;
+  return <div class="flex flex-wrap gap-1 mt-1">{children}{sortEventTags(tags).map((tag) => <span class={`badge badge-sm badge-outline ${eventTagDef(tag)?.badge ?? ""}`}>{eventTagLabel(tag)}</span>)}</div>;
 }
 
 const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -210,12 +213,14 @@ function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: str
           <div data-date={day} data-month={month} class="scroll-mt-[var(--ev-off,5rem)] mb-6 rounded-box">
             {heading && <h2 class="text-xl font-bold mt-4 mb-3">{new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${day}T12:00:00Z`))}</h2>}
             <div class={`flex gap-3 sm:gap-4 py-1 ${linked ? "cursor-pointer" : ""}`} onclick={linked ? `location.href='/events/${ev.id}'` : undefined}>
-              <div class="bg-primary text-primary-content rounded-box shrink-0 w-14 sm:w-16 flex flex-col items-center justify-center py-2 leading-tight">
+              <div class={`relative rounded-box shrink-0 w-14 sm:w-16 h-16 self-start flex flex-col items-center justify-center leading-tight ${linked && ev.visibility !== "public" ? "border-2 border-primary text-primary" : "bg-primary text-primary-content"}`}>
                 <span class="text-xl sm:text-2xl font-bold">{Number(day.slice(8, 10))}</span>
                 <span class="text-xs uppercase">{MONTH_ABBR[monthIdx]}</span>
+                {linked && ev.visibility === "public" && <span class="absolute -top-2 -right-2 size-6 rounded-full bg-gold text-black border-2 border-base-100 flex items-center justify-center" title={t("events.form.visibility.public")}><Icon name="icon-[tabler--world]" class="h-3.5 w-3.5" /></span>}
               </div>
               <div class="min-w-0 space-y-1 lg:space-y-1.5">
-                <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}{linked && ev.visibility === "public" && <span class="inline-block ml-2 align-middle text-primary" title={t("events.form.visibility.public")}><Icon name="icon-[tabler--world]" class="h-4 w-4" /><span class="sr-only">{t("events.form.visibility.public")}</span></span>}</div>
+                {linked && <div class={`text-xs font-bold uppercase tracking-wider ${ev.visibility === "public" ? "text-primary" : "opacity-60"}`}>{t(ev.visibility === "public" ? "events.form.visibility.public" : "events.visibility.internal")}</div>}
+                <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}</div>
                 <div class="text-sm opacity-70"><EventTimeLabel ev={ev} tz={tz} card />{(ev.location || ev.latitude != null) && <> · <EventPlace ev={ev} /></>}</div>
                 <RsvpLine ev={ev} />
                 {ev.description && <p class="text-sm opacity-70 line-clamp-3">{ev.description}</p>}
@@ -243,13 +248,21 @@ const feedHttp = () => new URL("/events/public.ics", env.OIDC_APP_URL).toString(
 const pageUrl = () => new URL("/events/public", env.OIDC_APP_URL).toString();
 const feedWebcal = () => feedHttp().replace(/^https?:/, "webcal:");
 
-// QR-Code + Hinweis + Link; derselbe Inhalt im Seitenkopf-Popover und im Admin-Dropdown.
-function SubscribePanel({ size = "w-40 h-40" }: { size?: string }) {
+// Zwei getrennte Wege: QR-Code (Seite teilen bzw. Feed scannen) und Button (Feed am Gerät hinzufügen).
+// target="page" (Admin-Dialog auf /events): Code öffnet die öffentliche Seite. "feed" (/events/public): Code abonniert den Kalender.
+function SubscribePanel({ target = "feed", size = "w-40 h-40" }: { target?: "page" | "feed"; size?: string }) {
+  const page = target === "page";
+  const heading = (title: string, hint: string) => (
+    <div class="text-center"><h3 class="font-semibold">{title}</h3><p class="text-xs opacity-70">{hint}</p></div>
+  );
+  const button = <a class="btn btn-sm btn-primary" href={feedWebcal()}><Icon name="icon-[tabler--calendar-plus]" class="h-4 w-4" />{t("events.subscribe.open")}</a>;
   return (
     <div class="flex flex-col items-center gap-2">
-      <QrCode value={pageUrl()} class={size} />
-      <p class="text-xs opacity-70 text-center">{t("events.subscribe.hint")}</p>
-      <a class="btn btn-sm btn-primary" href={feedWebcal()}>{t("events.subscribe.open")}</a>
+      {page ? heading(t("events.subscribe.shareTitle"), t("events.subscribe.shareHint")) : heading(t("events.subscribe.aboTitle"), t("events.subscribe.scanHint"))}
+      <QrCode value={page ? pageUrl() : feedWebcal()} icon={page ? "world" : "calendar"} class={size} />
+      <div class="divider text-xs my-1 w-full">{page ? t("events.subscribe.or") : t("events.subscribe.orDevice")}</div>
+      {page && heading(t("events.subscribe.aboTitle"), t("events.subscribe.aboHint"))}
+      {button}
     </div>
   );
 }
@@ -257,7 +270,8 @@ function SubscribePanel({ size = "w-40 h-40" }: { size?: string }) {
 // Abo-Aktion im Seitenkopf neben dem Kalender-Schalter; im Druck stattdessen ein großer Aushang (CalendarPrintSheet).
 function CalendarSubscribe() {
   return (
-    <details class="dropdown dropdown-end print:hidden">
+    <details class="dropdown dropdown-end print:hidden" id="events-subscribe-dropdown">
+      <script dangerouslySetInnerHTML={{ __html: `document.addEventListener("click",function(e){var d=document.getElementById("events-subscribe-dropdown");if(d&&d.open&&!d.contains(e.target))d.open=false})` }} />
       <summary class="btn btn-outline" aria-label={t("events.subscribe.short")} title={t("events.subscribe.short")}>
         <ActionContent icon="icon-[tabler--bell]" label={t("events.subscribe.short")} />
       </summary>
@@ -270,22 +284,66 @@ function CalendarSubscribe() {
 function CalendarFooterCard() {
   return (
     <section class="mt-10 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200">
-      <QrCode value={pageUrl()} class="hidden sm:block w-24 h-24 shrink-0" />
+      <QrCode value={feedWebcal()} class="hidden sm:block w-24 h-24 shrink-0" />
       <div class="text-sm space-y-1 text-center sm:text-left">
         <h2 class="font-semibold">{t("events.subscribe.title")}</h2>
-        <p class="opacity-70">{t("events.subscribe.hint")}</p>
+        <p class="opacity-70">{t("events.subscribe.benefit")}</p>
         <a class="link" href={feedWebcal()}>{t("events.subscribe.open")}</a>
       </div>
     </section>
   );
 }
 
-function CalendarPrintSheet() {
+// Nachbau der Navbar des öffentlichen Kalenders (im Druck ist die echte ausgeblendet, eingeloggt zeigt sie nur "on-duty").
+function OrgPrintBar({ org }: { org: string }) {
+  return <div class="navbar justify-center self-stretch bg-base-200/80 shadow-sm px-4 border-b border-base-300 rounded-box mb-4"><span class="font-bold text-primary text-lg" style="font-family: var(--font-heading)">{org}</span></div>;
+}
+
+function CalendarPrintSheet({ org }: { org: string }) {
   return (
-    <div class="hidden print:flex flex-col items-center gap-4 text-center py-8">
-      <h2 class="text-3xl font-bold">{t("events.subscribe.title")}</h2>
-      <QrCode value={pageUrl()} class="w-72 h-72" />
-      <p class="text-lg">{t("events.subscribe.print")}</p>
+    <div class="print-aushang hidden print:flex flex-col items-center gap-4 text-center py-8">
+      <OrgPrintBar org={org} />
+      <p class="text-4xl font-bold">{t("events.subscribe.title")}</p>
+      <QrCode value={feedWebcal()} class="w-72 h-72" />
+      <p class="text-lg font-semibold">{t("events.subscribe.print")}</p>
+      <p class="text-sm">{t("events.subscribe.fallback")}</p>
+      <p class="font-mono text-sm">{pageUrl()}</p>
+    </div>
+  );
+}
+
+const eventIcsUrl = (id: string) => new URL(`/events/public/${id}.ics`, env.OIDC_APP_URL).toString();
+
+// Einzeltermin: öffentliche Termine bekommen einen QR (ohne Login abrufbar), interne nur den Button (Login-Link).
+function EventCalendarCard({ ev }: { ev: Event }) {
+  const isPublic = ev.visibility === "public" && !ev.cancelledAt;
+  return (
+    <section class="mt-6 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200 print:hidden">
+      {isPublic && <QrCode value={eventIcsUrl(ev.id)} class="hidden sm:block w-24 h-24 shrink-0" />}
+      <div class="text-sm space-y-1 text-center sm:text-left">
+        <h2 class="font-semibold">{t("events.addToCal.title")}</h2>
+        {isPublic && <p class="opacity-70 hidden sm:block">{t("events.addToCal.scanHint")}</p>}
+        <a class="btn btn-sm btn-primary" data-no-busy href={`/events/${ev.id}/ics`}><Icon name="icon-[tabler--calendar-plus]" class="h-4 w-4" />{t("events.subscribe.open")}</a>
+        {isPublic && <button type="button" class="btn btn-sm btn-ghost ml-2" onclick="window.print()"><Icon name="icon-[tabler--printer]" class="h-4 w-4" />{t("events.addToCal.printButton")}</button>}
+      </div>
+    </section>
+  );
+}
+
+// Aushang: Datum groß ausgeschrieben, Uhrzeit darunter; Fallback ist die kurze Kalenderadresse statt der .ics-URL.
+function EventPrintSheet({ ev, tz, org }: { ev: Event; tz: string; org: string }) {
+  const sameDay = toLocalDate(ev.startsAt, tz) === toLocalDate(ev.endsAt, tz);
+  const date = sameDay ? formatDayLong(ev.startsAt, tz) : `${formatDayLong(ev.startsAt, tz)} – ${formatDayLong(ev.endsAt, tz)}`;
+  const time = ev.allDay ? t("events.allDayShort") : sameDay ? `${formatTime(ev.startsAt, tz)} – ${formatTime(ev.endsAt, tz)} Uhr` : `${formatTime(ev.startsAt, tz)} Uhr – ${formatTime(ev.endsAt, tz)} Uhr`;
+  return (
+    <div class="print-aushang hidden print:flex flex-col items-center gap-4 text-center py-8">
+      <OrgPrintBar org={org} />
+      <p class="text-4xl font-bold">{ev.title}</p>
+      <p class="text-2xl font-semibold">{date}</p>
+      <p class="text-xl">{time}{ev.location && <><br />{ev.location}</>}</p>
+      <QrCode value={eventIcsUrl(ev.id)} class="w-72 h-72" />
+      <p class="text-lg font-semibold">{t("events.addToCal.print")}</p>
+      <p class="text-sm">{t("events.addToCal.all")}</p>
       <p class="font-mono text-sm">{pageUrl()}</p>
     </div>
   );
@@ -555,7 +613,7 @@ eventRoutes.get("/", requireAuth(), async (c) => {
           {publicEnabled && (
             <dialog id="events-subscribe-dialog" class="modal">
               <div class="modal-box">
-                <SubscribePanel />
+                <SubscribePanel target="page" />
                 <div class="modal-action"><form method="dialog"><button class="btn">{t("common.close")}</button></form></div>
               </div>
               <form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form>
@@ -609,6 +667,9 @@ eventRoutes.post("/info-mail", manage, async (c) => {
   return c.redirect("/events");
 });
 
+const icsFilename = (ev: { title: string; startsAt: Date }, tz: string) =>
+  `${slugify(ev.title) || "termin"}-${toLocalDate(ev.startsAt, tz)}.ics`;
+
 eventRoutes.get("/public.ics", async (c) => {
   if ((await getSettings()).eventsPublicEnabled !== "true") return c.notFound();
   const tz = resolveTimezone(c);
@@ -622,6 +683,17 @@ eventRoutes.get("/public.ics", async (c) => {
   c.header("Content-Type", "text/calendar; charset=utf-8");
   c.header("Cache-Control", "public, max-age=300");
   return c.body(buildIcs(rows, tz, new URL(env.OIDC_APP_URL).host, t("events.title")));
+});
+
+eventRoutes.get("/public/:file{[^/]+\\.ics}", async (c) => {
+  if ((await getSettings()).eventsPublicEnabled !== "true") return c.notFound();
+  const ev = await db.query.events.findFirst({ where: and(eq(events.id, c.req.param("file").slice(0, -4)), eq(events.visibility, "public")) });
+  if (!ev) return c.notFound();
+  if (!env.EVENTS_PUBLIC_INDEXING) c.header("X-Robots-Tag", "noindex");
+  c.header("Content-Type", "text/calendar; charset=utf-8");
+  c.header("Cache-Control", "public, max-age=300");
+  c.header("Content-Disposition", `inline; filename="${icsFilename(ev, resolveTimezone(c))}"`);
+  return c.body(buildIcs([ev], resolveTimezone(c), new URL(env.OIDC_APP_URL).host, ev.title));
 });
 
 eventRoutes.get("/public", async (c) => {
@@ -645,10 +717,10 @@ eventRoutes.get("/public", async (c) => {
 
   return c.html(
     <Layout title={t("events.title")}>
-      <div class="max-w-6xl mx-auto">
+      <div class="max-w-6xl mx-auto print-page">
       <PageHeader title={t("events.title")} actions={filtered.length > 0 ? <><CalendarSubscribe /><span class="print:hidden"><CalendarSwitch /></span></> : undefined} />
       <LocalTimes tz={tz} />
-      <CalendarPrintSheet />
+      <CalendarPrintSheet org={(await loadOrgNameSafe()) || "on-duty"} />
       <div class="print:hidden">
         <EventsBrowser rows={filtered} tz={tz} canManage={false} base="/events/public" tagFilter={[]} monthParam={c.req.query("month")} />
         {filtered.length > 0 && <CalendarFooterCard />}
@@ -957,6 +1029,14 @@ async function EventCash({ eventId }: { eventId: string }) {
   );
 }
 
+eventRoutes.get("/:id/ics", requireAuth(), async (c) => {
+  const ev = await db.query.events.findFirst({ where: and(eq(events.id, c.req.param("id")), visibilityCondition(c.get("user")!)) });
+  if (!ev) return c.notFound();
+  c.header("Content-Type", "text/calendar; charset=utf-8");
+  c.header("Content-Disposition", `attachment; filename="${icsFilename(ev, resolveTimezone(c))}"`);
+  return c.body(buildIcs([ev], resolveTimezone(c), new URL(env.OIDC_APP_URL).host, ev.title));
+});
+
 eventRoutes.get("/:id", requireAuth(), async (c) => {
   const user = c.get("user")!;
   const id = c.req.param("id");
@@ -974,19 +1054,26 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
   const cancelKind = ev.cancelledAt ? "uncancel" : "cancel";
   const askMail = smtp && ev.endsAt > now(); // Rückfrage nur sinnvoll, wenn Mails überhaupt rausgehen können
   const cancelAction = canManage && (ev.cancelledAt
-    ? <HeaderAction icon="icon-[tabler--arrow-back-up]" label={t("events.uncancel")} class="btn-outline" {...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/uncancel`, "hx-swap": "none" } })} />
-    : <HeaderAction icon="icon-[tabler--ban]" label={t("events.cancel")} class="btn-outline btn-warning" {...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/cancel`, "hx-confirm": t("events.confirmCancel", { title: ev.title }), "hx-swap": "none" } })} />);
+    ? <HeaderAction icon="icon-[tabler--arrow-back-up]" label={t("events.uncancel")} hideLabel="@max-3xl:hidden" class="btn-outline" {...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/uncancel`, "hx-swap": "none" } })} />
+    : <HeaderAction icon="icon-[tabler--ban]" label={t("events.cancel")} hideLabel="@max-3xl:hidden" class="btn-outline btn-warning" {...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/cancel`, "hx-confirm": t("events.confirmCancel", { title: ev.title }), "hx-swap": "none" } })} />);
   const deleteAction = canManage && <HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} class="btn-outline btn-error" disabled={deletable ? undefined : t("events.deleteHint")} attrs={{ "hx-post": `/events/${ev.id}/delete`, "hx-confirm": confirmDelete, "hx-swap": "none" }} />;
+  const aushang = ev.visibility === "public" && !ev.cancelledAt;
+  const publicEnabled = (await getSettings()).eventsPublicEnabled === "true";
   const notify = canManage && smtp && c.req.query("notify") === "created" && !ev.cancelledAt ? await createdTargets(ev) : null;
   const cancelRecipients = canManage && askMail ? await eventMailRecipients(ev) : [];
   const delivery = canManage ? await eventDelivery(ev) : [];
   return c.html(
     <Layout title={ev.title} user={user}>
-      <div class="max-w-2xl mx-auto">
+      <div class={`max-w-2xl mx-auto${aushang ? " print-page" : ""}`}>
       {notify && <MailChoiceDialog id="notify-dialog" auto action={`/events/${ev.id}/notify`} title={t("events.notify.title")} sections={[{ title: t("events.notify.kind.created"), recipients: notify.recipients }]} defaultSend />}
       {canManage && askMail && <MailChoiceDialog id="cancel-dialog" action={`/events/${ev.id}/${cancelKind}`} title={t(ev.cancelledAt ? "events.notify.uncancelTitle" : "events.notify.cancelTitle", { title: ev.title })} sections={[{ title: t(ev.cancelledAt ? "events.notify.kind.uncancelled" : "events.notify.kind.cancelled"), recipients: cancelRecipients }]} defaultSend={false} />}
       <PageHeader title={<><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-error ml-2 align-middle">{t("events.cancelled")}</span>}</>} backHref="/events" actions={<DetailActions editHref={canManage ? `/events/${ev.id}/edit` : undefined} remove={<>{canManage && <HeaderAction icon="icon-[tabler--mailbox]" label={t("events.mailLog.link")} href={`/events/${ev.id}/mail-log`} class="btn-outline" hideLabel="hidden" />}{cancelAction}{deleteAction}</>} />} />
+      <div class="mb-4 -mt-2">
+        <VisibilityBadge visibility={ev.visibility as Visibility} />
+        {ev.visibility === "public" && <p class="text-sm opacity-70 mt-1">{publicEnabled ? <>{t("events.detail.publicHint")} <a href="/events/public" class="link link-primary">{t("events.publicLink")}</a>.</> : t("events.form.visibility.public.warnDisabled")}</p>}
+      </div>
       <LocalTimes tz={tz} />
+      {aushang && <EventPrintSheet ev={ev} tz={tz} org={(await loadOrgNameSafe()) || "on-duty"} />}
       <ViewGrid>
         <div class="sm:col-span-2"><div class="text-sm opacity-60">{t("events.form.start")}</div><div class="font-medium"><EventTimeLabel ev={ev} tz={tz} /></div></div>
         <ViewField label={t("events.form.location")} value={ev.location} />
@@ -998,11 +1085,11 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
             <a href={osmUrl(ev.latitude, ev.longitude)} target="_blank" rel="noopener noreferrer" class="link">{t("inventory.location.osm")}</a>
           </div>
         )}
-        <ViewField label={t("events.form.visibility")} value={t(`events.form.visibility.${ev.visibility as "public" | "loggedIn" | "members"}`)} />
         <div class="sm:col-span-2"><div class="text-sm opacity-60">{t("events.form.description")}</div><div class="font-medium whitespace-pre-wrap">{ev.description || "—"}</div></div>
         {canManage && ev.cancelledAt && <ViewField label={t("events.cancelled")} value={t("events.cancelledAt", { date: formatDateTime(ev.cancelledAt, tz) })} />}
         <div class="sm:col-span-2"><EventTagBadges tags={ev.tags.map((x) => x.tag)} /></div>
       </ViewGrid>
+      <EventCalendarCard ev={ev} />
       {hasCash(user.permissions, "read") && <EventCash eventId={ev.id} />}
       {ev.rsvpEnabled && <RsvpSection ev={ev} user={user} tz={tz} />}
       {canManage && !ev.rsvpEnabled && <DeliverySection ev={ev} rows={delivery} />}
