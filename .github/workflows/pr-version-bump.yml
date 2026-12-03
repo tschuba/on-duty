@@ -2,7 +2,7 @@ name: PR Title & Version Bump
 
 # Validates Conventional Commits PR titles and bumps package.json on the PR
 # branch when the diff touches build-affecting files. Uses a GitHub App token
-# (AUTOMATION_APP_ID variable, AUTOMATION_APP_PRIVATE_KEY secret in Actions AND
+# (AUTOMATION_APP_CLIENT_ID variable, AUTOMATION_APP_PRIVATE_KEY secret in Actions AND
 # Dependabot) so the bump push retriggers checks. Fork PRs can't be pushed to (single-repo: not relevant).
 
 on:
@@ -51,7 +51,7 @@ jobs:
       - id: app
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.AUTOMATION_APP_ID }}
+          client-id: ${{ vars.AUTOMATION_APP_CLIENT_ID }}
           private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
           repositories: ${{ github.event.repository.name }}
 
