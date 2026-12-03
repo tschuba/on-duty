@@ -240,13 +240,14 @@ function monthFragment(c: Context, rows: EventRow[], tz: string, canManage: bool
 // Ein Schalter im PageHeader: ab lg blendet er den Kalender neben der Liste ein/aus (gedrückt = sichtbar),
 // darunter wechselt er zwischen Liste und Kalender (Label der jeweils anderen Ansicht). Zustand setzt EVENTS_SCRIPT.
 const feedHttp = () => new URL("/events/public.ics", env.OIDC_APP_URL).toString();
+const pageUrl = () => new URL("/events/public", env.OIDC_APP_URL).toString();
 const feedWebcal = () => feedHttp().replace(/^https?:/, "webcal:");
 
 // QR-Code + Hinweis + Link; derselbe Inhalt im Seitenkopf-Popover und im Admin-Dropdown.
 function SubscribePanel({ size = "w-40 h-40" }: { size?: string }) {
   return (
     <div class="flex flex-col items-center gap-2">
-      <QrCode value={feedWebcal()} class={size} />
+      <QrCode value={pageUrl()} class={size} />
       <p class="text-xs opacity-70 text-center">{t("events.subscribe.hint")}</p>
       <a class="btn btn-sm btn-primary" href={feedWebcal()}>{t("events.subscribe.open")}</a>
     </div>
@@ -269,7 +270,7 @@ function CalendarSubscribe() {
 function CalendarFooterCard() {
   return (
     <section class="mt-10 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200">
-      <QrCode value={feedWebcal()} class="hidden sm:block w-24 h-24 shrink-0" />
+      <QrCode value={pageUrl()} class="hidden sm:block w-24 h-24 shrink-0" />
       <div class="text-sm space-y-1 text-center sm:text-left">
         <h2 class="font-semibold">{t("events.subscribe.title")}</h2>
         <p class="opacity-70">{t("events.subscribe.hint")}</p>
@@ -283,16 +284,16 @@ function CalendarPrintSheet() {
   return (
     <div class="hidden print:flex flex-col items-center gap-4 text-center py-8">
       <h2 class="text-3xl font-bold">{t("events.subscribe.title")}</h2>
-      <QrCode value={feedWebcal()} class="w-72 h-72" />
+      <QrCode value={pageUrl()} class="w-72 h-72" />
       <p class="text-lg">{t("events.subscribe.print")}</p>
-      <p class="font-mono text-sm">{feedHttp()}</p>
+      <p class="font-mono text-sm">{pageUrl()}</p>
     </div>
   );
 }
 
 function CalendarSwitch() {
   return (
-    <button type="button" id="ev-switch" class="btn btn-outline btn-primary gap-2" aria-pressed="true">
+    <button type="button" id="ev-switch" class="btn btn-outline gap-2" aria-pressed="true">
       <span data-ev-icon class="icon-[tabler--calendar-star] h-5 w-5" aria-hidden="true" />
       <span data-ev-label class="@max-xl:hidden">{t("events.view.calendar")}</span>
     </button>
@@ -505,52 +506,65 @@ eventRoutes.get("/", requireAuth(), async (c) => {
         {rows.length > 0 && <CalendarSwitch />}
         {canManage ? (
           <div class="dropdown dropdown-end">
-            <div tabindex={0} role="button" class="btn btn-ghost gap-2" aria-label={t("events.settings")}>
+            <div tabindex={0} role="button" class="btn btn-outline" aria-label={t("events.settings")} title={t("events.settings")}>
               <Icon name="icon-[tabler--settings]" class="h-5 w-5" />
-              <span class="@max-2xl:hidden">{t("events.settings")}</span>
             </div>
-            <div tabindex={0} class="dropdown-content bg-base-200 rounded-box z-10 w-72 p-3 shadow space-y-2">
-              <h3 class="text-xs font-semibold uppercase opacity-60">{t("events.publicLink")}</h3>
-              <form method="post" action="/events/public-settings">
-                <label class="label cursor-pointer justify-between gap-3">
-                  <span class="text-sm">{publicEnabled ? t("events.publicSettings.on") : t("events.publicSettings.off")}</span>
-                  <input type="checkbox" name="enabled" value="1" class="toggle toggle-success" checked={publicEnabled} onchange="this.form.requestSubmit()" />
-                </label>
-              </form>
-              {publicEnabled ? (
-                <div class="flex items-center gap-2">
-                  <a href="/events/public" target="_blank" rel="noopener" class="btn btn-sm btn-ghost flex-1 justify-start">
-                    <Icon name="icon-[tabler--external-link]" class="h-4 w-4" />{t("events.publicSettings.open")}
-                  </a>
-                  <button type="button" class="btn btn-sm btn-ghost btn-square" title={t("applications.links.copy")} aria-label={t("applications.links.copy")}
-                    data-url={new URL("/events/public", env.OIDC_APP_URL).toString()}
-                    onclick={`navigator.clipboard.writeText(this.dataset.url).then(function(){document.body.dispatchEvent(new CustomEvent('showToast',{detail:{message:${JSON.stringify(t("applications.links.copied")).replace(/</g, "\\u003c")},type:'info'}}))})`}>
-                    <Icon name="icon-[tabler--clipboard]" class="h-4 w-4" />
-                  </button>
-                </div>
-              ) : <p class="text-xs opacity-60">{t("events.publicSettings.hint")}</p>}
-              {publicEnabled && (
-                <SubscribePanel size="w-32 h-32" />
-              )}
-              {publicEnabled && <ImpressumHint />}
-              <div class="divider my-1" />
-              <a href="/mail/templates?category=event" class="btn btn-sm btn-ghost w-full justify-start">
-                <Icon name="icon-[tabler--mail]" class="h-4 w-4" />{t("mailTemplates.settings")}
-              </a>
-              {infoMail && (
-                <>
-                  <div class="divider my-1" />
-                  <h3 class="text-xs font-semibold uppercase opacity-60">{t("events.infoMail.section")}</h3>
+            <div tabindex={0} class="dropdown-content bg-base-200 rounded-box z-50 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
+              <div class="px-2 py-2">
+                <form method="post" action="/events/public-settings" class="flex items-center gap-2 text-sm">
+                  <span class={`inline-block h-2 w-2 shrink-0 rounded-full ${publicEnabled ? "bg-success" : "bg-error"}`} />
+                  <span class="font-semibold">{t("events.publicLink")}</span>
+                  <span class="text-xs opacity-60 flex-1">{publicEnabled ? t("events.publicSettings.badgeOn") : t("events.publicSettings.badgeOff")}</span>
+                  <input type="checkbox" name="enabled" value="1" class="toggle toggle-success toggle-sm" checked={publicEnabled} aria-label={t("events.publicLink")} onchange="this.form.requestSubmit()" />
+                </form>
+                {publicEnabled && <div class="join w-full mt-2">
+                    <>
+                      <button type="button" class="btn join-item flex-1 h-11" title={t("applications.links.copy")} aria-label={t("applications.links.copy")}
+                        data-url={pageUrl()}
+                        onclick={`navigator.clipboard.writeText(this.dataset.url).then(function(){document.body.dispatchEvent(new CustomEvent('showToast',{detail:{message:${JSON.stringify(t("applications.links.copied")).replace(/</g, "\\u003c")},type:'info'}}))})`}>
+                        <Icon name="icon-[tabler--clipboard]" class="h-5 w-5" />
+                      </button>
+                      <a href="/events/public" target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("events.publicSettings.open")} aria-label={t("events.publicSettings.open")} onclick="document.activeElement.blur()">
+                        <Icon name="icon-[tabler--external-link]" class="h-5 w-5" />
+                      </a>
+                      <button type="button" class="btn join-item flex-1 h-11" title={t("events.subscribe.short")} aria-label={t("events.subscribe.short")}
+                        onclick="document.getElementById('events-subscribe-dialog').showModal();document.activeElement.blur()">
+                        <Icon name="icon-[tabler--qrcode]" class="h-5 w-5" />
+                      </button>
+                    </>
+                </div>}
+                <div class="mt-2 empty:hidden"><ImpressumHint /></div>
+              </div>
+              <div class="divider my-0" />
+              <div class="px-2 py-2 space-y-1">
+                <h3 class="text-xs font-semibold uppercase opacity-60">{t("events.infoMail.section")}</h3>
+                <a href="/mail/templates?category=event" class="btn btn-sm btn-ghost w-full justify-start">
+                  <Icon name="icon-[tabler--mail]" class="h-4 w-4" />{t("mailTemplates.settings")}
+                </a>
+                {infoMail && (
                   <button type="button" class="btn btn-sm btn-ghost w-full justify-start" onclick="document.getElementById('info-mail-dialog').showModal()">
                     <Icon name="icon-[tabler--mail]" class="h-4 w-4" />{t("events.infoMail.button")}
                   </button>
-                </>
-              )}
+                )}
+              </div>
             </div>
           </div>
         ) : publicEnabled && <HeaderAction icon="icon-[tabler--external-link]" label={t("events.publicLink")} href="/events/public" attrs={{ target: "_blank", rel: "noopener" }} />}
         {canManage && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("events.newEvent")} href="/events/new" class="btn-primary" />}
       </>} />
+      {canManage && (
+        <>
+          {publicEnabled && (
+            <dialog id="events-subscribe-dialog" class="modal">
+              <div class="modal-box">
+                <SubscribePanel />
+                <div class="modal-action"><form method="dialog"><button class="btn">{t("common.close")}</button></form></div>
+              </div>
+              <form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form>
+            </dialog>
+          )}
+        </>
+      )}
       {infoMail && (
         <dialog id="info-mail-dialog" class="modal">
           <div class="modal-box">
