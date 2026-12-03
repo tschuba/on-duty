@@ -259,7 +259,7 @@ function CalendarSubscribe() {
   return (
     <details class="dropdown dropdown-end print:hidden">
       <summary class="btn btn-outline" aria-label={t("events.subscribe.short")} title={t("events.subscribe.short")}>
-        <ActionContent icon="icon-[tabler--calendar-plus]" label={t("events.subscribe.short")} />
+        <ActionContent icon="icon-[tabler--bell]" label={t("events.subscribe.short")} />
       </summary>
       <div class="dropdown-content bg-base-100 border border-base-300 rounded-box shadow-lg z-30 p-3 mt-1 w-64"><SubscribePanel /></div>
     </details>
@@ -293,8 +293,8 @@ function CalendarPrintSheet() {
 
 function CalendarSwitch() {
   return (
-    <button type="button" id="ev-switch" class="btn btn-outline gap-2" aria-pressed="true">
-      <span data-ev-icon class="icon-[tabler--calendar-star] h-5 w-5" aria-hidden="true" />
+    <button type="button" id="ev-switch" class="btn btn-soft gap-2" aria-pressed="true">
+      <span data-ev-icon class="icon-[tabler--calendar-off] h-5 w-5" aria-hidden="true" />
       <span data-ev-label class="@max-xl:hidden">{t("events.view.calendar")}</span>
     </button>
   );
@@ -344,15 +344,13 @@ const EVENTS_SCRIPT = `
   const isWide = () => matchMedia("(min-width: 1280px)").matches; // ab xl steht der Kalender neben der Liste
   const pad = (n) => String(n).padStart(2, "0");
 
-  const LABELS = { cal: ${JSON.stringify(t("events.view.calendar"))}, list: ${JSON.stringify(t("events.view.list"))} };
   wrap.dataset.dc = localStorage.getItem("ev-cal") === "0" ? "0" : "1";
-  // Desktop: Kalender neben der Liste an/aus; mobil: Ansicht wechseln, beschriftet mit der anderen Ansicht.
+  // Das Icon zeigt den Zustand nach dem Klick. Gleicher Button auf allen Breiten: Desktop = Kalender neben der Liste an/aus; mobil = Kalender- statt Listenansicht.
   function syncSwitch() {
-    const desk = isDesktop(), other = wrap.dataset.m === "cal" ? "list" : "cal", on = wrap.dataset.dc === "1";
-    sw.setAttribute("aria-pressed", String(desk ? on : false));
-    sw.classList.toggle("btn-active", desk && on);
-    sw.querySelector("[data-ev-label]").textContent = desk ? LABELS.cal : LABELS[other];
-    sw.querySelector("[data-ev-icon]").className = (desk || other === "cal" ? "icon-[tabler--calendar-star]" : "icon-[tabler--list]") + " h-5 w-5";
+    const on = isDesktop() ? wrap.dataset.dc === "1" : wrap.dataset.m === "cal";
+    sw.setAttribute("aria-pressed", String(on));
+    sw.classList.toggle("btn-outline", !on); sw.classList.toggle("btn-soft", on); sw.blur();
+    sw.querySelector("[data-ev-icon]").className = (on ? "icon-[tabler--calendar-off]" : "icon-[tabler--calendar]") + " h-5 w-5";
   }
   sw.onclick = () => {
     if (isDesktop()) { wrap.dataset.dc = wrap.dataset.dc === "1" ? "0" : "1"; localStorage.setItem("ev-cal", wrap.dataset.dc); syncOff(); }
