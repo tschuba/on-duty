@@ -1,0 +1,47 @@
+name: Release Major
+
+# Manual: opens a dedicated PR that bumps package.json to the next major version.
+# The PR carries the `major` label, so `Bump Version` accepts it; merging it
+# tags the release via tag-release.yml. Uses a GitHub App token so the PR's checks run.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Open major bump PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          cur=$(node -p 'require("./package.json").version')
+          new="$(( ${cur%%.*} + 1 )).0.0"
+          branch="release/v$new"
+          npm pkg set version="$new"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "chore: bump version to $new"
+          git push origin "$branch"
+          gh label create major --color d73a4a --description "Breaking change: major version bump" 2>/dev/null || true
+          gh pr create --base master --head "$branch" --label major \
+            --title "feat!: release $new" \
+            --body "Major release $new. Merging tags v$new and creates the release draft."

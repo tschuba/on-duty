@@ -24,3 +24,5 @@ docs/
 !docs/observability/dashboard.json
 *.md
 # Tailwind liest nur src/ und public/js (@source in src/styles/app.css); Doku darf das CSS nicht beeinflussen.
+src/tests/
+vitest.config.ts
