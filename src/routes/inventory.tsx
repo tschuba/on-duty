@@ -32,6 +32,9 @@ import { inventoryFieldDefs, inventoryFieldValues } from "../db/schema/index.js"
 import { availableQuantity, itemStatus, loanStatus } from "../lib/lending.js";
 import { deriveMemberStatus } from "../lib/status.js";
 import { env } from "../env.js";
+import { ToggleFilter } from "../components/toggle-filter.js";
+import { QrCode } from "../components/qr-code.js";
+import { loadOrgConfig } from "../lib/org-config.js";
 import { inventoryFieldRoutes, inventoryTitle, renderFieldList } from "./inventory-fields.js";
 import { inventoryInspectionTemplateRoutes, inspectionTitle, renderTemplateList } from "./inventory-inspection-templates.js";
 import { inventoryTemplateRoutes, renderTemplateList as renderItemTemplateList } from "./inventory-templates.js";
@@ -2213,6 +2216,45 @@ function LendingCard({ item, lending, today, canManage }: { item: ItemWithRelati
 }
 
 // Muss nach den statischen Pfaden (/inspections, /search-members) stehen.
+// GET /inventory/:id/label — Etikett 99,1 × 67,7 mm (A4-Bogen 2×4); QR zeigt auf den stabilen Kurzlink /i/:id.
+inventoryRoutes.get("/:id/label", requireAuth("inventory:read"), async (c) => {
+  const item = await fetchItem(c.req.param("id"));
+  if (!item) return c.notFound();
+  const { orgName } = await loadOrgConfig();
+  const number = sortedNumbers(item)[0];
+  // Scan-Hinweis nur, wo der QR anonym zur Anfrageseite führt; interne Gegenstände sollen Fremde nicht zum Scannen einladen.
+  const li = await db.query.lendingItems.findFirst({ where: eq(lendingItems.inventoryItemId, item.id) });
+  const requestable = !!li?.publicRequestable && !item.retiredAt;
+  // Schrift so groß, dass das längste Wort in die ~167 px breite Textspalte passt (Oswald fett ≈ 0,46 em je Zeichen); Browser trennen Deutsch nicht zuverlässig.
+  // shortcut: Näherung statt Messung, bei anderer Schrift oder Spaltenbreite den Faktor nachmessen.
+  const longestWord = Math.max(...item.name.split(/\s+|(?<=-)/).map((w) => w.length));
+  const nameFont = Math.max(13, Math.min(30, Math.floor(167 / (0.46 * longestWord))));
+  const color = c.req.query("color") !== "0";
+  const accent = color ? "border-primary text-primary" : "border-black";
+  const base = `/inventory/${item.id}/label`;
+  const toggle = <div class="print:hidden mb-2"><ToggleFilter items={[{ label: t("inventory.label.color"), checked: color, href: color ? `${base}?color=0` : base }]} /></div>;
+  return c.html(
+    <Layout title={item.name} user={c.get("user")!}>
+      <div class="max-w-2xl mx-auto print-page">
+        <PageHeader title={t("inventory.label.title")} backHref={`/inventory/${item.id}`} backLabel={item.name} actions={<HeaderAction variant="primary" icon="icon-[tabler--printer]" label={t("inventory.label.print")} onclick="window.print()" class="btn-primary" />} />
+        <div class="text-sm mb-2 print:hidden"><p class="opacity-70">{t(requestable ? "inventory.label.hint.public" : "inventory.label.hint.internal")}</p><p class="text-xs opacity-50 mt-1">{t("inventory.label.format")}</p></div>
+        {toggle}
+        <div class="print-aushang label-light flex flex-col p-5 border border-base-300 rounded-box bg-white text-black overflow-hidden print:border-0 print:rounded-none" style="width:99.1mm;height:67.7mm;print-color-adjust:exact">
+          <p class={`border-b-2 ${accent} pb-2 text-center text-[11px] font-bold uppercase tracking-[.12em] truncate`}>{orgName}</p>
+          <div class="flex flex-1 min-h-0 items-center gap-5">
+            <QrCode value={new URL(`/i/${item.id}`, env.OIDC_APP_URL).toString()} icon="package" mono={!color} class="w-36 h-36 shrink-0" />
+            <div class="min-w-0 leading-tight">
+              <p class="font-bold break-words line-clamp-3" style={`font-family: var(--font-heading); font-size: ${nameFont}px`}>{item.name}</p>
+              {number && <p class="font-mono text-sm mt-2 truncate">{number}</p>}
+            </div>
+          </div>
+          {requestable && <p class="text-center"><span class={`inline-flex items-center gap-2 border-[1.5px] ${accent} rounded-full px-4 py-1 text-xs font-semibold`}><Icon name="icon-[tabler--scan]" class="h-4 w-4" />{t("inventory.label.scan")}</span></p>}
+        </div>
+      </div>
+    </Layout>
+  );
+});
+
 inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const user = c.get("user")!;
   const item = await fetchItem(c.req.param("id"));
@@ -2246,7 +2288,7 @@ inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const plural = item.quantity > 1;
   return c.html(
     <Layout title={item.name} user={user}>
-      <PageHeader title={<>{item.name} <span class={`badge badge-sm ${status === "retired" ? "badge-neutral" : status === "lendable" ? "badge-info" : "badge-success"}`}>{t(`inventory.status.${status}`)}</span></>} backHref="/inventory" actions={<DetailActions editHref={canManage ? `/inventory/${item.id}/edit` : undefined} remove={retireAction} />} />
+      <PageHeader title={<>{item.name} <span class={`badge badge-sm ${status === "retired" ? "badge-neutral" : status === "lendable" ? "badge-info" : "badge-success"}`}>{t(`inventory.status.${status}`)}</span></>} backHref="/inventory" actions={<><HeaderAction icon="icon-[tabler--qrcode]" label={t("inventory.label.menu")} href={`/inventory/${item.id}/label`} class="btn-outline" hideLabel="hidden" /><DetailActions editHref={canManage ? `/inventory/${item.id}/edit` : undefined} remove={retireAction} /></>} />
       {item.retiredAt && (
         <div class="alert alert-warning max-w-2xl mb-4">
           {t("inventory.retire.retiredNotice", { date: formatDate(item.retiredAt) })}{item.retiredReason ? ` — ${item.retiredReason}` : ""}
