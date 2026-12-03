@@ -80,11 +80,22 @@ async function withRsvpInfo(rows: EventRow[], user: AuthedUser): Promise<EventRo
   });
 }
 
+// Zu-/Absage direkt in der Listenzeile (normales Formular, Antwort leitet zurück; Klick löst keinen Zeilen-Link aus).
+function RsvpQuick({ ev, mine, full }: { ev: EventRow; mine: RsvpStatus | null; full: boolean }) {
+  return (
+    <form method="post" action={`/events/${ev.id}/rsvp/quick`} class="inline-flex join align-middle ml-1" onclick="event.stopPropagation()">
+      <button name="status" value="yes" disabled={full && mine !== "yes"} class={`btn btn-xs join-item ${mine === "yes" ? "btn-success" : "btn-outline"}`} aria-pressed={mine === "yes"}><Icon name="icon-[tabler--check]" class="h-4 w-4" />{t("events.rsvp.yes")}</button>
+      <button name="status" value="no" class={`btn btn-xs join-item ${mine === "no" ? "btn-neutral" : "btn-outline"}`} aria-pressed={mine === "no"}><Icon name="icon-[tabler--x]" class="h-4 w-4" />{t("events.rsvp.no")}</button>
+    </form>
+  );
+}
+
 function RsvpLine({ ev }: { ev: EventRow }) {
   const r = ev.rsvp;
   if (!ev.rsvpEnabled || !r || ev.cancelledAt) return null;
   const free = ev.maxParticipants == null ? null : ev.maxParticipants - r.yes;
-  const mine = r.mine ? t(r.mine === "yes" ? "events.rsvp.mineYes" : "events.rsvp.mineNo") : r.invited && !rsvpLock(ev, false) ? <span class="badge badge-sm badge-primary">{t("events.rsvp.mineOpen")}</span> : null;
+  const canAnswer = r.invited && !rsvpLock(ev, false);
+  const mine = canAnswer ? <RsvpQuick ev={ev} mine={r.mine} full={free != null && free <= 0} /> : r.mine ? <span class={`badge badge-sm ${r.mine === "yes" ? "badge-success" : "badge-ghost"}`}>{t(r.mine === "yes" ? "events.rsvp.mineYes" : "events.rsvp.mineNo")}</span> : r.invited && !rsvpLock(ev, false) ? <span class="badge badge-sm badge-primary">{t("events.rsvp.mineOpen")}</span> : null;
   return (
     <div class="text-sm opacity-70">
       {free == null ? t("events.rsvp.yesCount", { n: r.yes }) : free <= 0 ? <span class="badge badge-sm badge-warning">{t("events.rsvp.soldOut")}</span> : free === 1 ? t("events.rsvp.listFreeOne") : t("events.rsvp.listFree", { n: free })}
@@ -159,13 +170,16 @@ function EventTimeLabel({ ev, tz, card }: { ev: Event; tz: string; card?: boolea
     if (card && sameDay) return <>{t("events.allDayShort")}</>; // Datum steht schon im Datumsblock
     return <>{formatDay(ev.startsAt, tz)}{!sameDay && <> – {formatDay(ev.endsAt, tz)}</>}</>;
   }
-  return <span data-utc-start={ev.startsAt.getTime()} data-utc-end={ev.endsAt.getTime()}>{formatDateTime(ev.startsAt, tz)} – {formatTime(ev.endsAt, tz)}</span>;
+  const sameDay = toLocalDate(ev.startsAt, tz) === toLocalDate(ev.endsAt, tz);
+  const start = card && sameDay ? formatTime(ev.startsAt, tz) : formatDateTime(ev.startsAt, tz); // Datum steht schon im Datumsblock
+  return <span data-utc-start={ev.startsAt.getTime()} data-utc-end={ev.endsAt.getTime()}>{start} – {formatTime(ev.endsAt, tz)}</span>;
 }
 
 // Ort in der Liste: bei Koordinaten OSM-Link (neuer Tab, ohne Zeilenklick), sonst Text.
 function EventPlace({ ev }: { ev: Pick<Event, "location" | "latitude" | "longitude"> }) {
-  if (ev.latitude == null || ev.longitude == null) return <>{ev.location}</>;
-  return <a href={osmUrl(ev.latitude, ev.longitude)} target="_blank" rel="noopener" class="link" onclick="event.stopPropagation()">{ev.location || t("events.location.onMap")}</a>;
+  const pin = <Icon name="icon-[tabler--map-pin]" class="h-4 w-4 inline-block align-[-0.2em] mr-0.5" />;
+  if (ev.latitude == null || ev.longitude == null) return <>{pin}{ev.location}</>;
+  return <a href={osmUrl(ev.latitude, ev.longitude)} target="_blank" rel="noopener" class="link link-hover" onclick="event.stopPropagation()">{pin}{ev.location || t("events.location.onMap")}</a>;
 }
 
 // Koordinatenfeld des Formulars -> Spaltenwerte (leer = null).
@@ -199,7 +213,6 @@ function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: str
               <div class="bg-primary text-primary-content rounded-box shrink-0 w-14 sm:w-16 flex flex-col items-center justify-center py-2 leading-tight">
                 <span class="text-xl sm:text-2xl font-bold">{Number(day.slice(8, 10))}</span>
                 <span class="text-xs uppercase">{MONTH_ABBR[monthIdx]}</span>
-                <span class="text-xs opacity-80">{day.slice(0, 4)}</span>
               </div>
               <div class="min-w-0 space-y-1 lg:space-y-1.5">
                 <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}{linked && ev.visibility === "public" && <span class="inline-block ml-2 align-middle text-primary" title={t("events.form.visibility.public")}><Icon name="icon-[tabler--world]" class="h-4 w-4" /><span class="sr-only">{t("events.form.visibility.public")}</span></span>}</div>
@@ -280,7 +293,7 @@ function CalendarPrintSheet() {
 function CalendarSwitch() {
   return (
     <button type="button" id="ev-switch" class="btn btn-outline btn-primary gap-2" aria-pressed="true">
-      <span data-ev-icon class="icon-[tabler--calendar] h-5 w-5" aria-hidden="true" />
+      <span data-ev-icon class="icon-[tabler--calendar-star] h-5 w-5" aria-hidden="true" />
       <span data-ev-label class="@max-xl:hidden">{t("events.view.calendar")}</span>
     </button>
   );
@@ -301,8 +314,8 @@ function EventsBrowser({ rows, tz, canManage, base, tagFilter, monthParam }: { r
   const data = { days, months, focus: months[fi], base, tags: tagFilter, dayColors };
   return (
     <>
-      <div id="ev-wrap" data-m="list" data-dc="1" class="group">
-        <div class="hidden group-data-[m=cal]:block lg:group-data-[dc=1]:block lg:group-data-[dc=0]:hidden lg:sticky lg:top-[calc(var(--nav-h)+var(--header-h))] lg:z-10 bg-base-100 pb-2 mb-4">
+      <div id="ev-wrap" data-m="list" data-dc="1" class="group xl:data-[dc=1]:grid xl:data-[dc=1]:grid-cols-[19rem_minmax(0,1fr)] xl:data-[dc=1]:gap-8 xl:data-[dc=1]:items-start">
+        <div class="hidden group-data-[m=cal]:block lg:group-data-[dc=1]:block lg:group-data-[dc=0]:hidden lg:sticky lg:top-[calc(var(--nav-h)+var(--header-h))] lg:z-10 bg-base-100 pb-2 mb-4 lg:group-data-[dc=1]:border-b lg:group-data-[dc=1]:border-base-300 xl:group-data-[dc=1]:border xl:group-data-[dc=1]:rounded-box xl:group-data-[dc=1]:p-2">
           <div id="ev-calendar"></div>
         </div>
         <div class="min-w-0 group-data-[m=cal]:hidden lg:group-data-[m=cal]:block">
@@ -311,7 +324,7 @@ function EventsBrowser({ rows, tz, canManage, base, tagFilter, monthParam }: { r
       </div>
       <script type="application/json" id="ev-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <link rel="stylesheet" href="/css/vanilla-calendar.css" />
-      <style>{`#ev-calendar [data-vc-date][data-vc-date-month=prev],#ev-calendar [data-vc-date][data-vc-date-month=next]{visibility:hidden}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--ev-dot,currentColor) 2.5px,transparent 3px)}`}</style>
+      <style>{`#ev-calendar [data-vc-date][data-vc-date-month=prev],#ev-calendar [data-vc-date][data-vc-date-month=next]{visibility:hidden}@media(min-width:1024px) and (max-width:1279px){#ev-calendar .vc-column:nth-child(3){display:none}}@media(min-width:1280px){#ev-calendar .vc-column:nth-child(2){display:none}#ev-calendar .vc-column:nth-child(3){display:none}}@media(min-width:1280px) and (min-height:900px){#ev-calendar .vc-column:nth-child(2){display:block}}@media(min-width:1280px) and (min-height:1180px){#ev-calendar .vc-column:nth-child(3){display:block}}#ev-calendar [data-vc=grid]{column-gap:2.5rem;justify-content:center}#ev-calendar .vc-column{flex:0 0 auto;width:17.5rem}#ev-calendar{--vc-date-disabled-color:color-mix(in oklab,var(--color-base-content) 55%,transparent);--vc-date-weekend-disabled-color:color-mix(in oklab,var(--color-error) 55%,transparent)}#ev-calendar [data-vc-date-disabled] [data-vc-date-btn]{opacity:1}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{font-weight:700}#ev-calendar [data-vc-date-today] [data-vc-date-btn]{outline:2px solid var(--color-primary);outline-offset:-2px;border-radius:.5rem;opacity:1;font-weight:700}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--ev-dot,currentColor) 2.5px,transparent 3px)}`}</style>
       <script type="module" dangerouslySetInnerHTML={{ __html: EVENTS_SCRIPT }} />
     </>
   );
@@ -327,6 +340,7 @@ const EVENTS_SCRIPT = `
   const sw = document.getElementById("ev-switch");
   const rows = (sel) => [...tbody.querySelectorAll(sel)];
   const isDesktop = () => matchMedia("(min-width: 1024px)").matches;
+  const isWide = () => matchMedia("(min-width: 1280px)").matches; // ab xl steht der Kalender neben der Liste
   const pad = (n) => String(n).padStart(2, "0");
 
   const LABELS = { cal: ${JSON.stringify(t("events.view.calendar"))}, list: ${JSON.stringify(t("events.view.list"))} };
@@ -337,7 +351,7 @@ const EVENTS_SCRIPT = `
     sw.setAttribute("aria-pressed", String(desk ? on : false));
     sw.classList.toggle("btn-active", desk && on);
     sw.querySelector("[data-ev-label]").textContent = desk ? LABELS.cal : LABELS[other];
-    sw.querySelector("[data-ev-icon]").className = (desk || other === "cal" ? "icon-[tabler--calendar]" : "icon-[tabler--list]") + " h-5 w-5";
+    sw.querySelector("[data-ev-icon]").className = (desk || other === "cal" ? "icon-[tabler--calendar-star]" : "icon-[tabler--list]") + " h-5 w-5";
   }
   sw.onclick = () => {
     if (isDesktop()) { wrap.dataset.dc = wrap.dataset.dc === "1" ? "0" : "1"; localStorage.setItem("ev-cal", wrap.dataset.dc); syncOff(); }
@@ -350,7 +364,8 @@ const EVENTS_SCRIPT = `
   // Die Liste scrollt unter dem klebenden Kalender: dessen Höhe wird zum oberen Versatz für Ankerzeile und Scroll-Ziel.
   const calEl = document.getElementById("ev-calendar").parentElement;
   let off = 80;
-  const syncOff = () => { const top = isDesktop() ? parseFloat(getComputedStyle(calEl).top) || 80 : 80; off = top + (isDesktop() && wrap.dataset.dc === "1" ? calEl.offsetHeight : 0); wrap.style.setProperty("--ev-off", off + "px"); };
+  const hdrBottom = () => { const h = document.querySelector(".page-header"); return h ? h.getBoundingClientRect().bottom + 8 : 80; }; // Liste nicht unter den klebenden Kopf scrollen
+  const syncOff = () => { const top = isDesktop() ? parseFloat(getComputedStyle(calEl).top) || 80 : hdrBottom(); off = top + (isDesktop() && !isWide() && wrap.dataset.dc === "1" ? calEl.offsetHeight : 0); wrap.style.setProperty("--ev-off", off + "px"); };
   new ResizeObserver(syncOff).observe(calEl);
   addEventListener("resize", syncOff);
   syncSwitch();
@@ -1422,6 +1437,17 @@ eventRoutes.post("/:id/rsvp", requireAuth(), async (c) => {
   const member = await memberForUser(user.id);
   if (!status || !member || !(await invitedMembers(ev)).includes(member.id)) return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
   return rsvpResponse(c, ev, user, await setRsvp(ev.id, member.id, status, user.permissions.has("events:manage")), status);
+});
+
+// POST /events/:id/rsvp/quick — Zu-/Absage aus der Liste, danach zurück in den Monat des Termins.
+eventRoutes.post("/:id/rsvp/quick", requireAuth(), async (c) => {
+  const { user, ev } = await rsvpEvent(c);
+  if (!ev) return c.notFound();
+  const status = toStatus((await c.req.parseBody()).status);
+  const member = await memberForUser(user.id);
+  if (!status || !member || !(await invitedMembers(ev)).includes(member.id)) return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
+  await setRsvp(ev.id, member.id, status, user.permissions.has("events:manage")); // gesperrt/voll: Liste zeigt danach den echten Stand
+  return c.redirect(`/events?month=${toLocalDate(ev.startsAt, resolveTimezone(c)).slice(0, 7)}`, 303);
 });
 
 // GET /events/:id/rsvp/section — Abschnitt neu sortiert (HTMX-Fragment).
