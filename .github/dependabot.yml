@@ -7,10 +7,17 @@ updates:
       day: monday
     commit-message:
       prefix: "fix"
+      prefix-development: "chore"
     reviewers:
       - tschuba
     groups:
+      dev:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
       non-major:
+        dependency-type: production
         update-types:
           - minor
           - patch

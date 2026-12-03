@@ -20,7 +20,7 @@ Dieses Projekt verwendet [Conventional Commits](https://www.conventionalcommits.
 <type>[optional scope]: <description>
 ```
 
-Erlaubte Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`, `revert`
+Erlaubte Typen (maßgeblich: `pr-version-bump.yml`): `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`, `revert`
 
 Beispiele:
 ```
@@ -29,11 +29,7 @@ fix(auth): fix session expiry on OIDC redirect
 chore: update dependencies
 ```
 
-Ein Git-Hook prüft das Format automatisch. Einmalig einrichten:
-
-```bash
-pnpm install  # richtet den Hook automatisch ein
-```
+Geprüft wird nur der PR-Titel (siehe „Pull Requests“); einzelne Commits auf dem Branch sind frei, da per Squash gemergt wird.
 
 ## Pull Requests
 
@@ -133,12 +129,15 @@ Der Check `Bump Version` setzt daraus die Version in `package.json` und pusht ei
 
 | Titel | Bump |
 | --- | --- |
-| `fix:`, `perf:` | patch |
+| `fix:`, `perf:`, `refactor:`, `style:`, `revert:` | patch (nur wenn der PR Image-Dateien ändert) |
 | `feat:` | minor |
-| `feat!:` / `BREAKING CHANGE` im PR-Text | major |
-| `chore:`, `docs:`, `test:`, `ci:`, `style:`, `build:`, `refactor:`, `revert:` | kein Bump |
+| Label `major` am PR (bestehender PR) | major |
+| `feat!:` / `BREAKING CHANGE` im PR-Text ohne Label `major` | minor, der Check warnt |
+| `chore:`, `docs:`, `test:`, `ci:`, `build:` | kein Bump |
 
-Ändert ein PR Dateien, die ins Image einfließen (`src/`, `drizzle/`, `public/`, `package.json`, Lockfile, `Dockerfile`, `tsup.config.ts`, `drizzle.config.ts`, `branding/`, `scripts/zitadel-init.mjs`, `scripts/copy-fonts.mjs`, `scripts/copy-htmx.mjs`; maßgeblich ist `FILTER` in `pr-version-bump.yml`), ist ein Bump-Typ (`fix`/`feat`/`perf`) Pflicht, sonst schlägt der Check fehl.
+Ändert ein PR Dateien, die ins Image einfließen (`src/`, `drizzle/`, `public/`, `package.json`, Lockfile, `Dockerfile`, `tsup.config.ts`, `drizzle.config.ts`, `branding/`, `scripts/zitadel-init.mjs`, `scripts/copy-fonts.mjs`, `scripts/copy-htmx.mjs`; maßgeblich ist `FILTER` in `pr-version-bump.yml`), ist ein Bump-Typ (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) Pflicht, sonst schlägt der Check fehl. `src/tests/` zählt nicht dazu. Die Typenliste im Workflow `pr-version-bump.yml` ist maßgeblich.
+
+Eigener Major-Release-PR: Actions → „Release Major“ → Run workflow. Der Workflow öffnet einen PR `feat!: release X.0.0` mit Label `major` und angehobener Version.
 
 Nach dem Merge mit neuer Version entstehen Tag `vX.Y.Z` und ein Release-**Draft**; ältere, unveröffentlichte Drafts (inkl. Tags) werden dabei gelöscht. Das Veröffentlichen des Drafts baut die Docker-Tags `latest`, `X.Y.Z`, `X.Y`, `X`; `edge` kommt bei jedem Push auf `master`.
 

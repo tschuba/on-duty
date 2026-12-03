@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
-@source ".." ;
+@source "..";
+@source not "../tests";
 @source "../../public/js";
 @source "../../public/offline.html";
 @plugin "daisyui";
