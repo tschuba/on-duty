@@ -34,9 +34,9 @@ Eine App kann für mehrere eigene Repos dienen. Rechte gelten pro App, nicht pro
 
 | Ort | Name | Inhalt |
 |---|---|---|
-| Actions → Variables | `AUTOMATION_APP_ID` | App-ID |
+| Actions → Variables | `AUTOMATION_APP_CLIENT_ID` | Client-ID der App (App-Einstellungen → General) |
 | Actions → Secrets | `AUTOMATION_APP_PRIVATE_KEY` | gesamter Inhalt der `.pem` |
-| Dependabot → Secrets | `AUTOMATION_APP_ID`, `AUTOMATION_APP_PRIVATE_KEY` | wie oben (Dependabot-Läufe sehen nur Dependabot-Secrets) |
+| Dependabot → Secrets | `AUTOMATION_APP_CLIENT_ID`, `AUTOMATION_APP_PRIVATE_KEY` | wie oben (Dependabot-Läufe sehen nur Dependabot-Secrets) |
 
 Die `.pem`-Datei danach löschen. Im Workflow begrenzt `repositories:` das Token auf das aktuelle Repo.
 
