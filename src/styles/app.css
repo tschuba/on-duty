@@ -96,6 +96,9 @@
   --color-base-300: #0c1015;
 }
 
+/* Etikett: immer die hellen Markenfarben (Papier ist weiß), auch im Dark-Theme; Werte wie in :root oben. */
+.label-light { --color-primary: #2a5280; --color-accent: #2a8c94; }
+
 /* Busy-Overlay + Balken (Ticket 184). Abdunkelung α: Hell 0,60 / Dunkel 0,35 */
 :root { --busy-scrim: rgb(12 16 21 / 0.6); --busy-light: #5b8fd0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --busy-scrim: rgb(12 16 21 / 0.35); } }

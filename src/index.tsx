@@ -15,6 +15,7 @@ import { hookRoutes } from "./routes/hooks.js";
 import { loginRoutes } from "./routes/login.js";
 import { applyRoutes } from "./routes/apply.js";
 import { lendRoutes } from "./routes/lend.js";
+import { itemLinkRoutes } from "./routes/item-link.js";
 import { linkRoutes } from "./routes/links.js";
 import { meRoutes } from "./routes/me.js";
 import { impressumRoutes } from "./routes/impressum.js";
@@ -89,6 +90,9 @@ app.route("/impressum", impressumRoutes);
 
 // Public loan request form — no auth guard, see backlog "Verleih-Anfrageformular"
 app.route("/lend", lendRoutes);
+
+// Kurzlink der Inventar-Etiketten (QR) — öffentlich, verzweigt nach Login
+app.route("/i", itemLinkRoutes);
 
 // Signed token links from mails (RSVP, opt-out) — public, see backlog 149
 app.route("/link", linkRoutes);
