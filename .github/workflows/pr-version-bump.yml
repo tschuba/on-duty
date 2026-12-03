@@ -112,6 +112,16 @@ jobs:
           changed=$(git diff --name-only origin/master...HEAD -- "${FILTER[@]}" ':(exclude)src/tests/')
           if [ -z "$changed" ]; then echo "No build-affecting changes, no bump."; exit 0; fi
 
+          # devDependencies never reach the image (deps stage installs --prod): if only package.json and
+          # the lockfile changed and package.json differs solely in version/devDependencies, skip.
+          # shortcut: a dev bump that also shifts a shared prod transitive in the lockfile goes unnoticed.
+          if [ -z "$(echo "$changed" | grep -v -x -e package.json -e pnpm-lock.yaml)" ]; then
+            strip='const p=JSON.parse(require("fs").readFileSync(0));delete p.version;delete p.devDependencies;console.log(JSON.stringify(p))'
+            if [ "$(git show origin/master:package.json | node -e "$strip")" = "$(node -e "$strip" < package.json)" ]; then
+              echo "Only devDependencies changed, no bump."; exit 0
+            fi
+          fi
+
           level=$(bump_level "$TYPE" "$TITLE" "$BODY" "$LABELS")
           if is_breaking "$TITLE" "$BODY" && [[ ",$LABELS," != *",major,"* ]]; then
             echo "::warning::Breaking change marker found but label 'major' is missing; bumping minor only."
