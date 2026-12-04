@@ -40,9 +40,10 @@ import { rolesPage } from "./roles.js";
 import { TitleSwitch } from "../components/title-switch.js";
 import { trainingRecords } from "../db/schema/index.js";
 
-import { ApplicationFormSettings, ApplicationLinks } from "../components/application-links.js";
+import { ApplicationFormSettings, ApplicationLinkRows, ApplicationLinks } from "../components/application-links.js";
 import { loadApplicationForms } from "../lib/application-forms.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
+import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 export const memberRoutes = new Hono<{ Variables: Variables }>();
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -185,7 +186,8 @@ async function countOpenRequests() {
 }
 
 function genderBreakdown(c: { m: number; w: number; o: number }) {
-  return <>{c.m > 0 && <span>{c.m} ♂</span>}{c.w > 0 && <span>{c.w} ♀</span>}{c.o > 0 && <span>{c.o} o.A.</span>}</>;
+  const g = (n: number, icon: "icon-[tabler--gender-male]" | "icon-[tabler--gender-female]", label: string) => <span class="inline-flex items-center gap-0.5" title={label}>{n}<Icon name={icon} class="w-4 h-4" /><span class="sr-only">{label}</span></span>;
+  return <>{c.m > 0 && g(c.m, "icon-[tabler--gender-male]", t("members.form.genderMale"))}{c.w > 0 && g(c.w, "icon-[tabler--gender-female]", t("members.form.genderFemale"))}{c.o > 0 && <span>{c.o} o.A.</span>}</>;
 }
 
 // Kachel-Filter (status/age) wie in den Links; Reihenfolge egal.
@@ -227,6 +229,17 @@ export function StatsCards({ all, openRequests = null, current }: { all: MemberW
   const children = genderCount("children");
 
   return (
+    <>
+    <StatsBar storageKey="members_statsVisible" summary={<>
+      {openRequests ? <SummaryBadge tone="badge-warning">{openRequests} {t("members.stats.requested")}</SummaryBadge> : null}
+      <SummaryBadge tone="badge-success">{counts.active + counts.youth + counts.children} {t("members.stats.activeAll")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft badge-success" tier={4}>{counts.active} {t("members.stats.activeShort", { age: env.YOUTH_AGE_LIMIT })}</SummaryBadge>
+      <SummaryBadge tone="badge-soft badge-secondary" tier={3}>{counts.youth} {t("members.stats.youth")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft badge-info" tier={3}>{counts.children} {t("members.stats.children")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft" tier={2}>{counts.passive} {t("members.stats.passive")}</SummaryBadge>
+      <SummaryBadge tone="badge-primary badge-soft" tier={1}>{counts.supporting} {t("members.stats.supporting")}</SummaryBadge>
+      <SummaryBadge tone="badge-ghost" tier={4}>{counts.left + counts.deceased} {t("members.stats.former")}</SummaryBadge>
+    </>}>
     <StatGrid id="members-stats" cols={openRequests ? 8 : 7} class={openRequests ? "pt-3" : undefined}>
       {openRequests ? <StatCard label={t("members.stats.requested")} value={openRequests} tone="text-warning font-bold" href="/members?status=requested" link="filter" highlight {...sx("requested")} /> : null}
       <StatCard label={t("members.stats.activeAll")} value={counts.active + counts.youth + counts.children} tone="text-base-content" inline accent="border-t-4 border-success" {...link("status=active", counts.active + counts.youth + counts.children)} {...sx("activeAll")}>
@@ -250,6 +263,8 @@ export function StatsCards({ all, openRequests = null, current }: { all: MemberW
         </div>
       </StatCard>
     </StatGrid>
+    </StatsBar>
+    </>
   );
 }
 
@@ -1143,17 +1158,15 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
   return c.html(
     <Layout title={t("members.title")} user={user}>
       <PageHeader title={<span class="flex items-center [&_details]:min-w-0"><TitleSwitch items={memberViews(user.permissions as Set<string>, "members")} /><HelpLink href="/help/members#status" label={t("help.members.aria.context")} /></span>} actions={<>
-        {canReview && <ApplicationLinks forms={forms} canManageForms={user.permissions.has("applications:manage")} />}
+        {canReview && <span class="@max-md:hidden"><ApplicationLinks forms={forms} canManageForms={user.permissions.has("applications:manage")} /></span>}
         <div class="dropdown dropdown-end ml-2">
-          <div tabindex={0} role="button" class="btn btn-neutral btn-square" aria-label={t("common.moreActions")} title={t("common.moreActions")}>
-            <Icon name="icon-[tabler--dots-vertical]" class="h-5 w-5" />
+          <div tabindex={0} role="button" class="btn btn-outline btn-square" aria-label={t("common.moreActions")} title={t("common.moreActions")}>
+            <Icon name="icon-[tabler--dots]" class="h-5 w-5" />
           </div>
-          <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-56 p-2 shadow">
-            <li><label class="flex items-center gap-2 cursor-pointer" title={t("members.stats.toggle")}>
-              <Icon name="icon-[tabler--chart-bar]" class="h-5 w-5" />
-              <span class="flex-1">{t("members.stats.toggle")}</span>
-              <input type="checkbox" id="members-stats-toggle" class="toggle toggle-sm" aria-label={t("members.stats.toggle")} onchange="toggleMembersStats(this.checked)" />
-            </label></li>
+          <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
+            {canReview && <li class="menu-title @md:hidden">{t("applications.links.title")}</li>}
+            {canReview && <ApplicationLinkRows forms={forms} canManageForms={user.permissions.has("applications:manage")} liClass="@md:hidden border-b-0!" />}
+            {canReview && <li class="@md:hidden"><hr class="border-base-content/15 my-1 p-0" /></li>}
             {user.permissions.has("import:run") && <li><a href="/import?kind=members"><Icon name="icon-[tabler--upload]" class="h-5 w-5" />{t("import.action")}</a></li>}
             <MembersExportButton empty={sorted.length === 0} />
           </ul>
@@ -1176,14 +1189,6 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
       {/* Restore pageSize from localStorage on first load */}
       <script dangerouslySetInnerHTML={{ __html: `
         (function() {
-          const stats = document.getElementById('members-stats');
-          const savedStats = localStorage.getItem('members_statsVisible');
-          if (stats && savedStats) stats.style.display = savedStats === '1' ? 'block' : 'none';
-          document.getElementById('members-stats-toggle').checked = getComputedStyle(stats).display !== 'none';
-          window.toggleMembersStats = function(show) {
-            stats.style.display = show ? 'block' : 'none';
-            localStorage.setItem('members_statsVisible', show ? '1' : '0');
-          };
           const saved = localStorage.getItem('members_pageSize');
           const url = new URL(window.location.href);
           if (saved && !url.searchParams.has('pageSize')) {

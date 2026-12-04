@@ -25,6 +25,7 @@ import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { parseRange, rangeParams, rangePresets, todayStr } from "../lib/quick-range.js";
 import { buildListUrl, parseMulti, parsePagination, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
+import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js";
 import { Pager } from "../components/pager.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -419,6 +420,13 @@ const eur = (cents: number) => formatAmount(cents / 100);
 function DonationStats({ s, openHref }: { s: DonationSummary; openHref: string }) {
   const dash = (n: number, text: string) => (s.count === 0 ? "–" : n === 0 ? "0" : text);
   return (
+    <StatsBar storageKey="donations_statsVisible" summary={<>
+      <SummaryBadge tone="badge-warning">{s.open.count} {t("donations.stats.open")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft">{eur(s.cents)} {t("donations.stats.total")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft" tier={2}>{s.count} {t("donations.stats.count")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft" tier={3}>{s.count === 0 ? "–" : eur(s.averageCents)} {t("donations.stats.average")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft" tier={4}>{s.donors} {t("donations.stats.donors")}</SummaryBadge>
+    </>}>
     <StatGrid id="donations-stats" cols={5}>
         <StatCard label={t("donations.stats.open")} value={s.open.count} tone="text-warning" href={openHref} link="filter">
           <div class="stat-desc text-sm">{dash(s.open.count, eur(s.open.cents))}</div>
@@ -428,6 +436,7 @@ function DonationStats({ s, openHref }: { s: DonationSummary; openHref: string }
         <StatCard label={t("donations.stats.average")} value={s.count === 0 ? "–" : eur(s.averageCents)} />
         <StatCard label={t("donations.stats.donors")} value={s.donors} />
       </StatGrid>
+    </StatsBar>
   );
 }
 
@@ -486,29 +495,12 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
   return c.html(
     <Layout title={donorView ? `${t("donations.tabs.donors")} · ${t("donations.title")}` : t("donations.title")} user={user}>
       <PageHeader title={<TitleSwitch items={views} />} actions={<>
-        {!donorView && <label class="flex items-center gap-2 cursor-pointer" title={t("donations.stats.toggle")}>
-          <Icon name="icon-[tabler--chart-bar]" class="w-5 h-5" />
-          <span class="@max-xl:hidden">{t("donations.stats.toggle")}</span>
-          <input type="checkbox" id="donations-stats-toggle" class="toggle" aria-label={t("donations.stats.toggle")} onchange="toggleDonationsStats(this.checked)" />
-        </label>}
         {canRecord && (donorView
           ? <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("donors.addDonor")} href="/donors/new" class="btn-primary" />
           : <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("donations.newDonation")} href="/donations/new" class="btn-primary" />)}
       </>} />
 
       {!donorView && <DonationStats s={summarizeDonations(filtered)} openHref={buildListUrl("/donations", { ...state, receipt: ["open"] })} />}
-      {!donorView && <script dangerouslySetInnerHTML={{ __html: `
-        (function() {
-          const stats = document.getElementById('donations-stats');
-          const saved = localStorage.getItem('donations_statsVisible');
-          if (saved) stats.style.display = saved === '1' ? 'block' : 'none';
-          document.getElementById('donations-stats-toggle').checked = getComputedStyle(stats).display !== 'none';
-          window.toggleDonationsStats = function(show) {
-            stats.style.display = show ? 'block' : 'none';
-            localStorage.setItem('donations_statsVisible', show ? '1' : '0');
-          };
-        })();
-      ` }} />}
 
       <PageSearch label={t("donations.title")} value={search} hidden={[...keep, ...rangeHidden, ...receipt.map((r): [string, string] => ["receipt", r])]} />
       <FilterDialog navbar id="donations-filter-dialog" hidden={[...keep, ...(search ? [["search", search] as [string, string]] : [])]}

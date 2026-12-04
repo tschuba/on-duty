@@ -33,6 +33,44 @@ export function formatFormStatusText(form: ApplicationForm | undefined): { text:
 
 type Forms = Partial<Record<"membership" | "youth", ApplicationForm | undefined>>;
 
+// Formularzeilen (Status, Kopieren/Teilen, Öffnen, Einstellungen) – gemeinsam für das Dropdown und das „⋯“-Menü.
+export function ApplicationLinkRows({ forms, canManageForms, liClass = "" }: { forms: Forms; canManageForms: boolean; liClass?: string }) {
+  return (<>
+    {(["membership", "youth"] as const).map((type) => {
+      const url = new URL(type === "membership" ? "/apply" : "/apply/youth", env.OIDC_APP_URL).toString();
+      const status = formatFormStatusText(forms[type]);
+      return (
+        <li key={type} class={`px-2 py-2 border-b border-base-content/15 last:border-b-0 ${liClass}`}>
+          <div class="flex items-center gap-2 text-sm">
+            <Icon name={type === "membership" ? "icon-[tabler--users-plus]" : "icon-[tabler--mood-boy]"} class={`h-5 w-5 shrink-0 ${status.active ? "text-success" : "text-error opacity-40"}`} />
+            <span class="font-semibold">{TYPE_LABELS[type]}</span>
+            <span class="text-xs opacity-60 truncate">{status.text}</span>
+          </div>
+          <div class="join w-full mt-2">
+            <button type="button" class="btn btn-neutral join-item flex-[2] h-11 apply-link-copy" data-url={url} title={t("applications.links.copy")} aria-label={t("applications.links.copy")} onclick="document.activeElement.blur()">
+              <Icon name="icon-[tabler--clipboard]" class="h-5 w-5" />
+            </button>
+            <a href={url} target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("applications.links.open")} aria-label={t("applications.links.open")} onclick="document.activeElement.blur()">
+              <Icon name="icon-[tabler--external-link]" class="h-5 w-5" />
+            </a>
+            {canManageForms && (
+              <button
+                type="button"
+                class="btn join-item flex-1 h-11"
+                title={t("applications.links.settings")}
+                aria-label={t("applications.links.settings")}
+                onclick={`document.getElementById('form-settings-${type}').showModal();document.activeElement.blur()`}
+              >
+                <Icon name="icon-[tabler--settings]" class="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </li>
+      );
+    })}
+  </>);
+}
+
 // Links zu den öffentlichen Antragsformularen (Dropdown) – gezeigt in der Mitgliederliste.
 export function ApplicationLinks({ forms, canManageForms }: { forms: Forms; canManageForms: boolean }) {
   return (
@@ -46,7 +84,7 @@ export function ApplicationLinks({ forms, canManageForms }: { forms: Forms; canM
           <div
             tabindex={0}
             role="button"
-            class="btn btn-ghost gap-2"
+            class="btn btn-outline gap-2"
             aria-label={`${t("applications.links.title")}: ${(["membership", "youth"] as const).map((type) => `${TYPE_LABELS[type]}: ${formatFormStatusText(forms[type]).text}`).join(", ")}`}
           >
             <Icon name="icon-[tabler--link]" class="h-5 w-5" />
@@ -63,38 +101,7 @@ export function ApplicationLinks({ forms, canManageForms }: { forms: Forms; canM
             </span>
           </div>
           <ul tabindex={0} class="dropdown-content bg-base-200 rounded-box z-50 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
-            {(["membership", "youth"] as const).map((type) => {
-              const url = new URL(type === "membership" ? "/apply" : "/apply/youth", env.OIDC_APP_URL).toString();
-              const status = formatFormStatusText(forms[type]);
-              return (
-                <li key={type} class="px-2 py-2 border-b border-base-content/15 last:border-b-0">
-                  <div class="flex items-center gap-2 text-sm">
-                    <span class={`inline-block h-2 w-2 shrink-0 rounded-full ${status.active ? "bg-success" : "bg-error"}`} />
-                    <span class="font-semibold">{TYPE_LABELS[type]}</span>
-                    <span class="text-xs opacity-60 truncate">{status.text}</span>
-                  </div>
-                  <div class="join w-full mt-2">
-                    <button type="button" class="btn join-item flex-1 h-11 apply-link-copy" data-url={url} title={t("applications.links.copy")} aria-label={t("applications.links.copy")}>
-                      <Icon name="icon-[tabler--clipboard]" class="h-5 w-5" />
-                    </button>
-                    <a href={url} target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("applications.links.open")} aria-label={t("applications.links.open")} onclick="document.activeElement.blur()">
-                      <Icon name="icon-[tabler--external-link]" class="h-5 w-5" />
-                    </a>
-                    {canManageForms && (
-                      <button
-                        type="button"
-                        class="btn join-item flex-1 h-11"
-                        title={t("applications.links.settings")}
-                        aria-label={t("applications.links.settings")}
-                        onclick={`document.getElementById('form-settings-${type}').showModal();document.activeElement.blur()`}
-                      >
-                        <Icon name="icon-[tabler--settings]" class="h-5 w-5" />
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+            <ApplicationLinkRows forms={forms} canManageForms={canManageForms} />
           </ul>
         </div>
   );
@@ -141,6 +148,10 @@ export function ApplicationFormSettings({ forms }: { forms: Forms }) {
         (function() {
           document.querySelectorAll('.apply-link-copy').forEach(function(btn) {
             btn.addEventListener('click', function() {
+              if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+                navigator.share({ url: btn.dataset.url }).catch(function() {});
+                return;
+              }
               navigator.clipboard.writeText(btn.dataset.url).then(function() {
                 document.body.dispatchEvent(new CustomEvent('showToast', { detail: { message: ${JSON.stringify(t("applications.links.copied"))}, type: 'info' } }));
               });

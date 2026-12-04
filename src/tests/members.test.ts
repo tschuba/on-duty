@@ -381,8 +381,8 @@ describe("StatsCards", () => {
     ] as any;
     const res = await renderApp(StatsCards({ all }));
     const html = await res.text();
-    expect(html).toContain("♂");
-    expect(html).toContain("♀");
+    expect(html).toContain("tabler--gender-male");
+    expect(html).toContain("tabler--gender-female");
     expect(html).toContain("o.A.");
   });
 
