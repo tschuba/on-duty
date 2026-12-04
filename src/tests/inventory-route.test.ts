@@ -676,16 +676,15 @@ describe("GET / lending columns", () => {
 // ── Inspections overview ─────────────────────────────────────────────────────
 
 describe("GET /inspections", () => {
-  it("keeps range/rel/dir in the filter form and preset link resets them", async () => {
+  it("keeps range/rel/dir in the filter form and presets only set the field", async () => {
     itemsFindManyResult = [makeItem({ id: "a", name: "TÜV fällig", inspections: [{ id: "p1", name: "HU", intervalMonths: null, inspectedAt: null, dueDate: "2000-01-01" }] })];
     const html = (await (await inventoryRoutes.request("/inspections?inspection=HU&range=rel&rel=P6M&dir=future")).text()).replace(/&amp;/g, "&");
     expect(html).toMatch(/<input type="hidden" name="range" value="rel"(?![^>]*disabled)/);
     expect(html).toMatch(/<input type="hidden" name="rel" value="P6M"(?![^>]*disabled)/);
     expect(html).toMatch(/<input type="checkbox" class="checkbox checkbox-sm" name="inspection" value="HU" checked/);
-    // Preset-Link: behält den Prüfart-Filter, setzt range auf Preset-Id; rel/dir/start/end fallen weg
-    const preset = html.match(/href="(\/inventory\/inspections\?[^"]*range=3m[^"]*)"/)![1];
-    expect(preset).toContain("inspection=HU");
-    expect(preset).not.toMatch(/rel=|dir=|start=|end=/);
+    // Im Dialog setzt ein Preset nur das Feld (Button, kein Link); rel/dir werden clientseitig deaktiviert.
+    expect(html).toContain('data-qrf-preset="3m"');
+    expect(html).not.toMatch(/href="[^"]*range=3m/);
   });
 
   it("marks an overdue item", async () => {
