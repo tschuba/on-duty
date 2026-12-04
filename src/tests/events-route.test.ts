@@ -1,3 +1,4 @@
+import { Window } from "happy-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { formBody } from "./test-utils.js";
 import { testDetailPageContract } from "./detail-page-contract.js";
@@ -57,7 +58,8 @@ function selectChain(result: any[]) {
     from: vi.fn(() => chain),
     innerJoin: vi.fn(() => chain),
     where: vi.fn(() => chain),
-    orderBy: vi.fn(() => Promise.resolve(result)),
+    orderBy: vi.fn(() => Object.assign(Promise.resolve(result), { limit: vi.fn(() => Promise.resolve(result)) })),
+    leftJoin: vi.fn(() => chain),
     then: (resolve: any) => Promise.resolve(result).then(resolve),
   };
   return chain;
@@ -381,9 +383,37 @@ describe("POST /events/:id/delete", () => {
 describe("event cancel / RSVP access", () => {
   it("cancel and rsvp management routes need events:manage", async () => {
     currentUser = { ...currentUser, permissions: new Set() };
-    for (const [m, p] of [["POST", "/e1/cancel"], ["POST", "/e1/uncancel"], ["POST", "/e1/rsvp/m1"], ["POST", "/e1/rsvp/m1/delete"], ["GET", "/e1/rsvp/search?q=ab"]]) {
+    for (const [m, p] of [["POST", "/e1/cancel"], ["POST", "/e1/uncancel"], ["POST", "/e1/rsvp/m1"], ["POST", "/e1/rsvp/m1/delete"], ["GET", "/e1/rsvp/candidates?q=abc"]]) {
       expect((await eventRoutes.request(p, { method: m })).status, p).toBe(403);
     }
+  });
+  describe("GET /:id/rsvp/candidates (Bearbeiten: Nicht eingeladen)", () => {
+    const row = (id: string, lastName: string) => ({ id, firstName: "Max", lastName });
+    beforeEach(() => {
+      eventFindFirstResult = makeEvent({ rsvpEnabled: true });
+      rsvpMocks.invitedMembers.mockResolvedValue(["m1"]);
+      tagRows = [row("m1", "Eingeladen"), row("m3", "Neu")] as any;
+    });
+    const get = async (q: string) => (await eventRoutes.request(`/e1/rsvp/candidates?edit=1&q=${q}`)).text();
+    it("ohne edit=1: 403 (Hinzufügen nur in Bearbeiten)", async () => {
+      expect((await eventRoutes.request("/e1/rsvp/candidates?q=max")).status).toBe(403);
+      expect((await eventRoutes.request("/e1/rsvp/m3/row")).status).toBe(403);
+    });
+    it("unter 3 Zeichen: nichts", async () => {
+      expect(await get("ma")).toBe("");
+    });
+    it("zeigt nur Mitglieder, die weder eingeladen noch eingetragen sind, mit Eintragen-Button", async () => {
+      const html = await get("max");
+      expect(html).toContain("Neu, Max");
+      expect(html).not.toContain("Eingeladen, Max");
+      expect(html).toContain("/e1/rsvp/m3/row?edit=1");
+    });
+    it("ohne Treffer: Hinweis statt Gruppe", async () => {
+      tagRows = [row("m1", "Eingeladen")] as any;
+      const html = await get("max");
+      expect(html).toContain("data-cand-note");
+      expect(html).not.toContain("data-cand-head");
+    });
   });
   it("rsvp 404s when RSVP is disabled", async () => {
     eventFindFirstResult = makeEvent({ rsvpEnabled: false });
@@ -496,5 +526,56 @@ describe("GET /events/new visibility cards", () => {
     const body = await render("false", false);
     expect(body).toContain(k("warnDisabled"));
     expect(body).not.toContain(k("warnEnabled"));
+  });
+});
+
+describe("Bearbeiten-Seite: Inline-Skripte", () => {
+  it("jedes Skript ist syntaktisch gültig", async () => {
+    eventFindFirstResult = makeEvent({ rsvpEnabled: true, invitees: [], tags: [] });
+    const html = await (await eventRoutes.request("/e1/edit")).text();
+    const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const code of scripts) expect(() => new Function(code)).not.toThrow(); // Function parst nur, führt nichts aus
+  });
+});
+
+describe("Bearbeiten-Seite: Anmeldungs-Skript (Einladen/Ausladen)", () => {
+  it("Einladen und Ausladen halten Zeilen, Chips, Zähler und Warnung synchron", async () => {
+    eventFindFirstResult = makeEvent({ rsvpEnabled: true, invitees: [], tags: [] });
+    const html = await (await eventRoutes.request("/e1/edit")).text();
+    const code = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((c) => c.includes("data-rsvp-filter"))!;
+    const sec = /#([\w-]+) tr\[data-name\]/.exec(code)![1];
+    const win = new Window();
+    const doc = win.document;
+    doc.body.innerHTML = `<form id="event-form"></form><div id="event-members"><div data-picker><span data-picker-chips><span data-chip="m1"></span></span></div></div>
+      <div id="${sec}"><h2><span class="badge">2</span></h2><span data-stat="open">2</span><input data-rsvp-filter>
+      <table><tbody id="rsvp-rows"><tr data-id="m1" data-name="a"><td><button data-uninvite></button></td></tr><tr data-id="m2" data-name="b"></tr></tbody></table>
+      <div id="rsvp-candidates"><table><tbody><tr data-cand="m3" data-full-name="Max Neu"></tr></tbody></table></div></div>`;
+    (win as any).pickerAddChip = (root: any, id: string, name: string) => { const c = doc.createElement("span"); c.setAttribute("data-chip", id); c.textContent = name; root.querySelector("[data-picker-chips]")!.appendChild(c); return true; };
+    win.eval(code);
+    const text = (sel: string) => doc.querySelector(sel)!.textContent;
+    const unload = () => { const e = new win.Event("beforeunload", { cancelable: true }); win.dispatchEvent(e); return e.defaultPrevented; };
+    expect(unload()).toBe(false);
+
+    // Suchfeld geleert/zu kurz: Kandidatenliste verschwindet sofort
+    const q = doc.querySelector("[data-rsvp-filter]") as any;
+    q.value = "ma"; q.dispatchEvent(new win.Event("input"));
+    expect(doc.getElementById("rsvp-candidates")!.innerHTML).toBe("");
+    doc.getElementById("rsvp-candidates")!.innerHTML = '<table><tbody><tr data-cand="m3" data-full-name="Max Neu"></tr></tbody></table>';
+
+    // Ausladen: Zeile und Chip weg, Zähler -1
+    (doc.querySelector("[data-uninvite]") as any).click();
+    expect(doc.querySelector('#rsvp-rows tr[data-id="m1"]')).toBeNull();
+    expect(doc.querySelector('[data-chip="m1"]')).toBeNull();
+    expect([text(`#${sec} h2 .badge`), text("[data-stat=open]")]).toEqual(["1", "1"]);
+    expect(unload()).toBe(true);
+
+    // Einladen: Zeile kommt oben, Chip wird vorgemerkt, Kandidat verschwindet, Zähler +1
+    const rows = doc.getElementById("rsvp-rows")!;
+    const tr = doc.createElement("tr"); tr.setAttribute("data-id", "m3"); tr.setAttribute("data-name", "max neu"); rows.prepend(tr); // insertAdjacentHTML verwirft <tr> in happy-dom
+    rows.dispatchEvent(new win.CustomEvent("htmx:afterSwap", { bubbles: true, detail: { target: rows } }));
+    expect(doc.querySelector('[data-chip="m3"]')!.textContent).toBe("Max Neu");
+    expect(doc.querySelector('[data-cand="m3"]')).toBeNull();
+    expect([text(`#${sec} h2 .badge`), text("[data-stat=open]")]).toEqual(["2", "2"]);
   });
 });
