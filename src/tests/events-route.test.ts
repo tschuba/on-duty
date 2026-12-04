@@ -498,3 +498,13 @@ describe("GET /events/new visibility cards", () => {
     expect(body).not.toContain(k("warnEnabled"));
   });
 });
+
+describe("Bearbeiten-Seite: Inline-Skripte", () => {
+  it("jedes Skript ist syntaktisch gültig", async () => {
+    eventFindFirstResult = makeEvent({ rsvpEnabled: true, invitees: [], tags: [] });
+    const html = await (await eventRoutes.request("/e1/edit")).text();
+    const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const code of scripts) expect(() => new Function(code)).not.toThrow(); // Function parst nur, führt nichts aus
+  });
+});

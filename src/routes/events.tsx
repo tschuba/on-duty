@@ -896,7 +896,19 @@ async function EventForm({ values, errors, invitees, tz }: {
           function refresh() {
             const n = chips.children.length;
             countEl.textContent = n === 0 ? countEl.dataset.none : (n === 1 ? countEl.dataset.one : countEl.dataset.many.replace('{n}', n));
-            document.getElementById('event-member-clear').addEventListener('click', function() {
+            document.getElementById('event-member-clear').hidden = n === 0;
+            box.querySelectorAll('[data-status]').forEach(function(b) {
+              const all = groups ? groups[b.dataset.status] : [];
+              const open = all.filter(function(m) { return !has(m.id); }).length;
+              const full = all.length > 0 && open === 0;
+              b.dataset.remove = full ? '1' : '';
+              b.disabled = all.length === 0;
+              b.classList.toggle('btn-primary', full); b.classList.toggle('btn-outline', !full);
+              b.textContent = (full ? '× ' : '+ ') + b.dataset.label + (groups ? ' (' + (full ? all.length : open) + ')' : '');
+            });
+          }
+          function addChip(id, name) { window.pickerAddChip(picker, id, name); }
+          document.getElementById('event-member-clear').addEventListener('click', function() {
             if (confirm(this.dataset.confirm)) { chips.textContent = ''; refresh(); }
           });
           picker.addEventListener('picker:change', refresh);
