@@ -981,6 +981,9 @@ function MembersExportModal() {
 // Der Statusfilter kennt kein Kinder/Jugend: beides zählt als „aktiv“, die Eingrenzung übernimmt der Altersfilter.
 const STATUS_ORDER: MemberStatus[] = ["active", "passive", "supporting", "left", "deceased"];
 const DEFAULT_STATUS: MemberStatus[] = ["active", "passive", "supporting"];
+// Farben wie die Status-Badges (STATUS_BADGE_CLASS); Erwachsene/Senioren bleiben neutral.
+const STATUS_TONE: Record<MemberStatus, string | undefined> = { active: "btn-success", passive: "btn-neutral", supporting: "btn-primary", children: "btn-info", youth: "btn-secondary", left: undefined, deceased: undefined };
+const AGE_TONE: Partial<Record<AgeGroup, string>> = { children: "btn-info", youth: "btn-secondary" };
 const QUICK_FILTERS: { key: string; status: MemberStatus[]; age: AgeGroup[] }[] = [
   { key: "current", status: DEFAULT_STATUS, age: [] },
   { key: "activeAll", status: ["active"], age: [] },
@@ -1019,8 +1022,8 @@ function MembersFilter({ roles, activeRoleIds, statusFilter, roleFilter, ageFilt
         ...(canReview ? [{ label: t("members.filter.preset.requested"), values: { status: ["requested"], age: [] } }] : []),
       ]}
       sections={[
-        { type: "chips", param: "status", title: t("members.table.status"), help: { href: "/help/members#status", label: t("help.members.aria.context") }, options: [...(canReview ? [{ value: "requested", label: t("members.status.requested"), icon: undefined }] : []), ...STATUS_ORDER.filter((s) => s !== "active" ? inScope(scope, s) : (["active", "children", "youth"] as MemberStatus[]).some((x) => inScope(scope, x))).map((s) => ({ value: s as string, label: STATUS_LABELS[s], icon: s === "deceased" ? ("icon-[tabler--cross]" as const) : undefined }))], selected: statusFilter, defaults: canReview ? [...DEFAULT_STATUS, "requested"] : DEFAULT_STATUS },
-        { type: "chips", param: "age", title: t("members.filter.age"), options: AGE_GROUPS.filter((g) => inScope(scope, g === "adult" || g === "senior" ? "active" : g)).map((g) => ({ value: g, label: ageLabels[g] })), selected: ageFilter },
+        { type: "chips", param: "status", title: t("members.table.status"), help: { href: "/help/members#status", label: t("help.members.aria.context") }, options: [...(canReview ? [{ value: "requested", label: t("members.status.requested"), icon: undefined, tone: "btn-warning" }] : []), ...STATUS_ORDER.filter((s) => s !== "active" ? inScope(scope, s) : (["active", "children", "youth"] as MemberStatus[]).some((x) => inScope(scope, x))).map((s) => ({ value: s as string, label: STATUS_LABELS[s], icon: s === "deceased" ? ("icon-[tabler--cross]" as const) : undefined, tone: STATUS_TONE[s] }))], selected: statusFilter, defaults: canReview ? [...DEFAULT_STATUS, "requested"] : DEFAULT_STATUS },
+        { type: "chips", param: "age", title: t("members.filter.age"), options: AGE_GROUPS.filter((g) => inScope(scope, g === "adult" || g === "senior" ? "active" : g)).map((g) => ({ value: g, label: ageLabels[g], tone: AGE_TONE[g] })), selected: ageFilter },
         {
           type: "list", param: "role", title: t("members.table.roles"),
           options: roles.map((r) => ({ value: r.id, label: r.title, group: r.typeName, dim: !activeRoleIds.has(r.id), unused: !activeRoleIds.has(r.id), hint: activeRoleIds.has(r.id) ? undefined : "(0)" })),

@@ -1,6 +1,6 @@
 import { Icon } from "./icon.js";
 import type { IconName } from "./icon.js";
-export type FilterOption = { value: string; label: string; dim?: boolean; hint?: string; group?: string; icon?: IconName; unused?: boolean };
+export type FilterOption = { value: string; label: string; dim?: boolean; hint?: string; group?: string; icon?: IconName; unused?: boolean; tone?: string };
 
 // Semantikneutral: rendert nur Auswahl und sendet wiederholte Parameter (?p=a&p=b).
 // autoApply: Schließen navigiert (page=1). Sonst gehören die Checkboxen (name=param)
