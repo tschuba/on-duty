@@ -101,6 +101,7 @@ Sind es mehrere Sekundäraktionen (z. B. CSV, Drucken, Wiederöffnen in `/cash?v
 - Ab Header-Breite `@md` inline als Buttons (Label erst ab `@2xl`, vorher icon-only), darunter gebündelt in einem `btn btn-outline` mit `dots`-Icon und `aria-label` „Weitere Aktionen“; im Menü steht immer Icon + Label.
 - Nur Nebenfunktionen gehören hinein. Die Hauptaktion (Primär, z. B. „Abschließen“, „Neue Buchung“) bleibt als `HeaderAction variant="primary"` immer sichtbar, auch auf dem Handy; sie steht rechts neben dem Menü.
 - Einträge sind `HeaderAction`-Props (`icon`, `label`, `href` bzw. `onclick`/`attrs`); nicht erlaubte Einträge als `false` übergeben, der Rest rückt nach; leer = kein Menü.
+- Komplexe Nebenfunktionen mit mehreren Teilaktionen (z. B. Bewerbungslinks in `/members`) erscheinen im Menü nicht als einzelner Link, sondern mit `menu-title` und derselben Zeile wie im Dropdown (`ApplicationLinkRows`: Status-Icon, Kopieren/Teilen als Hauptbutton, Öffnen, Einstellungen; Touch-Ziele `h-11`).
 - Ab drei Nebenfunktionen oder wenn der Umschalter breit ist, ist das Menü der Normalfall auf schmalen Köpfen; bei einer Nebenfunktion reicht eine icon-only `HeaderAction`.
 
 ### Sticky
@@ -168,8 +169,8 @@ Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`); als
 - Trifft der Filter der Liste genau eine Karte (exakter Vergleich der Filterwerte, ohne Suche/Rollenfilter), hat sie `ring-2 ring-primary`, `aria-current` und das Icon `x`; Klick hebt den Filter auf (`selected`). Bei mehreren oder keinen Treffern keine Hervorhebung.
 - Zustandszahlen (Anzahl je Status, z. B. Mitglieder, Verleih) zählen über den ganzen Bestand und ignorieren Suche und Filter der Liste. Summen und Durchschnitte über einen Zeitraum (z. B. Spenden) folgen dem Filter der Liste; der Zeitraum steht im Filter sichtbar daneben.
 - Der Link einer Karte muss die Liste so öffnen, dass sie dieselbe Zahl zeigt: Zustandskarten heben einen Standardzeitraum der Liste auf (z. B. `start=&end=` im Verleih), Zeitraumkarten behalten die aktuellen Filter (z. B. Spenden „Offen“).
-- Umschalter „Statistik“ (Icon `chart-bar`, `toggle`) im Seitenkopf, Zustand in `localStorage` unter `<seite>_statsVisible`. Nur in der Ansicht, die Karten hat.
-- ⚠️ Abweichung im Code: Das Umschalt-Skript steht dreimal kopiert (members, donations, lending); Zusammenführen in einem eigenen Task.
+- Umschalter: Karten immer in `StatsBar` (`src/components/stats-bar.tsx`) – antippbare Leiste mit Chevron, eingeklappt ohne Label, dafür mit Kurzfassung als `SummaryBadge`s (`summary`) mit Stufe: 0 immer, 1 ab `@sm`, 2 ab `@2xl`, 3 ab `@4xl`, 4 ab `@6xl` (dort alle Kennzahlen der Karten); darunter wischbar statt abgeschnitten. Animiert (`grid-template-rows`), Zustand in `localStorage` unter `<seite>_statsVisible` (`"0"` = eingeklappt). Nur in der Ansicht, die Karten hat; kein Schalter im Seitenkopf.
+- Unter `@xl` sind die Karten eine wischbare Leiste (Scroll-Snap, Kartenbreite 44 %), darüber das Raster.
 
 ## Tabs
 

@@ -4,7 +4,7 @@ import { Hono } from "hono";
 process.env.OIDC_APP_URL = "http://localhost:3000";
 vi.mock("../db/index.js", () => ({ db: {} }));
 vi.mock("../components/impressum-hint.js", () => ({ ImpressumHint: () => null }));
-const { formatFormStatusText, ApplicationLinks, ApplicationFormSettings } = await import("../components/application-links.js");
+const { formatFormStatusText, ApplicationLinks, ApplicationFormSettings, ApplicationLinkRows } = await import("../components/application-links.js");
 
 const form = (o: object) => ({ isActive: true, startDate: null, endDate: null, ...o }) as never;
 const html = async (el: unknown) => (await new Hono().get("/", (c) => c.html(el as never)).request("/")).text();
@@ -34,5 +34,14 @@ describe("ApplicationLinks / ApplicationFormSettings", () => {
     const out = await html(ApplicationFormSettings({ forms: { membership: form({}), youth: undefined } }));
     expect(out).toContain('id="form-settings-membership"');
     expect(out).toContain('id="form-settings-youth"');
+  });
+});
+
+describe("ApplicationLinkRows", () => {
+  it("renders both forms with copy/open buttons", async () => {
+    const out = await html(<ul>{ApplicationLinkRows({ forms: { membership: form({}) }, canManageForms: false })}</ul>);
+    expect(out).toContain("/apply/youth");
+    expect(out).toContain("apply-link-copy");
+    expect(out).not.toContain("form-settings-");
   });
 });

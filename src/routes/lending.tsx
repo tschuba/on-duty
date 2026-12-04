@@ -24,6 +24,7 @@ import { trimmed } from "../lib/forms.js";
 import { cancelReceivable, hasCash, loanPayment, settleLoan, CashError } from "../lib/cash.js";
 import { getSettings } from "../lib/settings.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
+import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { checkAvailability as checkSharedAvailability, cleanupRejectedLoanRequests, effectiveRange, rangesOverlap, loanStatus, validateLoanDates, type LoanRange, type LoanStatus } from "../lib/lending.js";
 
 export const lendingRoutes = new Hono<{ Variables: Variables }>();
@@ -141,6 +142,13 @@ function LendingStats({ loans, today, openRequests, requestsHref }: { loans: Loa
   // Leere start/end heben das Standardfenster auf, sonst weicht die Liste von der Kartenzahl ab.
   const statusHref = (st: LoanStatus) => `/inventory/lending?status=${st}&start=&end=`;
   return (
+    <StatsBar storageKey="lending_statsVisible" summary={<>
+      {overdue > 0 && <SummaryBadge tone="badge-error">{overdue} {t("lending.stats.overdue")}</SummaryBadge>}
+      {openRequests ? <SummaryBadge tone="badge-primary badge-soft">{openRequests} {t("lending.stats.requests")}</SummaryBadge> : null}
+      <SummaryBadge tone="badge-info badge-soft">{open.filter((l) => l.pickedUpAt).length} {t("lending.stats.out")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft" tier={2}>{open.filter((l) => l.plannedTo === today).length} {t("lending.stats.dueToday")}</SummaryBadge>
+      <SummaryBadge tone="badge-soft" tier={3}>{loans.filter((l) => loanStatus(l, today) === "planned").length} {t("lending.stats.planned")}</SummaryBadge>
+    </>}>
     <StatGrid id="lending-stats" cols={openRequests === null ? 4 : 5}>
         <StatCard label={t("lending.stats.overdue")} value={overdue} tone={overdue > 0 ? "text-error" : undefined} href={statusHref("overdue")} link="filter" />
         {openRequests !== null && <StatCard label={t("lending.stats.requests")} value={openRequests} tone={openRequests > 0 ? "text-primary" : undefined} href={requestsHref} link="filter" />}
@@ -148,6 +156,7 @@ function LendingStats({ loans, today, openRequests, requestsHref }: { loans: Loa
         <StatCard label={t("lending.stats.dueToday")} value={open.filter((l) => l.plannedTo === today).length} />
         <StatCard label={t("lending.stats.planned")} value={loans.filter((l) => loanStatus(l, today) === "planned").length} href={statusHref("planned")} link="filter" />
       </StatGrid>
+    </StatsBar>
   );
 }
 
@@ -274,27 +283,10 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
   return c.html(
     <Layout title={t("lending.title")} user={user}>
       <PageHeader title={<span class="flex items-center">{t("lending.title")}<HelpLink href="/help/lending?from=/inventory/lending#flow" label={t("help.lending.aria.context")} /></span>} actions={<>
-        <label class="flex items-center gap-2 cursor-pointer" title={t("lending.stats.toggle")}>
-          <Icon name="icon-[tabler--chart-bar]" class="w-5 h-5" />
-          <span class="@max-xl:hidden">{t("lending.stats.toggle")}</span>
-          <input type="checkbox" id="lending-stats-toggle" class="toggle" aria-label={t("lending.stats.toggle")} onchange="toggleLendingStats(this.checked)" />
-        </label>
         {canManage && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("lending.newLoan")} href="/inventory/lending/loans/new" class="btn-primary" />}
       </>} />
 
       <LendingStats loans={all} today={today} openRequests={canManage ? openRequests : null} requestsHref="/inventory/lending?status=requested" />
-      <script dangerouslySetInnerHTML={{ __html: `
-        (function() {
-          const stats = document.getElementById('lending-stats');
-          const saved = localStorage.getItem('lending_statsVisible');
-          if (saved) stats.style.display = saved === '1' ? 'block' : 'none';
-          document.getElementById('lending-stats-toggle').checked = getComputedStyle(stats).display !== 'none';
-          window.toggleLendingStats = function(show) {
-            stats.style.display = show ? 'block' : 'none';
-            localStorage.setItem('lending_statsVisible', show ? '1' : '0');
-          };
-        })();
-      ` }} />
 
       <PageSearch name="q" action="/inventory/lending" label={t("inventory.tabs.lending")} value={search}
         hidden={[...(statusParam ?? []).map((v): [string, string] => ["status", v]), ...tagFilter.map((v): [string, string] => ["tag", v]), ...(member ? [["member", member] as [string, string]] : []), ...(itemFilter ? [["item", itemFilter] as [string, string]] : []), ...Object.entries(rp).flatMap(([k, v]) => (v ? [[k, v] as [string, string]] : []))]}

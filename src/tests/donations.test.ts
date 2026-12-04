@@ -187,7 +187,7 @@ describe("GET /", () => {
     donationsFindManyResult = [makeDonation({ date: "2026-03-01" }), makeDonation({ id: "don2", amount: "50.50", date: "2025-03-01" })];
     const html = await (await donationRoutes.request("/?from=2026-01-01&to=2026-12-31")).text();
     expect(html).toContain('id="donations-stats"');
-    expect(html).toContain('id="donations-stats-toggle"');
+    expect(html).toContain('data-key="donations_statsVisible"');
     expect(html).toContain("receipt=open");
     expect(html).not.toContain("50,50");
   });
