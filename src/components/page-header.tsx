@@ -57,7 +57,7 @@ export function ActionMenu({ items, hideLabel = "@max-2xl:hidden" }: { items: (H
     <details class="dropdown dropdown-end @md:hidden">
       <summary class="btn btn-outline" aria-label={t("common.moreActions")} title={t("common.moreActions")}><Icon name="icon-[tabler--dots]" class="h-5 w-5" /></summary>
       <ul class="menu dropdown-content bg-base-100 rounded-box shadow-lg border border-base-300 z-30 w-56 p-2 mt-1 text-base">
-        {list.map((i) => <li>{i.href
+        {list.map((i) => <li class={i.class?.includes("btn-error") ? "text-error" : i.class?.includes("btn-warning") ? "text-warning" : undefined}>{i.href
           ? <a href={i.href} {...i.attrs}><Icon name={i.icon} class="h-5 w-5" />{i.label}</a>
           : <button type="button" onclick={i.onclick} {...i.attrs} disabled={!!i.disabled} title={i.disabled}><Icon name={i.icon} class="h-5 w-5" />{i.label}</button>}</li>)}
       </ul>

@@ -244,9 +244,14 @@ describe("manager proxy", () => {
     expect((await post("/e1/rsvp/zzz", { status: "yes" })).status).toBe(404);
     expect(state.setCalls).toHaveLength(0);
   });
-  it("sets for an active member without invitation, as manager", async () => {
+  it("uninvited member: 403 without edit=1 (Hinzufügen nur in Bearbeiten), no write", async () => {
     queue = [[{ id: "m9", exitDate: null, deathDate: null }]];
-    expect((await post("/e1/rsvp/m9", { status: "yes" })).status).toBe(200);
+    expect((await post("/e1/rsvp/m9", { status: "yes" })).status).toBe(403);
+    expect(state.setCalls).toHaveLength(0);
+  });
+  it("sets for an active member without invitation, as manager (edit=1)", async () => {
+    queue = [[{ id: "m9", exitDate: null, deathDate: null }]];
+    expect((await post("/e1/rsvp/m9", { status: "yes", edit: "1" })).status).toBe(200);
     expect(state.setCalls[0]).toEqual(["e1", "m9", "yes", true]);
   });
   it("is scoped to the event: invisible/disabled event -> 404, no write", async () => {

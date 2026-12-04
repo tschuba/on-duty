@@ -1,4 +1,4 @@
-import { and, asc, count, eq, exists, gte, inArray, isNull, lt, notExists, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, exists, gte, inArray, isNull, lt, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { events, eventTags, eventInvitees, eventRsvps, members, persons } from "../db/schema/index.js";
 import { trimmed, parseTags } from "./forms.js";
@@ -191,11 +191,13 @@ export const canDelete = (ev: Pick<Event, "cancelledAt" | "endsAt">, at = now())
 export type RsvpRow = { memberId: string; name: string; lastName: string; status: RsvpStatus; active: boolean };
 
 // Alle Anmeldungen eines Termins mit Name (inkl. Ausgetretener; Aufrufer zählen nur aktive).
-export async function loadRsvps(eventId: string): Promise<RsvpRow[]> {
+// event gesetzt: nur Antworten aktuell Eingeladener (Ausgeladene ausblenden und nicht zählen).
+export async function loadRsvps(eventId: string, event?: { id: string; visibility: EventVisibility }): Promise<RsvpRow[]> {
+  const invited = event ? new Set(await invitedMembers(event)) : null;
   const rows = await db.select({ memberId: members.id, firstName: persons.firstName, lastName: persons.lastName, status: eventRsvps.status, exitDate: members.exitDate, deathDate: members.deathDate })
     .from(eventRsvps).innerJoin(members, eq(members.id, eventRsvps.memberId)).innerJoin(persons, eq(persons.id, members.personId))
     .where(eq(eventRsvps.eventId, eventId));
-  return rows.map((r) => ({ memberId: r.memberId, name: `${r.lastName}, ${r.firstName}`, lastName: r.lastName, status: r.status, active: isActiveMember(r) }))
+  return rows.filter((r) => !invited || invited.has(r.memberId)).map((r) => ({ memberId: r.memberId, name: `${r.lastName}, ${r.firstName}`, lastName: r.lastName, status: r.status, active: isActiveMember(r) }))
     .sort((a, b) => a.lastName.localeCompare(b.lastName, "de") || a.name.localeCompare(b.name, "de"));
 }
 
@@ -213,7 +215,10 @@ export async function loadRsvpSummaries(eventIds: string[], memberId: string | u
   if (!eventIds.length) return out;
   const rows = await db.select({ eventId: eventRsvps.eventId, memberId: eventRsvps.memberId, status: eventRsvps.status }).from(eventRsvps)
     .innerJoin(members, eq(members.id, eventRsvps.memberId))
-    .where(and(inArray(eventRsvps.eventId, eventIds), isNull(members.exitDate), isNull(members.deathDate)));
+    .innerJoin(events, eq(events.id, eventRsvps.eventId))
+    .where(and(inArray(eventRsvps.eventId, eventIds), isNull(members.exitDate), isNull(members.deathDate),
+      // nur aktuell Eingeladene (wie loadRsvps mit event)
+      or(ne(events.visibility, "members"), exists(db.select({ x: eventInvitees.eventId }).from(eventInvitees).where(and(eq(eventInvitees.eventId, eventRsvps.eventId), eq(eventInvitees.memberId, eventRsvps.memberId)))))));
   for (const r of rows) {
     const s = out.get(r.eventId)!;
     if (r.status === "yes") s.yes++;

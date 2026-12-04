@@ -8,7 +8,7 @@ export function Section({ id, title, badge, badge2, extra, tone, open, collapsib
   actions?: unknown;
   class?: string; attrs?: Record<string, string>; children: unknown;
 }) {
-  const titleClass = "bg-base-300 text-lg font-bold flex items-center gap-2";
+  const titleClass = "bg-base-300 text-lg font-bold flex flex-wrap items-center gap-2";
   const heading = (
     <>
       {title}

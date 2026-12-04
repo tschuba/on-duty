@@ -1,10 +1,10 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { events, eventTags, mailLog, members, persons } from "../db/schema/index.js";
+import { events, eventRsvps, eventTags, mailLog, members, persons } from "../db/schema/index.js";
 import { requireAuth, type Variables, type AuthedUser } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
-import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
+import { ActionContent, ActionMenu, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
 import { Icon } from "../components/icon.js";
 import type { IconName } from "../components/icon.js";
@@ -13,12 +13,12 @@ import { osmUrl, parseCoordinates } from "../lib/coordinates.js";
 import { Section } from "../components/section.js";
 import { SortIcon } from "./members.js";
 import { ChipInput } from "../components/chip-input.js";
-import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { addMonths, todayStr } from "../lib/quick-range.js";
 import { parseMulti } from "../lib/list-query.js";
 import { setFlash } from "../lib/flash.js";
-import { HTTP_STATUS } from "../lib/constants.js";
+import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
+import { HTTP_STATUS, SEARCH_DEBOUNCE_MS } from "../lib/constants.js";
 import { getSettings, setSetting } from "../lib/settings.js";
 import { VisibilityBadge, type Visibility } from "../components/visibility-badge.js";
 import { PublicFooter } from "../components/public-form.js";
@@ -83,12 +83,19 @@ async function withRsvpInfo(rows: EventRow[], user: AuthedUser): Promise<EventRo
   });
 }
 
+// Zu-/Absage-Farbe (Klassen in app.css): offen = getönte Fläche, gewählt = gefüllt, Gegenseite einer Wahl schwächer getönt, gesperrt = grau (eine Antwort bleibt gefüllt sichtbar).
+// ms-0!: join-item überlappt sonst die Border des Nachbarn, die Mitte zeigt nur eine Farbe.
+function rsvpTone(status: RsvpStatus, mine: RsvpStatus | null, locked = false) {
+  if (mine === status) return locked ? `ms-0! rsvp-keep-${status}` : `ms-0! ${status === "yes" ? "btn-success" : "btn-error"}`;
+  return `ms-0! ${locked ? "rsvp-lock" : `rsvp-${status}${mine ? " rsvp-dim" : ""}`}`;
+}
+
 // Zu-/Absage direkt in der Listenzeile (normales Formular, Antwort leitet zurück; Klick löst keinen Zeilen-Link aus).
 function RsvpQuick({ ev, mine, full }: { ev: EventRow; mine: RsvpStatus | null; full: boolean }) {
   return (
     <form method="post" action={`/events/${ev.id}/rsvp/quick`} class="inline-flex join align-middle ml-1" onclick="event.stopPropagation()">
-      <button name="status" value="yes" disabled={full && mine !== "yes"} class={`btn btn-xs join-item ${mine === "yes" ? "btn-success" : "btn-outline"}`} aria-pressed={mine === "yes"}><Icon name="icon-[tabler--check]" class="h-4 w-4" />{t("events.rsvp.yes")}</button>
-      <button name="status" value="no" class={`btn btn-xs join-item ${mine === "no" ? "btn-neutral" : "btn-outline"}`} aria-pressed={mine === "no"}><Icon name="icon-[tabler--x]" class="h-4 w-4" />{t("events.rsvp.no")}</button>
+      <button name="status" value="yes" disabled={full && mine !== "yes"} class={`btn btn-xs join-item ${rsvpTone("yes", mine, full && mine !== "yes")}`} aria-pressed={mine === "yes"}><Icon name="icon-[tabler--check]" class="h-4 w-4" />{t("events.rsvp.yes")}</button>
+      <button name="status" value="no" class={`btn btn-xs join-item ${rsvpTone("no", mine)}`} aria-pressed={mine === "no"}><Icon name="icon-[tabler--x]" class="h-4 w-4" />{t("events.rsvp.no")}</button>
     </form>
   );
 }
@@ -745,10 +752,13 @@ async function TagSuggestions(user: AuthedUser) {
   return <script type="application/json" id={TAG_SUGGESTIONS_ID} dangerouslySetInnerHTML={{ __html: tagSuggestionsJson([...EVENT_TAGS.map((d) => eventTagLabel(d.key)), ...(await eventTagVocabulary(user))]) }} />;
 }
 
-function MembersPanel({ invitees }: { invitees: { id: string; name: string }[] }) {
+// hidePicker: die Anmeldungs-Tabelle darunter übernimmt Suchen, Einladen und Ausladen; der Picker bleibt (versteckt) Träger von memberIds.
+function MembersPanel({ invitees, hidePicker }: { invitees: { id: string; name: string }[]; hidePicker?: boolean }) {
   return (
     <div id="event-members" class="hidden group-has-[:checked]:flex flex-col gap-3 mt-3 pl-8">
-      <EntityPicker multiple name="memberIds" searchUrl="/events/search-members" label={t("events.form.members")} placeholder={t("events.form.membersSearch")} selected={invitees} />
+      <div class={hidePicker ? "hidden" : undefined}>
+        <EntityPicker multiple name="memberIds" searchUrl="/events/search-members" label={t("events.form.members")} placeholder={t("events.form.membersSearch")} selected={invitees} />
+      </div>
       <div class="flex flex-wrap items-center gap-1" id="event-member-groups">
         {(["active", "youth", "children", "passive", "supporting"] as const).map((st) => (
           <button type="button" class="btn btn-sm btn-outline" data-status={st} data-label={t(`status.${st}`)} disabled>{t(`status.${st}`)}</button>
@@ -762,8 +772,8 @@ function MembersPanel({ invitees }: { invitees: { id: string; name: string }[] }
   );
 }
 
-async function EventForm({ values, errors, invitees, tz }: {
-  values: EventFormValues; errors: Record<string, string>; invitees: { id: string; name: string }[]; tz: string;
+async function EventForm({ values, errors, invitees, tz, rsvpTable }: {
+  values: EventFormValues; errors: Record<string, string>; invitees: { id: string; name: string }[]; tz: string; rsvpTable?: boolean;
 }) {
   const publicEnabled = (await getSettings()).eventsPublicEnabled === "true";
   const indexing = publicEnabled && !!env.EVENTS_PUBLIC_INDEXING;
@@ -831,7 +841,7 @@ async function EventForm({ values, errors, invitees, tz }: {
                   )}
                 </span>
               </label>
-              {v === "members" && <MembersPanel invitees={invitees} />}
+              {v === "members" && <MembersPanel invitees={invitees} hidePicker={rsvpTable} />}
               </div>
             );
           })}
@@ -1066,9 +1076,9 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
   const cancelKind = ev.cancelledAt ? "uncancel" : "cancel";
   const askMail = smtp && ev.endsAt > now(); // Rückfrage nur sinnvoll, wenn Mails überhaupt rausgehen können
   const cancelAction = canManage && (ev.cancelledAt
-    ? <HeaderAction icon="icon-[tabler--arrow-back-up]" label={t("events.uncancel")} hideLabel="@max-3xl:hidden" class="btn-outline" {...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/uncancel`, "hx-swap": "none" } })} />
-    : <HeaderAction icon="icon-[tabler--ban]" label={t("events.cancel")} hideLabel="@max-3xl:hidden" class="btn-outline btn-warning" {...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/cancel`, "hx-confirm": t("events.confirmCancel", { title: ev.title }), "hx-swap": "none" } })} />);
-  const deleteAction = canManage && <HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} class="btn-outline btn-error" disabled={deletable ? undefined : t("events.deleteHint")} attrs={{ "hx-post": `/events/${ev.id}/delete`, "hx-confirm": confirmDelete, "hx-swap": "none" }} />;
+    ? { icon: "icon-[tabler--arrow-back-up]", label: t("events.uncancel"), hideLabel: "@max-3xl:hidden", class: "btn-outline", ...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/uncancel`, "hx-swap": "none" } }) } as const
+    : { icon: "icon-[tabler--ban]", label: t("events.cancel"), hideLabel: "@max-3xl:hidden", class: "btn-outline btn-warning", ...(askMail ? { onclick: "document.getElementById('cancel-dialog').showModal()" } : { attrs: { "hx-post": `/events/${ev.id}/cancel`, ...{ "hx-confirm": t("events.confirmCancel", { title: ev.title }) }, "hx-swap": "none" } }) } as const);
+  const deleteAction = canManage && { icon: "icon-[tabler--trash]", label: t("common.delete"), class: "btn-outline btn-error", disabled: deletable ? undefined : t("events.deleteHint"), attrs: { "hx-post": `/events/${ev.id}/delete`, "hx-confirm": confirmDelete, "hx-swap": "none" } } as const;
   const aushang = ev.visibility === "public" && !ev.cancelledAt;
   const publicEnabled = (await getSettings()).eventsPublicEnabled === "true";
   const notify = canManage && smtp && c.req.query("notify") === "created" && !ev.cancelledAt ? await createdTargets(ev) : null;
@@ -1077,10 +1087,10 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
   return c.html(
     <Layout title={ev.title} user={user}>
       <div class={`max-w-2xl mx-auto${aushang ? " print-page" : ""}`}>
-      {notify && <MailChoiceDialog id="notify-dialog" auto action={`/events/${ev.id}/notify`} title={t("events.notify.title")} sections={[{ title: t("events.notify.kind.created"), recipients: notify.recipients }]} defaultSend />}
+      {notify && <MailChoiceDialog id="notify-dialog" auto dismiss action={`/events/${ev.id}/notify`} title={t("events.notify.title")} sections={[{ title: t("events.notify.kind.created"), recipients: notify.recipients }]} defaultSend />}
       {canManage && askMail && <MailChoiceDialog id="cancel-dialog" action={`/events/${ev.id}/${cancelKind}`} title={t(ev.cancelledAt ? "events.notify.uncancelTitle" : "events.notify.cancelTitle", { title: ev.title })} sections={[{ title: t(ev.cancelledAt ? "events.notify.kind.uncancelled" : "events.notify.kind.cancelled"), recipients: cancelRecipients }]} defaultSend={false} />}
-      <PageHeader title={<><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-error ml-2 align-middle">{t("events.cancelled")}</span>}</>} backHref="/events" actions={<DetailActions editHref={canManage ? `/events/${ev.id}/edit` : undefined} remove={<>{canManage && <HeaderAction icon="icon-[tabler--mailbox]" label={t("events.mailLog.link")} href={`/events/${ev.id}/mail-log`} class="btn-outline" hideLabel="hidden" />}{cancelAction}{deleteAction}</>} />} />
-      <div class="mb-4 -mt-2">
+      <PageHeader title={<><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-error ml-2 align-middle">{t("events.cancelled")}</span>}</>} backHref="/events" actions={<DetailActions editHref={canManage ? `/events/${ev.id}/edit` : undefined} remove={<ActionMenu items={[canManage && { icon: "icon-[tabler--mailbox]", label: t("events.mailLog.link"), href: `/events/${ev.id}/mail-log`, class: "btn-outline" }, cancelAction, deleteAction]} hideLabel="@max-3xl:hidden" />} />} />
+      <div class="mb-4">
         <VisibilityBadge visibility={ev.visibility as Visibility} />
         {ev.visibility === "public" && <p class="text-sm opacity-70 mt-1">{publicEnabled ? <>{t("events.detail.publicHint")} <a href="/events/public" class="link link-primary">{t("events.publicLink")}</a>.</> : t("events.form.visibility.public.warnDisabled")}</p>}
       </div>
@@ -1124,8 +1134,9 @@ eventRoutes.get("/:id/edit", requireAuth(), async (c) => {
     <Layout title={t("events.form.editTitle")} user={user}>
       <div class="max-w-2xl mx-auto">
       <PageHeader title={t("events.form.editTitle")} backHref="/events" actions={<FormActions formId="event-form" cancelHref={`/events/${ev.id}`} />} />
-      <EventForm values={toEventFormValues(ev, tz)} errors={{}} invitees={invitees} tz={tz} />
+      <EventForm values={toEventFormValues(ev, tz)} errors={{}} invitees={invitees} tz={tz} rsvpTable={ev.rsvpEnabled} />
       <TagSuggestions {...user} />
+      {ev.rsvpEnabled && <RsvpSection ev={ev} user={user} tz={tz} edit />}
       </div>
     </Layout>,
   );
@@ -1210,8 +1221,8 @@ eventRoutes.post("/:id/delete", manage, async (c) => {
 interface MailSection { title: string; lines?: string[]; recipients: EventMailRecipient[] }
 
 // Rückfrage-Modal. Zwei POST-Formulare (Ohne Mail / Mail senden) mit den Formularwerten als Hidden-Fields und notify=skip|send.
-// open: Seite besteht nur aus dem Modal (vor dem Speichern); sonst öffnet ein Skript es beim Laden (id) bzw. der Auslöser per showModal().
-function MailChoiceDialog({ id, open, auto, action, fields = {}, title, sections, defaultSend, backHref }: { id: string; open?: boolean; auto?: boolean; action: string; fields?: Record<string, unknown>; title: string; sections: MailSection[]; defaultSend: boolean; backHref?: string }) {
+// dismiss: statt „Ohne Mail“ nur Schließen (Termin existiert, Nachholen bleibt möglich). open: Seite besteht nur aus dem Modal (vor dem Speichern); sonst öffnet ein Skript es beim Laden (id) bzw. der Auslöser per showModal().
+function MailChoiceDialog({ id, open, auto, dismiss, action, fields = {}, title, sections, defaultSend, backHref }: { id: string; open?: boolean; auto?: boolean; dismiss?: boolean; action: string; fields?: Record<string, unknown>; title: string; sections: MailSection[]; defaultSend: boolean; backHref?: string }) {
   const hidden = (notify: string) => (
     <>
       {Object.entries(fields).filter(([k]) => k !== "notify").flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).filter((x) => typeof x === "string").map((x) => <input type="hidden" name={k} value={x as string} />))}
@@ -1254,13 +1265,15 @@ function MailChoiceDialog({ id, open, auto, action, fields = {}, title, sections
           </div>
           <div class="modal-action">
             {backHref && <a href={backHref} class="btn btn-ghost">{t("common.cancel")}</a>}
-            <form method="post" action={action}>{hidden("skip")}<button type="submit" class="btn" autofocus={!defaultSend}>{t("events.notify.skip")}</button></form>
+            {dismiss
+              ? <form method="dialog"><button class="btn">{t("common.cancel")}</button></form>
+              : <form method="post" action={action}>{hidden("skip")}<button type="submit" class="btn" autofocus={!defaultSend}>{t("events.notify.skip")}</button></form>}
             <form method="post" action={action}>{hidden("send")}<button type="submit" class="btn btn-primary" autofocus={defaultSend}>{t("events.notify.send")}</button></form>
           </div>
         </div>
         {!open && <form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form>}
       </dialog>
-      {auto && <script dangerouslySetInnerHTML={{ __html: `document.getElementById('${id}').showModal()` }} />}
+      {auto && <script dangerouslySetInnerHTML={{ __html: `document.getElementById('${id}').showModal();history.replaceState(null,'',location.pathname)` }} />}
     </>
   );
 }
@@ -1268,12 +1281,14 @@ function MailChoiceDialog({ id, open, auto, action, fields = {}, title, sections
 const DELIVERY_BADGE: Record<DeliveryState, string> = { sent: "badge-success", failed: "badge-error", "no-email": "badge-ghost", "opted-out": "badge-ghost", pending: "badge-outline" };
 
 // Nachholen/erneut versuchen: nur wenn Mails möglich sind und noch Empfänger offen sind.
-async function CatchUpButton({ ev, header }: { ev: Event; header?: boolean }) {
+async function CatchUpButton({ ev, header, card }: { ev: Event; header?: boolean; card?: boolean }) {
   if (!isSmtpConfigured() || ev.cancelledAt || ev.endsAt <= now()) return <></>;
   const catchUp = await createdTargets(ev);
   if (!catchUp.recipients.some((r) => r.state === "send")) return <></>;
   const label = t(catchUp.mode === "failed" ? "events.notify.retry" : "events.notify.catchUp");
   if (header) return <HeaderAction variant="primary" icon="icon-[tabler--send]" label={label} href={`/events/${ev.id}?notify=created`} class="btn-primary" />;
+  // card: unsichtbarer Link über die ganze Stat-Karte (Karte ist relative; has-[.stat-link] färbt sie)
+  if (card) return <a class="stat-link absolute inset-0 rounded-[inherit]" title={label} aria-label={label} href={`/events/${ev.id}?notify=created`} />;
   return <a class="tooltip btn btn-primary btn-square btn-sm" data-tip={label} aria-label={label} href={`/events/${ev.id}?notify=created`}><Icon name="icon-[tabler--send]" class="h-5 w-5" /></a>;
 }
 
@@ -1284,7 +1299,7 @@ function DeliverySection({ ev, rows }: { ev: Event; rows: Awaited<ReturnType<typ
     <div class="mt-8">
       <Section title={t("events.delivery.title")} badge={rows.length} collapsible={false}>
         {!isSmtpConfigured() && <div role="alert" class="alert alert-warning mb-4">{t("events.notify.noSmtp")}</div>}
-        <div class="mb-4"><StatBar items={deliveryItems(rows.map((r) => r.delivery), <CatchUpButton ev={ev} />)} /></div>
+        <div class="mb-4"><StatBar items={deliveryItems(rows.map((r) => r.delivery), <CatchUpButton ev={ev} card />)} /></div>
         <table class="table w-full">
           <thead><tr><th>{t("events.rsvp.colMember")}</th><th class="text-right">{t("events.delivery.colStatus")}</th></tr></thead>
           <tbody>
@@ -1312,31 +1327,38 @@ function DeliveryBadge({ state, tip = "" }: { state: DeliveryState; tip?: string
   return <span class={`badge badge-sm ${DELIVERY_BADGE[state]}`}>{label}</span>;
 }
 
-type StatItem = { label: string; value: string | number; icon?: IconName; tone?: string; action?: unknown };
+type StatItem = { key?: string; label: string; value: string | number; icon?: IconName; tone?: string; action?: unknown; warn?: string; sub?: string };
 
-// daisyUI-Stats über einer Tabelle.
+// Kennzahlen über einer Tabelle. Reagiert auf die Breite des Containers (Sidebar!), nicht des Fensters:
+// schmal (< 36rem) = Chips (Label nur als Tooltip/sr-only), breit = eine Zeile mit Label. Ein DOM, nur CSS wechselt.
 function StatBar({ items }: { items: StatItem[] }) {
   if (!items.length) return null;
   return (
-    <div class={`stats stats-horizontal border border-base-300 max-w-full ${items.some((i) => i.action) ? "overflow-visible" : "overflow-x-auto"}`}> {/* overflow würde den Tooltip der Aktion abschneiden */}
-      {items.map((i) => (
-        <div class="stat px-4 py-2">
-          <div class="stat-title">{i.label}</div>
-          <div class="flex items-center justify-between gap-2">
-            <div class={`stat-value text-2xl flex items-center gap-2 ${i.tone ?? ""}`}>{i.icon && <Icon name={i.icon} class="h-6 w-6" />}{i.value}</div>
-            {i.action}
+    <div class="@container">
+      <div class="flex flex-wrap gap-2 @xl:grid @xl:grid-flow-col @xl:auto-cols-fr @xl:gap-0 @xl:divide-x @xl:divide-dashed @xl:divide-base-300 @xl:border @xl:border-base-300 @xl:rounded-box">
+        {items.map((i) => (
+          <div title={i.warn ? `${i.label}: ${i.warn}` : i.label} class={`${i.warn ? "border-warning bg-warning/10 " : ""}relative has-[.stat-link]:border-primary has-[.stat-link]:bg-primary/10 has-[.stat-link]:hover:bg-primary/20 @xl:has-[.stat-link]:border-0 flex items-center gap-1.5 h-10 px-3 rounded-full border border-base-300 font-bold [&_.btn]:size-7 [&_.btn]:min-h-0 @xl:block @xl:h-auto @xl:min-w-0 @xl:py-2 @xl:rounded-none @xl:border-0 @xl:font-normal @xl:[&_.btn]:size-8`}>
+            <div class="text-xs opacity-60 @max-xl:sr-only">{i.label}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class={`flex items-center gap-1.5 font-bold @xl:gap-2 @xl:text-2xl ${i.tone ?? ""}`}>{i.icon && <Icon name={i.icon} class="h-5 w-5 @xl:h-6 @xl:w-6" />}{i.key ? <span data-stat={i.key}>{i.value}</span> : i.value}{i.warn && <span class="sr-only">{i.warn}</span>}</div>
+              {i.action}
+            </div>
+            {i.sub && <div class="text-xs opacity-70 mt-1 @max-xl:sr-only">{i.sub}</div>}
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
 
 // Anzahl je Versandstatus; nur Status mit Treffern.
-function deliveryItems(states: Iterable<DeliveryState>, pendingAction?: unknown): StatItem[] {
+// merge: "ohne Mail"/"abbestellt" wandern als Zusatzzeile in die Karte "ausstehend" (nur wenn es sie gibt).
+function deliveryItems(states: Iterable<DeliveryState>, pendingAction?: unknown, merge = false): StatItem[] {
   const n = new Map<DeliveryState, number>();
   for (const st of states) n.set(st, (n.get(st) ?? 0) + 1);
-  return (Object.keys(DELIVERY_BADGE) as DeliveryState[]).filter((st) => n.has(st)).map((st) => ({ label: t(`events.delivery.${st}`), value: n.get(st)!, icon: DELIVERY_ICON[st]?.icon, tone: DELIVERY_ICON[st]?.tone, action: st === "pending" ? pendingAction : undefined }));
+  const fold = merge && n.has("pending");
+  const sub = fold ? (["no-email", "opted-out"] as const).filter((st) => n.has(st)).map((st) => `${n.get(st)} ${t(`events.delivery.${st}`)}`).join(" · ") : "";
+  return (Object.keys(DELIVERY_BADGE) as DeliveryState[]).filter((st) => n.has(st) && !(fold && (st === "no-email" || st === "opted-out"))).map((st) => ({ label: t(`events.delivery.${st}`), value: n.get(st)!, icon: DELIVERY_ICON[st]?.icon, tone: DELIVERY_ICON[st]?.tone, action: st === "pending" ? pendingAction : undefined, sub: st === "pending" && sub ? sub : undefined }));
 }
 
 // Mail-Spalte der Anmeldetabelle: nur für Führung und nur, wenn es Empfänger gibt.
@@ -1405,7 +1427,7 @@ const toStatus = (v: unknown): RsvpStatus | null => (v === "yes" || v === "no" ?
 function RsvpButton({ status, mine, disabled, url, resetUrl, vals = {}, size = "btn-sm" }: { status: RsvpStatus; mine: RsvpStatus | null; disabled: boolean; url: string; resetUrl?: string; vals?: Record<string, string>; size?: "btn-sm" | "btn-xs" }) {
   const active = mine === status;
   const label = t(status === "yes" ? (active ? "events.rsvp.isYes" : "events.rsvp.yes") : (active ? "events.rsvp.isNo" : "events.rsvp.no"));
-  const cls = active ? (status === "yes" ? "btn-success" : "btn-error") : `btn-outline text-base-content ${status === "yes" ? "btn-success hover:text-success-content" : "btn-error hover:text-error-content"}`; // Text neutral: success-Grün hat auf hellem Grund zu wenig Kontrast
+  const cls = rsvpTone(status, mine, disabled);
   const post = active ? resetUrl && { url: resetUrl, vals } : { url, vals: { status, ...vals } };
   return (
     <button type="button" class={`btn ${size} join-item ${cls}`} aria-label={label} title={active && resetUrl ? t("events.rsvp.reset") : label} aria-pressed={active ? "true" : "false"} disabled={disabled}
@@ -1416,26 +1438,44 @@ function RsvpButton({ status, mine, disabled, url, resetUrl, vals = {}, size = "
   );
 }
 
-function RsvpRow({ m, base, cancelled, sort = "name", dir = "asc", mail }: { m: { id: string; name: string; status: RsvpStatus | null }; base: string; cancelled: boolean; sort?: string; dir?: string; mail?: Map<string, DeliveryState> | null }) {
+// Kürzel aus "Nachname, Vorname"; hollow = noch nicht dabei (nur Kontur, keine Füllung).
+function Avatar({ name, hollow }: { name: string; hollow?: boolean }) {
+  const [last = "", first = ""] = name.split(", ");
+  return <span class={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${hollow ? "border border-base-300 text-base-content/50" : "bg-primary/10 text-primary"}`} aria-hidden="true">{`${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase()}</span>;
+}
+
+function RsvpRow({ m, base, cancelled, sort = "name", dir = "asc", edit, uninvite, mail }: { m: { id: string; name: string; status: RsvpStatus | null }; base: string; cancelled: boolean; sort?: string; dir?: string; edit?: boolean; uninvite?: boolean; mail?: Map<string, DeliveryState> | null }) {
   return (
-    <tr data-name={m.name.toLowerCase()}>
-      <td>{m.name}</td>
-      {mail && <td class="text-center">{mail.has(m.id) && <DeliveryBadge state={mail.get(m.id)!} />}</td>}
-      <td class="text-right">
-        <span class="join">
-          {(["yes", "no"] as const).map((st) => (
-            <RsvpButton status={st} mine={m.status} disabled={cancelled} url={`${base}/${m.id}`} resetUrl={`${base}/${m.id}/delete`} vals={{ sort, sort_dir: dir }} size="btn-xs" />
-          ))}
+    <tr data-id={m.id} data-name={m.name.toLowerCase()} tabindex={0} class="max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:gap-2"> {/* Handy: eine Zeile, Name nimmt den Rest */}
+      <td class="max-sm:flex-1 max-sm:min-w-0 max-sm:border-0 max-sm:p-0">{edit ? <span class="flex items-center gap-3"><span class="max-sm:hidden"><Avatar name={m.name} /></span>{m.name}</span> : m.name}</td>
+      {/* Status und Buttons teilen sich eine Zelle (Grid-Stapel): im Ruhezustand Status-Icon, bei Hover/Fokus/Auswahl die Buttons. Handy: td = contents, Buttons als Leiste unten. */}
+      <td class="text-right max-sm:contents" data-actions>
+        <span class="inline-grid max-sm:contents">
+          {m.status && <span data-status class="[grid-area:1/1] justify-self-end self-center inline-flex"><Icon name={m.status === "yes" ? "icon-[tabler--check]" : "icon-[tabler--x]"} class={`h-5 w-5 ${m.status === "yes" ? "text-success" : "text-error"}`} /></span>}
+          <span data-buttons class="[grid-area:1/1] justify-self-end inline-flex items-center gap-2">
+            {uninvite && m.status === null && (
+              <button type="button" class="btn btn-xs rsvp-no max-sm:mr-2" data-uninvite title={t("events.rsvp.uninvite")} aria-label={t("events.rsvp.uninvite")}>
+                <Icon name="icon-[tabler--user-minus]" class="h-4 w-4" /><span class="max-md:hidden">{t("events.rsvp.uninvite")}</span>
+              </button>
+            )}
+            <span class="join">
+              {(["yes", "no"] as const).map((st) => (
+                <RsvpButton status={st} mine={m.status} disabled={cancelled} url={`${base}/${m.id}`} resetUrl={`${base}/${m.id}/delete`} vals={{ sort, sort_dir: dir, ...(edit ? { edit: "1" } : {}) }} size="btn-xs" />
+              ))}
+            </span>
+          </span>
         </span>
       </td>
+      {mail && <td class="w-10 text-center max-sm:border-0 max-sm:p-0">{mail.has(m.id) && <DeliveryBadge state={mail.get(m.id)!} />}</td>} {/* eigene schmale Spalte: das Icon bleibt an fester Stelle, egal wie breit die Buttons der Zeile sind */}
     </tr>
   );
 }
 
 // Abschnitt "Anmeldung" (Detailseite und HTMX-Fragment). Namen nur, wenn der Nutzer events:manage hat.
-async function RsvpSection({ ev, user, tz, notice, sort = "name", dir = "asc" }: { ev: Event; user: AuthedUser; tz: string; notice?: string; sort?: "name" | "status"; dir?: "asc" | "desc" }) {
+// edit: Bearbeiten-Seite des Termins; nur dort darf die Führung Mitglieder hinzufügen (Detailseite: Suche und Filter in der Liste).
+async function RsvpSection({ ev, user, tz, notice, sort = "name", dir = "asc", edit = false }: { ev: Event; user: AuthedUser; tz: string; notice?: string; sort?: "name" | "status"; dir?: "asc" | "desc"; edit?: boolean }) {
   const manager = user.permissions.has("events:manage");
-  const [rows, member] = await Promise.all([loadRsvps(ev.id), memberForUser(user.id)]);
+  const [rows, member] = await Promise.all([loadRsvps(ev.id, ev), memberForUser(user.id)]);
   const invitedIds = manager || member ? await invitedMembers(ev) : [];
   const selfInvited = !!member && invitedIds.includes(member.id);
   const open = manager ? await loadOpenMembers(ev, rows) : [];
@@ -1459,11 +1499,11 @@ async function RsvpSection({ ev, user, tz, notice, sort = "name", dir = "asc" }:
     ...rows.filter((r) => r.active && r.status).map((r) => ({ id: r.memberId, name: r.name, status: r.status as RsvpStatus })),
   ].sort((x, y) => (sort === "status" ? RANK[x.status ?? "open"] - RANK[y.status ?? "open"] : 0) * (dir === "asc" ? 1 : -1) || x.name.localeCompare(y.name, "de") * (sort === "name" && dir === "desc" ? -1 : 1));
   const th = (col: "name" | "status", label: string, cls = "") => (
-    <th class={cls}><a href="#" class="link link-hover" hx-get={`${base}/section?sort=${col}&sort_dir=${sort === col && dir === "asc" ? "desc" : "asc"}`} hx-target={`#${SECTION}`} hx-swap="outerHTML">{label} <SortIcon col={col} active={sort} dir={dir} /></a></th>
+    <th class={cls}><a href="#" class="link link-hover" hx-get={`${base}/section?sort=${col}&sort_dir=${sort === col && dir === "asc" ? "desc" : "asc"}${edit ? "&edit=1" : ""}`} hx-target={`#${SECTION}`} hx-swap="outerHTML">{label} <SortIcon col={col} active={sort} dir={dir} /></a></th>
   );
   return (
     <div id={SECTION} class="mt-8">
-    <Section title={t("events.rsvp.title")} badge={manager ? people.length : undefined} badge2={manager && full && !lock ? t("events.rsvp.overbooked") : undefined} tone={manager && ev.maxParticipants != null && yes > ev.maxParticipants ? "warning" : undefined} collapsible={false} actions={selfInvited && (
+    <Section title={t("events.rsvp.title")} badge={manager ? people.length : undefined} tone={manager && ev.maxParticipants != null && yes > ev.maxParticipants ? "warning" : undefined} collapsible={false} extra={manager && <span data-rsvp-chevron class="inline-flex transition-transform"><Icon name="icon-[tabler--chevron-down]" class="h-5 w-5" /></span>} actions={selfInvited && (
       <span class="flex items-center gap-2">
         {!mine && <span class="text-sm opacity-70 max-md:hidden">{t("events.rsvp.unanswered")}</span>}
         <span class="join">
@@ -1479,40 +1519,85 @@ async function RsvpSection({ ev, user, tz, notice, sort = "name", dir = "asc" }:
       {manager && (
         <div class="space-y-4">
           <StatBar items={[
-            { label: t("events.rsvp.groupOpen"), value: open.length, icon: "icon-[tabler--clock]", tone: "opacity-60" },
-            { label: t("events.rsvp.groupYes"), value: ev.maxParticipants == null ? yes : `${yes}/${ev.maxParticipants}`, icon: "icon-[tabler--check]", tone: "text-success" },
+            { key: "open", label: t("events.rsvp.groupOpen"), value: open.length, icon: "icon-[tabler--clock]", tone: "opacity-60" },
+            { label: t("events.rsvp.groupYes"), value: ev.maxParticipants == null ? yes : `${yes}/${ev.maxParticipants}`, icon: "icon-[tabler--check]", tone: ev.maxParticipants != null && yes > ev.maxParticipants ? "text-warning" : "text-success", warn: ev.maxParticipants != null && yes > ev.maxParticipants ? t("events.rsvp.overbooked") : undefined },
             { label: t("events.rsvp.groupNo"), value: no, icon: "icon-[tabler--x]", tone: "text-error" },
-            ...(mail ? deliveryItems(mail.values(), <CatchUpButton ev={ev} />) : []),
+            ...(mail ? deliveryItems(mail.values(), <CatchUpButton ev={ev} card />, true) : []),
           ]} />
-          <input type="search" class="input w-full" data-rsvp-filter placeholder={t("events.rsvp.filter")} aria-label={t("events.rsvp.filter")} />
+          <div id="rsvp-list" class="space-y-4" hidden>
+          <script dangerouslySetInnerHTML={{ __html: `(function(){
+            var k = 'rsvpOpen:${ev.id}', h = document.querySelector('#${SECTION} h2'), l = document.getElementById('rsvp-list'), c = h.querySelector('[data-rsvp-chevron]');
+            function apply() { var o = open(); l.hidden = !o; if (c) c.classList.toggle('rotate-180', o); h.setAttribute('aria-expanded', o); }
+            function open() { try { return sessionStorage.getItem(k) === '1'; } catch (e) { return false; } }
+            function toggle() { try { sessionStorage.setItem(k, open() ? '0' : '1'); } catch (e) {} apply(); }
+            l.addEventListener('click', function (e) { // Tipp/Klick auf Zeile wählt sie aus: Handy = Leiste unten, größer = Aktionen inline (CSS, [data-selected])
+              var r = e.target.closest('tr[data-id]'); if (!r || e.target.closest('[data-buttons]')) return;
+              var was = r.hasAttribute('data-selected'); l.querySelectorAll('tr[data-selected]').forEach(function (x) { x.removeAttribute('data-selected'); }); if (!was) r.setAttribute('data-selected', '');
+              window.rsvpSel = was ? null : r.dataset.id;
+            });
+            setTimeout(function () { var s = window.rsvpSel && l.querySelector('tr[data-id="' + window.rsvpSel + '"]'); if (s) s.setAttribute('data-selected', ''); }); // Auswahl überlebt den HTMX-Tausch des Abschnitts (Zu-/Absage)
+            h.style.cursor = 'pointer'; h.tabIndex = 0; // Zustand pro Termin und Tab in sessionStorage
+            h.addEventListener('click', function (e) { if (!e.target.closest('button,a,input')) toggle(); });
+            h.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === h) { e.preventDefault(); toggle(); } });
+            apply();
+          })();` }} />
+          {/* Edit: Treffer ab 3 Zeichen laden als Gruppe "Nicht eingeladen" unter die Tabelle (nichts verdeckt). */}
+          <input type="search" name="q" class="input w-full" data-rsvp-filter autocomplete="off" placeholder={t(edit ? "events.rsvp.filterAdd" : "events.rsvp.filter")} aria-label={t("events.rsvp.filter")}
+            {...(edit ? { "hx-get": `${base}/candidates?edit=1`, "hx-trigger": `input changed delay:${SEARCH_DEBOUNCE_MS}ms`, "hx-target": "#rsvp-candidates", "hx-swap": "innerHTML", "hx-sync": "this:replace" } : {})} />
           <script dangerouslySetInnerHTML={{ __html: `(function(){
             var i = document.querySelector('[data-rsvp-filter]');
             i.addEventListener('input', function () {
               var q = i.value.trim().toLowerCase();
-              document.querySelectorAll('#${SECTION} tr[data-name]').forEach(function (r) { r.hidden = q && r.dataset.name.indexOf(q) < 0; });
+              document.querySelectorAll('#${SECTION} tr[data-name]').forEach(function (r) { r.hidden = q && r.dataset.name.indexOf(q) < 0; });${edit ? `
+              if (q.length < 3) { var cl = document.getElementById('rsvp-candidates'); if (cl) cl.textContent = ''; } // zu kurz: Kandidaten sofort weg` : ""}
+            });${edit ? `
+            var sec = document.getElementById('${SECTION}'), cand = function () { return document.getElementById('rsvp-candidates'); };
+            function flash(r) { r.scrollIntoView({ block: 'nearest' }); r.classList.remove('row-flash'); void r.offsetWidth; r.classList.add('row-flash'); }
+            var dirty = false; // vorgemerkte Einladungen sind erst mit „Speichern“ gespeichert
+            window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+            var form = document.getElementById('event-form'); if (form) form.addEventListener('submit', function () { dirty = false; });
+            function bump(sel, d) { var e = document.querySelector(sel); if (e) e.textContent = (parseInt(e.textContent, 10) || 0) + (d || 1); }
+            function tidy() { // Zähler nachziehen; ohne Treffer auch Kopf und Hinweis entfernen
+              var n = cand().querySelectorAll('[data-cand]').length, c = cand().querySelector('[data-cand-count]');
+              if (c) c.textContent = n;
+              if (!n && cand().querySelector('[data-cand-head]')) cand().textContent = ''; // Hinweis „kein Treffer“ bleibt stehen
+            }
+            sec.addEventListener('click', function (e) { // Ausladen: Chip im Formular entfernen, Zeile weg (gespeichert beim Speichern)
+              var b = e.target.closest('[data-uninvite]'); if (!b) return;
+              var row = b.closest('tr'), pk = document.querySelector('#event-members [data-picker]'), chip = pk && pk.querySelector('[data-chip="' + row.dataset.id + '"]');
+              if (chip) { chip.remove(); pk.dispatchEvent(new CustomEvent('picker:change', { bubbles: true })); }
+              row.remove(); bump('#' + sec.id + ' h2 .badge', -1); bump('[data-stat=open]', -1); dirty = true;
+              var q = document.querySelector('[data-rsvp-filter]'); if (q && q.value.trim().length >= 3) htmx.trigger(q, 'input');
             });
+            sec.addEventListener('htmx:afterSwap', function (e) {
+              var t = e.detail.target;
+              if (t.id === 'rsvp-rows') { // Mitglied per Button eingetragen: Zeile steht oben, Kandidat verschwindet
+                var r = t.firstElementChild, id = r.dataset.id, same = t.querySelectorAll('tr[data-id="' + id + '"]');
+                var empty = t.querySelector('[data-rsvp-empty]'); if (empty) empty.remove();
+                if (same.length > 1) { r.remove(); r = same[1]; }
+                var c = cand().querySelector('[data-cand="' + id + '"]');
+                if (c && same.length < 2) { // neu in der Liste: Einladung im Formular vormerken (gespeichert beim Speichern), Zähler nachziehen
+                  var pk = document.querySelector('#event-members [data-picker]');
+                  if (pk && window.pickerAddChip && window.pickerAddChip(pk, id, c.dataset.fullName)) pk.dispatchEvent(new CustomEvent('picker:change', { bubbles: true }));
+                  bump('#' + sec.id + ' h2 .badge'); bump('[data-stat=open]');
+                  dirty = true;
+                }
+                if (c) c.remove();
+                tidy(); flash(r);
+              } else if (t.id === 'rsvp-candidates') { // bereits eingetragene (noch ohne Antwort) ausblenden
+                cand().querySelectorAll('[data-cand]').forEach(function (c) { if (document.querySelector('#rsvp-rows tr[data-id="' + c.dataset.cand + '"]')) c.remove(); });
+                tidy();
+              }
+            });` : ""}
           })();` }} />
-          <table class="table w-full">
-            <thead><tr>{th("name", t("events.rsvp.colMember"))}{mail && <th class="text-center">{t("events.delivery.title")}</th>}{th("status", t("events.rsvp.colStatus"), "text-right")}</tr></thead>
-            <tbody>
-              {people.length === 0 ? <tr data-rsvp-empty><td colspan={mail ? 3 : 2} class="text-center opacity-50 py-4">{t("events.rsvp.empty")}</td></tr> : people.map((m) => <RsvpRow m={m} base={base} cancelled={lock === "cancelled"} sort={sort} dir={dir} mail={mail} />)}
+          <div class="overflow-x-auto max-sm:overflow-x-clip"><table class="table w-full max-sm:block max-sm:[&_thead]:hidden max-sm:[&_tbody]:block">
+            <thead><tr>{th("name", t("events.rsvp.colMember"))}{th("status", t("events.rsvp.colStatus"), "text-right")}{mail && <th class="w-10 max-sm:hidden"><span class="sr-only">{t("events.delivery.title")}</span></th>}</tr></thead>
+            <tbody id="rsvp-rows">
+              {people.length === 0 ? <tr data-rsvp-empty><td colspan={mail ? 3 : 2} class="text-center opacity-50 py-4">{t("events.rsvp.empty")}</td></tr> : people.map((m) => <RsvpRow m={m} base={base} cancelled={lock === "cancelled"} sort={sort} dir={dir} edit={edit} uninvite={edit && ev.visibility === "members"} mail={mail} />)}
             </tbody>
-          </table>
-          {lock !== "cancelled" && (
-            <div class="space-y-2" data-rsvp-add>
-              <h3 class="font-medium">{t("events.rsvp.addMember")}</h3>
-              <EntityPicker searchUrl={`${base}/search`} placeholder={t("events.form.membersSearch")} />
-              <script dangerouslySetInnerHTML={{ __html: `(function(){
-                var s = document.querySelector('[data-rsvp-add]');
-                s.addEventListener('picker:select', function (e) {
-                  var id = e.detail.id, body = document.querySelector('#${SECTION} tbody');
-                  var empty = body.querySelector('[data-rsvp-empty]'); if (empty) empty.remove();
-                  htmx.ajax('GET', ${JSON.stringify(base)} + '/' + id + '/row', { target: body, swap: 'afterbegin' });
-                  setTimeout(function () { s.querySelector('.picker-clear').click(); }, 0);
-                });
-              })();` }} />
-            </div>
-          )}
+          </table></div>
+          {edit && <div id="rsvp-candidates" />}
+          </div>
         </div>
       )}
       </div>
@@ -1531,13 +1616,13 @@ async function rsvpEvent(c: Context<{ Variables: Variables }>) {
 async function rsvpResponse(c: Context<{ Variables: Variables }>, ev: Event, user: AuthedUser, result: string, status?: RsvpStatus) {
   const tz = resolveTimezone(c);
   const b = await c.req.parseBody();
-  const sort = b.sort === "status" ? "status" : "name", dir = b.sort_dir === "desc" ? "desc" : "asc";
-  if (result === "ok") return c.html(<RsvpSection ev={ev} user={user} tz={tz} sort={sort} dir={dir} />);
+  const sort = b.sort === "status" ? "status" : "name", dir = b.sort_dir === "desc" ? "desc" : "asc", edit = b.edit === "1";
+  if (result === "ok") return c.html(<RsvpSection ev={ev} user={user} tz={tz} sort={sort} dir={dir} edit={edit} />);
   // Die Fragmente zeigen den aktuellen Stand; nur "voll" braucht den zusätzlichen Hinweis.
   const fresh = (await db.query.events.findFirst({ where: eq(events.id, ev.id) })) ?? ev;
   const notice = result === "full" && status === "yes"
-    ? t("events.rsvp.race.full", { yes: countYes(await loadRsvps(ev.id)), max: ev.maxParticipants! }) : undefined;
-  return c.html(<RsvpSection ev={fresh} user={user} tz={tz} notice={notice} sort={sort} dir={dir} />, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    ? t("events.rsvp.race.full", { yes: countYes(await loadRsvps(ev.id, ev)), max: ev.maxParticipants! }) : undefined;
+  return c.html(<RsvpSection ev={fresh} user={user} tz={tz} notice={notice} sort={sort} dir={dir} edit={edit} />, HTTP_STATUS.UNPROCESSABLE_ENTITY);
 }
 
 // POST /events/:id/rsvp — eigene Zu-/Absage (nur eingeladene, aktive, verknüpfte Mitglieder).
@@ -1565,29 +1650,66 @@ eventRoutes.post("/:id/rsvp/quick", requireAuth(), async (c) => {
 eventRoutes.get("/:id/rsvp/section", manage, async (c) => {
   const { user, ev } = await rsvpEvent(c);
   if (!ev) return c.notFound();
-  return c.html(<RsvpSection ev={ev} user={user} tz={resolveTimezone(c)} sort={c.req.query("sort") === "status" ? "status" : "name"} dir={c.req.query("sort_dir") === "desc" ? "desc" : "asc"} />);
+  return c.html(<RsvpSection ev={ev} user={user} tz={resolveTimezone(c)} sort={c.req.query("sort") === "status" ? "status" : "name"} dir={c.req.query("sort_dir") === "desc" ? "desc" : "asc"} edit={c.req.query("edit") === "1"} />);
 });
 
-// GET /events/:id/rsvp/search — Picker der Führung: alle aktiven Mitglieder ohne Zeile, auch nicht eingeladene.
-eventRoutes.get("/:id/rsvp/search", manage, async (c) => {
+// GET /events/:id/rsvp/candidates — Bearbeiten-Seite: aktive Mitglieder ohne Einladung und ohne Antwort als Tabellenzeilen (Gruppe "Nicht eingeladen"), ab 3 Zeichen.
+const CANDIDATE_MIN = 3, CANDIDATE_MAX = 10;
+eventRoutes.get("/:id/rsvp/candidates", manage, async (c) => {
+  const { ev } = await rsvpEvent(c);
+  if (!ev) return c.notFound();
+  if (c.req.query("edit") !== "1") return c.text("forbidden", HTTP_STATUS.FORBIDDEN); // Hinzufügen nur auf der Bearbeiten-Seite
   const q = (c.req.query("q") ?? "").trim();
-  if (q.length < 2) return c.html("");
-  const needle = `%${q}%`;
-  const rows = await db.select({ id: members.id, firstName: persons.firstName, lastName: persons.lastName }).from(members)
-    .innerJoin(persons, eq(persons.id, members.personId))
-    .where(and(or(ilike(persons.firstName, needle), ilike(persons.lastName, needle)), isNull(members.exitDate), isNull(members.deathDate), withoutRsvp(c.req.param("id")!)))
-    .orderBy(asc(persons.lastName), asc(persons.firstName)).limit(10);
-  return c.html(<PickerOptions empty={t("picker.noResults", { query: q })} options={rows.map((r) => ({ id: r.id, name: `${r.lastName}, ${r.firstName}` }))} />);
+  if (q.length < CANDIDATE_MIN) return c.html("");
+  // Jedes Wort muss in Vor- oder Nachname vorkommen ("max mus" findet "Muster, Max").
+  const words = q.split(/\s+/).map((w) => { const n = `%${w}%`; return or(ilike(persons.firstName, n), ilike(persons.lastName, n)); });
+  const [rows, invited] = await Promise.all([
+    db.select({ id: members.id, firstName: persons.firstName, lastName: persons.lastName }).from(members)
+      .innerJoin(persons, eq(persons.id, members.personId))
+      .where(and(...words, isNull(members.exitDate), isNull(members.deathDate), withoutRsvp(ev.id)))
+      .orderBy(asc(persons.lastName), asc(persons.firstName)).limit(50),
+    invitedMembers(ev),
+  ]);
+  const cands = rows.filter((r) => !invited.includes(r.id));
+  if (!cands.length) return c.html(<p data-cand-note class="py-3 text-center text-sm opacity-60">{t("events.rsvp.search.none", { query: q })}</p>);
+  const base = `/events/${ev.id}/rsvp`;
+  return c.html(
+    <details open class="group mt-4">
+      <summary data-cand-head class="divider cursor-pointer list-none text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <Icon name="icon-[tabler--chevron-down]" class="h-5 w-5 shrink-0 transition-transform group-not-open:-rotate-90" />
+        {t("events.rsvp.search.add")} · <span data-cand-count>{Math.min(cands.length, CANDIDATE_MAX)}</span>
+      </summary>
+      <table class="table w-full">
+        <tbody>
+          {cands.slice(0, CANDIDATE_MAX).map((m) => {
+            const name = `${m.lastName}, ${m.firstName}`;
+            return (
+              <tr data-cand={m.id} data-full-name={`${m.firstName} ${m.lastName}`}>
+                <td><span class="flex items-center gap-3"><Avatar name={name} hollow />{name}</span></td>
+                <td class="text-right">
+                  <button type="button" class="btn btn-xs btn-primary" hx-get={`${base}/${m.id}/row?edit=1`} hx-target="#rsvp-rows" hx-swap="afterbegin">
+                    <Icon name="icon-[tabler--plus]" class="h-4 w-4" />{t("events.rsvp.search.enter")}
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {cands.length > CANDIDATE_MAX && <p class="text-center text-xs opacity-60">{t("events.rsvp.search.more")}</p>}
+    </details>,
+  );
 });
 
 // GET /events/:id/rsvp/:memberId/row — Tabellenzeile für ein per Picker gewähltes Mitglied (ohne Eintrag).
 eventRoutes.get("/:id/rsvp/:memberId/row", manage, async (c) => {
   const { ev } = await rsvpEvent(c);
   if (!ev) return c.notFound();
+  if (c.req.query("edit") !== "1") return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
   const [m] = await db.select({ id: members.id, firstName: persons.firstName, lastName: persons.lastName, exitDate: members.exitDate, deathDate: members.deathDate }).from(members)
     .innerJoin(persons, eq(persons.id, members.personId)).where(eq(members.id, c.req.param("memberId")!));
   if (!m || !isActiveMember(m)) return c.notFound();
-  return c.html(<RsvpRow m={{ id: m.id, name: `${m.lastName}, ${m.firstName}`, status: null }} base={`/events/${ev.id}/rsvp`} cancelled={false} mail={await deliveryByMember(ev)} />);
+  return c.html(<RsvpRow m={{ id: m.id, name: `${m.lastName}, ${m.firstName}`, status: null }} base={`/events/${ev.id}/rsvp`} cancelled={!!ev.cancelledAt} edit={c.req.query("edit") === "1"} uninvite={c.req.query("edit") === "1" && ev.visibility === "members"} mail={await deliveryByMember(ev)} />);
 });
 
 // POST /events/:id/rsvp/:memberId — Stellvertretung (aktive Mitglieder, auch ohne Login oder Einladung).
@@ -1597,6 +1719,8 @@ eventRoutes.post("/:id/rsvp/:memberId", manage, async (c) => {
   const status = toStatus((await c.req.parseBody()).status);
   const [member] = await db.select({ id: members.id, exitDate: members.exitDate, deathDate: members.deathDate }).from(members).where(eq(members.id, c.req.param("memberId")!));
   if (!status || !member || !isActiveMember(member)) return c.notFound();
+  // Nicht eingeladene Mitglieder ohne Eintrag hinzufügen: nur von der Bearbeiten-Seite (edit=1).
+  if ((await c.req.parseBody()).edit !== "1" && !(await invitedMembers(ev)).includes(member.id) && !(await loadRsvps(ev.id)).some((x) => x.memberId === member.id)) return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
   return rsvpResponse(c, ev, user, await setRsvp(ev.id, member.id, status, true), status);
 });
 
