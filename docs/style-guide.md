@@ -58,7 +58,7 @@ Jede Seite wird über `Layout` (`src/components/layout.tsx`) gerendert: `<main c
 
 ### Seitenkopf
 
-`PageHeader` (`title`, `backHref?`/`backLabel?`, `subtitle?`, `actions?`) — Titel links, Aktionen rechtsbündig (Primär zuletzt). Detail- und Formularseiten setzen `backHref` auf die Liste. Aktionen sind `HeaderAction` (`variant`, `icon`, `label`; setzt `aria-label` + `title`) bzw. `FormActions` (Abbrechen / Speichern & Neu / Speichern).
+`PageHeader` (`title`, `backHref?`/`backLabel?`, `subtitle?`, `actions?`) — Titel links, Aktionen rechtsbündig (Primär zuletzt). Detail- und Formularseiten setzen `backHref` auf die Liste. Aktionen sind `HeaderAction` (`variant`, `icon`, `label`; setzt `aria-label` + `title`) bzw. `FormActions` (Abbrechen / Speichern & Neu / Speichern). Im Überlaufmenü (`ActionMenu`, unter `@md`) erscheinen Aktionen mit `btn-error`/`btn-warning` als `text-error`/`text-warning`.
 
 ### Such- und Filterbedienung
 
@@ -216,6 +216,10 @@ Zwei Kategorien. Entscheidend ist nur, ob die Tabelle die **primäre Datenliste 
 - `class="table w-full"` (kein `table-zebra`); `w-full` ist der Standard, `table-sm` oder `max-w-*` nur, wenn der Platz es verlangt (z. B. `table-sm` in `mail-templates.tsx`, `max-w-2xl` in `donations.tsx`)
 - Keine Sortierung, keine Pagination
 - Empty State: `<tr><td colspan={N} class="text-center opacity-50 py-4">{leerer-Text}</td></tr>` (`py-4` statt `py-8`, kompakter)
+
+### Anmeldetabelle mit Zeilenaktionen (`#rsvp-rows`)
+
+Nur Termine (`events.tsx`, CSS in `app.css`): Die Zu-/Absage-Buttons einer Zeile (`data-buttons`) erscheinen erst bei Hover, Fokus oder Auswahl (Tipp/Klick); sonst steht an gleicher Stelle das Status-Icon (`data-status`). Unter `sm` wird die gewählte Zeile zur festen Leiste am unteren Rand. Neu eingetragene Zeilen blinken kurz (`row-flash`, respektiert `prefers-reduced-motion`). Kein allgemeines Tabellenmuster; für andere Listen nicht übernehmen, ohne es hier zu verallgemeinern.
 
 ### Karten unter `md` (`table-cards`)
 
