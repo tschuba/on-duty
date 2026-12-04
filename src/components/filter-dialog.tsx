@@ -132,7 +132,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
         <form id={formId} method="get" class="modal-box max-w-2xl flex flex-col max-h-[90dvh]">
           {hidden.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
           <h3 class="font-bold text-lg mb-4">{labels.title}</h3>
-          <div class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
+          <div class="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 py-1 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
           {quick.length > 0 && (
             <section class="md:col-span-2">
               <h4 class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{labels.quick}</h4>
@@ -141,7 +141,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
               </div>
             </section>
           )}
-          {blocks.map((b) => Array.isArray(b) ? group(b) : b.type === "list" ? list(b) : b.type === "select" ? select(b) : b.type === "custom" ? <div class="md:col-span-2">{b.node}</div> : null)}
+          {blocks.map((b) => Array.isArray(b) ? group(b) : b.type === "list" ? list(b) : b.type === "select" ? select(b) : b.type === "custom" ? <fieldset class="md:col-span-2"><legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{b.title}</legend>{b.node}</fieldset> : null)}
           </div>
           <div class="modal-action">
             {resetHref ? (

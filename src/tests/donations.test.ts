@@ -536,7 +536,7 @@ describe("GET / all-time preset", () => {
   it("offers 'Gesamter Zeitraum' and marks it as the default", async () => {
     donationsFindManyResult = [makeDonation()];
     const html = await (await donationRoutes.request("/")).text();
-    expect(html).toContain("range=all");
+    expect(html).toContain('data-qrf-preset="all"');
     expect(html).toContain("Gesamter Zeitraum");
   });
   it("keeps range=all open-ended", async () => {
