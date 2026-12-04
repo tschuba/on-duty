@@ -68,6 +68,9 @@ Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-sear
 - **Client-Suche:** `PageSearch client` rendert nur das Feld (ohne Formular, Marker `data-client`); die Navbar löst dann ein `input`-Event aus und die Seite filtert selbst (`/admin`). Der Begriff steht nicht in der URL.
 - **Einschränkung ohne Eingabe:** `PageSearch chip={{ label, href }}` zeigt eine Plakette im Navbar-Feld, ✕ folgt `href` (Beispiel: Gegenstand im Verleih).
 - **Filter:** `FilterDialog` mit `navbar` (`src/components/filter-dialog.tsx`) rendert nur den Dialog (`data-page-filter`, `data-count`); der Button sitzt rechts vom Suchfeld, auf Mobil neben der Lupe, mit Badge für aktive Filter, und ist nur sichtbar, wenn die Seite einen Dialog hat. Pro Seite und aktiver View höchstens ein Dialog. Abschnittstypen: `chips`, `list`, `toggle`, `select` (Einzelauswahl, „alle“ = leer), `custom` (eigener Inhalt, z. B. `QuickRangeFilter bare`). Beschriftungen: `navFilterLabels()`. Mit einem `custom`-Abschnitt wird „Zurücksetzen“ ein Link (`resetHref`).
+  - **Aufbau:** Abschnittsüberschriften klein, grau, in Großbuchstaben (`text-xs font-semibold uppercase`). Der Titel nennt das Thema („Status“, „Tags“), nicht den Zustand („Alle Status“). `chips` sind runde Pills (`rounded-full`).
+  - **Schnellauswahl** (`quick`): setzt nur die Felder darunter, gesendet wird erst mit „Anwenden“. Die zur Auswahl passende ist gefüllt, die übrigen `btn-outline`. Labels sagen selbst, was sie enthalten („Nicht ausgeschieden“), ohne Zusatztext.
+  - **Chip-Farben** (`FilterOption.tone`): wie die Badges des Werts (`STATUS_BADGE_CLASS`), z. B. Aktiv `btn-success`; ohne Badge-Farbe neutral. Aktiv = gefüllt, inaktiv = `btn-outline`.
 - **Zwei Formulare:** Suche und Filterdialog sind getrennte GET-Formulare. Jedes trägt den Zustand des anderen als Hidden-Felder mit, sonst geht er beim Absenden verloren.
 - Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
 

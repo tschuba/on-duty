@@ -35,7 +35,7 @@ export const navFilterLabels = (): Props["labels"] => ({
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((v) => b.includes(v));
 
-// Ein Dialog statt mehrerer Dropdowns: ein GET-Formular, "Anwenden" sendet alles auf einmal; Schnellfilter setzen Werte und senden sofort.
+// Ein Dialog statt mehrerer Dropdowns: ein GET-Formular, "Anwenden" sendet alles auf einmal; Schnellfilter setzen nur die Felder, gesendet wird erst mit „Anwenden“.
 // Die Komponente kennt keine Fachbegriffe, Parameternamen kommen aus den Abschnitten.
 export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar, resetHref }: Props) {
   const active = new Set(sections.filter((s) => !sameSet(s.selected, s.defaults ?? [])).map((s) => s.param)).size;
@@ -47,16 +47,16 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
 
   const chips = (s: FilterSection & { type: "chips" }) => (
     <fieldset>
-      <legend class="sr-only">{s.title}</legend>
+      <legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{s.title}</legend>
       <div class="filter gap-y-1">
-        {s.options.map((o) => <input class="btn btn-sm" type="checkbox" name={s.param} value={o.value} aria-label={o.label} checked={s.selected.includes(o.value)} />)}
+        {s.options.map((o) => <input class={`btn btn-sm rounded-full${o.tone ? ` btn-outline ${o.tone}` : ""}`} type="checkbox" name={s.param} value={o.value} aria-label={o.label} checked={s.selected.includes(o.value)} />)}
       </div>
       {s.help && <a href={s.help.href} class="link link-hover text-xs opacity-70 inline-flex items-center gap-1 mt-1"><Icon name="icon-[tabler--help]" class="w-4 h-4" />{s.help.label}</a>}
     </fieldset>
   );
   const list = (s: FilterSection & { type: "list" }) => (
     <section data-fd-list={s.param} class={`border border-base-300 rounded-box p-3${multiList ? "" : " md:col-span-2"}`}>
-      <h4 class="font-semibold text-base mb-3 flex items-center gap-2">
+      <h4 class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-3 flex items-center gap-2">
         {s.title}
         <span class="badge badge-primary badge-sm" data-fd-count hidden={s.selected.length === 0}>{s.selected.length}</span>
       </h4>
@@ -111,10 +111,9 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
       else rows.push([s]);
     }
     return (
-      <div class="flex flex-col md:col-span-2">
+      <div class="flex flex-col gap-5 md:col-span-2">
         {rows.map((r, i) => (
           <>
-            {i > 0 && <hr class="my-2 mx-auto w-1/2 border-base-content/30" />}
             <div class="flex flex-wrap items-center gap-x-6 gap-y-2">{r.map((s) => (s.type === "chips" ? chips(s) : s.type === "toggle" ? toggle(s) : null))}</div>
           </>
         ))}
@@ -135,10 +134,10 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
           <h3 class="font-bold text-lg mb-4">{labels.title}</h3>
           <div class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
           {quick.length > 0 && (
-            <section class="bg-base-200 rounded-box p-3 md:col-span-2">
-              <h4 class="font-semibold text-sm mb-2">{labels.quick}</h4>
-              <div class="flex flex-wrap gap-1">
-                {quick.map((f) => <button type="button" class="btn btn-sm btn-outline" data-fd-quick data-values={JSON.stringify(f.values)}>{f.label}</button>)}
+            <section class="md:col-span-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{labels.quick}</h4>
+              <div class="flex flex-wrap gap-2">
+                {quick.map((f) => <button type="button" class="btn btn-sm btn-primary btn-outline rounded-full" data-fd-quick data-values={JSON.stringify(f.values)}>{f.label}</button>)}
               </div>
             </section>
           )}
@@ -193,14 +192,14 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
             });
             q('[data-fd-quick]').forEach(function(b) {
               var v = JSON.parse(b.dataset.values);
-              b.classList.toggle('btn-primary', Object.keys(v).every(function(n) { return same(vals(n), v[n]); }));
+              b.classList.toggle('btn-outline', !Object.keys(v).every(function(n) { return same(vals(n), v[n]); }));
             });
           }
           function set(n, v) { q('[name=' + n + ']').forEach(function(c) { if (c.tagName === 'SELECT') c.value = v[0] || ''; else c.checked = v.indexOf(c.value) >= 0; }); }
           f.addEventListener('click', function(e) {
             var r = e.target.closest('[data-fd-reset]'), b = e.target.closest('[data-fd-quick]');
             if (r) { Object.keys(def).forEach(function(n) { set(n, def[n]); }); sync(); }
-            if (b) { var v = JSON.parse(b.dataset.values); Object.keys(v).forEach(function(n) { set(n, v[n]); }); f.requestSubmit(); }
+            if (b) { var v = JSON.parse(b.dataset.values); Object.keys(v).forEach(function(n) { set(n, v[n]); }); sync(); }
           });
           f.addEventListener('change', function(e) {
             var s = e.target.closest('[data-fd-list]');
