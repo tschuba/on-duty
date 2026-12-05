@@ -142,31 +142,36 @@ export function rangeParams(r: ParsedRange, names: { start: string; end: string 
 // ── Anzeige ───────────────────────────────────────────────────────────────────
 
 const MONTH_KEYS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
-const monthName = (m: number, short: boolean) => {
-  const n = t(`month.${MONTH_KEYS[m - 1]}` as TranslationKey);
-  return short && n.length > 4 ? n.slice(0, 3) : n;
+
+export type RangeLabels = { months: string[]; short: string[]; today: string };
+export const rangeLabels = (): RangeLabels => {
+  const months = MONTH_KEYS.map((k) => t(`month.${k}` as TranslationKey));
+  return { months, short: months.map((n) => (n.length > 4 ? n.slice(0, 3) : n)), today: t("filter.quick.today") };
 };
-const daysIn = (y: number, m: number) => new Date(y, m, 0).getDate();
 
 // Kurzform für schnelle Lesbarkeit: "März 2026", "Jan – März 2026", "heute bis 23.01.2027", "23.01. – 23.06.2026".
-export function formatRange(start: string, end: string, today: string): string {
+// Selbständig (keine Imports, keine verschachtelten Funktionen): wird per toString() unverändert ins Client-Skript des QuickRangeFilter eingebettet.
+export function formatRangeCore(start: string, end: string, today: string, L: RangeLabels): string {
   if (!start && !end) return "";
-  if (!end) return `ab ${formatDate(start)}`;
-  if (!start) return `bis ${formatDate(end)}`;
-  const [sy, sm, sd] = start.split("-").map(Number);
-  const [ey, em, ed] = end.split("-").map(Number);
-  if (sd === 1 && ed === daysIn(ey, em) && start <= end) { // ganze Kalendermonate
+  const s = start.split("-"), e = end.split("-");
+  const fs = s[2] + "." + s[1] + "." + s[0], fe = e[2] + "." + e[1] + "." + e[0];
+  if (!end) return "ab " + fs;
+  if (!start) return "bis " + fe;
+  const sy = +s[0], sm = +s[1], sd = +s[2], ey = +e[0], em = +e[1], ed = +e[2];
+  if (sd === 1 && ed === new Date(ey, em, 0).getDate() && start <= end) { // ganze Kalendermonate
     if (sy === ey && sm === 1 && em === 12) return String(sy);
-    if (sy === ey && sm === em) return `${monthName(sm, false)} ${sy}`;
-    if (sy === ey) return `${monthName(sm, true)} – ${monthName(em, true)} ${sy}`;
-    return `${monthName(sm, true)} ${sy} – ${monthName(em, true)} ${ey}`;
+    if (sy === ey && sm === em) return L.months[sm - 1] + " " + sy;
+    if (sy === ey) return L.short[sm - 1] + " – " + L.short[em - 1] + " " + sy;
+    return L.short[sm - 1] + " " + sy + " – " + L.short[em - 1] + " " + ey;
   }
-  if (start === today && end === today) return t("filter.quick.today");
-  if (start === today) return `${t("filter.quick.today")} bis ${formatDate(end)}`;
-  if (end === today) return `${formatDate(start)} bis ${t("filter.quick.today")}`;
-  if (sy === ey) return `${formatDate(start).slice(0, 6)} – ${formatDate(end)}`;
-  return `${formatDate(start)} – ${formatDate(end)}`;
+  if (start === today && end === today) return L.today;
+  if (start === today) return L.today + " bis " + fe;
+  if (end === today) return fs + " bis " + L.today;
+  if (sy === ey) return fs.slice(0, 6) + " – " + fe;
+  return fs + " – " + fe;
 }
+
+export const formatRange = (start: string, end: string, today: string): string => formatRangeCore(start, end, today, rangeLabels());
 
 const UNIT_LABEL: Record<RelUnit | "YC", [TranslationKey, TranslationKey]> = {
   D: ["filter.quick.unit1.D", "filter.quick.unit.D"],

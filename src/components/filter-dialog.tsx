@@ -10,9 +10,11 @@ export type FilterSection =
   | (Base & { type: "chips"; options: FilterOption[]; help?: { href: string; label: string } })
   | (Base & { type: "list"; options: FilterOption[]; compact?: boolean; unused?: { label: string; storageKey: string } })
   | (Base & { type: "toggle"; value?: string })
+  // chips mit `color` an allen Optionen (CSS-Farbe, z. B. var(--color-info)) und `icon`: Karten (schmal) bzw. Segmentleiste (breit).
+  // custom: `half` = halbe Breite ab md (zwei nebeneinander), `last` = auf kleinen Schirmen ans Ende.
   // select: Einzelauswahl (Wert "" = alle); custom: eigener Inhalt (z. B. QuickRangeFilter bare), `selected` nicht leer = aktiv.
   | (Base & { type: "select"; options: FilterOption[]; allLabel: string })
-  | (Base & { type: "custom"; node: Child });
+  | (Base & { type: "custom"; node: Child; half?: boolean; last?: boolean });
 export type QuickFilter = { label: string; values: Record<string, string[]> };
 
 type Props = {
@@ -40,7 +42,8 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar, resetHref }: Props) {
   const active = new Set(sections.filter((s) => !sameSet(s.selected, s.defaults ?? [])).map((s) => s.param)).size;
   const formId = `${id}-form`;
-  const def = Object.fromEntries(sections.filter((s) => s.type !== "custom").map((s) => [s.param, s.defaults ?? []]));
+  const extra = sections.some((s) => s.type === "custom" && !s.defaults && s.selected.length > 0);
+  const def = Object.fromEntries(sections.filter((s) => s.type !== "custom" || s.defaults).map((s) => [s.param, s.defaults ?? []]));
   const lists = sections.filter((s) => s.type === "list");
   const multiList = lists.length > 1;
   const unusedKeys = Object.fromEntries(lists.flatMap((s) => (s.type === "list" && s.unused ? [[s.param, s.unused.storageKey]] : [])));
@@ -52,6 +55,21 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
         {s.options.map((o) => <input class={`btn btn-sm rounded-full${o.tone ? ` btn-outline ${o.tone}` : ""}`} type="checkbox" name={s.param} value={o.value} aria-label={o.label} checked={s.selected.includes(o.value)} />)}
       </div>
       {s.help && <a href={s.help.href} class="link link-hover text-xs opacity-70 inline-flex items-center gap-1 mt-1"><Icon name="icon-[tabler--help]" class="w-4 h-4" />{s.help.label}</a>}
+    </fieldset>
+  );
+  const cards = (s: FilterSection & { type: "chips" }) => (
+    <fieldset class="w-full">
+      <legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{s.title}</legend>
+      <div class="flex flex-col gap-2 @lg:flex-row @lg:gap-0 @lg:overflow-hidden @lg:rounded-field @lg:border-[1.5px] @lg:border-base-300">
+        {s.options.map((o) => (
+          <label style={`--c:${o.color}`} class="group flex flex-1 cursor-pointer select-none items-center gap-3 rounded-box border-[1.5px] border-base-300 bg-base-100 px-3 py-2 text-base-content/60 pointer-coarse:min-h-11 has-checked:border-(--c) has-checked:bg-[color-mix(in_oklab,var(--c)_10%,var(--color-base-100))] has-checked:text-base-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary @lg:flex-col @lg:justify-center @lg:gap-1 @lg:rounded-none @lg:border-0 @lg:border-r @lg:border-r-base-300 @lg:py-3 @lg:last:border-r-0 @lg:has-checked:bg-[color-mix(in_oklab,var(--c)_14%,var(--color-base-100))] @lg:has-checked:text-[color-mix(in_oklab,var(--c)_60%,var(--color-base-content))] @lg:has-checked:shadow-[inset_0_-3px_0_var(--c)]">
+            <input type="checkbox" class="sr-only" name={s.param} value={o.value} checked={s.selected.includes(o.value)} />
+            {o.icon && <span class="grid size-9 place-items-center rounded-full bg-base-200 opacity-60 group-has-checked:bg-(--c) group-has-checked:text-white group-has-checked:opacity-100 @lg:size-auto @lg:bg-transparent @lg:opacity-100 @lg:group-has-checked:bg-transparent @lg:group-has-checked:text-[color-mix(in_oklab,var(--c)_60%,var(--color-base-content))]"><Icon name={o.icon} class="h-5 w-5 @lg:h-6 @lg:w-6" /></span>}
+            <span class="text-sm font-semibold">{o.label}</span>
+            <span class="ml-auto grid size-5 place-items-center rounded-full border-[1.5px] border-base-300 text-transparent group-has-checked:border-(--c) group-has-checked:bg-(--c) group-has-checked:text-white @lg:hidden"><Icon name="icon-[tabler--check]" class="h-3.5 w-3.5" /></span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
   const list = (s: FilterSection & { type: "list" }) => (
@@ -114,7 +132,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
       <div class="flex flex-col gap-5 md:col-span-2">
         {rows.map((r, i) => (
           <>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">{r.map((s) => (s.type === "chips" ? chips(s) : s.type === "toggle" ? toggle(s) : null))}</div>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">{r.map((s) => (s.type === "chips" ? (s.options.every((o) => o.color) ? cards(s) : chips(s)) : s.type === "toggle" ? toggle(s) : null))}</div>
           </>
         ))}
       </div>
@@ -128,11 +146,18 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
         <span class="max-md:hidden">{labels.button}</span>
         {active > 0 && <span class="badge badge-sm">{active}</span>}
       </button>}
-      <dialog id={id} class="modal" data-page-filter={navbar ? "" : undefined} data-count={navbar ? active : undefined}>
-        <form id={formId} method="get" class="modal-box max-w-2xl flex flex-col max-h-[90dvh]">
+      <dialog id={id} class="modal modal-bottom sm:modal-middle" data-page-filter={navbar ? "" : undefined} data-count={navbar ? active : undefined}>
+        <form id={formId} method="get" class="modal-box @container max-w-2xl flex flex-col max-h-[90dvh]">
           {hidden.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
-          <h3 class="font-bold text-lg mb-4">{labels.title}</h3>
-          <div class="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 py-1 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg">{labels.title}</h3>
+            {resetHref ? (
+              <a href={resetHref} class={`btn btn-ghost btn-sm text-primary${active ? "" : " invisible"}`} data-fd-resetbtn data-extra={extra ? "1" : undefined}>{labels.reset}</a>
+            ) : (
+              <button type="button" class={`btn btn-ghost btn-sm text-primary${active ? "" : " invisible"}`} data-fd-reset data-fd-resetbtn data-extra={extra ? "1" : undefined}>{labels.reset}</button>
+            )}
+          </div>
+          <div class="flex-1 min-h-0 overflow-y-auto -ml-1 pl-1 -mr-3 pr-3 py-1 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
           {quick.length > 0 && (
             <section class="md:col-span-2">
               <h4 class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{labels.quick}</h4>
@@ -141,18 +166,9 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
               </div>
             </section>
           )}
-          {blocks.map((b) => Array.isArray(b) ? group(b) : b.type === "list" ? list(b) : b.type === "select" ? select(b) : b.type === "custom" ? <fieldset class="md:col-span-2"><legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{b.title}</legend>{b.node}</fieldset> : null)}
+          {blocks.map((b) => Array.isArray(b) ? group(b) : b.type === "list" ? list(b) : b.type === "select" ? select(b) : b.type === "custom" ? <fieldset class={`${b.half ? "" : "md:col-span-2 "}${b.last ? "max-md:order-last" : ""}`}><legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{b.title}</legend>{b.node}</fieldset> : null)}
           </div>
           <div class="modal-action">
-            {resetHref ? (
-              <a href={resetHref} class={`btn btn-ghost mr-auto${active ? "" : " invisible"}`} aria-label={labels.reset} title={labels.reset}>
-                <Icon name="icon-[tabler--arrow-back-up]" class="h-5 w-5 shrink-0" /><span class="max-md:hidden">{labels.reset}</span>
-              </a>
-            ) : (
-              <button type="button" class={`btn btn-ghost mr-auto${active ? "" : " invisible"}`} data-fd-reset aria-label={labels.reset} title={labels.reset}>
-                <Icon name="icon-[tabler--arrow-back-up]" class="h-5 w-5 shrink-0" /><span class="max-md:hidden">{labels.reset}</span>
-              </button>
-            )}
             <button type="button" class="btn" onclick="this.closest('dialog').close()">{labels.close}</button>
             <button type="submit" class="btn btn-primary">{labels.apply}</button>
           </div>
@@ -164,7 +180,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
           var dlg = document.getElementById(${JSON.stringify(id)}), f = document.getElementById(${JSON.stringify(formId)});
           var def = ${JSON.stringify(def)}, keys = ${JSON.stringify(unusedKeys)};
           var q = function(s, r) { return Array.from((r || f).querySelectorAll(s)); };
-          var vals = function(n) { return q('[name=' + n + ']').filter(function(c) { return c.tagName === 'SELECT' ? c.value !== '' : c.checked; }).map(function(c) { return c.value; }); };
+          var vals = function(n) { return q('[name=' + n + ']').filter(function(c) { return c.tagName === 'SELECT' || c.type === 'number' ? c.value !== '' : c.checked; }).map(function(c) { return c.value; }); };
           var same = function(a, b) { return a.slice().sort().join() === b.slice().sort().join(); };
           var secs = q('[data-fd-list]');
           var unusedOf = function(s) { return s.querySelector('[data-fd-unused]'); };
@@ -185,8 +201,8 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
           }
           function sync() {
             var dirty = Object.keys(def).some(function(n) { return !same(vals(n), def[n]); });
-            var rb = f.querySelector('[data-fd-reset]'); if (rb) rb.classList.toggle('invisible', !dirty);
-            secs.forEach(function(s) {
+            var rb = f.querySelector('[data-fd-resetbtn]'); if (rb) rb.classList.toggle('invisible', !dirty && !rb.dataset.extra);
+                        secs.forEach(function(s) {
               var n = vals(s.dataset.fdList).length, c = s.querySelector('[data-fd-count]');
               c.textContent = n; c.hidden = n === 0;
             });
@@ -201,6 +217,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
             if (r) { Object.keys(def).forEach(function(n) { set(n, def[n]); }); sync(); }
             if (b) { var v = JSON.parse(b.dataset.values); Object.keys(v).forEach(function(n) { set(n, v[n]); }); sync(); }
           });
+          f.addEventListener('input', function(e) { if (e.target.type === 'number') sync(); });
           f.addEventListener('change', function(e) {
             var s = e.target.closest('[data-fd-list]');
             if (s && e.target === unusedOf(s)) { try { localStorage.setItem(keys[s.dataset.fdList], e.target.checked ? '1' : '0'); } catch (x) {} view(s); }
