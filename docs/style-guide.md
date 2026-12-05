@@ -79,7 +79,7 @@ Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-sear
 
 ### Zeitraum-Filter
 
-Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ" und „Benutzerdefiniert"; Datumsfelder erscheinen nur bei „Benutzerdefiniert". Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter.. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
+Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ" und „Benutzerdefiniert"; Datumsfelder erscheinen nur bei „Benutzerdefiniert". Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
 
 ### Status-Filter
 
