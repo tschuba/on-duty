@@ -2,7 +2,7 @@ import { Field } from "./field.js";
 import { t } from "../i18n/index.js";
 import { Icon } from "./icon.js";
 import { formatDate } from "../lib/format.js";
-import { REL_UNITS, formatRange, relLabel, refLabel, todayStr, type ParsedRange, type RangePreset } from "../lib/quick-range.js";
+import { REL_UNITS, formatRange, formatRangeCore, rangeLabels, relLabel, refLabel, todayStr, type ParsedRange, type RangePreset } from "../lib/quick-range.js";
 
 const UNIT_KEY = { D: "filter.quick.unit.D", W: "filter.quick.unit.W", M: "filter.quick.unit.M", Y: "filter.quick.unit.Y" } as const;
 const DIR_KEY = { past: "filter.quick.dir.past", future: "filter.quick.dir.future", both: "filter.quick.dir.both" } as const;
@@ -42,8 +42,8 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
     : t("filter.quick.label");
   // The default range is shown too; an unbounded one (no start/end) reads "Alle".
   const dateText = formatRange(range.start, range.end, todayStr()) || (range.id === "all" ? "" : t("filter.quick.all"));
-  // Standardzeitraum: Beschriftung steht schon in der Abschnittsüberschrift, im Feld nur das Datum.
-  const showLabel = range.mode !== "default" || !dateText;
+  // Standard und benutzerdefiniert: im Feld nur der Zeitraum (die Beschriftung steht in der Abschnittsüberschrift bzw. im Popover).
+  const showLabel = (range.mode !== "default" && range.mode !== "custom") || !dateText;
   const showRel = range.mode === "rel", showCustom = range.mode === "custom";
   const item = "flex w-full items-center gap-2 px-2 py-1 min-h-11 rounded hover:bg-base-200 text-left";
   const mark = (on: boolean) => <span class="w-4 shrink-0">{on ? "✓" : ""}</span>;
@@ -64,8 +64,8 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
       <input type="hidden" name="rel" value={`P${rel.n}${rel.unit}`} disabled={!showRel} />
       <input type="hidden" name="dir" value={rel.dir} disabled={!showRel} />
       {cutoff && <input type="hidden" name="yr" value="ceremony" disabled={!showRel || !rel.ceremony} />}
-      <div class="inline-block">
-        <button type="button" class="input m-0 h-11 py-0 w-full sm:w-72 justify-between gap-2 font-normal leading-tight cursor-pointer" popovertarget={id}>
+      <div class={bare ? "block" : "inline-block"}>
+        <button type="button" class={`input m-0 h-11 py-0 w-full ${bare ? "" : "sm:w-72"} justify-between gap-2 font-normal leading-tight cursor-pointer`} popovertarget={id}>
           <Icon name="icon-[tabler--calendar]" class="w-4 h-4 opacity-60 shrink-0" />
           <span class="flex flex-col items-start grow min-w-0 text-left">
             <span data-qrf-label class={`font-semibold text-sm truncate max-w-full${showLabel ? "" : " hidden"}`}>{label}</span>
@@ -154,6 +154,7 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
       <script dangerouslySetInnerHTML={{ __html: `
         (function(){
           var f=document.getElementById('${uid}'), pop=document.getElementById('${id}'), ed=document.getElementById('${eid}');
+          var formatRange=${formatRangeCore.toString()}, RL=${JSON.stringify(rangeLabels())}, TODAY=${JSON.stringify(todayStr())};
           var UNITS=${JSON.stringify({ D: [t("filter.quick.unit1.D"), t("filter.quick.unit.D")], W: [t("filter.quick.unit1.W"), t("filter.quick.unit.W")], M: [t("filter.quick.unit1.M"), t("filter.quick.unit.M")], Y: [t("filter.quick.unit1.Y"), t("filter.quick.unit.Y")], YC: [t("filter.quick.unit1.YC"), t("filter.quick.unit.YC")] })};
           var init=${JSON.stringify({ mode: range.mode, label, date: dateText, showLabel, id: range.mode === "preset" ? range.id : "" })};
           // Positioniert das Popup unter dem Button; der Zeiger zeigt auf die Button-Mitte.
@@ -182,7 +183,7 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
             });
             var r=qs('input[name=range]'); r.disabled=m!=='rel'&&m!=='custom'&&m!=='preset'; r.value=m==='preset'?init.id:m;
             qs('input[name=rel]').disabled=m!=='rel'; qs('input[name=dir]').disabled=m!=='rel';
-            var only=m==='default'&&!!date;
+            var only=(m==='default'||m==='custom')&&!!date;
             var l=qs('[data-qrf-label]'); l.textContent=label; l.classList.toggle('hidden',only);
             var d=qs('[data-qrf-date]'); d.textContent=date||''; d.classList.toggle('hidden',!date);
             d.classList.toggle('text-sm',only); ['text-[11px]','leading-none','opacity-70'].forEach(function(c){d.classList.toggle(c,!only);});
@@ -227,8 +228,10 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
               t=(dr==='future'?'+':dr==='past'?'−':'±')+n+' '+UNITS[u][n===1?0:1];
               var rf=qs('[data-qrf-ref]'); if(rf.value!==rf.dataset.qrfRef){var p=rf.value.split('-'); t+=' ${t("filter.quick.ref").toLowerCase()} '+p[2]+'.'+p[1]+'.'+(p[0]===rf.dataset.qrfRef.slice(0,4)?'':p[0]);}
             }
-            init={mode:m,label:t,date:'',id:''};
-            ed.dataset.applied='1'; apply(m,t,''); ed.hidePopover();
+            var dt='';
+            if(m==='custom'){ var di=f.querySelectorAll('[data-qrf-fields=custom] input[type=date]'); dt=formatRange(di[0].value,di[1].value,TODAY,RL); }
+            init={mode:m,label:t,date:dt,id:''};
+            ed.dataset.applied='1'; apply(m,t,dt); ed.hidePopover();
           });
           qs('[data-qrf-today]').addEventListener('click',function(){var r=qs('[data-qrf-ref]'); r.value=r.dataset.qrfRef; sync();});
           f.addEventListener('input',sync);

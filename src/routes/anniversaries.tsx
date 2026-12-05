@@ -12,6 +12,7 @@ import { filterByYears, generateEvents, mergeEvents, type AnniversaryEvent } fro
 import { buildListUrl, parseMulti } from "../lib/list-query.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { Field } from "../components/field.js";
+import { Icon } from "../components/icon.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { addMonths, parseRange, rangeParams, rangePresets, todayStr } from "../lib/quick-range.js";
 import { formatDate } from "../lib/format.js";
@@ -249,17 +250,35 @@ anniversaryRoutes.get("/", requireAuth(["members:read", "anniversary-years:read"
 
         <FilterDialog navbar id="anniversaries-filter-dialog" resetHref="/anniversaries" labels={navFilterLabels()} hidden={[]}
           sections={[
-            { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" ? [] : ["1"], node: (
+            { type: "custom", param: "range", half: true, title: t("filter.quick.label"), selected: range.mode === "default" ? [] : ["1"], node: (
               <QuickRangeFilter presets={presets} range={range} dir="future" action="/anniversaries" cutoff note={t("anniversaries.rangeHint")} bare href={(p) => qs(p)} />
             ) },
+            { type: "custom", param: "gte", half: true, last: true, title: t("anniversaries.minYears.label"), selected: gte > 0 ? ["1"] : [], defaults: [], node: (
+              <label class="input h-11 w-full">
+                <input type="number" inputmode="numeric" name="gte" min="1" value={gte > 0 ? String(gte) : ""} placeholder={t("anniversaries.minYears.placeholder")} />
+                <span class="opacity-60">{t("anniversaries.minYears.unit")}</span>
+              </label>
+            ) },
             { type: "chips", param: "filter", title: t("anniversaries.filter.kind"), selected: filters, defaults: [...KIND_FILTERS],
-              options: KIND_FILTERS.map((k) => ({ value: k, label: t(`anniversaries.filter.${k}`) })) },
-            { type: "toggle", param: "mod", value: "5", title: t("anniversaries.filter.halfRoundYears"), selected: mods },
-            { type: "toggle", param: "mod", value: "10", title: t("anniversaries.filter.roundYears"), selected: mods },
-            { type: "custom", param: "gte", title: t("anniversaries.minYears.label"), selected: gte > 0 ? ["1"] : [], node: (
-              <Field label={t("anniversaries.minYears.label")}>
-                <input type="number" inputmode="numeric" name="gte" min="1" value={gte > 0 ? String(gte) : ""} class="input w-full" placeholder={t("anniversaries.minYears.placeholder")} />
-              </Field>
+              options: [
+                { value: "service", label: t("anniversaries.filter.service"), icon: "icon-[tabler--award]", color: "var(--color-info)" },
+                { value: "membership", label: t("anniversaries.filter.membership"), icon: "icon-[tabler--users]", color: "var(--color-success)" },
+                { value: "birthdays", label: t("anniversaries.filter.birthdays"), icon: "icon-[tabler--cake]", color: "var(--color-warning)" },
+              ] },
+            { type: "custom", param: "mod", title: t("anniversaries.filter.years"), selected: mods, defaults: [], node: (
+              <div class="grid grid-cols-2 gap-2">
+                {([["5", "halfRoundYears", [5, 15, 25, 35]], ["10", "roundYears", [10, 20, 30, 40]]] as const).map(([v, k, ex]) => (
+                  <label class="group flex cursor-pointer select-none flex-col gap-2 rounded-box border-[1.5px] border-base-300 px-3 py-2 text-base-content/60 has-checked:border-primary has-checked:bg-primary/10 has-checked:text-base-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary">
+                    <input type="checkbox" class="sr-only" name="mod" value={v} checked={mods.includes(v)} />
+                    <span class="flex items-center justify-between gap-2"><b class="text-sm">{t(`anniversaries.filter.${k}`)}</b>
+                      <span class="grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-base-300 text-transparent group-has-checked:border-primary group-has-checked:bg-primary group-has-checked:text-primary-content"><Icon name="icon-[tabler--check]" class="h-3.5 w-3.5" /></span></span>
+                    <span class="flex flex-wrap items-center gap-1">
+                      {ex.map((n) => <span class="grid h-6 min-w-6 place-items-center rounded-full bg-base-200 px-1 text-xs font-bold text-base-content/60 group-has-checked:bg-primary group-has-checked:text-primary-content">{n}</span>)}
+                      <span class="text-xs opacity-50">…</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
             ) },
           ]} />
       </div>

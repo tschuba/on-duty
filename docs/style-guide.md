@@ -73,12 +73,13 @@ Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-sear
   - **Chip-Farben** (`FilterOption.tone`): wie die Badges des Werts (`STATUS_BADGE_CLASS`), z. B. Aktiv `btn-success`; ohne Badge-Farbe neutral. Aktiv = gefüllt, inaktiv = `btn-outline`.
 - **Zwei Formulare:** Suche und Filterdialog sind getrennte GET-Formulare. Jedes trägt den Zustand des anderen als Hidden-Felder mit, sonst geht er beim Absenden verloren.
 - Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
+  - **„Zurücksetzen“** steht als Text-Button (`btn btn-ghost btn-sm text-primary`) rechts in der Titelzeile des Dialogs, nicht in der Aktionsleiste, immer sichtbar (auch bei noch nicht angewendeten Änderungen). Die Aktionsleiste enthält nur „Abbrechen“ und „Anwenden“.
 
 ⚠️ Abweichung im Code: `roles`, `anniversary-years` (Aktiv/Passiv- bzw. Art-Pillen als `ToggleFilter`), `import` (Zusammenfassung mit Aktionen) und `admin` (Konfiguration: Schalter „nur schreibbare“) behalten die Klasse `filter-bar` (`src/styles/app.css`); Sticky-Verhalten siehe „Sticky“. Neue Seiten nutzen sie nicht.
 
 ### Zeitraum-Filter
 
-Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ" und „Benutzerdefiniert"; Datumsfelder erscheinen nur bei „Benutzerdefiniert". URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
+Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ" und „Benutzerdefiniert"; Datumsfelder erscheinen nur bei „Benutzerdefiniert". Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
 
 ### Status-Filter
 
