@@ -77,6 +77,7 @@ services:
   # Coolify: `COMPOSE_PROFILES=errors,observability` for both. Disable again by removing the profile and redeploying.
   # OTLP is only reachable inside the compose network (app -> http://openobserve:5080/api/default); the UI gets its own domain.
   # RAM budget: about 1 GB extra at most.
+  # ARM without AES (Raspberry Pi 4): use the `<version>-arm64-pi` tag, the default image dies with exit 132 (SIGILL).
   openobserve:
     image: public.ecr.aws/zinclabs/openobserve:v1.1.2
     profiles: [observability]

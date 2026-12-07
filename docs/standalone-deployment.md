@@ -283,6 +283,7 @@ Optional und standardmäßig aus. Aktivieren: in Coolify `COMPOSE_PROFILES=obser
 - UI unter eigener Domain (`SERVICE_FQDN_OPENOBSERVE_5080`). Login: `OPENOBSERVE_ADMIN_EMAIL` (Default `admin@openobserve.local`) und `SERVICE_PASSWORD_OPENOBSERVE` **plus `Aa1!`** (OpenObserve lehnt reine Hex-Passwörter ab).
 - Die App sendet Traces und Metriken automatisch an `http://openobserve:5080/api/default` (nur im Compose-Netz, OTLP ist nicht öffentlich); eine explizite `OTEL_EXPORTER_OTLP_ENDPOINT` hat Vorrang.
 - Aufbewahrung 60 Tage (`ZO_COMPACT_DATA_RETENTION_DAYS`). Speicher: Volume `openobserve-data`, **kein Backup**. RAM: höchstens ca. 1 GB zusätzlich.
+- **Raspberry Pi 4 (und andere ARM-CPUs ohne AES):** Das Standard-Image bricht beim Start mit Exit-Code 132 (`SIGILL`) ab, im Log stehen nur die drei Startzeilen. Stattdessen den Tag `<version>-arm64-pi` verwenden (z. B. `public.ecr.aws/zinclabs/openobserve:v1.1.2-arm64-pi`). Der Tag muss bei Versionsupdates erhalten bleiben. Prüfen: `grep -m1 Features /proc/cpuinfo` ohne `aes` heißt, dass der Sondertag nötig ist. Mit dem Sondertag nicht getestet; Hintergrund: openobserve/openobserve#3910.
 - Alert-Mails: mit `OPENOBSERVE_SMTP_ENABLED=true` über dieselben `SMTP_*`-Werte wie die App (Verschlüsselung ergibt sich aus dem Port). Standard ist aus, weil OpenObserve bei leeren Werten nicht startet.
 
 #### OpenObserve: Betrieb, Dashboard, Alerts
