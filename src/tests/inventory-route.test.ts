@@ -226,9 +226,9 @@ describe("GET /", () => {
     expect(html).not.toContain("Alt");
   });
 
-  it("shows retired items with ?archived=1", async () => {
+  it("shows retired items with ?status=retired", async () => {
     itemsFindManyResult = [makeItem({ id: "b", name: "Alt", retiredAt: "2026-01-01" })];
-    const res = await inventoryRoutes.request("/?archived=1");
+    const res = await inventoryRoutes.request("/?status=retired");
     const html = await res.text();
     expect(html).toContain("Alt");
   });
@@ -265,17 +265,17 @@ describe("GET / filter dialog", () => {
     expect(html).not.toContain("data-msf-param");
     for (const v of ["overdue", "soon"]) expect(html).toContain(`name="due" value="${v}"`);
     expect(html).toContain('name="tag" value="gross"');
-    expect(html).toContain('name="archived" value="1"');
-    expect(html).not.toContain('name="lendable"');
+    expect(html).toContain('name="status" value="retired"');
+    expect(html).not.toContain('name="status" value="lendable"');
     expect(html).not.toContain('<span class="badge badge-sm">');
   });
 
   it("counts sections that deviate from the default (toggle = one group) in the badge", async () => {
     currentUser = lendingManager();
     itemsFindManyResult = [makeItem()];
-    const html = await (await inventoryRoutes.request("/?due=overdue&due=soon&archived=1&lendable=1")).text();
-    expect(html).toContain('name="lendable" value="1" checked');
-    expect(html).toContain('data-count="3"');
+    const html = await (await inventoryRoutes.request("/?due=overdue&due=soon&status=retired&status=lendable")).text();
+    expect(html).toMatch(/name="status" value="lendable"[^>]*checked/);
+    expect(html).toContain('data-count="2"');
   });
 
   it("keeps q and nocoords as hidden dialog fields", async () => {
@@ -648,7 +648,7 @@ describe("GET / lending columns", () => {
     expect(html).toContain("3 verfügbar");
     expect(html).toContain("/inventory/lending/loans/new?item=li1");
 
-    const filtered = await (await inventoryRoutes.request("/?lendable=1")).text();
+    const filtered = await (await inventoryRoutes.request("/?status=lendable")).text();
     expect(filtered).toContain("Verleihbar");
     expect(filtered).not.toContain("Normal");
   });

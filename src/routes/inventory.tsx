@@ -804,10 +804,9 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
   const inspectionFilter = c.req.queries("inspection") ?? [];
   const dueFilter = parseMulti(c.req.queries("due"), ["overdue", "soon"]);
   const search = (q.q ?? "").trim();
-  const showArchived = q.archived === "1";
   const canSeeLending = user.permissions.has("lending:read");
   const canLend = user.permissions.has("lending:manage");
-  const lendableOnly = canSeeLending && q.lendable === "1";
+  const statusFilter = parseMulti(c.req.queries("status"), canSeeLending ? ["active", "lendable", "retired"] : ["active", "retired"]);
   const noCoordsOnly = q.nocoords === "1"; // Link „N Posten ohne Koordinaten“ der Karte
 
   const all = await fetchItems();
@@ -831,7 +830,9 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
   const wantedNames = new Set(inspectionFilter.map((n) => n.toLowerCase()));
 
   const filtered = all.filter((item) => {
-    if (!showArchived && item.retiredAt) return false;
+    // Ohne Auswahl: alle nicht ausgemusterten Posten.
+    const itemState = itemStatus(item, lendingByItem.has(item.id));
+    if (statusFilter.length === 0 ? itemState === "retired" : !statusFilter.includes(itemState)) return false;
     if (inspectionFilter.length > 0 || dueFilter.length > 0) {
       const candidates = item.inspections.filter((r) => wantedNames.size === 0 || wantedNames.has(r.name.toLowerCase()));
       const matches = (r: Inspection) => dueFilter.length === 0
@@ -840,7 +841,6 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
     }
     if (!matchesTagFilter(item.tags, tagFilter)) return false;
     if (noCoordsOnly && !(hasField(item.enabledFields, "location") && (item.latitude == null || item.longitude == null))) return false;
-    if (lendableOnly && !lendingByItem.has(item.id)) return false;
     if (search) {
       const needle = search.toLowerCase();
       const hay = [item.name, ...item.serials.map((n) => n.serial), ...item.numbers.map((n) => n.number), item.locationText ?? "", ...(item.fieldValues ?? []).filter((fv) => fv.fieldDef.type === "text" || fv.fieldDef.type === "select").map((fv) => fv.value ?? "")];
@@ -854,7 +854,7 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const page = Math.min(reqPage, totalPages);
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
-  const pageUrl = (p: number) => buildListUrl("/inventory", { q: search, tag: tagFilter, inspection: inspectionFilter, due: dueFilter, archived: showArchived ? "1" : undefined, lendable: lendableOnly ? "1" : undefined, nocoords: noCoordsOnly ? "1" : undefined, pageSize }, { page: p });
+  const pageUrl = (p: number) => buildListUrl("/inventory", { q: search, tag: tagFilter, inspection: inspectionFilter, due: dueFilter, status: statusFilter, nocoords: noCoordsOnly ? "1" : undefined, pageSize }, { page: p });
 
   const columnCount = 6 + (canLend ? 1 : 0);
 
@@ -868,32 +868,38 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
 
       <PageSearch name="q" action="/inventory" label={t("inventory.tabs.stock")} value={search}
         hidden={[...tagFilter.map((v): [string, string] => ["tag", v]), ...inspectionFilter.map((v): [string, string] => ["inspection", v]), ...dueFilter.map((v): [string, string] => ["due", v]),
-          ...(showArchived ? [["archived", "1"] as [string, string]] : []), ...(lendableOnly ? [["lendable", "1"] as [string, string]] : []), ...(noCoordsOnly ? [["nocoords", "1"] as [string, string]] : [])]} />
+          ...statusFilter.map((v): [string, string] => ["status", v]), ...(noCoordsOnly ? [["nocoords", "1"] as [string, string]] : [])]} />
       <FilterDialog
         navbar
         id="inventory-filter-dialog"
         hidden={[...(search ? [["q", search] as [string, string]] : []), ...(noCoordsOnly ? [["nocoords", "1"] as [string, string]] : [])]}
-        labels={{ button: t("inventory.filter.button"), title: t("inventory.filter.title"), apply: t("common.apply"), close: t("common.cancel"), reset: t("common.reset"), searchPlaceholder: t("common.searchPlaceholder"), noResults: t("common.nav.noResults") }}
+        labels={{ ...navFilterLabels(), title: t("inventory.filter.title") }}
         sections={[
-          { type: "toggle", param: "due", value: "overdue", title: t("inventory.filter.dueOverdue"), selected: dueFilter },
-          { type: "toggle", param: "due", value: "soon", title: t("inventory.filter.dueSoon"), selected: dueFilter },
-          { type: "toggle", param: "archived", title: t("inventory.filter.showArchived"), selected: showArchived ? ["1"] : [] },
-          ...(canSeeLending ? [{ type: "toggle" as const, param: "lendable", title: t("inventory.filter.lendable"), selected: lendableOnly ? ["1"] : [] }] : []),
+          { type: "chips", param: "due", title: t("inventory.filter.due"), selected: dueFilter, options: [
+            { value: "overdue", label: t("inventory.filter.dueOverdue"), tone: "btn-error" },
+            { value: "soon", label: t("inventory.filter.dueSoon"), tone: "btn-warning" },
+          ] },
+          { type: "chips", param: "status", title: t("inventory.table.status"), selected: statusFilter, options: [
+            { value: "active", label: t("inventory.status.active"), tone: "btn-success" },
+            ...(canSeeLending ? [{ value: "lendable", label: t("inventory.status.lendable"), tone: "btn-info" }] : []),
+            { value: "retired", label: t("inventory.status.retired"), tone: "btn-neutral" },
+          ] },
           { type: "list", compact: true, param: "tag", title: t("inventory.table.tags"), options: allTags.map((tag) => ({ value: tag, label: tag })), selected: tagFilter },
-          { type: "list", param: "inspection", title: t("inventory.filter.inspection"), options: inspectionNames.map((n) => ({ value: n, label: n })), selected: inspectionFilter },
+          inspectionNames.length <= 6
+            ? { type: "chips" as const, param: "inspection", title: t("inventory.filter.inspection"), options: inspectionNames.map((n) => ({ value: n, label: n })), selected: inspectionFilter }
+            : { type: "list" as const, compact: true, param: "inspection", title: t("inventory.filter.inspection"), options: inspectionNames.map((n) => ({ value: n, label: n })), selected: inspectionFilter },
         ]}
       />
 
       {(() => {
-        const cur = { q: search, tag: tagFilter, inspection: inspectionFilter, due: dueFilter, archived: showArchived ? "1" : undefined, lendable: lendableOnly ? "1" : undefined, nocoords: noCoordsOnly ? "1" : undefined, pageSize };
+        const cur = { q: search, tag: tagFilter, inspection: inspectionFilter, due: dueFilter, status: statusFilter, nocoords: noCoordsOnly ? "1" : undefined, pageSize };
         const without = (k: keyof typeof cur, v?: string) => buildListUrl("/inventory", cur, { [k]: Array.isArray(cur[k]) ? (cur[k] as string[]).filter((x) => x !== v) : undefined });
         const dueLabel = (v: string) => (v === "overdue" ? t("inventory.filter.dueOverdue") : t("inventory.filter.dueSoon"));
         const chips: [string, string][] = [
           ...tagFilter.map((v): [string, string] => [`${t("inventory.table.tags")}: ${v}`, without("tag", v)]),
           ...inspectionFilter.map((v): [string, string] => [`${t("inventory.filter.inspection")}: ${v}`, without("inspection", v)]),
           ...dueFilter.map((v): [string, string] => [dueLabel(v), without("due", v)]),
-          ...(showArchived ? [[t("inventory.filter.showArchived"), without("archived")] as [string, string]] : []),
-          ...(lendableOnly ? [[t("inventory.filter.lendable"), without("lendable")] as [string, string]] : []),
+          ...statusFilter.map((v): [string, string] => [t(`inventory.status.${v}` as any), without("status", v)]),
         ];
         return chips.length > 0 && (
           <div class="flex flex-wrap items-center gap-2 mb-4">

@@ -14,7 +14,7 @@ import { Layout } from "../components/layout.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { parseRange, rangeParams, rangePresets, todayStr } from "../lib/quick-range.js";
 import { MemberMark, MemberLink } from "../components/member-mark.js";
-import { FilterDialog } from "../components/filter-dialog.js";
+import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { buildListUrl, parseMulti } from "../lib/list-query.js";
 import { t } from "../i18n/index.js";
@@ -299,7 +299,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
           ...(search ? [["q", search] as [string, string]] : []),
           ...(itemFilter ? [["item", itemFilter] as [string, string]] : []),
         ]}
-        labels={{ button: t("lending.filter.button"), title: t("lending.filter.title"), quick: t("lending.filter.quick"), apply: t("common.apply"), close: t("common.cancel"), reset: t("common.reset"), searchPlaceholder: t("common.searchPlaceholder"), noResults: t("common.nav.noResults") }}
+        labels={{ ...navFilterLabels(), title: t("lending.filter.title"), quick: t("lending.filter.quick") }}
         quick={[
           ...(canManage ? [{ label: ROW_STATE_LABEL.requested, values: { status: ["requested"] } }] : []),
           { label: ROW_STATE_LABEL.overdue, values: { status: ["overdue"] } },
