@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { raw } from "hono/html";
 import { LegalPage, LegalSection, OrgAddress, OrgContact } from "../components/legal-page.js";
 import { t } from "../i18n/index.js";
+import { env } from "../env.js";
 import { loadOrgConfig, privacyMode } from "../lib/org-config.js";
 
 export const datenschutzRoutes = new Hono();
@@ -17,6 +18,7 @@ datenschutzRoutes.get("/", async (c) => {
     <LegalSection label={t("privacy.controller")}><OrgAddress cfg={cfg} /><OrgContact cfg={cfg} /></LegalSection>
     <LegalSection label={t("privacy.maps")}><p>{t("privacy.mapsText")}</p></LegalSection>
     <LegalSection label={t("privacy.mails")}><p>{t("privacy.mailsText")}</p></LegalSection>
+    {env.OTEL_EXPORTER_OTLP_ENDPOINT && <LegalSection label={t("privacy.monitoring")}><p>{t("privacy.monitoringText")}</p></LegalSection>}
     <div class={isHtml ? "richtext-content" : "whitespace-pre-wrap"}>{isHtml ? raw(text) : text}</div>
   </LegalPage>);
 });

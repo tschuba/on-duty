@@ -311,7 +311,7 @@ Optional und standardmäßig aus. Aktivieren: in Coolify `COMPOSE_PROFILES=obser
 
 **Grenzen der Ursachenanalyse:** Keine Query-Parameter (nur Statement ohne Werte), keine DB-Interna (Locks, Pläne); `EXPLAIN` bei Bedarf manuell in der Datenbank.
 
-**Datenschutz:** Spans enthalten das Pseudonym `user_id` und werden 60 Tage gespeichert. Ob Vereine dies in ihrer Datenschutzerklärung nennen müssen, ist nicht rechtlich geprüft; im Zweifel Hinweis ergänzen.
+**Datenschutz:** Spans enthalten das Pseudonym `user_id` (HMAC über die Nutzer-ID, Schlüssel `BETTER_AUTH_SECRET`; personenbezogen, solange der Betreiber das Secret hat) und werden 60 Tage gespeichert. Ist `OTEL_EXPORTER_OTLP_ENDPOINT` gesetzt, zeigt `/datenschutz` automatisch den Abschnitt „Leistungs- und Fehleranalyse“ (nur bei Datenschutzerklärung als Text in der App). Bei externem Link oder eigener Erklärung den Abschnitt dort ergänzen (Textvorlage: `privacy.monitoringText` in `src/i18n/de.ts`). Wird `ZO_COMPACT_DATA_RETENTION_DAYS` geändert, den Text mit anpassen. Ob Speicherdauer und Rechtsgrundlage (Art. 6 Abs. 1 lit. f DSGVO) für den jeweiligen Verein passen, ist nicht rechtlich geprüft; das klärt der Verantwortliche.
 
 ### Bugsink mitliefern (Compose-Profil `errors`)
 

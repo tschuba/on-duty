@@ -101,6 +101,8 @@ export const de = {
   "privacy.mapsText": "Kartenkacheln werden über unseren Server von OpenStreetMap geladen. An OpenStreetMap gehen nur die Kachelkoordinaten, weder Ihre IP-Adresse noch andere Nutzerdaten. Die Standortbestimmung des Geräts läuft nur auf Klick, Koordinaten werden nicht ohne Speichern übertragen.",
   "privacy.mails": "Termin-Mails",
   "privacy.mailsText": "Mitglieder mit hinterlegter E-Mail-Adresse erhalten Mails zu Terminen des Vereins (neu, geändert, abgesagt). Jede Mail enthält einen Link zum Abbestellen; Zu- und Absagen sind per Link ohne Anmeldung möglich. Gespeichert werden die Abbestellung und ein Versandprotokoll (Termin, Zeitpunkt, Erfolg).",
+  "privacy.monitoring": "Leistungs- und Fehleranalyse",
+  "privacy.monitoringText": "Zur Sicherung des Betriebs werden technische Daten zu jeder Anfrage erfasst: aufgerufene Seite, Antwortzeit, Statuscode, Dauer der Datenbankabfragen (ohne Suchwerte und Inhalte) und eine Anfrage-Kennung. Angemeldeten Nutzern wird dabei ein Pseudonym zugeordnet, das nur mit Zugriff auf das System einer Person zugeordnet werden kann. Die Daten dienen allein der Fehlersuche und Leistungsüberwachung und werden nach 60 Tagen gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am stabilen und sicheren Betrieb).",
   "organisation.tabs.privacy": "Datenschutzerklärung",
   "organisation.tabs.tax": "Steuerdaten",
   "organisation.receiptRequired": "Pflichtangabe für Zuwendungsbestätigungen",
