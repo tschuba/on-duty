@@ -12,7 +12,7 @@ import { readableMemberIds } from "../lib/member-scope.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
-import { parseRange, rangeParams, rangePresets, todayStr } from "../lib/quick-range.js";
+import { parseRange, rangeParams, rangePresets, todayStr, type RangePreset } from "../lib/quick-range.js";
 import { MemberMark, MemberLink } from "../components/member-mark.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
@@ -181,6 +181,9 @@ const ROW_STATE_BADGE: Record<RowState, string> = {
   requested: "badge badge-primary badge-outline badge-sm",
   rejected: "badge badge-ghost badge-sm",
 };
+// „Letztes Jahr“ ergänzt die Zukunfts-Presets, damit Zurückgenommenes ohne „Benutzerdefiniert“ erreichbar ist.
+const LAST_YEAR = (today: string): RangePreset[] => { const y = Number(today.slice(0, 4)) - 1; return [{ id: "lastYear", key: "filter.quick.lastYear", start: `${y}-01-01`, end: `${y}-12-31` }]; };
+const STATE_TONE: Partial<Record<RowState, string>> = { planned: "btn-neutral", active: "btn-info", overdue: "btn-error", returned: "btn-success", requested: "btn-primary" };
 const LOAN_STATES: RowState[] = ["planned", "active", "overdue", "returned"];
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -205,8 +208,8 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
   const search = (c.req.query("q") ?? "").trim();
   const tagFilter = c.req.queries("tag") ?? [];
   // Ohne start/end in der URL gilt das Standardfenster; leere Felder heben es auf.
-  const range = parseRange(c.req.query(), today, "future", { start: addDays(today, -14), end: addDays(today, 30) });
-  const baseRange = parseRange({}, today, "future", { start: addDays(today, -14), end: addDays(today, 30) });
+  const range = parseRange(c.req.query(), today, "future", { start: addDays(today, -14), end: addDays(today, 30) }, undefined, true, LAST_YEAR(today));
+  const baseRange = parseRange({}, today, "future", { start: addDays(today, -14), end: addDays(today, 30) }, undefined, true, LAST_YEAR(today));
   const { start, end } = range;
   const rp = rangeParams(range);
   const itemFilter = c.req.query("item") ?? "";
@@ -279,7 +282,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
     bucket.push(r);
   }
 
-  const presets = rangePresets(today, "future");
+  const presets = rangePresets(today, "future", undefined, true, LAST_YEAR(today));
 
   return c.html(
     <Layout title={t("lending.title")} user={user}>
@@ -301,15 +304,16 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
         ]}
         labels={{ ...navFilterLabels(), title: t("lending.filter.title"), quick: t("lending.filter.quick") }}
         quick={[
-          ...(canManage ? [{ label: ROW_STATE_LABEL.requested, values: { status: ["requested"] } }] : []),
-          { label: ROW_STATE_LABEL.overdue, values: { status: ["overdue"] } },
+          ...(canManage ? [{ label: ROW_STATE_LABEL.requested, values: { status: ["requested"], range: ["all"] } }] : []),
+          { label: ROW_STATE_LABEL.overdue, values: { status: ["overdue"], range: ["all"] } },
+          { label: t("lending.filter.quick.notReturned"), values: { status: ["active", "overdue"], range: ["all"] } },
         ]}
         sections={[
-          { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" ? [] : ["1"], node: (
+          { type: "chips", param: "status", title: t("lending.loans.table.status"), options: allowedStates.map((st) => ({ value: st, label: ROW_STATE_LABEL[st], tone: STATE_TONE[st] })), selected: statusFilter, defaults: defaultStates },
+          { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" || (range.mode === "preset" && range.id === "all") ? [] : ["1"], node: (
             <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="future" action="/inventory/lending" bare
               href={(p) => buildListUrl("/inventory/lending", { item: itemFilter, q: search, status: statusParam, tag: tagFilter, member }, p)} />
           ) },
-          { type: "chips", param: "status", title: t("lending.loans.table.status"), options: allowedStates.map((st) => ({ value: st, label: ROW_STATE_LABEL[st] })), selected: statusFilter, defaults: defaultStates },
           { type: "chips", param: "member", title: t("lending.filter.borrower"), options: [{ value: "yes", label: t("common.filter.members") }, { value: "no", label: t("common.filter.external") }], selected: member ? [member] : [] },
           { type: "list", compact: true, param: "tag", title: t("inventory.table.tags"), options: allTags.map((tag) => ({ value: tag, label: tag })), selected: tagFilter },
         ]}
