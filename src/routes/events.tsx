@@ -644,7 +644,10 @@ eventRoutes.get("/", requireAuth(), async (c) => {
       )}
       <LocalTimes tz={tz} />
       <FilterDialog navbar id="events-filter-dialog" labels={navFilterLabels()} hidden={[]}
-        sections={[{ type: "list", compact: true, param: "tag", title: t("events.filter.allTags"), options: allTags.map((tag) => ({ value: tag, label: eventTagLabel(tag) })), selected: tagFilter }]} />
+        sections={[
+          { type: "chips", param: "tag", title: t("events.filter.allTags"), selected: tagFilter, options: EVENT_TAGS.map((d) => ({ value: d.key, label: eventTagLabel(d.key), tone: `btn-${d.color}` })) },
+          ...(freeTags.length ? [{ type: "list" as const, compact: true, param: "tag", title: t("events.filter.freeTags"), options: freeTags.map((tag) => ({ value: tag, label: eventTagLabel(tag) })), selected: tagFilter }] : []),
+        ]} />
 
       <EventsBrowser rows={rows} tz={tz} canManage={canManage} base="/events" tagFilter={tagFilter} monthParam={c.req.query("month")} />
       </div>
