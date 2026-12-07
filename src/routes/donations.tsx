@@ -505,14 +505,18 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
 
       <PageSearch label={t("donations.title")} value={search} hidden={[...keep, ...rangeHidden, ...receipt.map((r): [string, string] => ["receipt", r])]} />
       <FilterDialog navbar id="donations-filter-dialog" hidden={[...keep, ...(search ? [["search", search] as [string, string]] : [])]}
-        labels={navFilterLabels()}
+        labels={{ ...navFilterLabels(), title: t("donations.filter.title"), quick: t("donations.filter.quick") }}
+        quick={donorView ? [] : [
+          { label: t("donations.filter.quick.open"), values: { receipt: ["open"] } },
+          { label: t("donations.filter.quick.openLastYear"), values: { receipt: ["open"], range: ["lastYear"] } },
+        ]}
         sections={[
           { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" || (range.mode === "preset" && range.id === "all") ? [] : ["1"], node: (
             <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="past" action="/donations" names={{ start: "from", end: "to" }} bare
               href={(p) => buildListUrl("/donations", { view: state.view, pageSize: state.pageSize, search, sort: state.sort, sort_dir: state.sort_dir, receipt }, p)} />
           ) },
           ...(donorView ? [] : [{ type: "chips" as const, param: "receipt", title: t("donations.filter.allReceipts"), selected: receipt,
-            options: RECEIPT_STATUSES.map((v) => ({ value: v, label: t(`donations.table.${v === "open" ? "receiptOpen" : v === "issued" ? "receiptIssued" : "receiptNotRequired"}`) })) }]),
+            options: RECEIPT_STATUSES.map((v) => ({ value: v, tone: v === "open" ? "btn-warning" : v === "issued" ? "btn-success" : undefined, label: t(`donations.table.${v === "open" ? "receiptOpen" : v === "issued" ? "receiptIssued" : "receiptNotRequired"}`) })) }]),
         ]} />
 
       <ClickToEditHint />
