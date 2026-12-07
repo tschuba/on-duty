@@ -6,6 +6,10 @@ import { requireAuth, type AuthedUser, type Variables } from "../middleware/auth
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { HTTP_STATUS } from "../lib/constants.js";
 import { Layout } from "../components/layout.js";
+import { StatCard, StatGrid } from "../components/stat-card.js";
+import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
+import { QuickRangeFilter } from "../components/quick-range-filter.js";
+import { parseRange, rangeParams, rangePresets } from "../lib/quick-range.js";
 import { Section } from "../components/section.js";
 import { Field } from "../components/field.js";
 import { RowAction } from "../components/row-action.js";
@@ -271,6 +275,7 @@ trainingRoutes.post("/members/:id/training/:tid/delete", del, async (c) => {
 
 // ── Gesamtübersicht ─────────────────────────────────────────────────────────
 const LIST_STATUSES = ["expired", "soon", "valid", "noExpiry"] as const;
+const STATUS_TONE: Record<(typeof LIST_STATUSES)[number], string> = { expired: "btn-error", soon: "btn-warning", valid: "btn-success", noExpiry: "btn-neutral" };
 
 // Alte Links (/training?…) bleiben gültig.
 trainingRoutes.get("/training", read, (c) => {
@@ -302,6 +307,10 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
   const withFormer = q.former === "1";
   const { page, pageSize } = parsePagination(q);
   const now = today();
+  // Zeitraum bezieht sich auf das Ablaufdatum; Standard „Gesamter Zeitraum“ (Einträge ohne Ablauf bleiben dann sichtbar).
+  const range = parseRange(q, now, "future", { start: "", end: "" }, undefined, true);
+  const rp = rangeParams(range);
+  const ranged = !!(range.start || range.end);
 
   const all = await db
     .select({ r: trainingRecords, firstName: persons.firstName, lastName: persons.lastName, exitDate: members.exitDate })
@@ -310,11 +319,14 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
     .innerJoin(persons, eq(persons.id, members.personId))
     .orderBy(asc(persons.lastName), asc(persons.firstName));
   const status = trainingStatuses(all.map((x) => x.r), now);
-  const rows = all
+  const base = all
     .filter((x) => withFormer || !x.exitDate || x.exitDate > now)
     .filter((x) => !search || `${x.firstName} ${x.lastName}`.toLowerCase().includes(search) || x.r.title.toLowerCase().includes(search))
-    .filter((x) => statusFilter.length === 0 || (statusFilter as TrainingStatus[]).includes(status.get(x.r.id)!))
-    ;
+    .filter((x) => !ranged || (!!x.r.expiresAt && (!range.start || x.r.expiresAt >= range.start) && (!range.end || x.r.expiresAt <= range.end)))
+  ;
+  const rows = base.filter((x) => statusFilter.length === 0 || (statusFilter as TrainingStatus[]).includes(status.get(x.r.id)!));
+  // Kacheln zählen innerhalb von Suche, Zeitraum und „Ehemalige“, aber unabhängig vom Statusfilter.
+  const tileCount = (k: "expired" | "soon") => base.filter((x) => status.get(x.r.id) === k).length;
   const sort = parseTrainingSort(q.sort);
   const dir = parseDir(q.dir) ?? (sort ? defaultTrainingDir(sort) : "desc");
   const sorted = sortTrainings(rows, (x) => ({ ...recFields(x.r), member: `${x.lastName}, ${x.firstName}` }), sort, dir);
@@ -332,7 +344,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
   const slice = <T,>(l: T[]) => l.slice((page - 1) * pageSize, page * pageSize);
   const items = grouped ? [] : slice(sorted);
   const pageGroups = grouped ? slice(groups) : [];
-  const cur = { view: "training", group, q: q.q, status: statusFilter, former: withFormer ? "1" : "", pageSize, sort, dir: sort ? dir : undefined };
+  const cur = { view: "training", group, q: q.q, status: statusFilter, former: withFormer ? "1" : "", ...rp, pageSize, sort, dir: sort ? dir : undefined };
   const pageUrl = (p: number) => buildListUrl("/members", cur, { page: p });
 
   return c.html(
@@ -344,12 +356,31 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
         </div>
         {user.permissions.has("training:write") && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("training.add")} href="/training/new" class="btn-primary" />}
       </>} />
+      <StatsBar storageKey="training_statsVisible" summary={<>
+        <SummaryBadge tone="badge-error">{tileCount("expired")} {t("training.status.expired")}</SummaryBadge>
+        <SummaryBadge tone="badge-warning">{tileCount("soon")} {t("training.status.soon")}</SummaryBadge>
+      </>}>
+        <StatGrid id="training-stats" cols={2}>
+          {(["expired", "soon"] as const).map((k) => {
+            const n = tileCount(k), sel = statusFilter.length === 1 && statusFilter[0] === k;
+            return <StatCard label={t(`training.status.${k}`)} value={n} tone={k === "expired" ? "text-error" : "text-warning"} selected={sel}
+              {...(sel || n > 0 ? { href: buildListUrl("/members", cur, { status: sel ? undefined : [k], page: 1 }), link: "filter" as const } : {})} />;
+          })}
+        </StatGrid>
+      </StatsBar>
       <PageSearch name="q" action="/members" label={t("training.pageTitle")} value={q.q ?? ""}
-        hidden={[["view", "training"], ...(group ? [["group", group] as [string, string]] : []), ...statusFilter.map((v): [string, string] => ["status", v]), ...(withFormer ? [["former", "1"] as [string, string]] : [])]} />
-      <FilterDialog navbar id="training-filter-dialog" labels={navFilterLabels()}
+        hidden={[["view", "training"], ...(group ? [["group", group] as [string, string]] : []), ...statusFilter.map((v): [string, string] => ["status", v]), ...(withFormer ? [["former", "1"] as [string, string]] : []), ...Object.entries(rp).filter((e): e is [string, string] => !!e[1])]} />
+      <FilterDialog navbar id="training-filter-dialog" labels={{ ...navFilterLabels(), title: t("training.filter.title"), quick: t("training.filter.quick") }}
+        quick={[
+          { label: t("training.filter.quick.action"), values: { status: ["expired", "soon"], range: ["all"] } },
+        ]}
         hidden={[["view", "training"], ...(group ? [["group", group] as [string, string]] : []), ...(q.q ? [["q", q.q] as [string, string]] : [])]}
         sections={[
-          { type: "chips", param: "status", title: t("training.filter.statusAll"), options: LIST_STATUSES.map((s) => ({ value: s, label: t(`training.status.${s}`) })), selected: statusFilter },
+          { type: "chips", param: "status", title: t("training.filter.statusAll"), options: LIST_STATUSES.map((s) => ({ value: s, label: t(`training.status.${s}`), tone: STATUS_TONE[s] })), selected: statusFilter },
+          { type: "custom", param: "range", title: t("training.filter.expiresIn"), selected: ranged ? ["1"] : [], node: (
+            <QuickRangeFilter presets={rangePresets(now, "future", undefined, true)} range={range} base={parseRange({}, now, "future", { start: "", end: "" }, undefined, true)} dir="future" action="/members/training" bare
+              href={(p) => buildListUrl("/members", { view: "training", group, q: q.q, status: statusFilter, former: withFormer ? "1" : "" }, p)} />
+          ) },
           { type: "toggle", param: "former", title: t("training.filter.former"), selected: withFormer ? ["1"] : [] },
         ]} />
       <div id="training-results" class="flex flex-1 flex-col">
