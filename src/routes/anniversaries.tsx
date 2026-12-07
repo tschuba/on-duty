@@ -89,22 +89,23 @@ function EventRow({ event: e, past, divider }: { event: AnniversaryEvent; past: 
     ? <span class="badge badge-outline badge-sm">{t("anniversaries.event.birthday")}</span>
     : <span class="badge badge-warning badge-outline badge-sm">{anniversaryLabel(e)}</span>;
 
+  // unter sm: Grid statt Tabellenzeile (Name | Jahre, darunter Datum, Ehrung und Badges)
+  const m = "max-sm:border-0 max-sm:p-0";
   return (
-    <tr class={past ? "opacity-40" : ""}>
-      <td class={`whitespace-nowrap text-sm pl-6 max-sm:pl-2${border}`}>
+    <tr class={`max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-y-1 max-sm:px-3 max-sm:py-3 ${divider ? "max-sm:border-t max-sm:border-base-300" : ""}${past ? " opacity-40" : ""}`}>
+      <td class={`whitespace-nowrap text-sm pl-6 max-sm:order-3 max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 max-sm:gap-y-1 max-sm:whitespace-normal max-sm:text-base-content/60 ${m}${border}`}>
         {(e.days ?? [e.date]).map((d) => <div>{formatDate(d)}</div>)}
         {e.ceremonyDate && <div class="text-xs text-base-content/60">{t("anniversaries.event.jubDate", { date: formatDate(e.ceremonyDate) })}</div>}
+        <div class="sm:hidden flex flex-wrap gap-1">{statusBadge}{kindBadge}</div>
       </td>
-      <td class={`max-sm:px-2${border}`}>
-        <a href={`/members/${e.memberId}`} class="link link-hover font-medium">
+      <td class={`max-sm:order-1 ${m}${border}`}>
+        <a href={`/members/${e.memberId}`} class="link link-hover font-medium max-sm:font-bold">
           {e.lastName}, {e.firstName}
         </a>
-        {/* unter sm: Status und Art unter dem Namen statt eigener Spalten (sonst läuft die Tabelle horizontal über) */}
-        <div class="sm:hidden mt-1 flex flex-wrap gap-1">{statusBadge}{kindBadge}</div>
       </td>
       <td class={`max-sm:hidden${border}`}>{statusBadge}</td>
       <td class={`max-sm:hidden${border}`}>{kindBadge}</td>
-      <td class={`text-right text-sm tabular-nums max-sm:px-2${border}`}>{yearsCol}</td>
+      <td class={`text-right text-sm tabular-nums whitespace-nowrap max-sm:order-2 max-sm:font-bold ${m}${border}`}>{yearsCol}</td>
     </tr>
   );
 }
@@ -126,7 +127,7 @@ function EventList({ events, today, filters }: { events: AnniversaryEvent[]; tod
 
   return (
     <div>
-      <table class="table table-zebra w-full [&_tbody_td]:border-b-0">
+      <table class="table sm:table-zebra w-full [&_tbody_td]:border-b-0">
         {[...groups.entries()].map(([month, evs], gi, all) => (
           <tbody>
             <tr class="month-row">
@@ -138,7 +139,7 @@ function EventList({ events, today, filters }: { events: AnniversaryEvent[]; tod
               <EventRow event={e} past={(e.ceremonyDate ?? e.date) < today} divider={i > 0} />
             ))}
             {gi < all.length - 1 && (
-              <tr aria-hidden="true" class="!bg-transparent"><td colspan={5} class="h-8 p-0"></td></tr>
+              <tr aria-hidden="true" class="!bg-transparent"><td colspan={5} class="h-8 p-0 max-sm:h-3"></td></tr>
             )}
           </tbody>
         ))}
