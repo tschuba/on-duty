@@ -53,6 +53,17 @@ describe("GET /datenschutz", () => {
   it("404 without inline text", async () => {
     expect((await datenschutzRoutes.request("/")).status).toBe(404);
   });
+  it("shows monitoring section only with OTEL endpoint", async () => {
+    config = { ...full, orgPrivacyText: "<p>x</p>" };
+    const { env } = await import("../env.js");
+    const old = env.OTEL_EXPORTER_OTLP_ENDPOINT;
+    try {
+      env.OTEL_EXPORTER_OTLP_ENDPOINT = undefined;
+      expect(await (await datenschutzRoutes.request("/")).text()).not.toContain("Leistungs- und Fehleranalyse");
+      env.OTEL_EXPORTER_OTLP_ENDPOINT = "http://o";
+      expect(await (await datenschutzRoutes.request("/")).text()).toContain("Leistungs- und Fehleranalyse");
+    } finally { env.OTEL_EXPORTER_OTLP_ENDPOINT = old; }
+  });
   it("renders text, address and link to Impressum", async () => {
     config = { ...full, orgPrivacyText: "<p>Wir speichern wenig.</p>" };
     const res = await datenschutzRoutes.request("/");
