@@ -110,7 +110,8 @@ const ends = new WeakMap<XMLHttpRequest, () => void>();
 document.body.addEventListener("htmx:beforeRequest", (e) => {
   const { elt, xhr } = (e as Hx).detail;
   if (skip(elt)) return;
-  if (elt.getAttribute("hx-trigger")?.includes("delay:")) { // Live-Suche/Preview: nur Balken
+  // Live-Suche/Preview (delay: oder data-busy-bar): nur Balken, Seite bleibt bedienbar
+  if (elt.getAttribute("hx-trigger")?.includes("delay:") || elt.closest("[data-busy-bar]")) {
     bars++; const b = $("busy-bar"); if (b) b.hidden = false;
     ends.set(xhr, () => { if (--bars <= 0) { bars = 0; const x = $("busy-bar"); if (x) x.hidden = true; } });
   } else {
@@ -129,6 +130,18 @@ $("busy-cancel")?.addEventListener("click", () => {
   const c = cancels; reset();
   c.forEach((f) => f());
   toast(txt("aborted"));
+});
+
+// Auffangnetz: Navigationen ohne eigenen Hook (GET-Formulare, form.submit(), location.href=…, onchange-Selects).
+// data-no-busy-Klicks (Downloads) ausnehmen: dort folgt kein Unload.
+let noBusyAt = 0;
+document.addEventListener("click", (e) => { if ((e.target as Element).closest?.("[data-no-busy]")) noBusyAt = Date.now(); }, true);
+window.addEventListener("beforeunload", (e) => {
+  if (cancels.length || Date.now() - noBusyAt < 1000) return;
+  const c = () => window.stop();
+  begin(c);
+  // Andere Handler (ungespeicherte Änderungen) können nach uns abbrechen: Flag erst danach prüfen
+  setTimeout(() => { if (e.defaultPrevented) end(c); }, 0);
 });
 
 // Zurück-Navigation (bfcache): Zustand zurücksetzen
