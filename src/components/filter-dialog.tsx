@@ -4,10 +4,10 @@ import { Icon } from "./icon.js";
 import type { FilterOption } from "./multi-select-filter.js";
 
 type Base = { param: string; title: string; selected: string[]; defaults?: string[] };
-// chips: Checkbox-Buttons (daisyUI `filter`); list: durchsuchbare Mehrfachliste; toggle: einzelnes Flag (Wert `value`, Standard "1");
+// chips: Checkbox-Buttons (daisyUI `filter`; `minOne`: wird das letzte gewählte Chip abgewählt, werden die übrigen gewählt, Standard = alle gewählt); list: durchsuchbare Mehrfachliste; toggle: einzelnes Flag (Wert `value`, Standard "1");
 // mehrere toggles mit gleichem `param` bilden zusammen eine Gruppe (je mit der vollen `selected`-Liste).
 export type FilterSection =
-  | (Base & { type: "chips"; options: FilterOption[]; help?: { href: string; label: string } })
+  | (Base & { type: "chips"; options: FilterOption[]; help?: { href: string; label: string }; minOne?: boolean })
   | (Base & { type: "list"; options: FilterOption[]; compact?: boolean; unused?: { label: string; storageKey: string } })
   | (Base & { type: "toggle"; value?: string })
   // chips mit `color` an allen Optionen (CSS-Farbe, z. B. var(--color-info)) und `icon`: Karten (schmal) bzw. Segmentleiste (breit).
@@ -47,7 +47,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
   const unusedKeys = Object.fromEntries(lists.flatMap((s) => (s.type === "list" && s.unused ? [[s.param, s.unused.storageKey]] : [])));
 
   const chips = (s: FilterSection & { type: "chips" }) => (
-    <fieldset>
+    <fieldset data-fd-min1={s.minOne ? s.param : undefined}>
       <legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{s.title}</legend>
       <div class="filter gap-y-1">
         {s.options.map((o) => <input class={`btn btn-sm rounded-full${o.tone ? ` btn-outline ${o.tone}` : ""}`} type="checkbox" name={s.param} value={o.value} aria-label={o.label} checked={s.selected.includes(o.value)} />)}
@@ -56,7 +56,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
     </fieldset>
   );
   const cards = (s: FilterSection & { type: "chips" }) => (
-    <fieldset class="w-full">
+    <fieldset class="w-full" data-fd-min1={s.minOne ? s.param : undefined}>
       <legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{s.title}</legend>
       <div class="flex flex-col gap-2 @lg:flex-row @lg:gap-0 @lg:overflow-hidden @lg:rounded-field @lg:border-[1.5px] @lg:border-base-300">
         {s.options.map((o) => (
@@ -214,6 +214,8 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
           });
           f.addEventListener('input', function(e) { if (e.target.type === 'number') sync(); });
           f.addEventListener('change', function(e) {
+            var m = e.target.closest('[data-fd-min1]');
+            if (m && !e.target.checked && vals(m.dataset.fdMin1).length === 0) q('[name=' + m.dataset.fdMin1 + ']').forEach(function(c) { c.checked = c !== e.target; });
             var s = e.target.closest('[data-fd-list]');
             if (s && e.target === unusedOf(s)) { try { localStorage.setItem(keys[s.dataset.fdList], e.target.checked ? '1' : '0'); } catch (x) {} view(s); }
             sync();

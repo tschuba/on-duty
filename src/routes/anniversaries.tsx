@@ -260,7 +260,7 @@ anniversaryRoutes.get("/", requireAuth(["members:read", "anniversary-years:read"
                 <span class="opacity-60">{t("anniversaries.minYears.unit")}</span>
               </label>
             ) },
-            { type: "chips", param: "filter", title: t("anniversaries.filter.kind"), selected: filters, defaults: [...KIND_FILTERS],
+            { type: "chips", param: "filter", title: t("anniversaries.filter.kind"), selected: filters, defaults: [...KIND_FILTERS], minOne: true,
               options: [
                 { value: "service", label: t("anniversaries.filter.service"), icon: "icon-[tabler--award]", color: "var(--color-info)" },
                 { value: "membership", label: t("anniversaries.filter.membership"), icon: "icon-[tabler--users]", color: "var(--color-success)" },

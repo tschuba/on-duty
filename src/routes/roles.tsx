@@ -6,7 +6,8 @@ import { memberRoles, memberRoleTypes, memberRoleAssignments } from "../db/schem
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
-import { ToggleFilter, pairToggles } from "../components/toggle-filter.js";
+import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
+import { parseMulti } from "../lib/list-query.js";
 import { Icon } from "../components/icon.js";
 import { RowAction } from "../components/row-action.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
@@ -95,7 +96,9 @@ function MoveButtons({ action, id, disabled }: { action: string; id: string; dis
 
 export const rolesPage = async (c: Context<{ Variables: Variables }>, error?: { message: string; detail?: string[]; title?: string }) => {
   const user = c.get("user");
-  const activeFilter = c.req.query("active"); // "1" | "0" | undefined
+  const activeParsed = parseMulti(c.req.queries("active"), ["1", "0"]);
+  const activeSel = activeParsed.length ? activeParsed : ["1", "0"]; // leer/ungültig = beide
+  const activeFilter = activeSel.length === 1 ? activeSel[0] : undefined; // beide = kein Filter
   const search = (c.req.query("search") ?? "").trim();
   const needle = search.toLowerCase();
 
@@ -142,15 +145,16 @@ export const rolesPage = async (c: Context<{ Variables: Variables }>, error?: { 
 
       <div class="max-w-4xl mx-auto">
       <PageSearch label={t("admin.roles.title")} value={search} hidden={[["view", "roles"], ...(activeFilter ? [["active", activeFilter] as [string, string]] : [])]} />
+      <FilterDialog navbar id="roles-filter-dialog" labels={navFilterLabels()} hidden={[["view", "roles"], ...(search ? [["search", search] as [string, string]] : [])]}
+        sections={[{ type: "chips", param: "active", title: t("admin.roles.filterStatus"), selected: activeSel, defaults: ["1", "0"], minOne: true,
+          options: [
+            { value: "1", label: t("admin.roles.filterActive"), icon: "icon-[tabler--circle-check]", color: "var(--color-success)" },
+            { value: "0", label: t("admin.roles.filterPassive"), icon: "icon-[tabler--circle-off]", color: "var(--color-neutral)" },
+          ] }]} />
       <PageHeader title={<TitleSwitch items={memberViews(user.permissions as Set<string>, "roles")} />} actions={<>
         {canWriteTypes && <HeaderAction variant="secondary" icon="icon-[tabler--category-plus]" label={t("admin.roleTypes.new")} class="btn-outline" attrs={{ "hx-get": "/role-types/new", "hx-target": "#modal-content", "hx-swap": "innerHTML" }} />}
         {canWrite && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("admin.roles.newRole")} class="btn-primary" attrs={{ "hx-get": "/roles/new", "hx-target": "#modal-content", "hx-swap": "innerHTML" }} />}
       </>} />
-      <div class="filter-bar mb-4 flex flex-wrap items-center gap-x-4">
-        <ToggleFilter items={pairToggles(activeFilter === "1" || activeFilter === "0" ? activeFilter : "",
-          [{ value: "1", label: t("admin.roles.filterActive") }, { value: "0", label: t("admin.roles.filterPassive") }],
-          (v) => `${ROLES_URL}${v ? `&active=${v}` : ""}${search ? `&search=${encodeURIComponent(search)}` : ""}`)} />
-      </div>
 
       {canWrite && <ClickToEditHint />}
       {shownTypes.map((ty) => {
