@@ -1,4 +1,5 @@
-import { ToggleFilter, pairToggles } from "../components/toggle-filter.js";
+import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
+import { parseMulti } from "../lib/list-query.js";
 import { Icon } from "../components/icon.js";
 import { RowAction } from "../components/row-action.js";
 import { Field } from "../components/field.js";
@@ -23,7 +24,6 @@ const yearsDelete = requireAuth("anniversary-years:delete");
 
 const ANNIVERSARY_KINDS = ["service", "membership"] as const;
 type AnniversaryKind = (typeof ANNIVERSARY_KINDS)[number];
-const isKind = (k: string): k is AnniversaryKind => (ANNIVERSARY_KINDS as readonly string[]).includes(k);
 
 // ── /anniversary-years ──────────────────────────────────────────────────────
 // Ansichten-Umschalter für die gemeinsame Seite /anniversaries (Jubiläen | Jubiläumsjahre); nur erlaubte Ansichten.
@@ -43,8 +43,9 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
   const user = c.get("user")!;
   const canWrite = user.permissions.has("anniversary-years:write");
   const canDelete = user.permissions.has("anniversary-years:delete");
-  const kindParam = c.req.query("kind") ?? "";
-  const kindFilter = isKind(kindParam) ? kindParam : null;
+  const kindParsed = parseMulti(c.req.queries("kind"), ANNIVERSARY_KINDS);
+  const kindSel = kindParsed.length ? kindParsed : [...ANNIVERSARY_KINDS]; // leer/ungültig = beide
+  const kindFilter = kindSel.length === 1 ? (kindSel[0] as AnniversaryKind) : null; // beide = kein Filter
   const allYears = await db.select().from(anniversaryYears).orderBy(asc(anniversaryYears.year), asc(anniversaryYears.kind));
 
   // Eine Zeile je Jahr; die Arten (service/membership) werden als Badges zusammengefasst.
@@ -76,11 +77,12 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
       <div class="max-w-4xl mx-auto">
       <PageHeader title={<TitleSwitch items={anniversaryViews(user.permissions as Set<string>, true)} />} actions={canWrite && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("admin.anniversaries.newYear")} class="btn-primary" attrs={{ "hx-get": "/anniversary-years/new", "hx-target": "#modal-content", "hx-swap": "innerHTML" }} />} />
 
-      <div class="filter-bar mb-4 flex flex-wrap items-center gap-x-4">
-        <ToggleFilter items={pairToggles(kindFilter ?? "",
-          [{ value: "service", label: kindLabel("service") }, { value: "membership", label: kindLabel("membership") }],
-          (v) => `/anniversaries?view=years&${v ? `kind=${v}&` : ""}sort=${sort}&dir=${dir}`)} />
-      </div>
+      <FilterDialog navbar id="years-filter-dialog" labels={navFilterLabels()} hidden={[["view", "years"], ["sort", sort], ["dir", dir]]}
+        sections={[{ type: "chips", param: "kind", title: t("anniversaries.filter.kind"), selected: kindSel, defaults: [...ANNIVERSARY_KINDS], minOne: true,
+          options: [
+            { value: "service", label: kindLabel("service"), icon: "icon-[tabler--award]", color: "var(--color-info)" },
+            { value: "membership", label: kindLabel("membership"), icon: "icon-[tabler--users]", color: "var(--color-success)" },
+          ] }]} />
 
       {canWrite && <ClickToEditHint />}
       {groups.length === 0 ? (

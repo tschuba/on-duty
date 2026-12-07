@@ -339,26 +339,22 @@ describe("anniversary-year permissions", () => {
   });
 });
 
-describe("GET /anniversaries?view=years toggle filter", () => {
-  const toggleInputs = (html: string) => html.match(/<input[^>]*class="toggle toggle-primary"[^>]*data-href[^>]*>/g) ?? [];
-  it("both toggles on without a parameter, no \"Alle\" entry", async () => {
+describe("GET /anniversaries?view=years kind filter", () => {
+  const checkedKinds = (html: string) => html.match(/<input[^>]*name="kind"[^>]*checked[^>]*>/g)?.length ?? 0;
+
+  it("renders two kind chips, both checked without filter", async () => {
     const html = await (await yearsList()).text();
-    const inputs = toggleInputs(html);
-    expect(inputs).toHaveLength(2);
-    expect(inputs.filter((i) => i.includes("checked"))).toHaveLength(2);
-    expect(inputs.filter((i) => i.includes("disabled"))).toHaveLength(0);
-    expect(html).not.toContain(">Alle<");
+    expect(html.match(/name="kind"/g)).toHaveLength(2);
+    expect(checkedKinds(html)).toBe(2);
   });
 
-  it("a single active toggle (old link) is checked; switching it off activates the other", async () => {
-    for (const [qs, idx] of [["?kind=service", 0], ["?kind=membership", 1]] as const) {
-      const inputs = toggleInputs(await (await yearsList(qs.slice(1))).text());
-      expect(inputs.filter((i) => i.includes("checked"))).toHaveLength(1);
-      expect(inputs[idx]).toContain("checked");
-      expect(inputs[idx]).not.toContain("disabled");
-      expect(inputs[idx]).toContain(["kind=service", "kind=membership"][1 - idx]);
-      expect(inputs[1 - idx]).not.toContain("checked");
-    }
+  it("checks only the selected kind; both count as no filter", async () => {
+    yearsFixture = [makeYear({ kind: "service", year: 25, title: "Dienst25" }), makeYear({ kind: "membership", year: 10, title: "Mitgl10" })];
+    expect(checkedKinds(await (await yearsList("kind=service")).text())).toBe(1);
+    const both = await (await yearsList("kind=service&kind=membership")).text();
+    expect(checkedKinds(both)).toBe(2);
+    expect(both).toContain("Dienst25");
+    expect(both).toContain("Mitgl10");
   });
 });
 

@@ -898,6 +898,7 @@ export const de = {
   // ── Admin – Roles ─────────────────────────────────────────────────────────────
   "admin.roles.title": "Funktionen",
   "admin.roles.newRole": "Neue Funktion",
+  "admin.roles.filterStatus": "Status",
   "admin.roles.filterActive": "Aktiv",
   "admin.roles.filterPassive": "Passiv",
   "admin.roles.table.name": "Anzeigename",

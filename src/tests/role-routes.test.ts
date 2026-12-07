@@ -470,28 +470,20 @@ describe("role types (Spec 47)", () => {
   });
 });
 
-describe("GET /roles toggle filter", () => {
-  const toggleInputs = (html: string) => html.match(/<input[^>]*class="toggle toggle-primary"[^>]*data-href[^>]*>/g) ?? [];
-  it("both toggles on without a parameter, no \"Alle\" entry", async () => {
+describe("GET /roles active filter", () => {
+  const checked = (html: string) => html.match(/<input[^>]*name="active"[^>]*checked[^>]*>/g)?.length ?? 0;
+  it("renders two status chips, both checked without a parameter", async () => {
     rolesFixture = [makeRoleRow()];
     const html = await (await rolesApp.request("/roles")).text();
-    const inputs = toggleInputs(html);
-    expect(inputs).toHaveLength(2);
-    expect(inputs.filter((i) => i.includes("checked"))).toHaveLength(2);
-    expect(inputs.filter((i) => i.includes("disabled"))).toHaveLength(0);
-    expect(html).not.toContain(">Alle<");
+    expect(html.match(/<input[^>]*name="active"/g)).toHaveLength(2);
+    expect(checked(html)).toBe(2);
   });
 
-  it("a single active toggle (old link) is checked; switching it off activates the other", async () => {
+  it("checks only the selected status; invalid values fall back to both", async () => {
     rolesFixture = [makeRoleRow()];
-    for (const [qs, idx] of [["?active=1", 0], ["?active=0", 1]] as const) {
-      const inputs = toggleInputs(await (await rolesApp.request(`/roles${qs}`)).text());
-      expect(inputs.filter((i) => i.includes("checked"))).toHaveLength(1);
-      expect(inputs[idx]).toContain("checked");
-      expect(inputs[idx]).not.toContain("disabled");
-      expect(inputs[idx]).toContain(["active=1", "active=0"][1 - idx]);
-      expect(inputs[1 - idx]).not.toContain("checked");
-    }
+    expect(checked(await (await rolesApp.request("/roles?active=1")).text())).toBe(1);
+    expect(checked(await (await rolesApp.request("/roles?active=1&active=0")).text())).toBe(2);
+    expect(checked(await (await rolesApp.request("/roles?active=x")).text())).toBe(2);
   });
 });
 
