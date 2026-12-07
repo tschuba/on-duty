@@ -4,7 +4,8 @@ import { formatDate } from "./format.js";
 type TranslationKey = Parameters<typeof t>[0];
 
 // group + short: consecutive presets with the same group render as one row of short-labelled buttons.
-export type RangePreset = { id: string; key: TranslationKey; start: string; end: string; group?: "this" | "next"; short?: TranslationKey };
+export type RangePreset = { id: string; key: TranslationKey; label?: string; // label: fester Text statt i18n-Key (z. B. Geschäftsjahr)
+  start: string; end: string; group?: "this" | "next" | "fy" | "fyOld"; short?: TranslationKey; shortText?: string };
 
 export function todayStr(): string {
   return fmt(new Date());
@@ -24,10 +25,13 @@ export function addMonths(dateStr: string, months: number): string {
 // "future": ab heute nach vorn (Prüfungen, Jubiläen, Verleih); "past": bis heute zurück (Spenden, Anträge).
 // yearStart ("MM-DD", anniversary cutoff) adds ceremony-year presets next to the calendar-year ones.
 // withAll: opt-in "Gesamter Zeitraum" preset (open range) for pages whose default is unbounded.
-export function rangePresets(today: string, dir: "future" | "past", yearStart?: string, withAll = false): RangePreset[] {
-  const list = basePresets(today, dir, yearStart);
+// extra: seitenspezifische Presets (z. B. Geschäftsjahre), hinter den Standard-Presets.
+export function rangePresets(today: string, dir: "future" | "past", yearStart?: string, withAll = false, extra: RangePreset[] = []): RangePreset[] {
+  const list = [...basePresets(today, dir, yearStart), ...extra];
   return withAll ? [...list, { id: "all", key: "filter.quick.all", start: "", end: "" }] : list;
 }
+
+export const presetText = (p: RangePreset): string => p.label ?? t(p.key);
 
 function basePresets(today: string, dir: "future" | "past", yearStart?: string): RangePreset[] {
   const y = Number(today.slice(0, 4));
@@ -107,11 +111,11 @@ type RangeQuery = { range?: string; rel?: string; dir?: string; ref?: string; yr
 
 // Löst die URL-Parameter gegen heute auf. Ungültiges fällt still auf den Seiten-Standard zurück.
 // `start`/`end` sind hier die Werte der Seite (je nach Route aus start/end bzw. from/to gelesen).
-export function parseRange(q: RangeQuery, today: string, dir: "future" | "past", defaults: { start: string; end: string }, cutoff?: string, withAll = false): ParsedRange {
+export function parseRange(q: RangeQuery, today: string, dir: "future" | "past", defaults: { start: string; end: string }, cutoff?: string, withAll = false, extra: RangePreset[] = []): ParsedRange {
   const fallback: ParsedRange = { mode: "default", ...defaults };
   const hasDates = q.start !== undefined || q.end !== undefined;
   const custom: ParsedRange = { mode: "custom", start: q.start ?? defaults.start, end: q.end ?? defaults.end };
-  const presets = rangePresets(today, dir, cutoff, withAll);
+  const presets = rangePresets(today, dir, cutoff, withAll, extra);
   if (q.range === "custom") return custom;
   if (q.range === "rel") {
     const m = REL_RE.exec(q.rel ?? "");

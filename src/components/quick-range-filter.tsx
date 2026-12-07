@@ -2,7 +2,7 @@ import { Field } from "./field.js";
 import { t } from "../i18n/index.js";
 import { Icon } from "./icon.js";
 import { formatDate } from "../lib/format.js";
-import { REL_UNITS, formatRange, formatRangeCore, rangeLabels, relLabel, refLabel, todayStr, type ParsedRange, type RangePreset } from "../lib/quick-range.js";
+import { REL_UNITS, formatRange, formatRangeCore, rangeLabels, relLabel, refLabel, presetText, todayStr, type ParsedRange, type RangePreset } from "../lib/quick-range.js";
 
 const UNIT_KEY = { D: "filter.quick.unit.D", W: "filter.quick.unit.W", M: "filter.quick.unit.M", Y: "filter.quick.unit.Y" } as const;
 const DIR_KEY = { past: "filter.quick.dir.past", future: "filter.quick.dir.future", both: "filter.quick.dir.both" } as const;
@@ -20,9 +20,10 @@ export function ApplyButton({ full = false }: { full?: boolean }) {
 // Zeitraum-Filter: Presets (Links, wenden sofort an), "Relativ" und "Benutzerdefiniert" (Felder + Anzeigen).
 // Die Komponente rendert das GET-Formular; `hidden` trägt Sortierung/Filter der Seite. `href(params)` baut Preset-Links
 // (ohne Datums-/Range-Parameter der Seite). `names` = Datumsparameter (start/end bzw. from/to).
-export function QuickRangeFilter({ presets, range, dir, action, hidden = [], names = { start: "start", end: "end" }, bare = false, href, cutoff = false, note }: {
+export function QuickRangeFilter({ presets, range, dir, action, hidden = [], names = { start: "start", end: "end" }, bare = false, href, cutoff = false, note, base }: {
   presets: RangePreset[];
   range: ParsedRange;
+  base?: ParsedRange; // Seiten-Standard; „Zurücksetzen“ im Dialog (bare) stellt ihn im Feld wieder her
   dir: "future" | "past";
   action: string;
   hidden?: [string, string][];
@@ -36,7 +37,7 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
   const uid = "qrf-" + action.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
   const id = `${uid}-popover`;
   const rel = range.rel ?? { n: 3, unit: "M" as const, dir };
-  const label = range.mode === "preset" ? t(presets.find((p) => p.id === range.id)!.key)
+  const label = range.mode === "preset" ? presetText(presets.find((p) => p.id === range.id)!)
     : range.mode === "rel" ? relLabel(rel.n, rel.unit, rel.dir, rel.ceremony) + (rel.ref ? ` ${t("filter.quick.ref").toLowerCase()} ${refLabel(rel.ref, todayStr())}` : "")
     : range.mode === "custom" ? t("filter.quick.custom")
     : t("filter.quick.label");
@@ -44,6 +45,8 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
   const dateText = formatRange(range.start, range.end, todayStr()) || (range.id === "all" ? "" : t("filter.quick.all"));
   // Standard und benutzerdefiniert: im Feld nur der Zeitraum (die Beschriftung steht in der Abschnittsüberschrift bzw. im Popover).
   const showLabel = (range.mode !== "default" && range.mode !== "custom") || !dateText;
+  const baseLabel = !base ? "" : base.mode === "preset" ? presetText(presets.find((p) => p.id === base.id)!) : t("filter.quick.label");
+  const baseDate = !base ? "" : formatRange(base.start, base.end, todayStr()) || (base.mode === "preset" && base.id === "all" ? "" : t("filter.quick.all"));
   const showRel = range.mode === "rel", showCustom = range.mode === "custom";
   const item = "flex w-full items-center gap-2 px-2 py-1 min-h-11 rounded hover:bg-base-200 text-left";
   const mark = (on: boolean) => <span class="w-4 shrink-0">{on ? "✓" : ""}</span>;
@@ -75,24 +78,39 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
         </button>
         <div id={id} popover="auto" class={`qrf-popup bg-base-100 border border-base-300 rounded-box shadow-lg ${presets.some((p) => p.group) ? "w-[22rem]" : "w-56"} p-2 m-0`}>
           <span data-arrow class="absolute -top-[7px] size-3 rotate-45 border-t border-l border-base-300 bg-base-100" aria-hidden="true" />
-          <ul class="space-y-0.5">
+          <ul class="space-y-0.5 max-h-[70vh] overflow-y-auto">
             {presets.flatMap((p, i) => {
               const link = (q: RangePreset, cls: string) => bare ? (
                 // Im Filterdialog nur Feld setzen; gesendet wird mit „Anwenden“.
-                <button type="button" data-qrf-preset={q.id} data-qrf-text={t(q.key)} data-qrf-pdate={formatRange(q.start, q.end, todayStr())} class={`${cls} text-left`}>
-                  {q.short ? t(q.short) : <>{mark(range.mode === "preset" && q.id === range.id)}{t(q.key)}</>}
+                <button type="button" data-qrf-preset={q.id} data-qrf-text={presetText(q)} data-qrf-pdate={formatRange(q.start, q.end, todayStr())} class={`${cls} text-left`}>
+                  {q.shortText ?? (q.short ? t(q.short) : <>{mark(range.mode === "preset" && q.id === range.id)}{presetText(q)}</>)}
                 </button>
               ) : (
                 <a href={href({ range: q.id, rel: "", dir: "", ref: "", start: "", end: "", from: "", to: "" })} title={formatRange(q.start, q.end, todayStr())} class={cls}>
-                  {q.short ? t(q.short) : <>{mark(range.mode === "preset" && q.id === range.id)}{t(q.key)}</>}
+                  {q.shortText ?? (q.short ? t(q.short) : <>{mark(range.mode === "preset" && q.id === range.id)}{presetText(q)}</>)}
                 </a>
               );
+              if (p.group === "fyOld") { // ältere Geschäftsjahre: Auswahlfeld statt Buttons
+                if (presets[i - 1]?.group === "fyOld") return [];
+                const old = presets.filter((q) => q.group === "fyOld");
+                return [
+                  <li key="fyOld" class="flex items-center gap-2 px-2 py-1 min-h-11">
+                    {mark(false)}<span class="w-[6.5rem] shrink-0">{t("filter.quick.older")}</span>
+                    <select class="select select-sm min-w-0 flex-1" aria-label={t("filter.quick.older")} data-qrf-older={bare ? "" : undefined}
+                      onchange={bare ? undefined : "if(this.value)location.href=this.value"}>
+                      <option value="">–</option>
+                      {old.map((q) => <option value={bare ? q.id : href({ range: q.id, rel: "", dir: "", ref: "", start: "", end: "", from: "", to: "" })} selected={range.mode === "preset" && q.id === range.id}>{presetText(q)}</option>)}
+                    </select>
+                    {bare && old.map((q) => <button type="button" hidden data-qrf-preset={q.id} data-qrf-text={presetText(q)} data-qrf-pdate={formatRange(q.start, q.end, todayStr())} />)}
+                  </li>,
+                ];
+              }
               if (!p.group) return [<li key={p.id}>{link(p, `${item}${on(range.mode === "preset" && p.id === range.id)}`)}</li>];
               if (presets[i - 1]?.group === p.group) return [];
               const row = presets.filter((q) => q.group === p.group);
               return [
                 <li key={p.group} class="flex items-center gap-2 px-2 py-1 min-h-11">
-                  {mark(false)}<span class="w-[4.5rem] shrink-0">{t(p.group === "this" ? "filter.quick.this" : "filter.quick.next")}</span>
+                  {mark(false)}<span class={`${p.group === "fy" ? "w-[6.5rem]" : "w-[4.5rem]"} shrink-0`}>{t(p.group === "this" ? "filter.quick.this" : p.group === "next" ? "filter.quick.next" : "filter.quick.fiscal")}</span>
                   <span class="join shrink-0">
                     {row.map((q) => link(q, `btn btn-sm join-item ${range.mode === "preset" && q.id === range.id ? "btn-outline btn-primary" : "btn-outline btn-neutral"}`))}
                   </span>
@@ -156,6 +174,7 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
           var f=document.getElementById('${uid}'), pop=document.getElementById('${id}'), ed=document.getElementById('${eid}');
           var formatRange=${formatRangeCore.toString()}, RL=${JSON.stringify(rangeLabels())}, TODAY=${JSON.stringify(todayStr())};
           var UNITS=${JSON.stringify({ D: [t("filter.quick.unit1.D"), t("filter.quick.unit.D")], W: [t("filter.quick.unit1.W"), t("filter.quick.unit.W")], M: [t("filter.quick.unit1.M"), t("filter.quick.unit.M")], Y: [t("filter.quick.unit1.Y"), t("filter.quick.unit.Y")], YC: [t("filter.quick.unit1.YC"), t("filter.quick.unit.YC")] })};
+          var baseInit=${JSON.stringify(base ? { mode: base.mode, label: baseLabel, date: baseDate, id: base.mode === "preset" ? base.id : "" } : null)};
           var init=${JSON.stringify({ mode: range.mode, label, date: dateText, showLabel, id: range.mode === "preset" ? range.id : "" })};
           // Positioniert das Popup unter dem Button; der Zeiger zeigt auf die Button-Mitte.
           // sheet=true: unter sm als Bottom-Sheet per CSS, keine Positionierung.
@@ -187,6 +206,8 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
             var l=qs('[data-qrf-label]'); l.textContent=label; l.classList.toggle('hidden',only);
             var d=qs('[data-qrf-date]'); d.textContent=date||''; d.classList.toggle('hidden',!date);
             d.classList.toggle('text-sm',only); ['text-[11px]','leading-none','opacity-70'].forEach(function(c){d.classList.toggle(c,!only);});
+            // Dialog: Abweichung vom Standard melden, damit „Zurücksetzen“ erscheint.
+            if(baseInit) f.dispatchEvent(new CustomEvent('fd:range',{bubbles:true,detail:m==='rel'||m==='custom'||(m==='preset'&&init.id!==baseInit.id)}));
             sync();
           }
           function sync(){
@@ -211,6 +232,7 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
           function mark(on){ return on?'✓':''; }
           f.querySelectorAll('[data-qrf-preset]').forEach(function(b){b.addEventListener('click',function(){
             init={mode:'preset',label:b.dataset.qrfText,date:b.dataset.qrfPdate,id:b.dataset.qrfPreset};
+            var ol=qs('[data-qrf-older]'); if(ol) ol.value=ol.querySelector('option[value="'+b.dataset.qrfPreset+'"]')?b.dataset.qrfPreset:'';
             apply('preset',init.label,init.date);
             f.querySelectorAll('[data-qrf-preset],[data-qrf-mode]').forEach(function(x){
               var on=x===b;
@@ -219,6 +241,19 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
             });
             pop.hidePopover();
           });});
+          // „Zurücksetzen“ des Dialogs: Feld auf den Seiten-Standard, ohne zu senden.
+          if(baseInit) document.getElementById('${uid}').closest('form').addEventListener('fd:reset',function(){
+            init=baseInit; apply(init.mode,init.label,init.date);
+            var ol=qs('[data-qrf-older]'); if(ol) ol.value='';
+            f.querySelectorAll('[data-qrf-preset],[data-qrf-mode]').forEach(function(x){
+              var on=x.dataset.qrfPreset===init.id&&init.mode==='preset';
+              if(x.classList.contains('join-item')){x.classList.toggle('btn-primary',on);x.classList.toggle('btn-neutral',!on);}
+              else{x.classList.toggle('font-semibold',on);x.classList.toggle('text-primary',on);var m=x.firstElementChild; if(m&&m.classList.contains('w-4')) m.textContent=mark(on);}
+            });
+          });
+          // „Ältere“-Auswahl löst den versteckten Preset-Button aus.
+          var older=qs('[data-qrf-older]');
+          if(older) older.addEventListener('change',function(){ var b=f.querySelector('[data-qrf-preset="'+older.value+'"]'); if(b) b.click(); });
           var ok=qs('[data-qrf-ok]');
           if(ok) ok.addEventListener('click',function(){
             var m=qs('[data-qrf-fields=custom]').classList.contains('hidden')?'rel':'custom';

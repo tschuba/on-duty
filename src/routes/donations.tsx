@@ -448,6 +448,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
   const q = c.req.query();
   const search = q.search ?? "";
   const range = parseRange({ ...q, start: q.from, end: q.to }, todayStr(), "past", { start: "", end: "" }, undefined, true);
+  const baseRange = parseRange({}, todayStr(), "past", { start: "", end: "" }, undefined, true);
   const { start: from, end: to } = range;
   const donorView = q.view === "donors";
   const sort: string = ((donorView ? DONOR_SORT_KEYS : SORT_KEYS) as readonly string[]).includes(q.sort) ? q.sort : donorView ? "donor" : "date";
@@ -504,11 +505,10 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
 
       <PageSearch label={t("donations.title")} value={search} hidden={[...keep, ...rangeHidden, ...receipt.map((r): [string, string] => ["receipt", r])]} />
       <FilterDialog navbar id="donations-filter-dialog" hidden={[...keep, ...(search ? [["search", search] as [string, string]] : [])]}
-        resetHref={donorView ? "/donations?view=donors" : "/donations"}
         labels={navFilterLabels()}
         sections={[
           { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" || (range.mode === "preset" && range.id === "all") ? [] : ["1"], node: (
-            <QuickRangeFilter presets={presets} range={range} dir="past" action="/donations" names={{ start: "from", end: "to" }} bare
+            <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="past" action="/donations" names={{ start: "from", end: "to" }} bare
               href={(p) => buildListUrl("/donations", { view: state.view, pageSize: state.pageSize, search, sort: state.sort, sort_dir: state.sort_dir, receipt }, p)} />
           ) },
           ...(donorView ? [] : [{ type: "chips" as const, param: "receipt", title: t("donations.filter.allReceipts"), selected: receipt,

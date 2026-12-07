@@ -643,7 +643,7 @@ eventRoutes.get("/", requireAuth(), async (c) => {
         </dialog>
       )}
       <LocalTimes tz={tz} />
-      <FilterDialog navbar id="events-filter-dialog" resetHref="/events" labels={navFilterLabels()} hidden={[]}
+      <FilterDialog navbar id="events-filter-dialog" labels={navFilterLabels()} hidden={[]}
         sections={[{ type: "list", compact: true, param: "tag", title: t("events.filter.allTags"), options: allTags.map((tag) => ({ value: tag, label: eventTagLabel(tag) })), selected: tagFilter }]} />
 
       <EventsBrowser rows={rows} tz={tz} canManage={canManage} base="/events" tagFilter={tagFilter} monthParam={c.req.query("month")} />

@@ -346,7 +346,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
       </>} />
       <PageSearch name="q" action="/members" label={t("training.pageTitle")} value={q.q ?? ""}
         hidden={[["view", "training"], ...(group ? [["group", group] as [string, string]] : []), ...statusFilter.map((v): [string, string] => ["status", v]), ...(withFormer ? [["former", "1"] as [string, string]] : [])]} />
-      <FilterDialog navbar id="training-filter-dialog" resetHref={buildListUrl("/members", { view: "training", group })} labels={navFilterLabels()}
+      <FilterDialog navbar id="training-filter-dialog" labels={navFilterLabels()}
         hidden={[["view", "training"], ...(group ? [["group", group] as [string, string]] : []), ...(q.q ? [["q", q.q] as [string, string]] : [])]}
         sections={[
           { type: "chips", param: "status", title: t("training.filter.statusAll"), options: LIST_STATUSES.map((s) => ({ value: s, label: t(`training.status.${s}`) })), selected: statusFilter },

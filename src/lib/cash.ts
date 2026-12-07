@@ -463,8 +463,8 @@ export const hasCash = (perms: Set<string>, level: CashLevel) => IMPLIED[level].
 // ---------- Listen und Zähler ----------
 
 export type EntryFilter = {
-  from?: string; to?: string; yearId?: string; direction?: Direction; tagId?: string; cashEventId?: string;
-  status?: "open" | "booked" | "reversed" | "cancelled";
+  from?: string; to?: string; yearId?: string; direction?: Direction[]; tagIds?: string[]; cashEventIds?: string[];
+  status?: ("open" | "booked" | "reversed" | "cancelled")[];
 };
 
 export async function listEntries(f: EntryFilter, page: number, pageSize: number, exec: Exec = db) {
@@ -476,10 +476,10 @@ export async function listEntries(f: EntryFilter, page: number, pageSize: number
   }
   if (f.from) conds.push(sql`${cashEntries.bookingDate} >= ${f.from}`);
   if (f.to) conds.push(sql`${cashEntries.bookingDate} <= ${f.to}`);
-  if (f.direction) conds.push(sql`${cashEntries.direction} = ${f.direction}`);
-  if (f.status) conds.push(sql`${cashEntries.status} = ${f.status}`);
-  if (f.cashEventId) conds.push(sql`${cashEntries.cashEventId} = ${f.cashEventId}`);
-  if (f.tagId) conds.push(sql`EXISTS (SELECT 1 FROM cash_entry_items i JOIN cash_item_tags it ON it.item_id = i.id WHERE i.entry_id = ${cashEntries.id} AND it.tag_id = ${f.tagId})`);
+  if (f.direction?.length) conds.push(inArray(cashEntries.direction, f.direction));
+  if (f.status?.length) conds.push(inArray(cashEntries.status, f.status));
+  if (f.cashEventIds?.length) conds.push(inArray(cashEntries.cashEventId, f.cashEventIds));
+  if (f.tagIds?.length) conds.push(sql`EXISTS (SELECT 1 FROM cash_entry_items i JOIN cash_item_tags it ON it.item_id = i.id WHERE i.entry_id = ${cashEntries.id} AND it.tag_id IN (${sql.join(f.tagIds.map((t) => sql`${t}`), sql`, `)}))`);
   const where = and(...conds);
   const [{ n }] = await exec.select({ n: sql<number>`COUNT(*)::int` }).from(cashEntries).where(where);
   const entries = await exec.select().from(cashEntries).where(where)

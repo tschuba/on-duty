@@ -206,6 +206,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
   const tagFilter = c.req.queries("tag") ?? [];
   // Ohne start/end in der URL gilt das Standardfenster; leere Felder heben es auf.
   const range = parseRange(c.req.query(), today, "future", { start: addDays(today, -14), end: addDays(today, 30) });
+  const baseRange = parseRange({}, today, "future", { start: addDays(today, -14), end: addDays(today, 30) });
   const { start, end } = range;
   const rp = rangeParams(range);
   const itemFilter = c.req.query("item") ?? "";
@@ -294,7 +295,6 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
       <FilterDialog
         navbar
         id="lending-filter-dialog"
-        resetHref="/inventory/lending"
         hidden={[
           ...(search ? [["q", search] as [string, string]] : []),
           ...(itemFilter ? [["item", itemFilter] as [string, string]] : []),
@@ -306,7 +306,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
         ]}
         sections={[
           { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" ? [] : ["1"], node: (
-            <QuickRangeFilter presets={presets} range={range} dir="future" action="/inventory/lending" bare
+            <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="future" action="/inventory/lending" bare
               href={(p) => buildListUrl("/inventory/lending", { item: itemFilter, q: search, status: statusParam, tag: tagFilter, member }, p)} />
           ) },
           { type: "chips", param: "status", title: t("lending.loans.table.status"), options: allowedStates.map((st) => ({ value: st, label: ROW_STATE_LABEL[st] })), selected: statusFilter, defaults: defaultStates },

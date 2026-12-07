@@ -27,7 +27,7 @@ import { loadOrgConfig } from "../lib/org-config.js";
 import { trimmed } from "../lib/forms.js";
 import { safeReturnTo } from "../lib/return-to.js";
 import { buildListUrl, parsePagination, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
-import { parseRange, rangePresets } from "../lib/quick-range.js";
+import { parseRange, rangePresets, type RangePreset } from "../lib/quick-range.js";
 import {
   CashError, csvCell, createCashEvent, deleteCashEvent, listCashEvents, updateCashEvent, type CashEventRow, resolveCashEvent, cashDate, todayStr, balanceAt, bookDonation, carryPreview, closeYear, reopenYear, yearLog, yearReport, type YearReport, cancelEntry, cashEventSummary, cashPerms, countUnbookedDonations, createEntry, currentYear, hasCash, listEntries, listTags, listYears,
   loadCashSettings, loadEntry, nextYearLabel, openCash, openReceivablesAt, payEntry, resolveTagChips, saveCashSettings, startWithZero,
@@ -422,7 +422,7 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
   return (
     <>
       <PageSearch label={t("cash.view.events")} value={search} hidden={[["view", "events"], ...(status ? [["status", status] as [string, string]] : [])]} />
-      <FilterDialog navbar id="cash-events-filter-dialog" hidden={[["view", "events"], ...(search ? [["search", search] as [string, string]] : [])]} resetHref="/cash?view=events" labels={navFilterLabels()}
+      <FilterDialog navbar id="cash-events-filter-dialog" hidden={[["view", "events"], ...(search ? [["search", search] as [string, string]] : [])]} labels={navFilterLabels()}
         sections={[{ type: "select", param: "status", title: t("cash.events.status.label"), allLabel: t("cash.events.status.all"), selected: status ? [status] : [],
           options: (["upcoming", "past"] as const).map((v) => ({ value: v, label: t(`cash.events.status.${v}`) })) }]} />
       {!groups.length && <p class="text-center opacity-50 py-8">{t("cash.events.noMatch")}</p>}
@@ -497,7 +497,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
       <HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} form="event-delete" class="btn-outline btn-error" />
     </form>
   );
-  const [sum, { rows: bookings }] = await Promise.all([cashEventSummary(id), listEntries({ cashEventId: id }, 1, 20)]);
+  const [sum, { rows: bookings }] = await Promise.all([cashEventSummary(id), listEntries({ cashEventIds: [id] }, 1, 20)]);
   const more = x.entries - bookings.length;
   return c.html(
     <Layout title={x.name} user={user}>
@@ -838,12 +838,15 @@ cashRoutes.get("/", report, async (c) => {
 
   // Filter
   const today = todayStr();
-  const range = parseRange({ ...q, start: q.from, end: q.to }, today, "past", { start: "", end: "" }, undefined, true);
-  const status = (STATUSES as readonly string[]).includes(q.status) ? (q.status as (typeof STATUSES)[number]) : undefined;
-  const direction: Direction | undefined = q.direction === "income" || q.direction === "expense" ? q.direction : undefined;
-  const yearId = years.some((y) => y.id === q.year) ? q.year : "";
+  const fyPresets: RangePreset[] = [...years].reverse().map((y, i) => ({ id: `fy-${y.id}`, key: "filter.quick.all", label: t("cash.filter.fiscalYear", { label: y.label }), group: i < 3 ? "fy" as const : "fyOld" as const, shortText: y.label, start: y.startDate, end: y.endDate }));
+  const range = parseRange({ ...q, start: q.from, end: q.to }, today, "past", { start: "", end: "" }, undefined, true, fyPresets);
+  const baseRange = parseRange({}, today, "past", { start: "", end: "" }, undefined, true, fyPresets);
+  const multi = (k: string) => c.req.queries(k) ?? [];
+  const status = multi("status").filter((v): v is (typeof STATUSES)[number] => (STATUSES as readonly string[]).includes(v));
+  const direction = multi("direction").filter((v): v is Direction => v === "income" || v === "expense");
+  const tagIds = multi("tag"), eventIds = multi("event");
   const { page: reqPage, pageSize } = parsePagination(q);
-  const filter = { from: range.start || undefined, to: range.end || undefined, yearId: yearId || undefined, direction, tagId: q.tag || undefined, cashEventId: q.event || undefined, status };
+  const filter = { from: range.start || undefined, to: range.end || undefined, direction, tagIds, cashEventIds: eventIds, status };
   const { rows, total } = await listEntries(filter, reqPage, pageSize);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(reqPage, totalPages);
@@ -855,9 +858,9 @@ cashRoutes.get("/", report, async (c) => {
     canManage ? countUnbookedDonations() : 0, listTags() as Promise<TagRow[]>,
     listCashEvents(),
   ]);
-  const state = { pageSize: q.pageSize ? pageSize : undefined, year: yearId, direction, tag: q.tag, event: q.event, status, from: range.start, to: range.end };
+  const state = { pageSize: q.pageSize ? pageSize : undefined, direction, tag: tagIds, event: eventIds, status, from: range.start, to: range.end };
   const stateNoRange = { ...state, from: undefined, to: undefined };
-  const presets = rangePresets(today, "past", undefined, true);
+  const presets = rangePresets(today, "past", undefined, true, fyPresets);
   const daysOpen = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 86400000));
   const sign = (r: { direction: string }) => (r.direction === "income" ? 1 : -1);
 
@@ -873,17 +876,29 @@ cashRoutes.get("/", report, async (c) => {
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
       </StatGrid>
 
-      <FilterDialog navbar id="cash-filter-dialog" hidden={q.pageSize ? [["pageSize", String(pageSize)]] : []} resetHref="/cash" labels={navFilterLabels()}
+      <FilterDialog navbar id="cash-filter-dialog" hidden={q.pageSize ? [["pageSize", String(pageSize)]] : []}
+        labels={{ ...navFilterLabels(), quick: t("cash.filter.quick") }}
+        quick={[
+          { label: t("cash.filter.quick.open"), values: { status: ["open"], direction: [] } },
+          { label: t("cash.filter.quick.openIncome"), values: { status: ["open"], direction: ["income"] } },
+          { label: t("cash.filter.quick.openExpense"), values: { status: ["open"], direction: ["expense"] } },
+          ...(cur ? [{ label: t("cash.filter.quick.currentYear"), values: { range: [`fy-${cur.id}`] } }] : []),
+        ]}
         sections={[
-          { type: "select", param: "year", title: t("cash.filter.year"), allLabel: t("cash.filter.allYears"), selected: yearId ? [yearId] : [], options: years.map((y) => ({ value: y.id, label: y.label })) },
-          { type: "select", param: "direction", title: t("cash.filter.direction"), allLabel: t("cash.filter.allDirections"), selected: direction ? [direction] : [],
-            options: (["income", "expense"] as const).map((d) => ({ value: d, label: t(`cash.direction.${d}`) })) },
-          { type: "select", param: "tag", title: t("cash.filter.tag"), allLabel: t("cash.filter.allTags"), selected: q.tag ? [q.tag] : [], options: tags.map((x) => ({ value: x.id, label: x.name })) },
-          { type: "select", param: "event", title: t("cash.filter.event"), allLabel: t("cash.filter.allEvents"), selected: q.event ? [q.event] : [], options: evs.map((e) => ({ value: e.id, label: e.name })) },
+          { type: "chips", param: "status", title: t("cash.filter.status"), selected: status,
+            options: STATUSES.map((s) => ({ value: s, label: t(`cash.status.${s}`), tone: s === "open" ? "btn-warning" : undefined })) },
+          { type: "chips", param: "direction", title: t("cash.filter.direction"), selected: direction,
+            options: [
+              { value: "income", label: t("cash.direction.income"), icon: "icon-[tabler--arrow-down-left]" as const, color: "var(--color-success)" },
+              { value: "expense", label: t("cash.direction.expense"), icon: "icon-[tabler--arrow-up-right]" as const, color: "var(--color-error)" },
+            ] },
           { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" || (range.mode === "preset" && range.id === "all") ? [] : ["1"], node: (
-            <QuickRangeFilter presets={presets} range={range} dir="past" action="/cash" names={{ start: "from", end: "to" }} bare href={(p) => buildListUrl("/cash", stateNoRange, p)} />
+            <>
+              <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="past" action="/cash" names={{ start: "from", end: "to" }} bare href={(p) => buildListUrl("/cash", stateNoRange, p)} />
+            </>
           ) },
-          { type: "select", param: "status", title: t("cash.filter.status"), allLabel: t("cash.filter.statusAll"), selected: status ? [status] : [], options: STATUSES.map((s) => ({ value: s, label: t(`cash.status.${s}`) })) },
+          { type: "list", param: "tag", title: t("cash.filter.tag"), compact: true, selected: tagIds, options: tags.map((x) => ({ value: x.id, label: x.name, dim: !x.active })) },
+          { type: "list", param: "event", title: t("cash.filter.event"), compact: true, selected: eventIds, options: evs.map((e) => ({ value: e.id, label: e.name, group: e.from?.slice(0, 4) })) },
         ]} />
 
       {pageRows.length === 0 ? (

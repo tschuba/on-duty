@@ -25,8 +25,6 @@ type Props = {
   quick?: QuickFilter[];
   // true: kein eigener Button, die Navbar (global-search.tsx) öffnet den Dialog über data-page-filter.
   navbar?: boolean;
-  // Ziel für „Zurücksetzen“ als Link (statt Felder zurückzusetzen); nötig, sobald ein custom-Abschnitt existiert.
-  resetHref?: string;
 };
 
 // Allgemeine Beschriftungen für Dialoge, die die Navbar öffnet (ohne Schnellfilter).
@@ -39,7 +37,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 
 // Ein Dialog statt mehrerer Dropdowns: ein GET-Formular, "Anwenden" sendet alles auf einmal; Schnellfilter setzen nur die Felder, gesendet wird erst mit „Anwenden“.
 // Die Komponente kennt keine Fachbegriffe, Parameternamen kommen aus den Abschnitten.
-export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar, resetHref }: Props) {
+export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar }: Props) {
   const active = new Set(sections.filter((s) => !sameSet(s.selected, s.defaults ?? [])).map((s) => s.param)).size;
   const formId = `${id}-form`;
   const extra = sections.some((s) => s.type === "custom" && !s.defaults && s.selected.length > 0);
@@ -151,11 +149,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
           {hidden.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-bold text-lg">{labels.title}</h3>
-            {resetHref ? (
-              <a href={resetHref} class={`btn btn-ghost btn-sm text-primary${active ? "" : " invisible"}`} data-fd-resetbtn data-extra={extra ? "1" : undefined}>{labels.reset}</a>
-            ) : (
-              <button type="button" class={`btn btn-ghost btn-sm text-primary${active ? "" : " invisible"}`} data-fd-reset data-fd-resetbtn data-extra={extra ? "1" : undefined}>{labels.reset}</button>
-            )}
+            <button type="button" class={`btn btn-ghost btn-sm text-primary${active ? "" : " invisible"}`} data-fd-reset data-fd-resetbtn data-extra={extra ? "1" : undefined}>{labels.reset}</button>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto -ml-1 pl-1 -mr-3 pr-3 py-1 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
           {quick.length > 0 && (
@@ -180,7 +174,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
           var dlg = document.getElementById(${JSON.stringify(id)}), f = document.getElementById(${JSON.stringify(formId)});
           var def = ${JSON.stringify(def)}, keys = ${JSON.stringify(unusedKeys)};
           var q = function(s, r) { return Array.from((r || f).querySelectorAll(s)); };
-          var vals = function(n) { return q('[name=' + n + ']').filter(function(c) { return c.tagName === 'SELECT' || c.type === 'number' ? c.value !== '' : c.checked; }).map(function(c) { return c.value; }); };
+          var vals = function(n) { return q('[name=' + n + ']').filter(function(c) { return c.tagName === 'SELECT' || c.type === 'number' ? c.value !== '' : c.type === 'hidden' ? !c.disabled : c.checked; }).map(function(c) { return c.value; }); };
           var same = function(a, b) { return a.slice().sort().join() === b.slice().sort().join(); };
           var secs = q('[data-fd-list]');
           var unusedOf = function(s) { return s.querySelector('[data-fd-unused]'); };
@@ -199,8 +193,10 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
               li.hidden = !any;
             });
           }
+          var rangeDirty = false;
+          f.addEventListener('fd:range', function(e) { rangeDirty = e.detail; sync(); });
           function sync() {
-            var dirty = Object.keys(def).some(function(n) { return !same(vals(n), def[n]); });
+            var dirty = rangeDirty || Object.keys(def).some(function(n) { return !same(vals(n), def[n]); });
             var rb = f.querySelector('[data-fd-resetbtn]'); if (rb) rb.classList.toggle('invisible', !dirty && !rb.dataset.extra);
                         secs.forEach(function(s) {
               var n = vals(s.dataset.fdList).length, c = s.querySelector('[data-fd-count]');
@@ -211,10 +207,10 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar,
               b.classList.toggle('btn-outline', !Object.keys(v).every(function(n) { return same(vals(n), v[n]); }));
             });
           }
-          function set(n, v) { q('[name=' + n + ']').forEach(function(c) { if (c.tagName === 'SELECT') c.value = v[0] || ''; else c.checked = v.indexOf(c.value) >= 0; }); }
+          function set(n, v) { if (n === 'range') { var pb = q('[data-qrf-preset="' + v[0] + '"]')[0]; if (pb) pb.click(); return; } q('[name=' + n + ']').forEach(function(c) { if (c.tagName === 'SELECT') c.value = v[0] || ''; else if (c.type === 'number') c.value = ''; else c.checked = v.indexOf(c.value) >= 0; }); }
           f.addEventListener('click', function(e) {
             var r = e.target.closest('[data-fd-reset]'), b = e.target.closest('[data-fd-quick]');
-            if (r) { Object.keys(def).forEach(function(n) { set(n, def[n]); }); sync(); }
+            if (r) { Object.keys(def).forEach(function(n) { set(n, def[n]); }); rangeDirty = false; f.dispatchEvent(new CustomEvent('fd:reset')); sync(); }
             if (b) { var v = JSON.parse(b.dataset.values); Object.keys(v).forEach(function(n) { set(n, v[n]); }); sync(); }
           });
           f.addEventListener('input', function(e) { if (e.target.type === 'number') sync(); });
