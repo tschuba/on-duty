@@ -97,4 +97,35 @@ describe("busy", () => {
     fire("htmx:afterRequest", s, x2);
     expect(document.getElementById("busy-bar")!.hidden).toBe(true);
   });
+  it("beforeunload (location.href, GET-Submit): Overlay nach 300 ms", () => {
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    vi.advanceTimersByTime(299);
+    expect(ov().hidden).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(ov().hidden).toBe(false);
+  });
+  it("beforeunload: kein Overlay nach data-no-busy-Klick (Download) und nicht doppelt", () => {
+    document.getElementById("n")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    vi.advanceTimersByTime(1000);
+    expect(ov().hidden).toBe(true);
+  });
+  it("beforeunload von anderem Handler abgebrochen (ungespeichert): Overlay entfällt", () => {
+    window.addEventListener("beforeunload", (e) => e.preventDefault());
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    vi.advanceTimersByTime(1000);
+    expect(ov().hidden).toBe(true);
+  });
+  it("data-busy-bar: auch ohne delay nur Balken", () => {
+    const wrap = document.createElement("div"); wrap.setAttribute("data-busy-bar", "");
+    const elt = document.createElement("div"); wrap.append(elt); document.body.append(wrap);
+    const xhr = {} as XMLHttpRequest;
+    const fire = (n: string) => document.body.dispatchEvent(new CustomEvent(n, { detail: { elt, xhr } }));
+    fire("htmx:beforeRequest");
+    expect(document.getElementById("busy-bar")!.hidden).toBe(false);
+    vi.advanceTimersByTime(1000);
+    expect(ov().hidden).toBe(true);
+    fire("htmx:afterRequest");
+    expect(document.getElementById("busy-bar")!.hidden).toBe(true);
+  });
 });
