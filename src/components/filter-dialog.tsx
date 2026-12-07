@@ -111,7 +111,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
     </label>
   );
 
-  // Aufeinanderfolgende `chips` bilden eine Gruppe mit Trennlinie; direkt folgende `toggle` stehen in der Zeile der letzten Chips.
+  // Aufeinanderfolgende `chips` und `toggle` bilden eine Gruppe; aufeinanderfolgende toggles teilen sich eine eigene Zeile unter den Chips.
   const blocks: (FilterSection | FilterSection[])[] = [];
   for (const s of sections) {
     const last = blocks[blocks.length - 1];
@@ -122,9 +122,8 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
   const group = (b: FilterSection[]) => {
     const rows: FilterSection[][] = [];
     for (const s of b) {
-      if (s.type === "chips") rows.push([s]);
-      else if (rows.length) rows[rows.length - 1].push(s);
-      else rows.push([s]);
+      if (s.type === "chips" || !rows.length || rows[rows.length - 1][0].type === "chips") rows.push([s]);
+      else rows[rows.length - 1].push(s);
     }
     return (
       <div class="flex flex-col gap-5 md:col-span-2">
