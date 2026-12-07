@@ -17,6 +17,8 @@ import {
 } from "../db/schema/index.js";
 import { Icon } from "../components/icon.js";
 import { PageSearch } from "../components/page-search.js";
+import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
+import { parseMulti } from "../lib/list-query.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { PermissionBadges, PERMISSION_LABELS, RESOURCE_LABELS } from "../components/permission-badges.js";
 import { SortIcon } from "./members.js";
@@ -98,23 +100,38 @@ adminRoutes.get("/users", guard, async (c) => {
     rolesByUser.set(r.userId, [...(rolesByUser.get(r.userId) ?? []), r.roleName]);
   }
   const isPending = (u: typeof allUsers[number]) => isPendingUser(u, rolesByUser.has(u.id));
-  const pendingCount = allUsers.filter(isPending).length;
-  const onlyPending = pendingCount > 0 && c.req.query("filter") === "pending";
-  const shownUsers = onlyPending ? allUsers.filter(isPending) : allUsers;
+  // Gemeinsame Quelle für Tabellen-Badge und Statusfilter (Reihenfolge = Priorität)
+  const statusOf = (u: typeof allUsers[number]) => {
+    const isLocal = u.email === LOCAL_ADMIN_EMAIL;
+    return u.disabled ? "disabled" : !isLocal && !u.emailVerified ? "emailUnverified" : isPending(u) ? "pending" : !isLocal && u.lastLoginAt === null ? "unconfirmed" : "active";
+  };
+  const STATUS_META = [
+    { value: "disabled", label: t("admin.users.statusDisabled"), badge: "badge-error", tone: "btn-error" },
+    { value: "emailUnverified", label: t("admin.users.statusEmailUnverified"), badge: "badge-warning", tone: "btn-warning" },
+    { value: "pending", label: t("admin.users.statusPending"), badge: "badge-warning", tone: "btn-warning" },
+    { value: "unconfirmed", label: t("admin.users.statusUnconfirmed"), badge: "badge-warning", tone: "btn-warning" },
+    { value: "active", label: t("admin.users.statusActive"), badge: "badge-success", tone: "btn-success" },
+  ] as const;
+  const ALL_STATUS = STATUS_META.map((m) => m.value);
+  const statusParsed = parseMulti(c.req.queries("status"), ALL_STATUS);
+  const statusSel = statusParsed.length ? statusParsed : [...ALL_STATUS]; // leer/ungültig = alle
+  const search = (c.req.query("search") ?? "").trim();
+  const needle = search.toLowerCase();
+  const pendingCount = allUsers.filter((u) => statusOf(u) === "pending").length;
+  const shownUsers = allUsers.filter((u) => statusSel.includes(statusOf(u)) && (!needle || `${u.name} ${u.email}`.toLowerCase().includes(needle)));
 
   return c.html(
     <Layout title={t("admin.users.title")} user={user}>
+      <PageSearch label={t("admin.users.title")} value={search} hidden={statusParsed.length ? statusParsed.map((v) => ["status", v] as [string, string]) : []} />
+      <FilterDialog navbar id="users-filter-dialog" labels={{ ...navFilterLabels(), quick: t("members.filter.quick") }} hidden={search ? [["search", search]] : []}
+        quick={[
+          ...(pendingCount > 0 ? [{ label: `${t("admin.users.statusPending")} (${pendingCount})`, values: { status: ["pending"] } }] : []),
+          { label: t("admin.users.filter.notDisabled"), values: { status: ALL_STATUS.filter((v) => v !== "disabled") } },
+        ]}
+        sections={[{ type: "chips", param: "status", title: t("admin.users.table.status"), selected: statusSel, defaults: [...ALL_STATUS], minOne: true,
+          options: STATUS_META.map((m) => ({ value: m.value, label: m.label, tone: m.tone })) }]} />
       <PageHeader title={<TitleSwitch items={adminViews(true)} />} actions={<HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("admin.users.newUser")} href="/admin/users/new" class="btn-primary" />} />
 
-      {pendingCount > 0 && (
-        <form method="get" class="mb-2">
-          <label class="label cursor-pointer w-fit gap-2">
-            <input type="checkbox" name="filter" value="pending" class="toggle toggle-sm" checked={onlyPending} onchange="this.form.submit()" />
-            <span class="text-sm">{t("admin.users.filter.pending")}</span>
-            <span class="badge badge-warning badge-sm">{pendingCount}</span>
-          </label>
-        </form>
-      )}
       <ClickToEditHint />
       <div class="overflow-x-auto">
         <table class="table table-zebra table-cards w-full">
@@ -148,17 +165,7 @@ adminRoutes.get("/users", guard, async (c) => {
                     <UserRoleBadges roles={rolesByUser.get(u.id) ?? []} />
                   </td>
                   <td class="max-md:col-start-2 max-md:row-start-1">
-                    {u.disabled ? (
-                      <span class="badge badge-error badge-sm">{t("admin.users.statusDisabled")}</span>
-                    ) : !isLocal && !u.emailVerified ? (
-                      <span class="badge badge-warning badge-sm">{t("admin.users.statusEmailUnverified")}</span>
-                    ) : isPending(u) ? (
-                      <span class="badge badge-warning badge-sm">{t("admin.users.statusPending")}</span>
-                    ) : !isLocal && u.lastLoginAt === null ? (
-                      <span class="badge badge-warning badge-sm">{t("admin.users.statusUnconfirmed")}</span>
-                    ) : (
-                      <span class="badge badge-success badge-sm">{t("admin.users.statusActive")}</span>
-                    )}
+                    {(() => { const m = STATUS_META.find((x) => x.value === statusOf(u))!; return <span class={`badge ${m.badge} badge-sm`}>{m.label}</span>; })()}
                   </td>
                   <td class="max-md:col-span-2">
                     {isLocal ? (

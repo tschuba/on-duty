@@ -75,7 +75,7 @@ mailTemplateRoutes.get("/", async (c) => {
       <div class="max-w-4xl mx-auto">
         <PageHeader title={t("mailTemplates.title")} actions={mayCreate(user) && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("mailTemplates.new")} href="/mail/templates/new" class="btn-primary" />} />
         {all.length > 0 && (
-          <PageSearch name="q" label={t("mailTemplates.searchTemplates")} value={q} hidden={cat ? [["category", cat]] : []} />
+          <PageSearch name="q" label={t("mailTemplates.searchTemplates")} value={q} hidden={cat ? [["category", cat]] : []} chip={cat ? { label: T(`mail.type.${cat}`), href: "/mail/templates" } : undefined} />
         )}
         {!list.length && <p class="opacity-70">{t(all.length ? "mailTemplates.searchTemplates.empty" : "mailTemplates.empty")}</p>}
         {groups.map((g, i) => (

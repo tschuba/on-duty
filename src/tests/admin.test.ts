@@ -283,14 +283,26 @@ describe("GET /users", () => {
     usersFixture = [makeUser({ disabled: true, lastLoginAt: null })];
     const html = await (await adminRoutes.request("/users")).text();
     expect(html).toContain(t("admin.users.statusDisabled"));
-    expect(html).not.toContain(t("admin.users.statusUnconfirmed"));
+    expect(html).not.toContain(`badge-sm">${t("admin.users.statusUnconfirmed")}<`);
+  });
+
+  it("filters by status and search", async () => {
+    usersFixture = [makeUser({ id: "a", name: "Anna", lastLoginAt: new Date() }), makeUser({ id: "b", name: "Bert", disabled: true })];
+    userAppRolesFixture = [];
+    const only = await (await adminRoutes.request("/users?status=disabled")).text();
+    expect(only).toContain("Bert");
+    expect(only).not.toContain("Anna");
+    const all = await (await adminRoutes.request("/users?status=bogus")).text();
+    expect(all).toContain("Anna");
+    const q = await (await adminRoutes.request("/users?search=ann")).text();
+    expect(q).not.toContain("Bert");
   });
 
   it("never shows 'unconfirmed' for the local admin, even without a login timestamp", async () => {
     usersFixture = [{ ...localAdmin, lastLoginAt: null }];
     const html = await (await adminRoutes.request("/users")).text();
     expect(html).toContain(t("admin.users.statusActive"));
-    expect(html).not.toContain(t("admin.users.statusUnconfirmed"));
+    expect(html).not.toContain(`badge-sm">${t("admin.users.statusUnconfirmed")}<`);
   });
 });
 
