@@ -210,6 +210,7 @@ anniversaryRoutes.get("/", requireAuth(["members:read", "anniversary-years:read"
   const today = todayStr();
 
   const range = parseRange(c.req.query(), today, "future", { start: today, end: addMonths(today, 12) }, env.ANNIVERSARY_CUTOFF);
+  const baseRange = parseRange({}, today, "future", { start: today, end: addMonths(today, 12) }, env.ANNIVERSARY_CUTOFF);
   const { start, end } = range;
   const rp = rangeParams(range);
   const filters = parseKindFilters(c.req.queries("filter"));
@@ -248,10 +249,10 @@ anniversaryRoutes.get("/", requireAuth(["members:read", "anniversary-years:read"
       <div class="contents">
         <PageHeader title={<TitleSwitch items={anniversaryViews(perms, false)} />} actions={<HeaderAction icon="icon-[tabler--download]" label={t("common.export")} onclick="document.getElementById('ann-export-modal').showModal()" disabled={events.length === 0 ? t("common.exportEmpty") : undefined} />} />
 
-        <FilterDialog navbar id="anniversaries-filter-dialog" resetHref="/anniversaries" labels={navFilterLabels()} hidden={[]}
+        <FilterDialog navbar id="anniversaries-filter-dialog" labels={navFilterLabels()} hidden={[]}
           sections={[
             { type: "custom", param: "range", half: true, title: t("filter.quick.label"), selected: range.mode === "default" ? [] : ["1"], node: (
-              <QuickRangeFilter presets={presets} range={range} dir="future" action="/anniversaries" cutoff note={t("anniversaries.rangeHint")} bare href={(p) => qs(p)} />
+              <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="future" action="/anniversaries" cutoff note={t("anniversaries.rangeHint")} bare href={(p) => qs(p)} />
             ) },
             { type: "custom", param: "gte", half: true, last: true, title: t("anniversaries.minYears.label"), selected: gte > 0 ? ["1"] : [], defaults: [], node: (
               <label class="input h-11 w-full">

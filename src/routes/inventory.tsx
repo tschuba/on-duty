@@ -540,7 +540,7 @@ function FieldConfigurator({ formId, values, canConfigure }: { formId: string; v
             if(a) a.style.left=Math.max(8,Math.min(pop.offsetWidth-20,r.left+r.width/2-left-6))+'px';
           }
           pop.addEventListener('toggle',function(e){ if(e.newState==='open') place(); });
-          window.addEventListener('resize',place);
+          ['scroll','resize'].forEach(function(ev){ window.addEventListener(ev,place,{capture:true,passive:true}); }); // folgt dem Button beim Scrollen
         })();
       ` }} />
     </div>
@@ -871,7 +871,6 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
           ...(showArchived ? [["archived", "1"] as [string, string]] : []), ...(lendableOnly ? [["lendable", "1"] as [string, string]] : []), ...(noCoordsOnly ? [["nocoords", "1"] as [string, string]] : [])]} />
       <FilterDialog
         navbar
-        resetHref="/inventory"
         id="inventory-filter-dialog"
         hidden={[...(search ? [["q", search] as [string, string]] : []), ...(noCoordsOnly ? [["nocoords", "1"] as [string, string]] : [])]}
         labels={{ button: t("inventory.filter.button"), title: t("inventory.filter.title"), apply: t("common.apply"), close: t("common.cancel"), reset: t("common.reset"), searchPlaceholder: t("common.searchPlaceholder"), noResults: t("common.nav.noResults") }}
@@ -1674,7 +1673,7 @@ inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
   return c.html(
     <Layout title={t("inventory.map.title")} user={user}>
       <PageHeader title={t("inventory.map.title")} actions={<HeaderAction icon="icon-[tabler--clipboard-list]" label={t("inventory.map.toList")} href={buildListUrl("/inventory", { tag: tagFilter })} />} />
-      <FilterDialog navbar id="inventory-map-filter-dialog" resetHref="/inventory/map" labels={navFilterLabels()} hidden={[]}
+      <FilterDialog navbar id="inventory-map-filter-dialog" labels={navFilterLabels()} hidden={[]}
         sections={[{ type: "list", compact: true, param: "tag", title: t("inventory.table.tags"), options: allTags.map((tag) => ({ value: tag, label: tag })), selected: tagFilter }]} />
       <div class="flex flex-wrap items-center gap-3 mb-4">
         <div class="flex flex-wrap items-center gap-2 text-sm" aria-label={t("inventory.map.legend")}>
@@ -1700,6 +1699,7 @@ inventoryRoutes.get("/inspections", requireAuth("inventory:read"), async (c) => 
   const today = new Date().toISOString().slice(0, 10);
 
   const range = parseRange(c.req.query(), today, "future", { start: addMonths(today, -12), end: addMonths(today, 12) });
+  const baseRange = parseRange({}, today, "future", { start: addMonths(today, -12), end: addMonths(today, 12) });
   const { start, end } = range;
   const inspectionFilter = c.req.queries("inspection") ?? [];
 
@@ -1734,10 +1734,10 @@ inventoryRoutes.get("/inspections", requireAuth("inventory:read"), async (c) => 
     <Layout title={t("inventory.inspections.title")} user={user}>
       <PageHeader title={inspectionTitle("inspections", canConfigure)} />
 
-      <FilterDialog navbar id="inspections-filter-dialog" resetHref="/inventory/inspections" labels={navFilterLabels()} hidden={[]}
+      <FilterDialog navbar id="inspections-filter-dialog" labels={navFilterLabels()} hidden={[]}
         sections={[
           { type: "custom", param: "range", title: t("filter.quick.label"), selected: range.mode === "default" ? [] : ["1"], node: (
-            <QuickRangeFilter presets={presets} range={range} dir="future" action="/inventory/inspections" bare href={(p) => qs(p)} />
+            <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="future" action="/inventory/inspections" bare href={(p) => qs(p)} />
           ) },
           { type: "list", compact: true, param: "inspection", title: t("inventory.filter.inspection"), options: inspectionNames.map((n) => ({ value: n, label: n })), selected: inspectionFilter },
           { type: "select", param: "status", title: t("inventory.inspections.table.status"), allLabel: t("inventory.inspections.status.all"), selected: status === "all" ? [] : [status],
