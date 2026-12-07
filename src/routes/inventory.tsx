@@ -540,7 +540,7 @@ function FieldConfigurator({ formId, values, canConfigure }: { formId: string; v
             if(a) a.style.left=Math.max(8,Math.min(pop.offsetWidth-20,r.left+r.width/2-left-6))+'px';
           }
           pop.addEventListener('toggle',function(e){ if(e.newState==='open') place(); });
-          window.addEventListener('resize',place);
+          ['scroll','resize'].forEach(function(ev){ window.addEventListener(ev,place,{capture:true,passive:true}); }); // folgt dem Button beim Scrollen
         })();
       ` }} />
     </div>

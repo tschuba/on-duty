@@ -76,9 +76,9 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
           </span>
           <span aria-hidden="true">▾</span>
         </button>
-        <div id={id} popover="auto" class={`qrf-popup bg-base-100 border border-base-300 rounded-box shadow-lg ${presets.some((p) => p.group) ? "w-[22rem]" : "w-56"} p-2 m-0`}>
-          <span data-arrow class="absolute -top-[7px] size-3 rotate-45 border-t border-l border-base-300 bg-base-100" aria-hidden="true" />
-          <ul class="space-y-0.5 max-h-[70vh] overflow-y-auto">
+        <div id={id} popover="auto" class={`qrf-popup qrf-editor bg-base-100 border border-base-300 rounded-box shadow-lg ${presets.some((p) => p.group) ? "w-[22rem]" : "w-56"} p-2 m-0`}>
+          <span data-arrow class="absolute -top-[7px] size-3 rotate-45 border-t border-l border-base-300 bg-base-100 max-sm:hidden" aria-hidden="true" />
+          <ul class="space-y-0.5 overflow-y-auto" data-qrf-list>
             {presets.flatMap((p, i) => {
               const link = (q: RangePreset, cls: string) => bare ? (
                 // Im Filterdialog nur Feld setzen; gesendet wird mit „Anwenden“.
@@ -183,13 +183,20 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
             var r = f.querySelector('button[popovertarget="${id}"]').getBoundingClientRect(), m = 4;
             p.style.position = 'fixed'; p.style.inset = 'auto';
             p.style.top = (r.bottom + 8) + 'px';
+            var ul = p.querySelector('[data-qrf-list]'); // Liste passt in den sichtbaren Bereich, Rest per Scrollen
+            if (ul) ul.style.maxHeight = Math.max(160, (window.visualViewport ? window.visualViewport.height : window.innerHeight) - r.bottom - 8 - m - 24) + 'px';
             var left = Math.max(m, Math.min(r.left, window.innerWidth - p.offsetWidth - m));
             p.style.left = left + 'px';
             var a = p.querySelector('[data-arrow]');
             if (a) a.style.left = Math.max(8, Math.min(p.offsetWidth - 20, r.left + r.width / 2 - left - 6)) + 'px';
           }
           var btn=f.querySelector('button[popovertarget="${id}"]');
-          pop.addEventListener('toggle', function(e){ if (e.newState==='open') place(pop, false); });
+          // Desktop: offenes Popup folgt dem Button beim Scrollen/Resize (unter sm ist es ein Bottom-Sheet).
+          function follow(p){ return function(){ if (p.matches(':popover-open')) place(p, true); }; }
+          var fp=follow(pop), fe=follow(ed);
+          ['scroll','resize'].forEach(function(ev){ window.addEventListener(ev, function(){ fp(); fe(); }, {capture:true, passive:true}); });
+          if (window.visualViewport) window.visualViewport.addEventListener('resize', function(){ fp(); fe(); });
+          pop.addEventListener('toggle', function(e){ if (e.newState==='open') place(pop, true); });
           ed.addEventListener('toggle', function(e){
             if (e.newState==='open') { delete ed.dataset.applied; place(ed, true); return; }
             if (!ed.dataset.applied) apply(init.mode, init.label, init.date); // Abbrechen: Ausgangszustand
