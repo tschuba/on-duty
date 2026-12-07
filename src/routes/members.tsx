@@ -237,7 +237,7 @@ export function StatsCards({ all, openRequests = null, current }: { all: MemberW
       <SummaryBadge tone="badge-soft badge-secondary" tier={3}>{counts.youth} {t("members.stats.youth")}</SummaryBadge>
       <SummaryBadge tone="badge-soft badge-info" tier={3}>{counts.children} {t("members.stats.children")}</SummaryBadge>
       <SummaryBadge tone="badge-soft" tier={2}>{counts.passive} {t("members.stats.passive")}</SummaryBadge>
-      <SummaryBadge tone="badge-primary badge-soft" tier={1}>{counts.supporting} {t("members.stats.supporting")}</SummaryBadge>
+      <SummaryBadge tone="badge-primary badge-soft" tier={openRequests ? 1 : 0}>{counts.supporting} {t("members.stats.supporting")}</SummaryBadge>
       <SummaryBadge tone="badge-ghost" tier={4}>{counts.left + counts.deceased} {t("members.stats.former")}</SummaryBadge>
     </>}>
     <StatGrid id="members-stats" cols={openRequests ? 8 : 7} class={openRequests ? "pt-3" : undefined}>
