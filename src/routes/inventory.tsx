@@ -1647,14 +1647,16 @@ inventoryRoutes.post("/:id/reactivate", requireAuth("inventory:manage"), async (
 inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
   const user = c.get("user")!;
   const tagFilter = c.req.queries("tag") ?? [];
+  const dueFilter = parseMulti(c.req.queries("due"), ["overdue", "soon", "ok", "none"]);
   const today = new Date().toISOString().slice(0, 10);
   const all = await fetchItems();
-  const { located, missing } = splitByCoordinates(all, tagFilter);
+  const { located: allLocated, missing } = splitByCoordinates(all, tagFilter);
   const allTags = [...new Set(all.flatMap((i) => i.tags.map((x) => x.tag)))].sort((a, b) => a.localeCompare(b, "de"));
 
-  const markers = located.map((item) => {
+  const markers = allLocated.flatMap((item) => {
     const open = item.inspections.filter((r) => r.dueDate).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
     const status: DueStatus = earliestDueStatus(open.map((r) => r.dueDate), today);
+    if (dueFilter.length && !dueFilter.includes(status)) return [];
     const tagNames = item.tags.map((x) => x.tag);
     const styleTag = tagNames.find((x) => TAG_STYLES[x.toLowerCase()]);
     const icon = <Icon name={styleTag ? TAG_STYLES[styleTag.toLowerCase()].icon : "icon-[tabler--map-pin]"} />;
@@ -1672,7 +1674,7 @@ inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
         {open.length > 1 && <div class="text-xs">{t("inventory.map.moreInspections", { count: open.length - 1 })}</div>}
       </div>
     );
-    return { id: item.id, name: item.name, lat: Number(item.latitude), lng: Number(item.longitude), status, icon: icon.toString(), popup: popup.toString() };
+    return [{ id: item.id, name: item.name, lat: Number(item.latitude), lng: Number(item.longitude), status, icon: icon.toString(), popup: popup.toString() }];
   });
   const legend: [DueStatus, string][] = [["none", "badge-ghost"], ["ok", "badge-success"], ["soon", "badge-warning"], ["overdue", "badge-error"]];
 
@@ -1680,7 +1682,15 @@ inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
     <Layout title={t("inventory.map.title")} user={user}>
       <PageHeader title={t("inventory.map.title")} actions={<HeaderAction icon="icon-[tabler--clipboard-list]" label={t("inventory.map.toList")} href={buildListUrl("/inventory", { tag: tagFilter })} />} />
       <FilterDialog navbar id="inventory-map-filter-dialog" labels={navFilterLabels()} hidden={[]}
-        sections={[{ type: "list", compact: true, param: "tag", title: t("inventory.table.tags"), options: allTags.map((tag) => ({ value: tag, label: tag })), selected: tagFilter }]} />
+        sections={[
+          { type: "chips", param: "due", title: t("inventory.filter.due"), selected: dueFilter, options: [
+            { value: "overdue", label: t("inventory.map.legend.overdue"), tone: "btn-error" },
+            { value: "soon", label: t("inventory.map.legend.soon"), tone: "btn-warning" },
+            { value: "ok", label: t("inventory.map.legend.ok"), tone: "btn-success" },
+            { value: "none", label: t("inventory.map.legend.none"), tone: "btn-neutral" },
+          ] },
+          { type: "list", compact: true, param: "tag", title: t("inventory.table.tags"), options: allTags.map((tag) => ({ value: tag, label: tag })), selected: tagFilter },
+        ]} />
       <div class="flex flex-wrap items-center gap-3 mb-4">
         <div class="flex flex-wrap items-center gap-2 text-sm" aria-label={t("inventory.map.legend")}>
           {legend.map(([s, cls]) => <span class={`badge ${cls}`}>{t(`inventory.map.legend.${s}`)}</span>)}

@@ -2127,6 +2127,7 @@ export const de = {
   "events.view.calendar": "Kalender",
   "events.calendar.show": "Kalender anzeigen",
   "events.filter.allTags": "Tags",
+  "events.filter.freeTags": "Weitere Tags",
   "events.form.newTitle": "Termin anlegen",
   "events.form.editTitle": "Termin bearbeiten",
   "events.form.title": "Titel",

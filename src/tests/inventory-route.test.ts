@@ -582,6 +582,12 @@ describe("GET /map", () => {
     expect(html).not.toContain("inventory.map.");
   });
 
+  it("filters markers by due status", async () => {
+    itemsFindManyResult = [located({ id: "a", inspections: [{ id: "i1", name: "J", dueDate: "2000-01-01" }] }), located({ id: "b" })];
+    expect(markersOf(await (await inventoryRoutes.request("/map?due=overdue")).text()).map((m: { id: string }) => m.id)).toEqual(["a"]);
+    expect(markersOf(await (await inventoryRoutes.request("/map")).text())).toHaveLength(2);
+  });
+
   it("omits the badge and optional rows when there is no due inspection", async () => {
     itemsFindManyResult = [located({ id: "b", name: "Helm" })];
     const [m] = markersOf(await (await inventoryRoutes.request("/map")).text());
