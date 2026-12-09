@@ -3,6 +3,7 @@ import { and, asc, gte } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { events } from "../db/schema/index.js";
 import { env } from "../env.js";
+import { slidingWindow } from "../lib/rate-window.js";
 import { clientIp } from "../lib/client-ip.js";
 import { visibilityCondition } from "../lib/events.js";
 import { deriveMemberStatus } from "../lib/status.js";
@@ -12,14 +13,8 @@ const MAX_PER_MINUTE = 60;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
-// shortcut: in-memory per process, counted per instance when running several; upgrade to a shared store then.
-const hits = new Map<string, number[]>();
-export function publicApiRateLimited(ip: string, now = Date.now()): boolean {
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_MINUTE;
-}
+const window = slidingWindow("public-api", MAX_PER_MINUTE);
+export const publicApiRateLimited = (ip: string, now = Date.now()): boolean => window.limited(ip, now);
 
 export const publicApiRoutes = new Hono();
 

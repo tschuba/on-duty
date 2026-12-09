@@ -2,18 +2,16 @@ import { Hono } from "hono";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { auth } from "../auth.js";
 import { getTile, validTile, pruneTileCache } from "../lib/tile-cache.js";
+import { slidingWindow } from "../lib/rate-window.js";
 import { logger } from "../lib/logger.js";
 
 const MAX_PER_MINUTE = 600; // a full-screen map loads ~30 tiles; this allows heavy panning
 const MAX_PER_SECOND = 60;
 
-// shortcut: in-memory per process, counted per instance when running several; upgrade to a shared store then.
-const hits = new Map<string, number[]>();
+const window = slidingWindow("tiles", MAX_PER_MINUTE);
 export function tilesRateLimited(userId: string, now = Date.now()): boolean {
-  const recent = (hits.get(userId) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(userId, recent);
-  return recent.length > MAX_PER_MINUTE || recent.filter((t) => now - t < 1000).length > MAX_PER_SECOND;
+  const overMinute = window.limited(userId, now); // records the hit
+  return overMinute || window.recent(userId, 1000, now) > MAX_PER_SECOND;
 }
 
 export const tilesRoutes = new Hono<{ Variables: Variables }>();
