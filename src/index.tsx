@@ -5,6 +5,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { contextStorage } from "hono/context-storage";
 import { getCookie, deleteCookie } from "hono/cookie";
+import { blockAuthPaths } from "./middleware/block-auth-paths.js";
 import { safeReturnTo } from "./lib/return-to.js";
 import { HTTPException } from "hono/http-exception";
 import { validateEnv } from "./env.js";
@@ -111,10 +112,8 @@ app.route("/me", meRoutes);
 app.route("/hooks", hookRoutes);
 
 // Better Auth handler
-// Password endpoints stay internal: /admin/login calls auth.handler directly and carries the failed-attempt limit.
-const BLOCKED_AUTH_PATHS = new Set(["/auth/sign-in/email", "/auth/sign-up/email"]);
+app.use("/auth/*", blockAuthPaths);
 app.on(["POST", "GET"], "/auth/*", async (c) => {
-  if (BLOCKED_AUTH_PATHS.has(c.req.path)) return c.notFound();
   const response = await auth.handler(c.req.raw);
   if (c.req.path.startsWith("/auth/callback/")) {
     // Hook rejections arrive as a redirect to better-auth's error URL carrying `error=<code>`.

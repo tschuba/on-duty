@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { eq, and } from "drizzle-orm";
 import { Hono } from "hono";
@@ -12,6 +11,7 @@ import { Layout } from "../components/layout.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
 import { env } from "../env.js";
+import { safeEqual } from "../lib/secure-compare.js";
 import { safeReturnTo } from "../lib/return-to.js";
 import { clientIp } from "../lib/client-ip.js";
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "../lib/ratelimit.js";
@@ -149,11 +149,6 @@ function adminLoginPage(error?: string) {
       </div>
     </Layout>
   );
-}
-
-// Hash both sides so lengths match and nothing leaks about the secret's length.
-function safeEqual(a: string, b: string): boolean {
-  return timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 }
 
 loginRoutes.get("/admin/login", (c) => c.html(adminLoginPage()));
