@@ -33,5 +33,10 @@ export const securityHeaders = secureHeaders({
     baseUri: ["'self'"],
     frameAncestors: ["'self'"],
     formAction: ["'self'"],
+    // Without a target, Report-Only collects nothing (Safari warns about it). report-uri for older
+    // engines, report-to + Reporting-Endpoints for current ones; both end in routes/csp-report.ts.
+    reportUri: ["/csp-report"],
+    reportTo: "csp",
   },
+  reportingEndpoints: [{ name: "csp", url: "/csp-report" }],
 });
