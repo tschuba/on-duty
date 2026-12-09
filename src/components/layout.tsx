@@ -46,22 +46,24 @@ export const Layout = async ({ title, children, user, path }: Props) => {
   if (!path) { try { reqPath = getContext().req.path; } catch { /* kein Hono-Kontext */ } }
   let counts: NavCounts | undefined;
   if (user) {
-    let org = false;
-    if (["org:read", "org:write", "org:tax-data:read", "org:tax-data:write"].some(has)) {
+    const loadOrgBadge = async () => {
+      if (!["org:read", "org:write", "org:tax-data:read", "org:tax-data:write"].some(has)) return false;
       const missing = missingReceiptFields(await loadOrgConfig());
-      org = (["master", "tax"] as OrgTab[]).filter((tab) => canReadOrgTab(user.permissions, tab)).some((tab) => missing[tab].length > 0);
-    }
-    counts = {
-      applications: has("applications:read") ? await countOpenApplications() : 0,
-      receipts: has("donations:issue-receipts") ? await countOpenReceipts() : 0,
-      cash: has("cash:manage") ? await countCashAttention().catch(() => 0) : 0,
-      inspections: has("inventory:read") ? await countOverdueInspections() : 0,
-      loans: has("lending:read") ? await countOverdueLoans() : 0,
-      loanRequests: has("lending:manage") ? await countOpenLoanRequests() : 0,
-      events: await countPendingRsvps(user.id).catch(() => 0), // Badge darf die Seite nie brechen
-      org,
-      pendingUsers: has("system:admin") ? await countPendingUsers() : 0,
+      return (["master", "tax"] as OrgTab[]).filter((tab) => canReadOrgTab(user.permissions, tab)).some((tab) => missing[tab].length > 0);
     };
+    // Die Zähler sind voneinander unabhängig: parallel statt nacheinander abfragen (Latenz = langsamste statt Summe).
+    const [applications, receipts, cash, inspections, loans, loanRequests, events, org, pendingUsers] = await Promise.all([
+      has("applications:read") ? countOpenApplications() : 0,
+      has("donations:issue-receipts") ? countOpenReceipts() : 0,
+      has("cash:manage") ? countCashAttention().catch(() => 0) : 0,
+      has("inventory:read") ? countOverdueInspections() : 0,
+      has("lending:read") ? countOverdueLoans() : 0,
+      has("lending:manage") ? countOpenLoanRequests() : 0,
+      countPendingRsvps(user.id).catch(() => 0), // Badge darf die Seite nie brechen
+      loadOrgBadge(),
+      has("system:admin") ? countPendingUsers() : 0,
+    ]);
+    counts = { applications, receipts, cash, inspections, loans, loanRequests, events, org, pendingUsers };
   }
 
   const initials = (user?.name ?? "").trim().split(/\s+/).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
