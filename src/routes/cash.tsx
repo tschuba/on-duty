@@ -871,7 +871,7 @@ cashRoutes.get("/", report, async (c) => {
         <StatCard label={t("cash.stats.balance")} value={eur(balance)} />
         <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} />
         <StatCard label={t("cash.stats.open")} value={openRec.income.count + openRec.expense.count} tone="text-warning" href={buildListUrl("/cash", { status: "open" })} link="filter">
-          <div class="stat-desc text-sm">{t("cash.stats.openSplit", { income: eur(openRec.income.total), expense: eur(openRec.expense.total) })}</div>
+          <div class="stat-desc text-sm whitespace-normal">{t("cash.stats.openSplit", { income: eur(openRec.income.total), expense: eur(openRec.expense.total) })}</div>
         </StatCard>
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
       </StatGrid>
