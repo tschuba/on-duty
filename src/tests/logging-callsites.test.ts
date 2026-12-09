@@ -24,11 +24,21 @@ describe("validateEnv logging", () => {
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
-  it("warns on short admin password", () => {
+  it("warns on short admin password outside production", () => {
+    vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("ADMIN_PASSWORD", "short");
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
     validateEnv();
     expect(warn).toHaveBeenCalledWith({ minLen: 12 }, expect.any(String));
+  });
+
+  it("is fatal on short admin password unless NODE_ENV is development or test", () => {
+    vi.stubEnv("ADMIN_PASSWORD", "short");
+    vi.stubEnv("NODE_ENV", "");
+    const fatal = vi.spyOn(logger, "fatal").mockImplementation(() => {});
+    validateEnv();
+    expect(fatal).toHaveBeenCalledWith({ minLen: 12 }, expect.any(String));
+    expect(process.exit).toHaveBeenCalledWith(1);
   });
 
   it("logs fatal on inverted age limits", () => {

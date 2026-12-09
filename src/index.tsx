@@ -5,6 +5,8 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { contextStorage } from "hono/context-storage";
 import { getCookie, deleteCookie } from "hono/cookie";
+import { blockAuthPaths } from "./middleware/block-auth-paths.js";
+import { safeReturnTo } from "./lib/return-to.js";
 import { HTTPException } from "hono/http-exception";
 import { validateEnv } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
@@ -110,6 +112,7 @@ app.route("/me", meRoutes);
 app.route("/hooks", hookRoutes);
 
 // Better Auth handler
+app.use("/auth/*", blockAuthPaths);
 app.on(["POST", "GET"], "/auth/*", async (c) => {
   const response = await auth.handler(c.req.raw);
   if (c.req.path.startsWith("/auth/callback/")) {
@@ -123,8 +126,8 @@ app.on(["POST", "GET"], "/auth/*", async (c) => {
 
 // / → /members (handles returnTo cookie from OIDC redirect)
 app.get("/", requireAuth(), (c) => {
-  const returnTo = getCookie(c, "returnTo");
-  if (returnTo && returnTo.startsWith("/") && returnTo !== "/") {
+  const returnTo = safeReturnTo(getCookie(c, "returnTo"));
+  if (returnTo && returnTo !== "/") {
     deleteCookie(c, "returnTo", { path: "/" });
     return c.redirect(returnTo);
   }

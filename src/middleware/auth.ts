@@ -20,7 +20,7 @@ export function requireAuth(required?: Permission | Permission[], opts: { allowP
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
     if (!session) {
-      setCookie(c, "returnTo", c.req.path, { httpOnly: true, maxAge: 300, path: "/" });
+      setCookie(c, "returnTo", c.req.path, { httpOnly: true, secure: true, sameSite: "Lax", maxAge: 300, path: "/" });
       return c.redirect("/login");
     }
 

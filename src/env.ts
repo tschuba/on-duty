@@ -22,6 +22,10 @@ export function validateEnv(): void {
 
   const minLen = Number(process.env.ADMIN_PASSWORD_MIN_LENGTH ?? "12");
   if ((process.env.ADMIN_PASSWORD ?? "").length < minLen) {
+    if (!["development", "test"].includes(process.env.NODE_ENV ?? "")) {
+      logger.fatal({ minLen }, "ADMIN_PASSWORD is shorter than minimum length (set ADMIN_PASSWORD_MIN_LENGTH to override)");
+      process.exit(1);
+    }
     logger.warn({ minLen }, "ADMIN_PASSWORD is shorter than minimum length (set ADMIN_PASSWORD_MIN_LENGTH to override)");
   }
 
