@@ -884,10 +884,9 @@ cashRoutes.get("/", report, async (c) => {
         {openRec.expense.count > 0 && <SummaryBadge tone="badge-warning" tier={1}>{openRec.expense.count} {t("cash.stats.openExpense")}</SummaryBadge>}
         {canManage && unbooked > 0 && <SummaryBadge tone="badge-warning" tier={3}>{unbooked} {t("cash.stats.unbooked")}</SummaryBadge>}
       </>}>
-      <StatGrid id="cash-stats" cols={1 + (openRec.income.count > 0 ? 1 : 0) + (openRec.expense.count > 0 ? 1 : 0) + (canManage ? 1 : 0)}>
-        <StatCard label={t("cash.stats.balance")} value={eur(balance)}>
-          {res && <div class="stat-desc text-sm whitespace-normal">{t("cash.stats.result", { label: cur?.label ?? "" })}: {eur(res.result)}</div>}
-        </StatCard>
+      <StatGrid id="cash-stats" cols={2 + (openRec.income.count > 0 ? 1 : 0) + (openRec.expense.count > 0 ? 1 : 0) + (canManage ? 1 : 0)}>
+        <StatCard label={t("cash.stats.balance")} value={eur(balance)} />
+        <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} />
         {openTile("income", openRec.income)}
         {openTile("expense", openRec.expense)}
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
