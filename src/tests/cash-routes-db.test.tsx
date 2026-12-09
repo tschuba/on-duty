@@ -111,7 +111,9 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("POST", `/events/${ev.id}/delete`, {});
 
     // Übersicht, Bericht, Abschluss
-    await ok("GET", "/");
+    const overview = await (await ok("GET", "/")).text();
+    expect(overview).toContain('data-key="cash_statsVisible"');
+    expect(overview).toContain('id="cash-stats"');
     await ok("GET", `/?q=a&direction=income&status=open&tag=${inTag}`);
     const list = await (await ok("GET", `/?direction=income&status=open&tag=${inTag}`)).text();
     expect(list).toContain("data-page-filter");

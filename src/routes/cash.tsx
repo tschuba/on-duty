@@ -16,6 +16,7 @@ import { Layout } from "../components/layout.js";
 import { ActionMenu, DetailActions, HeaderAction, FormActions, PageHeader } from "../components/page-header.js";
 import { RowAction } from "../components/row-action.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
+import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { Pager } from "../components/pager.js";
@@ -863,18 +864,26 @@ cashRoutes.get("/", report, async (c) => {
   const presets = rangePresets(today, "past", undefined, true, fyPresets);
   const daysOpen = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 86400000));
   const sign = (r: { direction: string }) => (r.direction === "income" ? 1 : -1);
+  const openCount = openRec.income.count + openRec.expense.count;
 
   return c.html(
     <Layout title={t("cash.title")} user={user}>
       <PageHeader title={title} actions={headerActions} />
+      <StatsBar storageKey="cash_statsVisible" summary={<>
+        <SummaryBadge tone="badge-soft">{eur(balance)} {t("cash.stats.balance")}</SummaryBadge>
+        {openCount > 0 && <SummaryBadge tone="badge-warning">{openCount} {t("cash.stats.open")}</SummaryBadge>}
+        <SummaryBadge tone="badge-soft" tier={2}>{res ? eur(res.result) : "–"} {t("cash.stats.result", { label: cur?.label ?? "" })}</SummaryBadge>
+        {canManage && unbooked > 0 && <SummaryBadge tone="badge-warning" tier={3}>{unbooked} {t("cash.stats.unbooked")}</SummaryBadge>}
+      </>}>
       <StatGrid id="cash-stats" cols={canManage ? 4 : 3}>
         <StatCard label={t("cash.stats.balance")} value={eur(balance)} />
         <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} />
-        <StatCard label={t("cash.stats.open")} value={openRec.income.count + openRec.expense.count} tone="text-warning" href={buildListUrl("/cash", { status: "open" })} link="filter">
+        <StatCard label={t("cash.stats.open")} value={openCount} tone="text-warning" href={buildListUrl("/cash", { status: "open" })} link="filter">
           <div class="stat-desc text-sm whitespace-normal">{t("cash.stats.openSplit", { income: eur(openRec.income.total), expense: eur(openRec.expense.total) })}</div>
         </StatCard>
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
       </StatGrid>
+      </StatsBar>
 
       <FilterDialog navbar id="cash-filter-dialog" hidden={q.pageSize ? [["pageSize", String(pageSize)]] : []}
         labels={{ ...navFilterLabels(), quick: t("cash.filter.quick") }}
