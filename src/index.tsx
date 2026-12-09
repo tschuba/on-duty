@@ -44,6 +44,7 @@ import { lendingRoutes } from "./routes/lending.js";
 import { loanRequestRoutes } from "./routes/loan-requests.js";
 import { importRoutes } from "./routes/import.js";
 import { requireAuth, type Variables } from "./middleware/auth.js";
+import { cspReportRoutes } from "./routes/csp-report.js";
 import { sentryTunnelRoutes } from "./routes/sentry-tunnel.js";
 import { ensureUploadDir } from "./lib/receipt-files.js";
 import { tilesRoutes, startTilePruning } from "./routes/tiles.js";
@@ -83,6 +84,9 @@ for (const f of ["manifest.webmanifest", "offline.html", "icon-192.png", "icon-5
 /* v8 ignore stop */
 
 if (readDsn()) app.route("/", sentryTunnelRoutes);
+
+// CSP report-only violations (public, browsers send them without credentials)
+app.route("/", cspReportRoutes);
 app.route("/tiles", tilesRoutes);
 
 // Auth + password routes

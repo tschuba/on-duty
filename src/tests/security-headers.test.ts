@@ -16,4 +16,12 @@ describe("securityHeaders", () => {
     expect(res.headers.get("content-security-policy-report-only")).toContain("default-src 'self'");
     expect(res.headers.get("strict-transport-security")).toBeNull();
   });
+
+  it("gibt der Report-Only-CSP ein Meldeziel (report-uri und report-to)", async () => {
+    const res = await app.request("/");
+    const csp = res.headers.get("content-security-policy-report-only") ?? "";
+    expect(csp).toContain("report-uri /csp-report");
+    expect(csp).toContain("report-to csp");
+    expect(res.headers.get("reporting-endpoints")).toBe('csp="/csp-report"');
+  });
 });
