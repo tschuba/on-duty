@@ -73,3 +73,15 @@ describe("GET /auth/oidc-start", () => {
     expect(res.headers.getSetCookie().join(";")).toContain("better-auth.state=xyz");
   });
 });
+
+describe("Better Auth sign-up", () => {
+  it("is disabled for email and password", async () => {
+    const { auth } = await import("../auth.js");
+    const res = await auth.handler(new Request("http://localhost:3000/auth/sign-up/email", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+      body: JSON.stringify({ email: "x@example.invalid", password: "long-enough-password", name: "x" }),
+    }));
+    expect(res.ok).toBe(false);
+  });
+});

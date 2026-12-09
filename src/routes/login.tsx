@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { eq, and } from "drizzle-orm";
 import { Hono } from "hono";
@@ -11,6 +12,7 @@ import { Layout } from "../components/layout.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
 import { env } from "../env.js";
+import { safeReturnTo } from "../lib/return-to.js";
 import { clientIp } from "../lib/client-ip.js";
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "../lib/ratelimit.js";
 import { LOCAL_ADMIN_ACCOUNT_ID, LOCAL_ADMIN_EMAIL, HTTP_STATUS } from "../lib/constants.js";
@@ -69,7 +71,7 @@ loginRoutes.get("/auth/oidc-start", async (c) => {
   const returnTo = getCookie(c, "returnTo");
   if (returnTo) deleteCookie(c, "returnTo", { path: "/" });
 
-  const callbackURL = returnTo && returnTo.startsWith("/") ? returnTo : "/";
+  const callbackURL = safeReturnTo(returnTo) ?? "/";
 
   const req = new Request(new URL("/auth/sign-in/social", env.OIDC_APP_URL), {
     method: "POST",
@@ -149,6 +151,11 @@ function adminLoginPage(error?: string) {
   );
 }
 
+// Hash both sides so lengths match and nothing leaks about the secret's length.
+function safeEqual(a: string, b: string): boolean {
+  return timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+}
+
 loginRoutes.get("/admin/login", (c) => c.html(adminLoginPage()));
 
 loginRoutes.post("/admin/login", async (c) => {
@@ -171,7 +178,7 @@ loginRoutes.post("/admin/login", async (c) => {
   }
 
   // Master override: if ADMIN_PASSWORD matches directly, re-sync hash so Better Auth accepts it
-  const isMasterOverride = password === env.ADMIN_PASSWORD;
+  const isMasterOverride = safeEqual(password, env.ADMIN_PASSWORD);
   if (isMasterOverride) {
     const hash = await hashPassword(env.ADMIN_PASSWORD);
     await db

@@ -33,6 +33,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     requireEmailVerification: false,
   },
   // No trustedProviders: linking an OIDC login to an existing user requires email_verified=true from the

@@ -5,6 +5,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { contextStorage } from "hono/context-storage";
 import { getCookie, deleteCookie } from "hono/cookie";
+import { safeReturnTo } from "./lib/return-to.js";
 import { HTTPException } from "hono/http-exception";
 import { validateEnv } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
@@ -110,7 +111,10 @@ app.route("/me", meRoutes);
 app.route("/hooks", hookRoutes);
 
 // Better Auth handler
+// Password endpoints stay internal: /admin/login calls auth.handler directly and carries the failed-attempt limit.
+const BLOCKED_AUTH_PATHS = new Set(["/auth/sign-in/email", "/auth/sign-up/email"]);
 app.on(["POST", "GET"], "/auth/*", async (c) => {
+  if (BLOCKED_AUTH_PATHS.has(c.req.path)) return c.notFound();
   const response = await auth.handler(c.req.raw);
   if (c.req.path.startsWith("/auth/callback/")) {
     // Hook rejections arrive as a redirect to better-auth's error URL carrying `error=<code>`.
@@ -123,8 +127,8 @@ app.on(["POST", "GET"], "/auth/*", async (c) => {
 
 // / → /members (handles returnTo cookie from OIDC redirect)
 app.get("/", requireAuth(), (c) => {
-  const returnTo = getCookie(c, "returnTo");
-  if (returnTo && returnTo.startsWith("/") && returnTo !== "/") {
+  const returnTo = safeReturnTo(getCookie(c, "returnTo"));
+  if (returnTo && returnTo !== "/") {
     deleteCookie(c, "returnTo", { path: "/" });
     return c.redirect(returnTo);
   }
