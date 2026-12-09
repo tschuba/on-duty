@@ -53,15 +53,14 @@ export function initSentry(opts: { transport?: Sentry.NodeOptions["transport"] }
     transport: opts.transport,
   });
   enabled = true;
-
-  const fatal = (kind: string) => (err: unknown) => {
-    logger.fatal({ err }, kind);
-    Sentry.captureException(err);
-    Sentry.flush(2000).finally(() => process.exit(1));
-  };
-  process.on("uncaughtException", fatal("uncaughtException"));
-  process.on("unhandledRejection", fatal("unhandledRejection"));
   return true;
+}
+
+/** Reports a fatal error and waits for the transport (at most `flushMs`); resolves at once when Sentry is off. */
+export async function captureFatal(err: unknown, flushMs: number): Promise<void> {
+  if (!enabled) return;
+  Sentry.captureException(err);
+  await Sentry.flush(flushMs).catch(() => false);
 }
 
 const DB_DOWN = /^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|57P01|57P03|08\w{3})$/;

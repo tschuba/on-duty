@@ -94,4 +94,6 @@ export function startOtel(env: NodeJS.ProcessEnv = process.env): NodeSDK | undef
   return sdk;
 }
 
-startOtel();
+// The bundle contains this file twice (own entry for `node --import`, and inlined into index.js). index.js must not
+// import it, or a second SDK would start. The handle travels via globalThis; index.tsx reads __onDutyOtel.
+(globalThis as { __onDutyOtel?: NodeSDK }).__onDutyOtel = startOtel();

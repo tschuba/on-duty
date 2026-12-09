@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import { db } from "./db/index.js";
+import { db, pool } from "./db/index.js";
+import type { Server } from "node:http";
+import { installFatalHandlers, installShutdown } from "./lib/lifecycle.js";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
@@ -208,6 +210,9 @@ app.onError(async (err, c) => {
 
 startTilePruning();
 ensureUploadDir().catch((e) => logger.error({ err: e instanceof Error ? e.message : "unknown" }, "UPLOAD_PATH not writable"));
-serve({ fetch: app.fetch, port: 3000 }, () => {
-  logger.info({ org: env.ORG_NAME }, "listening on http://localhost:3000");
+const port = Number(process.env.PORT) || 3000;
+const server = serve({ fetch: app.fetch, port }, () => {
+  logger.info({ org: env.ORG_NAME, port }, `listening on http://localhost:${port}`);
 });
+installFatalHandlers();
+installShutdown({ server: server as Server, closePool: () => pool.end(), otel: (globalThis as { __onDutyOtel?: { shutdown(): Promise<void> } }).__onDutyOtel });
