@@ -32,9 +32,9 @@ describe("validateEnv logging", () => {
     expect(warn).toHaveBeenCalledWith({ minLen: 12 }, expect.any(String));
   });
 
-  it("is fatal on short admin password in production", () => {
+  it("is fatal on short admin password unless NODE_ENV is development or test", () => {
     vi.stubEnv("ADMIN_PASSWORD", "short");
-    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NODE_ENV", "");
     const fatal = vi.spyOn(logger, "fatal").mockImplementation(() => {});
     validateEnv();
     expect(fatal).toHaveBeenCalledWith({ minLen: 12 }, expect.any(String));
