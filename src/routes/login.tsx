@@ -11,6 +11,7 @@ import { Layout } from "../components/layout.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
 import { env } from "../env.js";
+import { clientIp } from "../lib/client-ip.js";
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "../lib/ratelimit.js";
 import { LOCAL_ADMIN_ACCOUNT_ID, LOCAL_ADMIN_EMAIL, HTTP_STATUS } from "../lib/constants.js";
 import { t } from "../i18n/index.js";
@@ -146,7 +147,7 @@ function adminLoginPage(error?: string) {
 loginRoutes.get("/admin/login", (c) => c.html(adminLoginPage()));
 
 loginRoutes.post("/admin/login", async (c) => {
-  const ip = c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
+  const ip = clientIp(c);
 
   if (!checkRateLimit(ip).allowed) {
     return c.html(

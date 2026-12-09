@@ -67,9 +67,7 @@ export function capError(result: "invalid" | "unavailable"): string {
   return t(result === "invalid" ? "cap.error.invalid" : "cap.error.unavailable");
 }
 
-export function clientIp(c: any): string {
-  return c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
-}
+export { clientIp } from "../lib/client-ip.js";
 
 // Linkzeile für alle öffentlichen Seiten; Impressum-Link nur bei vollständigen Angaben, Datenschutz-Link wie in PrivacyNotice.
 export async function PublicFooter() {
