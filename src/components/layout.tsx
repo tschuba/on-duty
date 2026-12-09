@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { raw } from "hono/html";
 import type { PropsWithChildren } from "hono/jsx";
 import type { AuthedUser } from "../middleware/auth.js";
 import { readDsn } from "../lib/sentry.js";
@@ -70,6 +71,8 @@ export const Layout = async ({ title, children, user, path }: Props) => {
   const brand = user ? "on-duty" : (await loadOrgNameSafe()) || "on-duty";
 
   return (
+  <>
+  {raw("<!DOCTYPE html>")}
   <html lang="de">
     <head>
       <meta charset="utf-8" />
@@ -254,3 +257,4 @@ export const Layout = async ({ title, children, user, path }: Props) => {
   </html>
   );
 };
+  </>
