@@ -37,9 +37,6 @@ export const auth = betterAuth({
   },
   // No trustedProviders: linking an OIDC login to an existing user requires email_verified=true from the
   // provider, otherwise an unverified address at a self-registration provider could take over an account.
-  account: {
-    skipStateCookieCheck: true,
-  },
   user: {
     additionalFields: {
       disabled: { type: "boolean", defaultValue: false, input: false },

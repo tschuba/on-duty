@@ -79,6 +79,11 @@ loginRoutes.get("/auth/oidc-start", async (c) => {
 
   const response = await auth.handler(req);
 
+  // Forward the state cookie(s) Better Auth sets, otherwise the callback state check cannot succeed.
+  response.headers.getSetCookie().forEach((cookie) => {
+    c.header("set-cookie", cookie, { append: true });
+  });
+
   // Better Auth returns a redirect to the OIDC provider
   const location = response.headers.get("location");
   if (location) return c.redirect(location);
