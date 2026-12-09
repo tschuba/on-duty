@@ -110,12 +110,6 @@ describe("POST /:id/receipt-file", () => {
     expect((await upload(PDF)).status).toBe(403);
   });
 
-  it("rejects a foreign or missing Origin (CSRF)", async () => {
-    expect((await upload(PDF, { origin: "https://evil.test" })).status).toBe(403);
-    expect((await upload(PDF, { origin: null })).status).toBe(403);
-    expect(inserts).toHaveLength(0);
-  });
-
   it("404 for an unknown donation", async () => {
     donation = undefined;
     expect((await upload(PDF)).status).toBe(404);
@@ -156,8 +150,7 @@ describe("POST /:id/receipt-file/delete", () => {
     await expect(readReceiptFile(ID)).rejects.toThrow();
   });
 
-  it("CSRF, permission and unknown donation are rejected", async () => {
-    expect((await del("https://evil.test")).status).toBe(403);
+  it("permission and unknown donation are rejected", async () => {
     donation = undefined;
     expect((await del()).status).toBe(404);
     perms = new Set(["donations:record"]);

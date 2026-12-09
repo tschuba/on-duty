@@ -8,6 +8,7 @@ import { getCookie, deleteCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { validateEnv } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
+import { csrfProtection } from "./middleware/csrf.js";
 import { initSentry, captureServerError, isAuthSessionError } from "./lib/sentry.js";
 import { auth } from "./auth.js";
 import { env } from "./env.js";
@@ -60,6 +61,7 @@ const app = new Hono<{ Variables: Variables & LogVariables }>();
 app.use("*", contextStorage());
 app.use("*", requestLog());
 app.use("*", securityHeaders);
+app.use("*", csrfProtection);
 
 app.route("/", healthRoutes);
 app.route("/", pwaRoutes);
