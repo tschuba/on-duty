@@ -1114,16 +1114,17 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
   const showRequests = canReview && (statusParams.length === 0 || statusParams.includes("requested"));
   const canMembers = user.permissions.has("members:read");
   const membersHidden = !canMembers || (statusParams.length > 0 && statusParams.every((s) => s === "requested"));
-  const forms = canReview ? await loadApplicationForms() : {};
   const needle = search.toLowerCase();
-  const requests: RequestRow[] = showRequests
+  const loadRequests = async (): Promise<RequestRow[]> => showRequests
     ? (await db.query.applications.findMany({ where: eq(applications.status, "open"), with: { person: true } }))
         .filter((a) => !needle || a.person.lastName.toLowerCase().includes(needle) || a.person.firstName.toLowerCase().includes(needle))
         .sort((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime())
     : [];
   const shownStatus: string[] = membersHidden ? ["requested"] : [...statusFilter, ...(showRequests ? ["requested"] : [])];
 
-  const [all, allRoles, activeRoleRows] = await Promise.all([
+  const [forms, requests, all, allRoles, activeRoleRows] = await Promise.all([
+    canReview ? loadApplicationForms() : Promise.resolve({} as Awaited<ReturnType<typeof loadApplicationForms>>),
+    loadRequests(),
     canMembers ? fetchMembersWithStatus(search || undefined).then((l) => l.filter((m) => inScope(user.memberScope?.read, m.status))) : Promise.resolve([]),
     fetchRoles(),
     db.selectDistinct({ id: memberRoleAssignments.memberRoleId }).from(memberRoleAssignments).where(isNull(memberRoleAssignments.to)),
