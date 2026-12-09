@@ -42,6 +42,7 @@ import { trainingRecords } from "../db/schema/index.js";
 
 import { ApplicationFormSettings, ApplicationLinkRows, ApplicationLinks } from "../components/application-links.js";
 import { loadApplicationForms } from "../lib/application-forms.js";
+import { withSpan } from "../lib/span.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
 import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 export const memberRoutes = new Hono<{ Variables: Variables }>();
@@ -1125,16 +1126,21 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
   const [forms, requests, all, allRoles, activeRoleRows] = await Promise.all([
     canReview ? loadApplicationForms() : Promise.resolve({} as Awaited<ReturnType<typeof loadApplicationForms>>),
     loadRequests(),
-    canMembers ? fetchMembersWithStatus(search || undefined).then((l) => l.filter((m) => inScope(user.memberScope?.read, m.status))) : Promise.resolve([]),
+    canMembers ? withSpan("members.load", () => fetchMembersWithStatus(search || undefined)).then((l) => l.filter((m) => inScope(user.memberScope?.read, m.status))) : Promise.resolve([]),
     fetchRoles(),
     db.selectDistinct({ id: memberRoleAssignments.memberRoleId }).from(memberRoleAssignments).where(isNull(memberRoleAssignments.to)),
   ]);
   // Unabhängig von Suche/Statusfilter, damit "ungenutzt" stabil bleibt.
   const activeRoleIds = new Set(activeRoleRows.map((r) => r.id));
-  const filtered = membersHidden ? [] : filterMembers(all, statusFilter, roleFilter, ageFilter);
-  const sorted = sortMembers(filtered, sort, dir);
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const pageItems = sorted.slice((page - 1) * pageSize, page * pageSize);
+  const { sorted, pageItems, totalPages } = await withSpan("members.filter-sort", () => {
+    const filtered = membersHidden ? [] : filterMembers(all, statusFilter, roleFilter, ageFilter);
+    const sorted = sortMembers(filtered, sort, dir);
+    return {
+      sorted,
+      totalPages: Math.max(1, Math.ceil(sorted.length / pageSize)),
+      pageItems: sorted.slice((page - 1) * pageSize, page * pageSize),
+    };
+  });
 
   const isEditor = user.permissions.has("members:write");
   const isHtmx = c.req.header("HX-Request") === "true";
@@ -1159,7 +1165,7 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
 
   if (isHtmx) return c.html(<>{tableEl}<MembersExportButton empty={sorted.length === 0} oob /></>);
 
-  return c.html(
+  return withSpan("members.render", async () => c.html(
     <Layout title={t("members.title")} user={user}>
       <PageHeader title={<span class="flex items-center [&_details]:min-w-0"><TitleSwitch items={memberViews(user.permissions as Set<string>, "members")} /><HelpLink href="/help/members#status" label={t("help.members.aria.context")} /></span>} actions={<>
         {canReview && <span class="@max-md:hidden"><ApplicationLinks forms={forms} canManageForms={user.permissions.has("applications:manage")} /></span>}
@@ -1204,7 +1210,7 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
         })();
       ` }} />
     </Layout>
-  );
+  ));
 });
 
 // GET /members/new — new member form. ?personId (+?applicationId) links an existing
