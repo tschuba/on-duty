@@ -11,6 +11,7 @@ import { Layout } from "../components/layout.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
 import { env } from "../env.js";
+import { clientIp } from "../lib/client-ip.js";
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "../lib/ratelimit.js";
 import { LOCAL_ADMIN_ACCOUNT_ID, LOCAL_ADMIN_EMAIL, HTTP_STATUS } from "../lib/constants.js";
 import { t } from "../i18n/index.js";
@@ -77,6 +78,11 @@ loginRoutes.get("/auth/oidc-start", async (c) => {
   });
 
   const response = await auth.handler(req);
+
+  // Forward the state cookie(s) Better Auth sets, otherwise the callback state check cannot succeed.
+  response.headers.getSetCookie().forEach((cookie) => {
+    c.header("set-cookie", cookie, { append: true });
+  });
 
   // Better Auth returns a redirect to the OIDC provider
   const location = response.headers.get("location");
@@ -146,7 +152,7 @@ function adminLoginPage(error?: string) {
 loginRoutes.get("/admin/login", (c) => c.html(adminLoginPage()));
 
 loginRoutes.post("/admin/login", async (c) => {
-  const ip = c.req.header("x-forwarded-for") ?? c.req.header("x-real-ip") ?? "unknown";
+  const ip = clientIp(c);
 
   if (!checkRateLimit(ip).allowed) {
     return c.html(

@@ -3,6 +3,7 @@ import { and, asc, gte } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { events } from "../db/schema/index.js";
 import { env } from "../env.js";
+import { clientIp } from "../lib/client-ip.js";
 import { visibilityCondition } from "../lib/events.js";
 import { deriveMemberStatus } from "../lib/status.js";
 type Args = Parameters<typeof deriveMemberStatus>;
@@ -24,7 +25,7 @@ export const publicApiRoutes = new Hono();
 
 // Unauthenticated, aggregates and public events only; no personal data.
 publicApiRoutes.use("*", async (c, next) => {
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = clientIp(c);
   if (publicApiRateLimited(ip)) return c.json({ error: "rate_limited" }, 429);
   await next();
   if (c.res.ok) c.header("Cache-Control", "public, max-age=300");

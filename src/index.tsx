@@ -7,6 +7,8 @@ import { contextStorage } from "hono/context-storage";
 import { getCookie, deleteCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { validateEnv } from "./env.js";
+import { securityHeaders } from "./middleware/security-headers.js";
+import { csrfProtection } from "./middleware/csrf.js";
 import { initSentry, captureServerError, isAuthSessionError } from "./lib/sentry.js";
 import { auth } from "./auth.js";
 import { env } from "./env.js";
@@ -58,6 +60,8 @@ const app = new Hono<{ Variables: Variables & LogVariables }>();
 
 app.use("*", contextStorage());
 app.use("*", requestLog());
+app.use("*", securityHeaders);
+app.use("*", csrfProtection);
 
 app.route("/", healthRoutes);
 app.route("/", pwaRoutes);
@@ -70,6 +74,8 @@ app.use("/fonts/*", serveStatic({ root: "./public" }));
 app.use("/js/*", serveStatic({ root: "./public" }));
 /* v8 ignore start -- static mounts like the ones above; index.tsx boots the server and is never imported by tests */
 app.use("/favicon.svg", serveStatic({ root: "./public" }));
+// Browser fragen /favicon.ico automatisch an (z. B. auf /health ohne <link rel="icon">)
+app.get("/favicon.ico", (c) => c.redirect("/favicon.svg", 301));
 app.use("/apple-touch-icon.png", serveStatic({ root: "./public" }));
 for (const f of ["manifest.webmanifest", "offline.html", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]) app.use(`/${f}`, serveStatic({ root: "./public" }));
 /* v8 ignore stop */

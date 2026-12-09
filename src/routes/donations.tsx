@@ -1,9 +1,7 @@
 import { Hono } from "hono";
 import { Address } from "../components/address.js";
 import { eq } from "drizzle-orm";
-import { csrf } from "hono/csrf";
 import { bodyLimit } from "hono/body-limit";
-import { env } from "../env.js";
 import { MAX_RECEIPT_BYTES, RECEIPT_EXT, detectReceiptType, readReceiptFile, removeReceiptFile, writeReceiptFile } from "../lib/receipt-files.js";
 import { logger } from "../lib/logger.js";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
@@ -835,7 +833,6 @@ donationRoutes.post("/:id/receipt-status", requireAuth("donations:issue-receipts
 
 // ── Receipt file (optional PDF/JPEG/PNG attachment, one per donation) ────────
 
-const fileCsrf = csrf({ origin: env.OIDC_APP_URL });
 const fileFail = (c: any, id: string, key: Parameters<typeof t>[0]) => {
   setFlash(c, t(key), "error");
   return c.redirect(`/donations/${id}/edit`);
@@ -844,7 +841,6 @@ const fileFail = (c: any, id: string, key: Parameters<typeof t>[0]) => {
 donationRoutes.post(
   "/:id/receipt-file",
   requireAuth("donations:issue-receipts"),
-  fileCsrf,
   bodyLimit({ maxSize: MAX_RECEIPT_BYTES + 512 * 1024, onError: (c) => fileFail(c, c.req.param("id")!, "donations.file.tooLarge") }),
   async (c) => {
     const id = c.req.param("id");
@@ -883,7 +879,7 @@ donationRoutes.get("/:id/receipt-file", requireAuth("donations:issue-receipts"),
   return c.body(body as unknown as ArrayBuffer);
 });
 
-donationRoutes.post("/:id/receipt-file/delete", requireAuth("donations:issue-receipts"), fileCsrf, async (c) => {
+donationRoutes.post("/:id/receipt-file/delete", requireAuth("donations:issue-receipts"), async (c) => {
   const id = c.req.param("id");
   if (!(await fetchDonation(id))) return c.notFound();
   await db.delete(donationReceiptFiles).where(eq(donationReceiptFiles.donationId, id));

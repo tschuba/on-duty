@@ -57,3 +57,19 @@ describe("POST /admin/login", () => {
     expect(html).toMatch(/name="username"[^>]*autofocus/);
   });
 });
+
+describe("GET /auth/oidc-start", () => {
+  it("forwards the state cookie set by Better Auth to the browser", async () => {
+    const { auth } = await import("../auth.js");
+    const spy = vi.spyOn(auth, "handler").mockResolvedValue(
+      new Response(JSON.stringify({ url: "https://idp.example.invalid/authorize?state=abc" }), {
+        headers: { "content-type": "application/json", "set-cookie": "better-auth.state=xyz; Path=/; HttpOnly" },
+      }),
+    );
+    const res = await loginRoutes.request("/auth/oidc-start");
+    spy.mockRestore();
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toContain("idp.example.invalid");
+    expect(res.headers.getSetCookie().join(";")).toContain("better-auth.state=xyz");
+  });
+});
