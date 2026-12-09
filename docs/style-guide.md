@@ -164,7 +164,7 @@ Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B.
 
 ## Statistikkarten
 
-Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`); als Überblick, nicht als Daten.
+Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`, `/cash`); als Überblick, nicht als Daten.
 
 - Wrapper `hidden sm:block @container mb-6` (unter `sm` aus), darin `grid grid-cols-2 @4xl:grid-cols-<N> gap-2 @4xl:gap-4`; ab sechs Karten zusätzlich `@xl:grid-cols-3`.
 - Karte: immer über `StatCard` (`src/components/stat-card.tsx`), nie lokal nachbauen: `stat bg-base-200 rounded-box px-3 py-2 @4xl:p-4` mit `stat-title text-xs`, `stat-value text-2xl @4xl:text-3xl`, optional `stat-desc text-sm`.
