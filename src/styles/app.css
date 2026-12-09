@@ -271,6 +271,7 @@ details:not([open]) > summary .section-actions {
 }
 
 /* Rich-Text aus dem Trix-Editor (Datenschutzerklärung): Tailwinds Preflight entfernt Listen-/Überschriftenstile. */
+.richtext-content { overflow-wrap: anywhere; }
 .richtext-content h1 { font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.5rem; }
 .richtext-content p { margin: 0.5rem 0; }
 .richtext-content ul, .richtext-content ol { margin: 0.5rem 0 0.5rem 1.5rem; }
@@ -311,7 +312,7 @@ input[data-combo]::-webkit-calendar-picker-indicator { display: none !important;
 .floating-label :is(input, textarea)::placeholder { color: color-mix(in oklab, var(--color-base-content) 50%, transparent); }
 
 /* Roter Stern hinter dem (unsichtbar gespiegelten) Placeholder leerer Pflichtfelder; Position setzt das Script im Layout. */
-.req-star { position: absolute; display: flex; pointer-events: none; z-index: 1; white-space: pre; gap: 0.25rem; color: var(--color-error); font-weight: 700; }
+.req-star { position: absolute; display: flex; overflow: hidden; max-width: calc(100% - 2rem); pointer-events: none; z-index: 1; white-space: pre; gap: 0.25rem; color: var(--color-error); font-weight: 700; }
 .req-star i { visibility: hidden; font-style: normal; font-weight: 400; }
 :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ .req-star { display: none; }
 

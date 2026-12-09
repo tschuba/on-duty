@@ -20,7 +20,7 @@ export function StatCard({ label, value, tone, href, link, inline, highlight, se
   const body = (
     <>
       {href && <Icon name={selected ? "icon-[tabler--x]" : link === "view" ? "icon-[tabler--arrow-right]" : "icon-[tabler--filter]"} class="absolute top-2 right-2 w-4 h-4 opacity-50" />}
-      <div class="stat-title text-xs">{label}{hint && <span class="block opacity-60">{hint}</span>}</div>
+      <div class="stat-title text-xs whitespace-normal">{label}{hint && <span class="block opacity-60">{hint}</span>}</div>
       {inline
         ? <div class="flex flex-col items-start @md:flex-row @md:flex-wrap @md:items-baseline @6xl:flex-col @6xl:items-start gap-x-2">{num}{children}</div>
         : <>{num}{children}</>}

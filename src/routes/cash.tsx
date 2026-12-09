@@ -16,6 +16,7 @@ import { Layout } from "../components/layout.js";
 import { ActionMenu, DetailActions, HeaderAction, FormActions, PageHeader } from "../components/page-header.js";
 import { RowAction } from "../components/row-action.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
+import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { Pager } from "../components/pager.js";
@@ -863,18 +864,34 @@ cashRoutes.get("/", report, async (c) => {
   const presets = rangePresets(today, "past", undefined, true, fyPresets);
   const daysOpen = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 86400000));
   const sign = (r: { direction: string }) => (r.direction === "income" ? 1 : -1);
+  // Kachel ist genau dann hervorgehoben, wenn die Liste auf "offen" + diese Richtung gefiltert ist (ohne Tag/Ereignis/Zeitraum).
+  const openTile = (dir: Direction, o: { count: number; total: number }) => o.count > 0 && (
+    <StatCard label={t(dir === "income" ? "cash.stats.openIncome" : "cash.stats.openExpense")} value={o.count} tone="text-warning"
+      href={buildListUrl("/cash", { status: "open", direction: [dir] })} link="filter" {...(tileSelected(dir) ? { selected: true, href: "/cash" } : {})}>
+      <div class="stat-desc text-sm">{eur(o.total)}</div>
+    </StatCard>
+  );
+  const tileSelected = (dir: string) =>
+    status.length === 1 && status[0] === "open" && direction.length === 1 && direction[0] === dir
+    && tagIds.length === 0 && eventIds.length === 0 && range.start === baseRange.start && range.end === baseRange.end;
 
   return c.html(
     <Layout title={t("cash.title")} user={user}>
       <PageHeader title={title} actions={headerActions} />
-      <StatGrid id="cash-stats" cols={canManage ? 4 : 3}>
+      <StatsBar storageKey="cash_statsVisible" summary={<>
+        <SummaryBadge tone="badge-soft">{eur(balance)} {t("cash.stats.balance")}</SummaryBadge>
+        {openRec.income.count > 0 && <SummaryBadge tone="badge-warning" tier={1}>{openRec.income.count} {t("cash.stats.openIncome")}</SummaryBadge>}
+        {openRec.expense.count > 0 && <SummaryBadge tone="badge-warning" tier={1}>{openRec.expense.count} {t("cash.stats.openExpense")}</SummaryBadge>}
+        {canManage && unbooked > 0 && <SummaryBadge tone="badge-warning" tier={3}>{unbooked} {t("cash.stats.unbooked")}</SummaryBadge>}
+      </>}>
+      <StatGrid id="cash-stats" cols={2 + (openRec.income.count > 0 ? 1 : 0) + (openRec.expense.count > 0 ? 1 : 0) + (canManage ? 1 : 0)}>
         <StatCard label={t("cash.stats.balance")} value={eur(balance)} />
         <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} />
-        <StatCard label={t("cash.stats.open")} value={openRec.income.count + openRec.expense.count} tone="text-warning" href={buildListUrl("/cash", { status: "open" })} link="filter">
-          <div class="stat-desc text-sm">{t("cash.stats.openSplit", { income: eur(openRec.income.total), expense: eur(openRec.expense.total) })}</div>
-        </StatCard>
+        {openTile("income", openRec.income)}
+        {openTile("expense", openRec.expense)}
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
       </StatGrid>
+      </StatsBar>
 
       <FilterDialog navbar id="cash-filter-dialog" hidden={q.pageSize ? [["pageSize", String(pageSize)]] : []}
         labels={{ ...navFilterLabels(), quick: t("cash.filter.quick") }}
