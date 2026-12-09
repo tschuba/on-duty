@@ -864,23 +864,32 @@ cashRoutes.get("/", report, async (c) => {
   const presets = rangePresets(today, "past", undefined, true, fyPresets);
   const daysOpen = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 86400000));
   const sign = (r: { direction: string }) => (r.direction === "income" ? 1 : -1);
-  const openCount = openRec.income.count + openRec.expense.count;
+  // Kachel ist genau dann hervorgehoben, wenn die Liste auf "offen" + diese Richtung gefiltert ist (ohne Tag/Ereignis/Zeitraum).
+  const openTile = (dir: Direction, o: { count: number; total: number }) => o.count > 0 && (
+    <StatCard label={t(dir === "income" ? "cash.stats.openIncome" : "cash.stats.openExpense")} value={o.count} tone="text-warning"
+      href={buildListUrl("/cash", { status: "open", direction: [dir] })} link="filter" {...(tileSelected(dir) ? { selected: true, href: "/cash" } : {})}>
+      <div class="stat-desc text-sm">{eur(o.total)}</div>
+    </StatCard>
+  );
+  const tileSelected = (dir: string) =>
+    status.length === 1 && status[0] === "open" && direction.length === 1 && direction[0] === dir
+    && tagIds.length === 0 && eventIds.length === 0 && range.start === baseRange.start && range.end === baseRange.end;
 
   return c.html(
     <Layout title={t("cash.title")} user={user}>
       <PageHeader title={title} actions={headerActions} />
       <StatsBar storageKey="cash_statsVisible" summary={<>
         <SummaryBadge tone="badge-soft">{eur(balance)} {t("cash.stats.balance")}</SummaryBadge>
-        {openCount > 0 && <SummaryBadge tone="badge-warning">{openCount} {t("cash.stats.open")}</SummaryBadge>}
-        <SummaryBadge tone="badge-soft" tier={2}>{res ? eur(res.result) : "–"} {t("cash.stats.result", { label: cur?.label ?? "" })}</SummaryBadge>
+        {openRec.income.count > 0 && <SummaryBadge tone="badge-warning" tier={1}>{openRec.income.count} {t("cash.stats.openIncome")}</SummaryBadge>}
+        {openRec.expense.count > 0 && <SummaryBadge tone="badge-warning" tier={1}>{openRec.expense.count} {t("cash.stats.openExpense")}</SummaryBadge>}
         {canManage && unbooked > 0 && <SummaryBadge tone="badge-warning" tier={3}>{unbooked} {t("cash.stats.unbooked")}</SummaryBadge>}
       </>}>
-      <StatGrid id="cash-stats" cols={canManage ? 4 : 3}>
-        <StatCard label={t("cash.stats.balance")} value={eur(balance)} />
-        <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} />
-        <StatCard label={t("cash.stats.open")} value={openCount} tone="text-warning" href={buildListUrl("/cash", { status: "open" })} link="filter">
-          <div class="stat-desc text-sm whitespace-normal">{t("cash.stats.openSplit", { income: eur(openRec.income.total), expense: eur(openRec.expense.total) })}</div>
+      <StatGrid id="cash-stats" cols={1 + (openRec.income.count > 0 ? 1 : 0) + (openRec.expense.count > 0 ? 1 : 0) + (canManage ? 1 : 0)}>
+        <StatCard label={t("cash.stats.balance")} value={eur(balance)}>
+          {res && <div class="stat-desc text-sm whitespace-normal">{t("cash.stats.result", { label: cur?.label ?? "" })}: {eur(res.result)}</div>}
         </StatCard>
+        {openTile("income", openRec.income)}
+        {openTile("expense", openRec.expense)}
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
       </StatGrid>
       </StatsBar>
