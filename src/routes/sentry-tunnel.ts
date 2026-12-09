@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { requireAuth, type Variables } from "../middleware/auth.js";
+import { slidingWindow } from "../lib/rate-window.js";
 import { readDsn } from "../lib/sentry.js";
 
 // Must match PLACEHOLDER_DSN in src/browser/sentry.ts; the real DSN never leaves the server.
@@ -7,14 +8,8 @@ const CLIENT_DSN = "https://public@tunnel.invalid/1";
 const MAX_BYTES = 100 * 1024;
 const MAX_PER_MINUTE = 20;
 
-// shortcut: in-memory per process, counted per instance when running several; upgrade to a shared store then.
-const hits = new Map<string, number[]>();
-export function tunnelRateLimited(userId: string, now = Date.now()): boolean {
-  const recent = (hits.get(userId) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(userId, recent);
-  return recent.length > MAX_PER_MINUTE;
-}
+const window = slidingWindow("tunnel", MAX_PER_MINUTE);
+export const tunnelRateLimited = (userId: string, now = Date.now()): boolean => window.limited(userId, now);
 
 export const sentryTunnelRoutes = new Hono<{ Variables: Variables }>();
 
