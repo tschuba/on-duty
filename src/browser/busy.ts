@@ -124,6 +124,10 @@ document.body.addEventListener("htmx:afterRequest", (e) => {
   const xhr = (e as Hx).detail.xhr;
   ends.get(xhr)?.(); ends.delete(xhr);
 });
+document.body.addEventListener("htmx:responseError", (e) => {
+  const status = (e as Hx).detail.xhr.status;
+  toast(txt("httpError").replace("{status}", String(status)));
+});
 ["htmx:sendError", "htmx:timeout"].forEach((n) => document.body.addEventListener(n, () => toast(txt("error"))));
 
 $("busy-cancel")?.addEventListener("click", () => {

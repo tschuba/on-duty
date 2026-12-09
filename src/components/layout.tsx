@@ -93,7 +93,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
     </head>
     <body class="bg-base-100 min-h-dvh flex flex-col" ontouchstart="">
       {/* Toast container — filled by HX-Trigger: showToast */}
-      <div id="toast-container" class="toast toast-top toast-end z-50" />
+      <div id="toast-container" class="toast toast-top toast-end z-50" role="status" aria-live="polite" />
       <div id="busy-bar" hidden class="busy-bar" aria-hidden="true"><i /><i /><i /><i /><i /></div>
       <svg width="0" height="0" class="absolute" aria-hidden="true"><clipPath id="busy-clip" clipPathUnits="objectBoundingBox"><path d="M0 1L.07 .14Q.08 .06 .17 .05Q.5 -.03 .83 .05Q.92 .06 .93 .14L1 1Z" /></clipPath></svg>
 
@@ -180,7 +180,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       </nav>
       <div class="relative flex-1 flex flex-col">
         <main id="busy-main" class="container mx-auto px-4 py-6 flex-1 flex flex-col">{children}</main>
-        <div id="busy-overlay" hidden data-aborted={t("common.busy.aborted")} data-error={t("common.busy.failed")} class="busy-overlay">
+        <div id="busy-overlay" hidden data-aborted={t("common.busy.aborted")} data-error={t("common.busy.failed")} data-http-error={t("common.busy.httpError")} class="busy-overlay">
           <div class="busy-center" role="status" aria-label={t("common.busy")}>
             <span class="hl"><BusyLamp /></span>
             <div class="font-medium">{t("common.busy")}</div>
@@ -206,9 +206,21 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           const el = document.createElement("div");
           el.className = "alert " + (type === "error" ? "alert-error" : type === "info" ? "alert-info" : "alert-success") + " shadow-lg";
           el.textContent = message;
+          const isError = type === "error";
+          if (isError) el.setAttribute("role", "alert");
           const container = document.getElementById("toast-container");
           container.appendChild(el);
-          setTimeout(() => el.remove(), 3000);
+          // Fehler bleiben länger; Timer pausiert bei Hover/Fokus, Klick schließt.
+          const ms = isError ? 10000 : 3000;
+          let timer = setTimeout(() => el.remove(), ms);
+          const pause = () => clearTimeout(timer);
+          const resume = () => { timer = setTimeout(() => el.remove(), ms); };
+          el.tabIndex = 0;
+          el.addEventListener("mouseenter", pause);
+          el.addEventListener("mouseleave", resume);
+          el.addEventListener("focusin", pause);
+          el.addEventListener("focusout", resume);
+          el.addEventListener("click", () => { pause(); el.remove(); });
         }
         document.body.addEventListener("showToast", (e) => showToast(e.detail.message, e.detail.type));
         // flash cookie
@@ -255,6 +267,6 @@ export const Layout = async ({ title, children, user, path }: Props) => {
     <script dangerouslySetInnerHTML={{ __html: `(function(){var m=document.cookie.match(/(?:^|; )draft-clear=([^;]*)/);if(m){localStorage.removeItem('member-draft:'+decodeURIComponent(m[1]));document.cookie='draft-clear=; Max-Age=0; path=/';}})();` }} />
     </body>
   </html>
+  </>
   );
 };
-  </>

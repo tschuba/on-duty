@@ -24,6 +24,7 @@ export const de = {
   "common.busy": "Bitte warten …",
   "common.busy.aborted": "Abgebrochen. Bitte prüfen, ob die Änderung gespeichert wurde.",
   "common.busy.failed": "Keine Verbindung. Bitte erneut versuchen.",
+  "common.busy.httpError": "Aktion fehlgeschlagen (Fehler {status}). Bitte erneut versuchen.",
   "common.actions": "Aktionen",
   "common.edit": "Bearbeiten",
   "common.delete": "Löschen",
