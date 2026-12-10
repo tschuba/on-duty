@@ -89,6 +89,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       <link rel="stylesheet" href="/css/app.css" />
       <script src="/js/htmx.min.js" />
       <script src="/js/busy.min.js" defer />
+      <script src="/js/menu.min.js" defer />
       {user && readDsn() && <script src="/js/sentry.min.js" />}
     </head>
     <body class="bg-base-100 min-h-dvh flex flex-col" ontouchstart="">

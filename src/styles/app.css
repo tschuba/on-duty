@@ -446,3 +446,23 @@ tr[data-pending], a[data-pending]:not(.btn), .card[data-pending], :is(a,tr,.card
 .rsvp-keep-no { --rsvp: var(--color-error); color: var(--color-error-content); }
 .rsvp-keep-yes:disabled, .rsvp-keep-no:disabled { background: color-mix(in oklab, var(--rsvp) 65%, var(--color-base-100)); color: var(--color-success-content); }
 .rsvp-keep-no:disabled { color: var(--color-error-content); }
+
+/* <Menu> (components/menu.tsx): Popover-Menü, Top Layer, am Auslöser verankert. Standard rechtsbündig unter dem
+   Auslöser; .menu-start linksbündig, .menu-top nach oben. Weicht am Rand aus (position-try-fallbacks).
+   Geschlossen display:none, sonst bliebe der Inhalt per Tab erreichbar. Bewegung nur ohne prefers-reduced-motion. */
+.menu-pop[popover] {
+  position: fixed;
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  margin: 0.25rem 0 0;
+  max-width: min(20rem, calc(100vw - 1rem));
+  transform-origin: top right;
+  transition: opacity 0.15s, scale 0.15s, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+}
+.menu-pop[popover]:not(:popover-open) { opacity: 0; scale: 0.95; display: none; }
+.menu-pop[popover]:popover-open { opacity: 1; scale: 1; }
+@starting-style { .menu-pop[popover]:popover-open { opacity: 0; scale: 0.95; } }
+.menu-pop.menu-start[popover] { position-area: block-end span-inline-end; transform-origin: top left; }
+.menu-pop.menu-top[popover] { position-area: block-start span-inline-start; margin: 0 0 0.25rem; transform-origin: bottom right; }
+@media (prefers-reduced-motion: reduce) { .menu-pop[popover] { transition: none; } }

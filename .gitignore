@@ -30,4 +30,5 @@ tile-cache/
 public/js/location-view.min.js
 public/js/mail-placeholders.min.js
 public/js/busy.min.js
+public/js/menu.min.js
 uploads/
