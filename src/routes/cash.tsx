@@ -125,7 +125,7 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
   const split = values.items.length > 1;
   const moreOpen = !!(values.receiptRef || values.eventRef || values.newEvent);
   return (
-    <form id={id} method="post" action={action} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-28 md:pb-0"
+    <form id={id} method="post" action={action} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
       oninput="cashSummary()" onchange="cashSummary()">
       <div class="flex flex-col gap-3 md:gap-4 min-w-0">
       {error && <div class="alert alert-error" role="alert">{error}</div>}
