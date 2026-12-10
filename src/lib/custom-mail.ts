@@ -1,3 +1,4 @@
+import { track } from "./background.js";
 import { and, inArray, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { mailLog, memberRoleAssignments, members } from "../db/schema/index.js";
@@ -56,7 +57,7 @@ export async function startCustomMail(key: string, values: Record<string, string
     if (!tpl?.topic) { inFlight.delete(key); return "invalid"; }
     const rs = (await customRecipients(tpl.topic, sel, urgent)).filter((r) => r.state === "send");
     if (!rs.length) { inFlight.delete(key); return "none"; }
-    void run(key, tpl, rs, values, urgent).catch((err) => logger.error({ err }, "[custom-mail] failed")).finally(() => inFlight.delete(key));
+    void track(run(key, tpl, rs, values, urgent)).catch((err) => logger.error({ err }, "[custom-mail] failed")).finally(() => inFlight.delete(key));
     return rs.length;
   } catch (err) {
     inFlight.delete(key);

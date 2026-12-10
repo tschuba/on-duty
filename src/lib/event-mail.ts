@@ -1,3 +1,4 @@
+import { track } from "./background.js";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { mailLog, mailPreferences, members, persons } from "../db/schema/index.js";
@@ -104,7 +105,7 @@ export async function startEventMails(event: Event): Promise<boolean> {
   try {
     const ids = new Set((await createdTargets(event)).recipients.filter((r) => r.state === "send").map((r) => r.memberId));
     if (!ids.size) { inFlight.delete(key); return false; }
-    void sendEventMails(event, "event-created", { filter: (r) => ids.has(r.memberId) }).finally(() => inFlight.delete(key));
+    void track(sendEventMails(event, "event-created", { filter: (r) => ids.has(r.memberId) })).finally(() => inFlight.delete(key));
     return true;
   } catch (err) {
     inFlight.delete(key);
@@ -115,11 +116,11 @@ export async function startEventMails(event: Event): Promise<boolean> {
 // Versand nach Änderung/Absage im selben Request (nach dem Speichern), im Hintergrund. Änderungen und Neu-Eingeladene berechnet der Aufrufer serverseitig.
 export function sendChangeMails(event: Event, o: { changes?: string[]; added?: string[]; cancel?: "cancelled" | "uncancelled" }): void {
   const added = new Set(o.added ?? []);
-  void (async () => {
+  void track((async () => {
     if (o.cancel) await sendEventMails(event, TEMPLATES[o.cancel]);
     if (o.changes?.length) await sendEventMails(event, "event-updated", { changes: o.changes.join("\n"), filter: (r) => !added.has(r.memberId) });
     if (added.size && !event.cancelledAt) await sendEventMails(event, "event-created", { filter: (r) => added.has(r.memberId) });
-  })().catch((err) => logger.error({ err }, "[event-mail] change mails failed"));
+  })()).catch((err) => logger.error({ err }, "[event-mail] change mails failed"));
 }
 
 export interface SendOpts { changes?: string; filter?: (r: EventMailRecipient) => boolean }
@@ -177,7 +178,7 @@ export async function sendEventInfoMail(): Promise<number | "no-template"> {
   if (!rs.length) return 0;
   const tpl = await resolveTemplate(INFO_TEMPLATE);
   if (!tpl) return "no-template";
-  void sendInfoGroups(rs, tpl).catch((err) => logger.error({ err }, "[event-mail] info mail failed"));
+  void track(sendInfoGroups(rs, tpl)).catch((err) => logger.error({ err }, "[event-mail] info mail failed"));
   return rs.length;
 }
 

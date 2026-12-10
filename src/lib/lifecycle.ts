@@ -1,5 +1,6 @@
 import type { Server } from "node:http";
 import { logger } from "./logger.js";
+import { drainBackground } from "./background.js";
 import { closeSentry, captureFatal } from "./sentry.js";
 
 // Docker stops a container with SIGTERM and kills it after 10 s (the homelab stack sets no stop_grace_period).
@@ -39,6 +40,7 @@ export function installShutdown(deps: LifecycleDeps, proc: Pick<NodeJS.Process, 
     stopping = true;
     logger.info({ signal, graceMs }, "shutting down");
 
+    const started = Date.now();
     const drained = new Promise<void>((resolve) => deps.server.close(() => resolve()));
     let timer: NodeJS.Timeout | undefined;
     const timedOut = new Promise<"timeout">((resolve) => { timer = setTimeout(() => resolve("timeout"), graceMs); });
@@ -48,6 +50,10 @@ export function installShutdown(deps: LifecycleDeps, proc: Pick<NodeJS.Process, 
       logger.warn({ graceMs }, "requests still running after the grace period, closing connections");
       deps.server.closeAllConnections();
     }
+
+    // Background mails started by a request still need the pool: wait for them within what is left of the grace period.
+    const left = await drainBackground(graceMs - (Date.now() - started));
+    if (left > 0) logger.warn({ pending: left }, "background tasks still running at the end of the grace period");
 
     await closeSentry().catch(swallow("sentry"));
     await deps.otel?.shutdown().catch(swallow("otel"));

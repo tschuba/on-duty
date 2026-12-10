@@ -77,12 +77,16 @@ git push --tags
 
 `APP_VERSION` auf die vorherige Version zurücksetzen → **Redeploy**.
 
+Migrationen laufen nur vorwärts: Das Schema bleibt auf dem neuen Stand. Die alte Version läuft nur, wenn die neuen Migrationen abwärtskompatibel waren. Ist das nicht sicher, hilft nur ein Restore der Datenbank aus der Sicherung vor dem Upgrade. Deshalb vor jedem Upgrade ein Backup ziehen (`pg_dump`).
+
 ---
 
 ## Via Docker Compose
 
 Direktes Deployment ohne Coolify — Docker und Docker Compose müssen auf dem Server installiert sein.
 Migrationen und Seed laufen beim Container-Start automatisch.
+
+Beim Start wartet die App höchstens 60 s auf die Datenbank (Wiederholung mit Backoff, nur bei Verbindungsfehlern) und auf die Migrationssperre einer anderen Instanz (Postgres-Advisory-Lock). Fehler in Migration oder Seed brechen sofort ab. Der Healthcheck braucht deshalb `start_period` von mindestens 90 s. `/health` prüft die Datenbank; ein getrenntes `/live` gibt es nicht, solange kein Orchestrator eine Liveness-Prüfung verlangt. Beim Beenden (SIGTERM) wartet die App bis zu 8 s auf laufende Anfragen und im Hintergrund versendete Mails.
 
 ### Prod-Server (direkt)
 
