@@ -279,13 +279,9 @@ function SubscribePanel({ target = "feed", size = "w-40 h-40" }: { target?: "pag
 // Abo-Aktion im Seitenkopf neben dem Kalender-Schalter; im Druck stattdessen ein großer Aushang (CalendarPrintSheet).
 function CalendarSubscribe() {
   return (
-    <details class="dropdown dropdown-end print:hidden" id="events-subscribe-dropdown">
-      <script dangerouslySetInnerHTML={{ __html: `document.addEventListener("click",function(e){var d=document.getElementById("events-subscribe-dropdown");if(d&&d.open&&!d.contains(e.target))d.open=false})` }} />
-      <summary class="btn btn-outline" aria-label={t("events.subscribe.short")} title={t("events.subscribe.short")}>
-        <ActionContent icon="icon-[tabler--bell]" label={t("events.subscribe.short")} />
-      </summary>
-      <div class="dropdown-content bg-base-100 border border-base-300 rounded-box shadow-lg z-30 p-3 mt-1 w-64"><SubscribePanel /></div>
-    </details>
+    <Menu id="menu-events-subscribe" panel label={t("events.subscribe.short")} triggerClass="btn btn-outline print:hidden" class="w-64 print:hidden" trigger={<ActionContent icon="icon-[tabler--bell]" label={t("events.subscribe.short")} />}>
+      <div class="p-1"><SubscribePanel /></div>
+    </Menu>
   );
 }
 

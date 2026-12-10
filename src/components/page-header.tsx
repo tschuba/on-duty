@@ -2,6 +2,7 @@ import type { Child } from "hono/jsx";
 import { Icon } from "./icon.js";
 import type { IconName } from "./icon.js";
 import { t } from "../i18n/index.js";
+import { Menu } from "./menu.js";
 
 // Icon + Label einer Aktion; das Label verschwindet per Container-Query (der nächste @container-Vorfahr zählt).
 export function ActionContent({ icon, label, variant = "secondary", hide: hideOverride }: { icon: IconName; label: string; variant?: "primary" | "secondary"; hide?: string }) {
@@ -54,14 +55,11 @@ export function ActionMenu({ items, hideLabel = "@max-2xl:hidden" }: { items: (H
     <span class="hidden @md:contents">
       {list.map((i) => <HeaderAction {...i} hideLabel={hideLabel} />)}
     </span>
-    <details class="dropdown dropdown-end @md:hidden">
-      <summary class="btn btn-outline" aria-label={t("common.moreActions")} title={t("common.moreActions")}><Icon name="icon-[tabler--dots]" class="h-5 w-5" /></summary>
-      <ul class="menu dropdown-content bg-base-100 rounded-box shadow-lg border border-base-300 z-30 w-56 p-2 mt-1 text-base">
+    <Menu label={t("common.moreActions")} triggerClass="btn btn-outline @md:hidden" class="w-56 text-base" trigger={<Icon name="icon-[tabler--dots]" class="h-5 w-5" />}>
         {list.map((i) => <li class={i.class?.includes("btn-error") ? "text-error" : i.class?.includes("btn-warning") ? "text-warning" : undefined}>{i.href
           ? <a href={i.href} {...i.attrs}><Icon name={i.icon} class="h-5 w-5" />{i.label}</a>
-          : <button type="button" onclick={i.onclick} {...i.attrs} disabled={!!i.disabled} title={i.disabled}><Icon name={i.icon} class="h-5 w-5" />{i.label}</button>}</li>)}
-      </ul>
-    </details>
+          : <button type={i.form ? "submit" : "button"} form={i.form} name={i.name} value={i.value} onclick={i.onclick} {...i.attrs} disabled={!!i.disabled} title={i.disabled}><Icon name={i.icon} class="h-5 w-5" />{i.label}</button>}</li>)}
+    </Menu>
   </>);
 }
 
