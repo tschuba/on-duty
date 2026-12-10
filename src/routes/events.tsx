@@ -8,6 +8,7 @@ import { Layout } from "../components/layout.js";
 import { ActionContent, ActionMenu, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
 import { Icon } from "../components/icon.js";
+import { Menu } from "../components/menu.js";
 import type { IconName } from "../components/icon.js";
 import { LocationPicker } from "../components/location-picker.js";
 import { osmUrl, parseCoordinates } from "../lib/coordinates.js";
@@ -569,11 +570,7 @@ eventRoutes.get("/", requireAuth(), async (c) => {
       <PageHeader title={t("events.title")} actions={<>
         {rows.length > 0 && <CalendarSwitch />}
         {canManage ? (
-          <div class="dropdown dropdown-end">
-            <div tabindex={0} role="button" class="btn btn-outline" aria-label={t("events.settings")} title={t("events.settings")}>
-              <Icon name="icon-[tabler--settings]" class="h-5 w-5" />
-            </div>
-            <div tabindex={0} class="dropdown-content bg-base-200 rounded-box z-50 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
+          <Menu id="menu-events-settings" panel label={t("events.settings")} trigger={<Icon name="icon-[tabler--settings]" class="h-5 w-5" />} class="w-72">
               <div class="px-2 py-2">
                 <form method="post" action="/events/public-settings" class="flex items-center gap-2 text-sm">
                   <span class={`inline-block h-2 w-2 shrink-0 rounded-full ${publicEnabled ? "bg-success" : "bg-error"}`} />
@@ -588,11 +585,11 @@ eventRoutes.get("/", requireAuth(), async (c) => {
                         onclick={`navigator.clipboard.writeText(this.dataset.url).then(function(){document.body.dispatchEvent(new CustomEvent('showToast',{detail:{message:${JSON.stringify(t("applications.links.copied")).replace(/</g, "\\u003c")},type:'info'}}))})`}>
                         <Icon name="icon-[tabler--clipboard]" class="h-5 w-5" />
                       </button>
-                      <a href="/events/public" target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("events.publicSettings.open")} aria-label={t("events.publicSettings.open")} onclick="document.activeElement.blur()">
+                      <a href="/events/public" target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("events.publicSettings.open")} aria-label={t("events.publicSettings.open")}>
                         <Icon name="icon-[tabler--external-link]" class="h-5 w-5" />
                       </a>
                       <button type="button" class="btn join-item flex-1 h-11" title={t("events.subscribe.short")} aria-label={t("events.subscribe.short")}
-                        onclick="document.getElementById('events-subscribe-dialog').showModal();document.activeElement.blur()">
+                        onclick="document.getElementById('events-subscribe-dialog').showModal()">
                         <Icon name="icon-[tabler--qrcode]" class="h-5 w-5" />
                       </button>
                     </>
@@ -611,8 +608,7 @@ eventRoutes.get("/", requireAuth(), async (c) => {
                   </button>
                 )}
               </div>
-            </div>
-          </div>
+          </Menu>
         ) : publicEnabled && <HeaderAction icon="icon-[tabler--external-link]" label={t("events.publicLink")} href="/events/public" attrs={{ target: "_blank", rel: "noopener" }} />}
         {canManage && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("events.newEvent")} href="/events/new" class="btn-primary" />}
       </>} />
