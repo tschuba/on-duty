@@ -29,6 +29,10 @@ RUN pnpm build
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
+# Paketmanager braucht die Laufzeit nicht (Start über `node`, alle Init-Skripte ebenso). Das npm des Basis-Images bringt ein
+# veraltetes `tar` mit (Trivy: HIGH), das auch im aktuellen node:24-alpine steckt; entfernt statt versteckt.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY package.json ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
