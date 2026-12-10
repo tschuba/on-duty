@@ -311,6 +311,9 @@ export function MembersTable({
 
   return (
     <div id="members-results">
+      {items.length === 0 && requests.length === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("members.table.empty")}</p>
+      ) : (
       <div>
         <ClickToEditHint />
         <table class="table table-zebra table-cards w-full">
@@ -335,9 +338,7 @@ export function MembersTable({
                 <td class="max-md:col-start-2 max-md:row-start-1"><span class="badge badge-sm badge-warning badge-outline">{t("members.status.requested")}</span></td>
               </tr>
             ))}
-            {items.length === 0 && requests.length === 0 ? (
-              <tr><td colspan={6} class="text-center opacity-50 py-8">{t("members.table.empty")}</td></tr>
-            ) : items.map((m) => (
+            {items.map((m) => (
               <tr
                 key={m.id}
                 class="cursor-pointer hover max-md:grid-cols-[1fr_auto]"
@@ -367,6 +368,7 @@ export function MembersTable({
           </tbody>
         </table>
       </div>
+      )}
 
       <Pager
         countLabel={t("members.table.count", { count: totalCount })}

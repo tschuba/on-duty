@@ -45,6 +45,9 @@ export async function renderFieldList(c: any) {
       <PageHeader title={inventoryTitle("fields", true)} actions={<HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("inventory.fields.new")} href={`${BASE}/new`} class="btn-primary" />} />
       <p class="text-sm opacity-70 max-w-3xl mb-4">{t("inventory.fields.hint")}</p>
       <PageSearch action="/inventory" label={t("inventory.fields.title")} value={search} hidden={[["view", "fields"]]} />
+      {defs.length === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("inventory.fields.empty")}</p>
+      ) : (
       <div class="overflow-x-auto max-w-3xl">
         <table class="table table-zebra table-cards w-full">
           <thead>
@@ -56,7 +59,6 @@ export async function renderFieldList(c: any) {
             </tr>
           </thead>
           <tbody>
-            {defs.length === 0 && <tr><td colspan={4} class="text-center opacity-50 py-8">{t("inventory.fields.empty")}</td></tr>}
             {defs.map((d) => (
               <tr class="cursor-pointer hover" onclick={`location.href='${BASE}/${d.id}'`}>
                 <td class="font-medium"><RowLink href={`${BASE}/${d.id}`}>{d.name}</RowLink></td>
@@ -68,6 +70,7 @@ export async function renderFieldList(c: any) {
           </tbody>
         </table>
       </div>
+      )}
     </Layout>
   );
 }

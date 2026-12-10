@@ -52,6 +52,9 @@ export async function renderTemplateList(c: any) {
       <PageHeader title={inspectionTitle("templates", true)} actions={<HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("inventory.templates.new")} href={`${BASE}/new`} class="btn-primary" />} />
       <p class="text-sm opacity-70 max-w-3xl mb-4">{t("inventory.templates.hint")}</p>
       <PageSearch action="/inventory/inspections" label={t("inventory.tabs.inspectionTemplates")} value={search} hidden={[["view", "templates"]]} />
+      {rows.length === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("inventory.templates.empty")}</p>
+      ) : (
       <div class="overflow-x-auto max-w-3xl">
         <table class="table table-zebra table-cards w-full">
           <thead>
@@ -61,7 +64,6 @@ export async function renderTemplateList(c: any) {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colspan={2} class="text-center opacity-50 py-8">{t("inventory.templates.empty")}</td></tr>}
             {rows.map((r) => (
               <tr class="cursor-pointer hover" onclick={`location.href='${BASE}/${r.id}'`}>
                 <td class="font-medium"><RowLink href={`${BASE}/${r.id}`}>{r.name}</RowLink></td>
@@ -71,6 +73,7 @@ export async function renderTemplateList(c: any) {
           </tbody>
         </table>
       </div>
+      )}
     </Layout>
   );
 }

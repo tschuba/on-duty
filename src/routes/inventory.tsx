@@ -913,6 +913,9 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
       })()}
 
       <div id="inventory-results">
+      {pageItems.length === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("inventory.table.empty")}</p>
+      ) : (
       <div class="overflow-x-auto">
       <table class="table table-zebra table-cards w-full">
         <thead>
@@ -927,9 +930,7 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
           </tr>
         </thead>
         <tbody>
-          {pageItems.length === 0 ? (
-            <tr><td colspan={columnCount} class="text-center opacity-50 py-8">{t("inventory.table.empty")}</td></tr>
-          ) : pageItems.map((item) => {
+          {pageItems.map((item) => {
             const open = item.inspections.filter((r) => r.dueDate).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!) || a.name.localeCompare(b.name, "de"));
             const due = open[0];
             const lending = lendingByItem.get(item.id);
@@ -969,6 +970,7 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
         </tbody>
       </table>
       </div>
+      )}
       <Pager
         countLabel={t("inventory.table.count", { count: totalCount })}
         page={page}
@@ -1762,6 +1764,9 @@ inventoryRoutes.get("/inspections", requireAuth("inventory:read"), async (c) => 
             options: (["upcoming", "done"] as const).map((v) => ({ value: v, label: t(`inventory.inspections.status.${v}`) })) },
         ]} />
 
+      {rows.length === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("inventory.inspections.empty")}</p>
+      ) : (
       <div class="overflow-x-auto">
       <table class="table table-zebra table-cards w-full">
         <thead>
@@ -1793,6 +1798,7 @@ inventoryRoutes.get("/inspections", requireAuth("inventory:read"), async (c) => 
         </tbody>
       </table>
       </div>
+      )}
     </Layout>
   );
 });
