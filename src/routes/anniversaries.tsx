@@ -114,7 +114,7 @@ function EventList({ events, today, filters }: { events: AnniversaryEvent[]; tod
   const filtered = mergeEvents(filterEvents(events, filters));
 
   if (!filtered.length) {
-    return <p class="text-base-content/60 py-8">{t("anniversaries.empty")}</p>;
+    return <p class="text-center opacity-50 py-8">{t("anniversaries.empty")}</p>;
   }
 
   const groups = new Map<string, AnniversaryEvent[]>();

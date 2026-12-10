@@ -387,7 +387,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
       <div id="training-results" class="flex flex-1 flex-col">
       {grouped ? (
         <div class="flex flex-col gap-4">
-          {unit === 0 && <p class="text-center opacity-50 py-4">{t("training.empty")}</p>}
+          {unit === 0 && <p class="text-center opacity-50 py-8">{t("training.empty")}</p>}
           {pageGroups.map((g, i) => {
             const counts = (["expired", "soon"] as const).map((k) => [k, g.filter((x) => status.get(x.r.id) === k).length] as const).filter(([, n]) => n > 0);
             const accent = counts[0]?.[0] === "expired" ? "border-l-4 border-l-error" : "";
@@ -419,6 +419,8 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
             );
           })}
         </div>
+      ) : unit === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("training.empty")}</p>
       ) : (
       <div class="overflow-x-auto">
         <table class="table table-cards table-zebra w-full">
@@ -426,7 +428,6 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
             <th aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? dir : "desc")}><a href={buildListUrl("/members", cur, { sort: col, dir: nextTrainingDir(col, sort, dir), page: 1 })} class="link link-hover">{t(key)} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? dir : "desc"} /></a></th>
           ))}</tr></thead>
           <tbody>
-            {unit === 0 && <tr><td colspan={5} class="text-center opacity-50 py-4">{t("training.empty")}</td></tr>}
             {items.map((x) => <TrainingRow x={x} status={status} showMember />)}
           </tbody>
         </table>

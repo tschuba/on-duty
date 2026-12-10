@@ -519,6 +519,9 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
         ]} />
 
       <ClickToEditHint />
+      {(donorView ? pageDonorRows.length === 0 : pageRows.length === 0) ? (
+        <p class="text-center opacity-50 py-8">{t(donorView ? "donors.table.empty" : "donations.table.empty")}</p>
+      ) : (
       <div class="overflow-x-auto">
       {donorView ? (
       <table class="table table-zebra table-cards w-full">
@@ -532,9 +535,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
           </tr>
         </thead>
         <tbody>
-          {pageDonorRows.length === 0 ? (
-            <tr><td colspan={5} class="text-center opacity-50 py-8">{t("donors.table.empty")}</td></tr>
-          ) : pageDonorRows.map((r) => (
+          {pageDonorRows.map((r) => (
             <tr key={r.donor.id} class={`cursor-pointer hover${r.count === 0 ? " opacity-60" : ""}`} onclick={`window.location='/donors/${r.donor.id}'`}>
               <td class="max-md:font-semibold"><MemberLink memberId={r.donor.person.member?.id} canLink={canLink}>{recipientName(r.donor.person)}</MemberLink><MemberMark memberId={r.donor.person.member?.id} canLink={canLink} /></td>
               <td data-label={t("donors.table.address")} data-empty={!(r.donor.person.street || r.donor.person.houseNumber || r.donor.person.zip || r.donor.person.city) || undefined} class="hidden md:table-cell"><Address p={r.donor.person} /></td>
@@ -558,9 +559,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
           </tr>
         </thead>
         <tbody>
-          {pageRows.length === 0 ? (
-            <tr><td colspan={6} class="text-center opacity-50 py-8">{t("donations.table.empty")}</td></tr>
-          ) : pageRows.map((d) => (
+          {pageRows.map((d) => (
             <tr key={d.id} class="cursor-pointer hover max-md:grid-cols-[1fr_auto]" onclick={`window.location='/donations/${d.id}'`}>
               <td class="max-md:col-start-1 max-md:row-start-2 max-md:text-sm max-md:opacity-60"><RowLink href={`/donations/${d.id}`}>{formatDate(d.date)}</RowLink>{withFile.has(d.id) && <span class="md:hidden ml-2" title={t("donations.file.attached")}><Icon name="icon-[tabler--paperclip]" class="w-4 h-4 align-text-bottom" /></span>}</td>
               <td class="max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} /></td>
@@ -580,6 +579,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
       </table>
       )}
       </div>
+      )}
 
       <Pager
         countLabel={t(donorView ? "donors.table.count" : "donations.table.countLabel", { count: total })}
