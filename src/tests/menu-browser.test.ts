@@ -70,6 +70,11 @@ describe("menu", () => {
     click("b");
     expect((menu() as any).hidePopover).toHaveBeenCalledTimes(2);
   });
+  it("gibt den Fokus nach der Auswahl an den Auslöser zurück", () => {
+    document.getElementById("b")!.focus();
+    click("b");
+    expect(document.activeElement).toBe(document.getElementById("t"));
+  });
   it("bleibt offen bei data-menu-keep, deaktivierten Einträgen und Klicks außerhalb", () => {
     click("keep");
     click("off");

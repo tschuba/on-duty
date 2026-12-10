@@ -23,11 +23,16 @@ document.addEventListener("focusout", (e) => {
 });
 
 // Nach der Auswahl eines Eintrags schließen, außer er will offen bleiben (data-menu-keep).
+// Capture-Phase: Das Menü schließt und der Fokus geht an den Auslöser, bevor der onclick des Eintrags läuft. Öffnet er
+// einen Dialog, merkt sich dieser den Auslöser (nicht den verschwindenden Eintrag) und gibt ihm beim Schließen den Fokus.
+// Der Browser setzt den Fokus beim Schließen nicht von selbst zurück, wenn das Menü per Klick geöffnet wurde.
 document.addEventListener("click", (e) => {
   const item = (e.target as Element).closest?.(`${MENU} a, ${MENU} button`);
   if (!item || item.hasAttribute("data-menu-keep") || (item as HTMLButtonElement).disabled) return;
   const menu = item.closest(MENU) as HTMLElement;
-  if (menu.matches(":popover-open")) menu.hidePopover();
-});
+  if (!menu.matches(":popover-open")) return;
+  menu.hidePopover();
+  (triggerOf(menu) as HTMLElement | null)?.focus();
+}, true);
 
 export {};
