@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.js";
+import { Menu } from "./menu.js";
 
 // Sticky pager; bottom-6 keeps it above the fixed version footer (layout.tsx, 1.5rem). Must be placed OUTSIDE any overflow-x-auto wrapper, otherwise
 // sticky binds to that scroll container instead of the viewport.
@@ -28,25 +29,13 @@ export function Pager(props: {
 }) {
   const { countLabel, page, totalPages, pageUrl, pageSize, pageSizeOptions, pageSizeStorageKey } = props;
   const picker = (p: number, mobileOnly: boolean) => (
-          <div key={`pick${p}`} class={`dropdown dropdown-top join-item${mobileOnly ? " md:hidden" : ""}`}
-            onfocusin={`
-              if (this.contains(event.relatedTarget)) return;
-              const c =this.querySelector('.dropdown-content'), a = c.querySelector('[data-arrow]');
-              const r = this.getBoundingClientRect(), m = 8;
-              let left = r.width / 2 - c.offsetWidth / 2;
-              const place = () => { c.style.left = left + 'px'; a.style.left = (r.width / 2 - left - 6) + 'px'; };
-              place();
-              requestAnimationFrame(() => {
-                const b = c.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-                left += Math.max(m - b.left, Math.min(0, vw - m - b.right));
-                place();
-              });
-            `}>
-            <div tabindex={0} role="button" class="btn btn-outline btn-primary border-2 join-item gap-1 rounded-none tooltip tooltip-bottom" data-tip={t("pager.selectPage")} aria-current="page" aria-haspopup="true" aria-label={t("pager.selectPage")}>
+          <Menu key={`pick${p}`} id={`pager-pick-${p}${mobileOnly ? "-m" : ""}`} class="w-max" panel top align="center" label={t("pager.selectPage")}
+            triggerClass={`btn btn-outline btn-primary border-2 join-item gap-1 rounded-none${mobileOnly ? " md:hidden" : ""}`}
+            trigger={<>
               {p}
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z" clip-rule="evenodd" /></svg>
-            </div>
-            <div tabindex={0} class="dropdown-content z-20 mb-3 w-max right-auto rounded-box border border-base-300 bg-base-100 p-3 shadow-lg">
+            </>}>
+            <div class="p-1">
               {totalPages <= GRID_MAX_PAGES ? (
                 <div class="grid gap-2" style={`grid-template-columns: repeat(${gridColumns(totalPages)}, 2.75rem)`}>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
@@ -68,7 +57,7 @@ export function Pager(props: {
                       if (event.key !== 'Enter') return;
                       event.preventDefault();
                       const n = Math.min(${totalPages}, Math.max(1, parseInt(this.value, 10) || 0));
-                      if (!n || n === ${page}) { this.blur(); return; }
+                      if (!n || n === ${page}) { this.closest('[popover]').hidePopover(); return; }
                       const url = new window.URL(window.location.href);
                       url.searchParams.set('page', String(n));
                       window.location = url.toString();
@@ -76,10 +65,8 @@ export function Pager(props: {
                   />
                 </label>
               )}
-              {/* speech-balloon arrow pointing down at the trigger */}
-              <span data-arrow class="absolute -bottom-[7px] size-3 rotate-45 border-b border-r border-base-300 bg-base-100" aria-hidden="true" />
             </div>
-          </div>
+          </Menu>
   );
   return (
     <div class="sticky bottom-6 z-10 focus-within:z-30 bg-base-100 border-t border-base-300 py-2 mt-auto flex flex-nowrap md:flex-wrap items-center justify-end gap-2 md:gap-4">

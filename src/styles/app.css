@@ -448,7 +448,7 @@ tr[data-pending], a[data-pending]:not(.btn), .card[data-pending], :is(a,tr,.card
 .rsvp-keep-no:disabled { color: var(--color-error-content); }
 
 /* <Menu> (components/menu.tsx): Popover-Menü, Top Layer, am Auslöser verankert. Standard rechtsbündig unter dem
-   Auslöser; .menu-start linksbündig, .menu-top nach oben. Weicht am Rand aus (position-try-fallbacks).
+   Auslöser; .menu-start linksbündig, .menu-center mittig, .menu-top nach oben. Weicht am Rand aus (position-try-fallbacks).
    Geschlossen display:none, sonst bliebe der Inhalt per Tab erreichbar. Bewegung nur ohne prefers-reduced-motion. */
 .menu-pop[popover] {
   position: fixed;
@@ -465,4 +465,6 @@ tr[data-pending], a[data-pending]:not(.btn), .card[data-pending], :is(a,tr,.card
 @starting-style { .menu-pop[popover]:popover-open { opacity: 0; scale: 0.95; } }
 .menu-pop.menu-start[popover] { position-area: block-end span-inline-end; transform-origin: top left; }
 .menu-pop.menu-top[popover] { position-area: block-start span-inline-start; margin: 0 0 0.25rem; transform-origin: bottom right; }
+.menu-pop.menu-center[popover] { position-area: block-end center; transform-origin: top center; }
+.menu-pop.menu-center.menu-top[popover] { position-area: block-start center; transform-origin: bottom center; }
 @media (prefers-reduced-motion: reduce) { .menu-pop[popover] { transition: none; } }
