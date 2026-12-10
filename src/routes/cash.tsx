@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ilike } from "drizzle-orm";
 import { cashEntries } from "../db/schema/index.js";
 import { db } from "../db/index.js";
 import { events, users } from "../db/schema/index.js";
@@ -11,6 +11,7 @@ import { Icon } from "../components/icon.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { ChipInput } from "../components/chip-input.js";
+import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { CashSettingsFields, CashSettingsForm } from "../components/cash-settings-form.js";
 import { Layout } from "../components/layout.js";
 import { ActionMenu, DetailActions, HeaderAction, FormActions, PageHeader } from "../components/page-header.js";
@@ -24,6 +25,7 @@ import { requireAuth, type Variables } from "../middleware/auth.js";
 import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
 import { formatDate } from "../lib/format.js";
+import { formatDay, resolveTimezone } from "../lib/datetime.js";
 import { loadOrgConfig } from "../lib/org-config.js";
 import { trimmed } from "../lib/forms.js";
 import { safeReturnTo } from "../lib/return-to.js";
@@ -63,120 +65,191 @@ const presetsOf = (tags: TagRow[]) => tags.filter((x) => x.active).map((x) => ({
 const allPresets = (tags: TagRow[]) => tags.map((x) => ({ key: x.id, label: x.name, badge: BADGE }));
 
 function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
+  // Ohne Aufteilung (group data-split=0) ist die Position ein großes Betragsfeld mit Kategorie-Chips.
   return (
-    <div class="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-3 items-start rounded-box border border-base-300 bg-base-100 p-3" data-item>
-      <Field label={t("cash.form.amount")} required>
-        <input type="text" inputmode="decimal" name={`amount_${item.key}`} value={item.amount} class="input w-full tabular-nums" data-amount placeholder={t("cash.form.amount")} />
-      </Field>
-      <div class="flex gap-2 items-start">
-        <div class="grow min-w-0">
-          <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} values={item.tagIds} presets={allPresets(tags)} presetButtons={false}
-            suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]:checked" caseSensitive={false} />
-          <Field label={t("cash.form.itemDescription")} class="mt-2">
-            <input type="text" name={`desc_${item.key}`} value={item.description} class="input w-full" placeholder={t("cash.form.itemDescription")} />
-          </Field>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label={t("cash.form.removeItem")} title={t("cash.form.removeItem")}
-          onclick="var r=this.closest('[data-item]');if(document.querySelectorAll('[data-item]').length>1)r.remove()">
+    <div class="grid grid-cols-1 gap-3 items-start group-data-[split=0]/items:md:grid-cols-[14rem_minmax(0,1fr)] group-data-[split=1]/items:sm:grid-cols-[10rem_minmax(0,1fr)] group-data-[split=1]/items:rounded-box group-data-[split=1]/items:border group-data-[split=1]/items:border-base-300 group-data-[split=1]/items:bg-base-100 group-data-[split=1]/items:p-3" data-item>
+      <div class="col-span-full flex items-center justify-between group-data-[split=0]/items:hidden">
+        <span class="text-sm font-semibold opacity-70 [counter-increment:pos] after:ml-1 after:content-[counter(pos)]">{t("cash.form.position")}</span>
+        <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label={t("cash.form.removeItem")} title={t("cash.form.removeItem")}
+          onclick="var r=this.closest('[data-item]');var w=r.closest('#cash-items-wrap'),n=w.querySelectorAll('[data-item]').length;if(n>1){r.remove();if(n==2)w.dataset.split='0';window.cashSummary&&window.cashSummary()}">
           <Icon name="icon-[tabler--trash]" class="w-4 h-4" />
         </button>
+      </div>
+      <Field label={t("cash.form.amount")} required floating={false}>
+        <label class="input w-full max-w-full group-data-[split=0]/items:h-14 group-data-[split=0]/items:md:h-16 group-data-[split=0]/items:text-2xl group-data-[split=0]/items:md:text-3xl group-data-[split=0]/items:font-semibold">
+          <input type="text" inputmode="decimal" name={`amount_${item.key}`} value={item.amount} class="grow w-0 min-w-0 tabular-nums text-right" data-amount placeholder="0,00" />
+          <span class="opacity-60">€</span>
+        </label>
+      </Field>
+      <div class="min-w-0 max-md:[&_.chip-presets]:hidden max-md:[&_[data-chip-input]:focus-within_.chip-presets]:flex max-md:[&_.chip-presets]:flex-nowrap max-md:[&_.chip-presets]:overflow-x-auto max-md:[&_.chip-preset]:shrink-0">
+          <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} values={item.tagIds} presets={allPresets(tags)}
+            suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]:checked" caseSensitive={false} />
+          <Field label={t("cash.form.itemDescription")} class="mt-2 group-data-[split=0]/items:hidden">
+            <input type="text" name={`desc_${item.key}`} value={item.description} class="input w-full" placeholder={t("cash.form.itemDescription")} />
+          </Field>
       </div>
     </div>
   );
 }
 
-function EntryForm({ values, tags, evs, action, id, error, lockPaid }: {
-  values: FormValues; tags: TagRow[]; evs: { events: { id: string; title: string }[]; free: CashEventRow[] }; action: string; id: string; error?: string; lockPaid?: boolean;
+const DIR_RADIO = { income: "checked:bg-success checked:text-success-content checked:border-success", expense: "checked:bg-error checked:text-error-content checked:border-error" } as const;
+const SET_DATE = (id: string, offset: number) => `var d=new Date();d.setDate(d.getDate()+(${offset}));document.getElementById('${id}').value=d.toLocaleDateString('sv')`;
+
+const SUMMARY_SCRIPT = (labels: string) => `(function(){
+  var L=${labels};
+  window.cashSummary=function(){
+    var f=document.getElementById('cash-form'); if(!f) return;
+    var s=0; f.querySelectorAll('[data-amount]').forEach(function(i){var n=parseFloat(i.value.replace(',','.'));if(isFinite(n))s+=n});
+    var ct=document.getElementById('cash-total'); if(ct) ct.textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+    var d=f.querySelector('[name=direction]:checked'), dir=d?d.value:'income';
+    document.querySelectorAll('[data-sum-amount]').forEach(function(a){
+      a.textContent=(dir==='income'?'+ ':'− ')+s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+      a.classList.toggle('text-success',dir==='income'); a.classList.toggle('text-error',dir!=='income');
+    });
+    var dt=f.querySelector('[name=bookingDate]').value;
+    f.querySelector('[data-sum-dir]').textContent=L[dir];
+    var sd=f.querySelector('[data-sum-short]');
+    f.querySelector('[data-sum-date]').textContent=dt?new Date(dt+'T00:00').toLocaleDateString('de-DE'):'';
+    var tg=[].slice.call(f.querySelectorAll('[data-chip]')).map(function(c){return c.dataset.label||c.dataset.chip});
+    f.querySelector('[data-sum-tags]').textContent=tg.join(', ');
+    var p=f.querySelector('[type=checkbox][name=paid]'); f.querySelector('[data-sum-paid]').textContent=p?(p.checked?L.paid:L.open):'';
+    if(sd) sd.textContent=[L[dir],tg.join(', ')].filter(Boolean).join(' · ');
+  };
+  document.addEventListener('click',function(e){if(e.target.closest('.chip-remove,.chip-preset,[data-item] button'))setTimeout(window.cashSummary,0)});
+  window.cashSummary();
+})();`;
+
+function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, saveAndNew }: {
+  values: FormValues; tags: TagRow[]; eventLabel: string; action: string; id: string; error?: string; lockPaid?: boolean; saveAndNew?: boolean;
 }) {
+  const split = values.items.length > 1;
+  const moreOpen = !!(values.receiptRef || values.eventRef || values.newEvent);
   return (
-    <form id={id} method="post" action={action} class="max-w-3xl flex flex-col gap-4">
+    <form id={id} method="post" action={action} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-28 md:pb-0"
+      oninput="cashSummary()" onchange="cashSummary()">
+      <div class="flex flex-col gap-3 md:gap-4 min-w-0">
       {error && <div class="alert alert-error" role="alert">{error}</div>}
       <script type="application/json" id="cash-tag-names" dangerouslySetInnerHTML={{ __html: JSON.stringify(presetsOf(tags).map((p) => p.label)).replace(/</g, "\\u003c") }} />
-      <FormCard><FormSection title={t("cash.form.sectionBooking")}>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:items-end">
-        <Field label={t("cash.form.direction")} required floating={false}>
-          <div class="join w-full" role="radiogroup">
-            {(["income", "expense"] as const).map((d) => <input type="radio" name="direction" value={d} class="join-item btn flex-1" aria-label={t(`cash.direction.${d}`)} checked={values.direction === d} />)}
+      <FormCard compact>
+        <div class="join w-full" role="radiogroup" aria-label={t("cash.form.direction")}>
+          {(["income", "expense"] as const).map((d) => <input type="radio" name="direction" value={d} class={`join-item btn flex-1 ${DIR_RADIO[d]}`} aria-label={t(`cash.direction.${d}`)} checked={values.direction === d} />)}
+        </div>
+        <div id="cash-items-wrap" class="group/items flex flex-col gap-3" data-split={split ? "1" : "0"}>
+          <div id="cash-items" class="flex flex-col gap-3 [counter-reset:pos]"
+            oninput="var s=0;this.querySelectorAll('[data-amount]').forEach(function(i){var n=parseFloat(i.value.replace(',','.'));if(isFinite(n))s+=n});document.getElementById('cash-total').textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'})">
+            {values.items.map((it) => <ItemRow item={it} tags={tags} />)}
           </div>
-        </Field>
-        <Field label={t("cash.form.bookingDate")} required>
-          <input type="date" name="bookingDate" value={values.bookingDate} class="input w-full" />
-        </Field>
-      </div>
-      <Field label={t("cash.form.description")}>
-        <input type="text" name="description" value={values.description} class="input w-full" placeholder={t("cash.form.description")} />
-      </Field>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label={t("cash.form.receiptRef")}>
-          <input type="text" name="receiptRef" value={values.receiptRef} class="input w-full" placeholder={t("cash.form.receiptRef")} />
-        </Field>
-        <Field label={t("cash.form.event")}>
-          <select name="eventRef" class="select w-full">
-            <option value="">{t("cash.form.noEvent")}</option>
-            <optgroup label={t("cash.form.eventsWithDate")}>
-              {evs.events.map((e) => <option value={`e:${e.id}`} selected={values.eventRef === `e:${e.id}`}>{e.title}</option>)}
-            </optgroup>
-            {evs.free.length > 0 && <optgroup label={t("cash.form.eventsWithoutDate")}>
-              {evs.free.map((e) => <option value={`c:${e.id}`} selected={values.eventRef === `c:${e.id}`}>{e.name}</option>)}
-            </optgroup>}
-          </select>
-        </Field>
-        <Field label={t("cash.form.newEvent")} hint={t("cash.form.newEventHint")}>
-          <input type="text" name="newEvent" value={values.newEvent} maxlength={200} class="input w-full" placeholder={t("cash.form.newEvent")} />
-        </Field>
-      </div>
-      </FormSection></FormCard>
-      {!lockPaid && (
-        <FormCard><FormSection title={t("cash.form.sectionPayment")}>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:items-end"
-          onchange="var f=this.querySelector('[name=paidDate]');f.disabled=this.querySelector('[name=paid]:checked').value==='0';f.closest('[data-paid-date]').classList.toggle('hidden',f.disabled)">
-          <Field label={t("cash.form.paymentStatus")} floating={false}>
-            <div class="join w-full" role="radiogroup">
-              {([["1", "cash.form.paid"], ["0", "cash.form.open"]] as const).map(([v, k]) => <input type="radio" name="paid" value={v} class="join-item btn flex-1" aria-label={t(k)} checked={(v === "1") === values.paid} />)}
+          <button type="button" class="link link-primary text-sm self-start group-data-[split=1]/items:hidden"
+            onclick="this.closest('#cash-items-wrap').dataset.split='1';document.querySelector('#cash-items-wrap [data-add-item]').click()">
+            <Icon name="icon-[tabler--plus]" class="w-4 h-4 inline" /> {t("cash.form.split")}
+          </button>
+          <div class="flex flex-col gap-3 group-data-[split=0]/items:hidden">
+            <button type="button" data-add-item class="btn btn-outline btn-sm self-start" hx-get="/cash/item-row" hx-vals="js:{i: Date.now()}" hx-target="#cash-items" hx-swap="beforeend">
+              <Icon name="icon-[tabler--plus]" class="w-4 h-4" />{t("cash.form.addItem")}
+            </button>
+            <p class="text-xs opacity-70">{t("cash.form.tagsHint")}</p>
+            <div class="flex justify-between items-center border-t border-base-300 pt-3 font-semibold">
+              <span>{t("cash.form.total")}</span><output id="cash-total" class="tabular-nums">{values.items.reduce((a, i) => a + (num(i.amount) || 0), 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</output>
             </div>
-          </Field>
-          <div data-paid-date class={values.paid ? "" : "hidden"}>
-            <Field label={t("cash.form.paidDate")}>
-              <div class="relative w-full">
-                <input type="date" id="cash-paidDate" name="paidDate" value={values.paidDate} max={todayStr()} min={values.bookingDate || undefined} disabled={!values.paid} class="input w-full" />
-                <div class="tooltip tooltip-left absolute right-9 top-1/2 -translate-y-1/2 z-10" data-tip={t("common.today")}>
-                  <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label={t("common.today")} onclick="document.getElementById('cash-paidDate').value=new Date().toLocaleDateString('sv')">
-                    <Icon name="icon-[tabler--calendar-check]" class="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+          </div>
+        </div>
+      </FormCard>
+      <FormCard compact>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+          <div>
+            <Field label={t("cash.form.bookingDate")} required>
+              <input type="date" id="cash-bookingDate" name="bookingDate" value={values.bookingDate} class="input w-full" />
+            </Field>
+            <div class="flex gap-2 mt-2">
+              <button type="button" class="btn btn-xs btn-outline" onclick={SET_DATE("cash-bookingDate", 0)}>{t("common.today")}</button>
+              <button type="button" class="btn btn-xs btn-outline" onclick={SET_DATE("cash-bookingDate", -1)}>{t("cash.form.yesterday")}</button>
+            </div>
+          </div>
+          <div class="md:self-start">
+            <Field label={t("cash.form.description")}>
+              <input type="text" name="description" value={values.description} class="input w-full" placeholder={t("cash.form.description")} />
             </Field>
           </div>
         </div>
-        </FormSection></FormCard>
-      )}
-      <FormCard><FormSection title={t("cash.form.sectionItems")} action={
-        <button type="button" class="btn btn-outline btn-sm" hx-get="/cash/item-row" hx-vals="js:{i: Date.now()}" hx-target="#cash-items" hx-swap="beforeend">
-          <Icon name="icon-[tabler--plus]" class="w-4 h-4" />{t("cash.form.addItem")}
-        </button>}>
-      <div id="cash-items" class="flex flex-col gap-3"
-        oninput="var s=0;this.querySelectorAll('[data-amount]').forEach(function(i){var n=parseFloat(i.value.replace(',','.'));if(isFinite(n))s+=n});document.getElementById('cash-total').textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'})">
-        {values.items.map((it) => <ItemRow item={it} tags={tags} />)}
+        {!lockPaid && (
+          <div class="border-t border-base-300 pt-3" onchange="var on=this.querySelector('[type=checkbox]').checked;this.querySelector('[data-paid-more]').classList.toggle('hidden',!on);this.querySelector('[name=paidDate]').disabled=!on">
+            <input type="hidden" name="paid" value="0" />
+            <label class="label cursor-pointer justify-between gap-2 pointer-coarse:min-h-11">
+              <span class="font-semibold text-base-content">{t("cash.form.paidToggle")}</span>
+              <input type="checkbox" name="paid" value="1" class="toggle toggle-success" checked={values.paid} />
+            </label>
+            <div data-paid-more class={`mt-2${values.paid ? "" : " hidden"}`}>
+              <p class={`text-sm opacity-70${values.paidDate ? " hidden" : ""}`} data-paid-hint>
+                {t("cash.form.paidOnBooking")} · <button type="button" class="link link-primary" onclick="var m=this.closest('[data-paid-more]');m.querySelector('[data-paid-date]').classList.remove('hidden');m.querySelector('[data-paid-hint]').classList.add('hidden')">{t("cash.form.otherDate")}</button>
+              </p>
+              <div data-paid-date class={values.paidDate ? "" : "hidden"}>
+                <Field label={t("cash.form.paidDate")}>
+                  <input type="date" id="cash-paidDate" name="paidDate" value={values.paidDate} max={todayStr()} min={values.bookingDate || undefined} disabled={!values.paid} class="input w-full" />
+                </Field>
+              </div>
+            </div>
+          </div>
+        )}
+      </FormCard>
+      <details class="collapse collapse-arrow bg-base-200 border border-base-content/15 shadow-sm" open={moreOpen}>
+        <summary class="collapse-title font-semibold">{t("cash.form.moreDetails")} <span class="font-normal opacity-60 text-sm">({t("cash.form.optional")})</span></summary>
+        <div class="collapse-content grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 pt-2">
+          <Field label={t("cash.form.receiptRef")}>
+            <input type="text" name="receiptRef" value={values.receiptRef} class="input w-full" placeholder={t("cash.form.receiptRef")} />
+          </Field>
+          <div class="md:col-span-2" id="cash-event-picker">
+            <p class="fieldset-legend">{t("cash.form.event")}</p>
+            <EntityPicker id="cash-eventRef" name="eventRef" searchUrl="/cash/search-events" selectedId={values.eventRef || undefined} selectedName={eventLabel || undefined} placeholder={t("cash.form.eventPlaceholder")} suggest />
+            <input type="hidden" name="newEvent" id="cash-newEvent" value={values.newEvent} />
+            <script dangerouslySetInnerHTML={{ __html: `(function(){
+              var root=document.getElementById('cash-event-picker'), nw=document.getElementById('cash-newEvent'), pk=root.querySelector('[data-picker]');
+              var inp=pk.querySelector('.picker-input'), clr=pk.querySelector('.picker-clear');
+              if(nw.value){inp.value=nw.value;inp.readOnly=true;clr.hidden=false;}
+              pk.addEventListener('picker:create',function(){nw.value=inp.value.trim();inp.readOnly=true;clr.hidden=false;window.cashSummary&&window.cashSummary();});
+              pk.addEventListener('picker:select',function(){nw.value='';window.cashSummary&&window.cashSummary();});
+              pk.addEventListener('picker:clear',function(){nw.value='';window.cashSummary&&window.cashSummary();});
+            })();` }} />
+          </div>
+        </div>
+      </details>
       </div>
-      <p class="text-xs opacity-70">{t("cash.form.tagsHint")}</p>
-      <div class="flex justify-between items-center border-t border-base-300 pt-3 font-semibold">
-        <span>{t("cash.form.total")}</span><output id="cash-total" class="tabular-nums">{values.items.reduce((a, i) => a + (num(i.amount) || 0), 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</output>
+      <aside class="card bg-base-200 border border-base-content/15 shadow-sm xl:sticky xl:top-[calc(var(--nav-h)+var(--header-h)+1rem)] hidden xl:block" aria-live="polite">
+        <div class="card-body gap-2">
+          <h2 class="text-sm opacity-70">{t("cash.form.summary")}</h2>
+          <div class="text-3xl font-bold tabular-nums" data-sum-amount>0,00 €</div>
+          <ul class="text-sm space-y-1 opacity-80">
+            <li data-sum-dir />
+            <li data-sum-date />
+            <li data-sum-tags />
+            <li data-sum-paid />
+          </ul>
+        </div>
+      </aside>
+      <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-base-200 border-t border-base-content/15 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-3">
+        <div class="grow min-w-0">
+          <div class="text-xs opacity-60 truncate" data-sum-short />
+          <div class="text-xl font-bold tabular-nums leading-tight text-success" data-sum-amount>0,00 €</div>
+        </div>
+        {saveAndNew && <button type="submit" name="_action" value="save_and_new" class="btn btn-outline btn-primary btn-square" aria-label={t("common.saveAndNew")} title={t("common.saveAndNew")}><Icon name="icon-[tabler--stack-plus]" class="w-5 h-5" /></button>}
+        <button type="submit" class="btn btn-primary px-6"><Icon name="icon-[tabler--check]" class="w-5 h-5" />{t("common.save")}</button>
       </div>
-      </FormSection></FormCard>
+      <script dangerouslySetInnerHTML={{ __html: SUMMARY_SCRIPT(JSON.stringify({ income: t("cash.direction.income"), expense: t("cash.direction.expense"), paid: t("cash.form.paid"), open: t("cash.form.open") })) }} />
     </form>
   );
 }
 
 const emptyItem = (key: string): ItemValues => ({ key, amount: "", description: "", tagIds: [] });
 
-async function formData() {
-  return {
-    tags: (await listTags()) as TagRow[],
-    evs: {
-      events: await db.select({ id: events.id, title: events.title }).from(events).orderBy(desc(events.startsAt)).limit(300),
-      free: (await listCashEvents()).filter((e) => !e.eventId),
-    },
-  };
+// Anzeigename der gewählten Veranstaltung (`e:<Termin-ID>` / `c:<Kassen-Veranstaltung-ID>`); freier Name hat Vorrang.
+async function eventLabelOf(ref: string, newEvent = ""): Promise<string> {
+  if (newEvent) return newEvent;
+  if (ref.startsWith("e:")) return (await db.select({ title: events.title }).from(events).where(eq(events.id, ref.slice(2))).limit(1))[0]?.title ?? "";
+  if (ref.startsWith("c:")) return (await listCashEvents()).find((x) => x.id === ref.slice(2))?.name ?? "";
+  return "";
+}
+
+async function formData(v: FormValues) {
+  return { tags: (await listTags()) as TagRow[], eventLabel: await eventLabelOf(v.eventRef, v.newEvent) };
 }
 
 function parseForm(body: Record<string, any>): FormValues {
@@ -209,6 +282,23 @@ async function submit<T>(v: FormValues, userId: string, run: (items: { amount: n
   });
 }
 
+// Suche für die Veranstaltungs-Auswahl: Termine (neueste zuerst, mit Datum) und Veranstaltungen ohne Termin; ab dem ersten Zeichen, leer = jüngste Vorschläge.
+cashRoutes.get("/search-events", manage, async (c) => {
+  const q = (c.req.query("q") ?? "").trim();
+  const tz = resolveTimezone();
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const dated = await db.select({ id: events.id, title: events.title, startsAt: events.startsAt }).from(events)
+    .where(q ? ilike(events.title, like) : undefined).orderBy(desc(events.startsAt)).limit(q ? 20 : 8);
+  const free = (await listCashEvents()).filter((e) => !e.eventId && (!q || e.name.toLowerCase().includes(q.toLowerCase()))).slice(0, q ? 20 : 5);
+  const exact = [...dated.map((e) => e.title), ...free.map((e) => e.name)].some((n) => n.toLowerCase() === q.toLowerCase());
+  return c.html(<>
+    <PickerOptions heading={t("cash.form.eventsWithDate")} options={dated.map((e) => ({ id: `e:${e.id}`, name: e.title, sub: formatDay(e.startsAt, tz) }))} />
+    <PickerOptions heading={t("cash.form.eventsWithoutDate")} options={free.map((e) => ({ id: `c:${e.id}`, name: e.name, sub: e.from ? formatDate(e.from) : undefined }))} />
+    {dated.length + free.length === 0 && !q && <li class="px-3 py-2 text-sm opacity-60">{t("cash.form.eventHint")}</li>}
+    {q && !exact && <PickerOptions options={[]} createLabel={t("cash.form.eventCreate", { name: q })} />}
+  </>);
+});
+
 cashRoutes.get("/item-row", manage, async (c) => {
   const tags = (await listTags()) as TagRow[];
   return c.html(<ItemRow item={emptyItem(String(Number(c.req.query("i")) || Date.now()))} tags={tags} />);
@@ -217,32 +307,35 @@ cashRoutes.get("/item-row", manage, async (c) => {
 cashRoutes.get("/new", manage, async (c) => {
   const user = c.get("user");
   if (!(await currentYear())) return c.redirect("/cash");
-  const { tags, evs } = await formData();
-  const values: FormValues = { direction: "income", bookingDate: todayStr(), description: "", receiptRef: "", eventRef: c.req.query("event") ? `e:${c.req.query("event")}` : "", newEvent: "", paid: true, paidDate: "", items: [emptyItem("0")] };
+  const qDate = c.req.query("date") ?? "";
+  const values: FormValues = { direction: c.req.query("direction") === "expense" ? "expense" : "income", bookingDate: /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? qDate : todayStr(), description: "", receiptRef: "", eventRef: c.req.query("event") ? `e:${c.req.query("event")}` : "", newEvent: "", paid: true, paidDate: "", items: [emptyItem("0")] };
+  const { tags, eventLabel } = await formData(values);
   return c.html(
     <Layout title={t("cash.newEntry")} user={user}>
-      <PageHeader title={t("cash.newEntry")} backHref="/cash" backLabel={t("common.backToList")} actions={<FormActions formId="cash-form" cancelHref="/cash" />} />
-      <EntryForm values={values} tags={tags} evs={evs} action="/cash/new" id="cash-form" />
+      <PageHeader title={t("cash.newEntry")} backHref="/cash" backLabel={t("common.backToList")} actions={<FormActions formId="cash-form" cancelHref="/cash" saveAndNew mobileBar />} />
+      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action="/cash/new" id="cash-form" saveAndNew />
     </Layout>,
   );
 });
 
 cashRoutes.post("/new", manage, async (c) => {
   const user = c.get("user");
-  const v = parseForm(await c.req.parseBody({ all: true }));
+  const body = await c.req.parseBody({ all: true });
+  const v = parseForm(body);
   try {
     await submit(v, user.id, (items, tx, eventRef) => createEntry({
       direction: v.direction, bookingDate: v.bookingDate, paid: v.paid, paidDate: v.paidDate || null, description: v.description, receiptRef: v.receiptRef, eventRef, items,
     }, { userId: user.id }, tx));
   } catch (e) {
-    const { tags, evs } = await formData();
+    const { tags, eventLabel } = await formData(v);
     return c.html(
       <Layout title={t("cash.newEntry")} user={user}>
-        <PageHeader title={t("cash.newEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" />} />
-        <EntryForm values={v} tags={tags} evs={evs} action="/cash/new" id="cash-form" error={errText(e)} />
+        <PageHeader title={t("cash.newEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" saveAndNew mobileBar />} />
+        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action="/cash/new" id="cash-form" saveAndNew error={errText(e)} />
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");
+  if (body._action === "save_and_new") return c.redirect(`/cash/new?direction=${v.direction}&date=${encodeURIComponent(v.bookingDate)}`);
   return c.redirect("/cash");
 });
 
@@ -250,16 +343,16 @@ cashRoutes.get("/:id/edit", manage, async (c) => {
   const user = c.get("user");
   const e = await loadEntry(c.req.param("id"));
   if (!e || e.status !== "open") return c.redirect("/cash");
-  const { tags, evs } = await formData();
   const ce = e.cashEventId ? (await listCashEvents()).find((x) => x.id === e.cashEventId) : undefined;
   const values: FormValues = {
     direction: e.direction, bookingDate: e.bookingDate, description: e.description ?? "", receiptRef: e.receiptRef ?? "", eventRef: ce ? (ce.eventId ? `e:${ce.eventId}` : `c:${ce.id}`) : "", newEvent: "", paid: false, paidDate: "",
     items: e.items.map((i) => ({ key: i.id, amount: String(i.amount).replace(".", ","), description: i.description ?? "", tagIds: i.tagIds })),
   };
+  const { tags, eventLabel } = await formData(values);
   return c.html(
     <Layout title={t("cash.editEntry")} user={user}>
-      <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" />} />
-      <EntryForm values={values} tags={tags} evs={evs} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid />
+      <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
+      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid />
     </Layout>,
   );
 });
@@ -273,11 +366,11 @@ cashRoutes.post("/:id/edit", manage, async (c) => {
       direction: v.direction, bookingDate: v.bookingDate, description: v.description, receiptRef: v.receiptRef, eventRef, items,
     }, { userId: user.id }, tx));
   } catch (e) {
-    const { tags, evs } = await formData();
+    const { tags, eventLabel } = await formData(v);
     return c.html(
       <Layout title={t("cash.editEntry")} user={user}>
-        <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" />} />
-        <EntryForm values={v} tags={tags} evs={evs} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid />
+        <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
+        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid />
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");

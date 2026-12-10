@@ -184,7 +184,7 @@ export function ChipInput({ name, label, placeholder, values, max, maxFrom, spli
             if (e.key === 'Enter' || (e.key === ',' && root.dataset.split)) { e.preventDefault(); chipCommit(input); }
           });
           document.body.addEventListener('mousedown', function(e) {
-            if (e.target.closest && e.target.closest('.chip-list')) e.preventDefault();
+            if (e.target.closest && e.target.closest('.chip-list, .chip-preset')) e.preventDefault();
           });
           document.body.addEventListener('focusin', function(e) {
             var i = e.target.closest && e.target.closest('[data-chip-input] .chip-text');

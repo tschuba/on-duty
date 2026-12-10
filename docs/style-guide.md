@@ -89,6 +89,8 @@ Wenige feste Zustände (z. B. Alle/Anstehend/Erledigt) sind ein `select`-Abschni
 
 Speichern/Abbrechen/Löschen stehen im Kopf, nicht unter dem Formular. Jedes Formular bekommt eine feste `id`; der Kopf-Button verweist per `form="<id>"` darauf (kein JS, Enter im Feld funktioniert weiter). Löschen = eigenes kleines `<form>` im Inhalt, Button im Kopf zeigt per `form=` darauf. Bei mehreren Formularen zeigt der Kopf nur auf das Hauptformular.
 
+**Ausnahme Handy (Kassenbuchung `/cash/new`, `/cash/:id/edit`):** Unter `md` stehen Speichern und Speichern & Neu in einer festen Leiste am unteren Rand (`fixed inset-x-0 bottom-0`, `env(safe-area-inset-bottom)`), zusammen mit Betrag und Kurzfassung; der Kopf zeigt dort nur Abbrechen. Umsetzung: `FormActions mobileBar` blendet die Kopf-Buttons unter `md` aus, das Formular rendert die Leiste (beide Buttons verweisen per Submit auf dasselbe Formular). Nur für lange Formulare mit Live-Zusammenfassung verwenden.
+
 ### Icon-only (Container-Queries)
 
 Eine einzige Schwelle für alle Seiten, gemessen an der Header-Breite (Container, nicht Viewport): **`@2xl` = 672 px** (Tablet hochkant und größer).
