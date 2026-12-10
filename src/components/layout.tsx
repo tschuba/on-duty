@@ -16,6 +16,7 @@ import { Icon } from "./icon.js";
 import { getContext } from "hono/context-storage";
 import { countCashAttention } from "../lib/cash.js";
 import { GlobalSearch, GLOBAL_SEARCH_SCRIPT } from "./global-search.js";
+import { Menu } from "./menu.js";
 import { AdminMenuItems, attentionItems, CountBadge, NavMenu, type NavCounts, NAV_SCRIPT, NAV_STATE_SCRIPT } from "./nav-menu.js";
 
 // package.json liegt in Dev und im Docker-Image (WORKDIR /app) im cwd.
@@ -116,31 +117,26 @@ export const Layout = async ({ title, children, user, path }: Props) => {
         {user && (
           <div class="navbar-end w-auto gap-2">
             {counts && (() => { const items = attentionItems(counts); const total = items.reduce((n, i) => n + i.count, 0); return (
-              <div class="dropdown dropdown-end max-sm:static">
-                <div tabindex={0} role="button" class="btn btn-ghost btn-sm btn-square" aria-label={t("common.nav.attention")} title={t("common.nav.attention")}>
+              <Menu id="menu-attention" label={t("common.nav.attention")} triggerClass="btn btn-ghost btn-sm btn-square" class="w-[min(18rem,calc(100vw-2rem))]" trigger={
                   <span class="indicator">
                     {total > 0 && <span class={`indicator-item badge badge-xs ${items.some((i) => i.tone === "badge-error") ? "badge-error" : "badge-warning"}`}>{total}</span>}
                     <Icon name="icon-[tabler--bell]" class="h-5 w-5" />
                   </span>
-                </div>
-                <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-[min(18rem,calc(100vw-2rem))] p-2 shadow">
+                }>
                   <li class="menu-title">{t("common.nav.attention")}</li>
                   {items.length === 0 && <li class="disabled"><span>{t("common.nav.attentionNone")}</span></li>}
                   {items.map((i) => (
                     <li><a href={i.href}><Icon name={i.icon} class="h-5 w-5" /><span class="flex-1">{i.label}</span><CountBadge count={i.count} tone={i.tone} /></a></li>
                   ))}
-                </ul>
-              </div>
+              </Menu>
             ); })()}
-            <div class="dropdown dropdown-end">
-              <div tabindex={0} role="button" class="btn btn-ghost btn-sm btn-square" aria-label={user.name} title={user.name}>
+            <Menu id="menu-account" label={user.name} triggerClass="btn btn-ghost btn-sm btn-square" class="w-[min(18rem,calc(100vw-2rem))]" trigger={
                 <div class="avatar avatar-placeholder">
                   <div class="bg-primary text-primary-content w-7 rounded-full text-xs">
                     <span>{initials}</span>
                   </div>
                 </div>
-              </div>
-              <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-[min(18rem,calc(100vw-2rem))] p-2 shadow">
+              }>
                 <li class="pointer-events-none mb-1">
                   <div class="flex w-full flex-row items-center gap-3">
                     <div class="avatar avatar-placeholder shrink-0"><div class="bg-primary text-primary-content w-10 rounded-full"><span>{initials}</span></div></div>
@@ -158,7 +154,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                       title={t(`common.theme.${m}`)}
                       aria-label={t(`common.theme.${m}`)}
                       class="theme-opt flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-field px-1 py-2"
-                      onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}document.activeElement.blur()`}
+                      onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}`}
                     >
                       <Icon name={icon} class="h-5 w-5" />
                       <span class="text-xs">{t(`common.theme.${m}`)}</span>
@@ -173,8 +169,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                     <button type="submit" class="flex w-full items-center gap-2 px-3 py-2"><Icon name="icon-[tabler--logout]" class="h-5 w-5" />{t("common.logout")}</button>
                   </form>
                 </li>
-              </ul>
-            </div>
+            </Menu>
           </div>
         )}
         <i class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" aria-hidden="true" />
