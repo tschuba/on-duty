@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { raw } from "hono/html";
 import { encode } from "uqr";
 
@@ -31,6 +32,6 @@ function renderQr(value: string, icon: QrIcon, mono: boolean): string {
 }
 
 // mono: Schwarz für Etiketten (Druck/Thermo). Größe nur per Klasse: das SVG skaliert über die viewBox.
-export function QrCode({ value, icon = "calendar", class: cls = "w-40 h-40", mono = false }: { value: string; icon?: QrIcon; class?: string; mono?: boolean }) {
-  return <div class={`${cls} [&>svg]:w-full [&>svg]:h-full rounded`} role="img" aria-label="QR-Code">{raw(renderQr(value, icon, mono))}</div>;
+export function QrCode({ value, icon = "calendar", class: cls = "w-40 h-40", mono = false, label }: { value: string; icon?: QrIcon; class?: string; mono?: boolean; label?: string }) {
+  return <div class={`${cls} [&>svg]:w-full [&>svg]:h-full rounded`} role="img" aria-label={label ?? t("qr.default")}>{raw(renderQr(value, icon, mono))}</div>;
 }

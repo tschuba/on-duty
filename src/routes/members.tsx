@@ -178,9 +178,15 @@ function StatusBadgeSlot({ saved, next, oob }: { saved: MemberStatus; next?: Mem
   );
 }
 
+// Der Pfeil ist nur Optik (aria-hidden); den Zustand meldet aria-sort am <th> (ariaSort).
 export function SortIcon<T extends string>({ col, active, dir }: { col: T; active: T; dir: "asc" | "desc" }) {
-  if (col !== active) return <span class="opacity-30 ml-1">↕</span>;
-  return <span class="ml-1">{dir === "asc" ? "↑" : "↓"}</span>;
+  if (col !== active) return <span class="opacity-30 ml-1" aria-hidden="true">↕</span>;
+  return <span class="ml-1" aria-hidden="true">{dir === "asc" ? "↑" : "↓"}</span>;
+}
+
+/** Wert für `aria-sort` am <th>; nur die sortierte Spalte setzt ihn (sonst weggelassen). */
+export function ariaSort<T extends string>(col: T, active: T, dir: "asc" | "desc"): "ascending" | "descending" | undefined {
+  return col !== active ? undefined : dir === "asc" ? "ascending" : "descending";
 }
 
 async function countOpenRequests() {
@@ -309,10 +315,10 @@ export function MembersTable({
         <table class="table table-zebra table-cards w-full">
           <thead>
             <tr>
-              <th><a href={sortUrl("lastName")} class="link link-hover">{t("members.table.lastName")} <SortIcon col="lastName" active={sort} dir={dir} /></a></th>
+              <th aria-sort={ariaSort("lastName", sort, dir)}><a href={sortUrl("lastName")} class="link link-hover">{t("members.table.lastName")} <SortIcon col="lastName" active={sort} dir={dir} /></a></th>
               <th>{t("members.table.firstName")}</th>
-              <th class="hidden xl:table-cell"><a href={sortUrl("birthDate")} class="link link-hover">{t("members.table.birthDate")} <SortIcon col="birthDate" active={sort} dir={dir} /></a></th>
-              <th class="hidden lg:table-cell"><a href={sortUrl("entryDate")} class="link link-hover">{t("members.table.entryDate")} <SortIcon col="entryDate" active={sort} dir={dir} /></a></th>
+              <th class="hidden xl:table-cell" aria-sort={ariaSort("birthDate", sort, dir)}><a href={sortUrl("birthDate")} class="link link-hover">{t("members.table.birthDate")} <SortIcon col="birthDate" active={sort} dir={dir} /></a></th>
+              <th class="hidden lg:table-cell" aria-sort={ariaSort("entryDate", sort, dir)}><a href={sortUrl("entryDate")} class="link link-hover">{t("members.table.entryDate")} <SortIcon col="entryDate" active={sort} dir={dir} /></a></th>
               <th class="hidden md:table-cell">{t("members.table.roles")}</th>
               <th>{t("members.table.status")}</th>
             </tr>

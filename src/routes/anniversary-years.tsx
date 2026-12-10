@@ -11,7 +11,7 @@ import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { ModalScaffold } from "./admin.js";
-import { SortIcon } from "./members.js";
+import { SortIcon, ariaSort } from "./members.js";
 import { setFlash } from "../lib/flash.js";
 import { HTTP_STATUS } from "../lib/constants.js";
 import { t } from "../i18n/index.js";
@@ -92,9 +92,9 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
         <table class="table table-zebra w-full">
           <thead>
             <tr>
-              <th><a href={sortUrl("year")} class="link link-hover">{t("admin.anniversaries.table.years")} <SortIcon col="year" active={sort} dir={dir} /></a></th>
+              <th aria-sort={ariaSort("year", sort, dir)}><a href={sortUrl("year")} class="link link-hover">{t("admin.anniversaries.table.years")} <SortIcon col="year" active={sort} dir={dir} /></a></th>
               <th>{t("admin.anniversaries.table.kinds")}</th>
-              <th class="max-md:hidden"><a href={sortUrl("title")} class="link link-hover">{t("admin.anniversaries.table.title")} <SortIcon col="title" active={sort} dir={dir} /></a></th>
+              <th class="max-md:hidden" aria-sort={ariaSort("title", sort, dir)}><a href={sortUrl("title")} class="link link-hover">{t("admin.anniversaries.table.title")} <SortIcon col="title" active={sort} dir={dir} /></a></th>
               {(canWrite || canDelete) && <th />}
             </tr>
           </thead>

@@ -2259,7 +2259,7 @@ inventoryRoutes.get("/:id/label", requireAuth("inventory:read"), async (c) => {
         <div class="print-aushang label-light flex flex-col p-5 border border-base-300 rounded-box bg-white text-black overflow-hidden print:border-0 print:rounded-none" style="width:99.1mm;height:67.7mm;print-color-adjust:exact">
           <p class={`border-b-2 ${accent} pb-2 text-center text-[11px] font-bold uppercase tracking-[.12em] truncate`}>{orgName}</p>
           <div class="flex flex-1 min-h-0 items-center gap-5">
-            <QrCode value={new URL(`/i/${item.id}`, env.OIDC_APP_URL).toString()} icon="package" mono={!color} class="w-36 h-36 shrink-0" />
+            <QrCode value={new URL(`/i/${item.id}`, env.OIDC_APP_URL).toString()} icon="package" mono={!color} class="w-36 h-36 shrink-0" label={t("qr.itemLabel")} />
             <div class="min-w-0 leading-tight">
               <p class="font-bold break-words line-clamp-3" style={`font-family: var(--font-heading); font-size: ${nameFont}px`}>{item.name}</p>
               {number && <p class="font-mono text-sm mt-2 truncate">{number}</p>}

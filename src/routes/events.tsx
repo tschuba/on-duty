@@ -12,7 +12,7 @@ import type { IconName } from "../components/icon.js";
 import { LocationPicker } from "../components/location-picker.js";
 import { osmUrl, parseCoordinates } from "../lib/coordinates.js";
 import { Section } from "../components/section.js";
-import { SortIcon } from "./members.js";
+import { SortIcon, ariaSort } from "./members.js";
 import { ChipInput } from "../components/chip-input.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { addMonths, todayStr } from "../lib/quick-range.js";
@@ -267,7 +267,7 @@ function SubscribePanel({ target = "feed", size = "w-40 h-40" }: { target?: "pag
   return (
     <div class="flex flex-col items-center gap-2">
       {page ? heading(t("events.subscribe.shareTitle"), t("events.subscribe.shareHint")) : heading(t("events.subscribe.aboTitle"), t("events.subscribe.scanHint"))}
-      <QrCode value={page ? pageUrl() : feedWebcal()} icon={page ? "world" : "calendar"} class={size} />
+      <QrCode value={page ? pageUrl() : feedWebcal()} icon={page ? "world" : "calendar"} class={size} label={t(page ? "qr.eventPage" : "qr.eventFeed")} />
       <div class="divider text-xs my-1 w-full">{page ? t("events.subscribe.or") : t("events.subscribe.orDevice")}</div>
       {page && heading(t("events.subscribe.aboTitle"), t("events.subscribe.aboHint"))}
       {button}
@@ -292,7 +292,7 @@ function CalendarSubscribe() {
 function CalendarFooterCard() {
   return (
     <section class="mt-10 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200">
-      <QrCode value={feedWebcal()} class="hidden sm:block w-24 h-24 shrink-0" />
+      <QrCode value={feedWebcal()} class="hidden sm:block w-24 h-24 shrink-0" label={t("qr.eventFeed")} />
       <div class="text-sm space-y-1 text-center sm:text-left">
         <h2 class="font-semibold">{t("events.subscribe.title")}</h2>
         <p class="opacity-70">{t("events.subscribe.benefit")}</p>
@@ -312,7 +312,7 @@ function CalendarPrintSheet({ org }: { org: string }) {
     <div class="print-aushang hidden print:flex flex-col items-center gap-4 text-center py-8">
       <OrgPrintBar org={org} />
       <p class="text-4xl font-bold">{t("events.subscribe.title")}</p>
-      <QrCode value={feedWebcal()} class="w-72 h-72" />
+      <QrCode value={feedWebcal()} class="w-72 h-72" label={t("qr.eventFeed")} />
       <p class="text-lg font-semibold">{t("events.subscribe.print")}</p>
       <p class="text-sm">{t("events.subscribe.fallback")}</p>
       <p class="font-mono text-sm">{pageUrl()}</p>
@@ -327,7 +327,7 @@ function EventCalendarCard({ ev }: { ev: Event }) {
   const isPublic = ev.visibility === "public" && !ev.cancelledAt;
   return (
     <section class="mt-6 flex flex-col sm:flex-row items-center gap-4 p-4 rounded-box bg-base-200 print:hidden">
-      {isPublic && <QrCode value={eventIcsUrl(ev.id)} class="hidden sm:block w-24 h-24 shrink-0" />}
+      {isPublic && <QrCode value={eventIcsUrl(ev.id)} class="hidden sm:block w-24 h-24 shrink-0" label={t("qr.eventIcs")} />}
       <div class="text-sm space-y-1 text-center sm:text-left">
         <h2 class="font-semibold">{t("events.addToCal.title")}</h2>
         {isPublic && <p class="opacity-70 hidden sm:block">{t("events.addToCal.scanHint")}</p>}
@@ -349,7 +349,7 @@ function EventPrintSheet({ ev, tz, org }: { ev: Event; tz: string; org: string }
       <p class="text-4xl font-bold">{ev.title}</p>
       <p class="text-2xl font-semibold">{date}</p>
       <p class="text-xl">{time}{ev.location && <><br />{ev.location}</>}</p>
-      <QrCode value={eventIcsUrl(ev.id)} class="w-72 h-72" />
+      <QrCode value={eventIcsUrl(ev.id)} class="w-72 h-72" label={t("qr.eventIcs")} />
       <p class="text-lg font-semibold">{t("events.addToCal.print")}</p>
       <p class="text-sm">{t("events.addToCal.all")}</p>
       <p class="font-mono text-sm">{pageUrl()}</p>
@@ -1503,7 +1503,7 @@ async function RsvpSection({ ev, user, tz, notice, sort = "name", dir = "asc", e
     ...rows.filter((r) => r.active && r.status).map((r) => ({ id: r.memberId, name: r.name, status: r.status as RsvpStatus })),
   ].sort((x, y) => (sort === "status" ? RANK[x.status ?? "open"] - RANK[y.status ?? "open"] : 0) * (dir === "asc" ? 1 : -1) || x.name.localeCompare(y.name, "de") * (sort === "name" && dir === "desc" ? -1 : 1));
   const th = (col: "name" | "status", label: string, cls = "") => (
-    <th class={cls}><a href="#" class="link link-hover" hx-get={`${base}/section?sort=${col}&sort_dir=${sort === col && dir === "asc" ? "desc" : "asc"}${edit ? "&edit=1" : ""}`} hx-target={`#${SECTION}`} hx-swap="outerHTML">{label} <SortIcon col={col} active={sort} dir={dir} /></a></th>
+    <th class={cls} aria-sort={ariaSort(col, sort, dir)}><a href="#" role="button" class="link link-hover" hx-get={`${base}/section?sort=${col}&sort_dir=${sort === col && dir === "asc" ? "desc" : "asc"}${edit ? "&edit=1" : ""}`} hx-target={`#${SECTION}`} hx-swap="outerHTML">{label} <SortIcon col={col} active={sort} dir={dir} /></a></th>
   );
   return (
     <div id={SECTION} class="mt-8">

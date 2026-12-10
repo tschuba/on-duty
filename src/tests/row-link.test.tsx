@@ -12,3 +12,17 @@ describe("RowLink", () => {
     expect(String(<RowLink href="/x" class="font-medium">A</RowLink>)).toContain('class="link link-hover font-medium"');
   });
 });
+
+import { ariaSort, SortIcon } from "../routes/members.js";
+
+describe("ariaSort", () => {
+  it("is set only on the sorted column", () => {
+    expect(ariaSort("a", "a", "asc")).toBe("ascending");
+    expect(ariaSort("a", "a", "desc")).toBe("descending");
+    expect(ariaSort("a", "b", "asc")).toBeUndefined();
+  });
+  it("hides the arrow from assistive tech", () => {
+    expect(String(<SortIcon col="a" active="a" dir="asc" />)).toContain('aria-hidden="true"');
+    expect(String(<SortIcon col="a" active="b" dir="asc" />)).toContain('aria-hidden="true"');
+  });
+});

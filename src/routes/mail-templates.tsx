@@ -155,7 +155,7 @@ const HeaderRow = ({ n, v }: { n: string; v: string }) => (
       <input name="hn" class="input w-full font-mono" value={n} placeholder="X-Name" aria-label={t("mailTemplates.custom.headers.name")} />
     </div>
     <input name="hv" class="input grow font-mono" value={v} placeholder={t("mailTemplates.custom.headers.value")} aria-label={t("mailTemplates.custom.headers.value")} />
-    <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label={t("common.remove")} onclick="this.closest('[data-hrow]').remove()">×</button>
+    <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label={t("common.remove")} onclick="this.closest('[data-hrow]').remove()"><Icon name="icon-[tabler--x]" class="h-4 w-4" /></button>
   </div>
 );
 const AUDIENCES = ["member", "staff", "applicant"];
