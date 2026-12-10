@@ -29,7 +29,7 @@ import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js
 import { Pager } from "../components/pager.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
-import { SortIcon } from "./members.js";
+import { SortIcon, ariaSort } from "./members.js";
 import { nextReceiptStatus, recipientName, summarizeDonations, summarizeDonors, type DonationSummary, type DonorSortKey, type ReceiptAction } from "../lib/donations.js";
 import { formatDate } from "../lib/format.js";
 import { trimmed } from "../lib/forms.js";
@@ -479,7 +479,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
   const pageDonorRows = slice(donorRows);
   const state = { pageSize: q.pageSize ? pageSize : undefined, view: donorView ? "donors" : undefined, search, from, to, sort: q.sort ? sort : undefined, sort_dir: q.sort ? dir : undefined, receipt };
   const sortUrl = (col: string) => buildListUrl("/donations", state, { sort: col, sort_dir: sort === col ? (dir === "asc" ? "desc" : "asc") : col === "donor" ? "asc" : "desc" });
-  const th = (col: string, label: string, cls = "") => <th class={cls}><a href={sortUrl(col)} class="link link-hover">{label} <SortIcon col={col} active={sort} dir={dir} /></a></th>;
+  const th = (col: string, label: string, cls = "") => <th class={cls} aria-sort={ariaSort(col, sort, dir)}><a href={sortUrl(col)} class="link link-hover">{label} <SortIcon col={col} active={sort} dir={dir} /></a></th>;
   const viewUrl = (view?: string) => buildListUrl("/donations", { view, search, from, to, pageSize: state.pageSize });
   const views: TitleSwitchItem[] = [
     { active: !donorView, href: viewUrl(), label: t("donations.view.donations"), icon: "icon-[tabler--cash]" },

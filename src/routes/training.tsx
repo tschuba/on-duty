@@ -23,7 +23,7 @@ import { resolveTimezone, toLocalDate } from "../lib/datetime.js";
 import { buildListUrl, PAGE_SIZE_OPTIONS, parsePagination } from "../lib/list-query.js";
 import { TRAINING_TITLE_MAX, parseTrainingInput, trainingStatuses, sortTrainings, parseTrainingSort, nextTrainingDir, defaultTrainingDir, type SortDir, type TrainingSortKey, type TrainingStatus } from "../lib/training.js";
 import { t } from "../i18n/index.js";
-import { SortIcon, memberViews } from "./members.js";
+import { SortIcon, ariaSort, memberViews } from "./members.js";
 import { TitleSwitch } from "../components/title-switch.js";
 
 export const trainingRoutes = new Hono<{ Variables: Variables }>();
@@ -52,7 +52,7 @@ const parseDir = (v?: string): SortDir | undefined => (v === "asc" || v === "des
 export function TrainingBox({ memberId, rows, canWrite, canDelete, sort, dir }: { memberId: string; rows: Record_[]; canWrite: boolean; canDelete: boolean; sort?: TrainingSortKey; dir?: SortDir }) {
   const d = dir ?? (sort ? defaultTrainingDir(sort) : "desc");
   const th = (col: TrainingSortKey, label: string) => (
-    <th><a href="#" class="link link-hover" hx-get={`/members/${memberId}/training?sort=${col}&dir=${nextTrainingDir(col, sort, d)}`} hx-target="#training-box" hx-swap="outerHTML">{label} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? d : "desc"} /></a></th>
+    <th aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? d : "desc")}><a href="#" role="button" class="link link-hover" hx-get={`/members/${memberId}/training?sort=${col}&dir=${nextTrainingDir(col, sort, d)}`} hx-target="#training-box" hx-swap="outerHTML">{label} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? d : "desc"} /></a></th>
   );
   const status = trainingStatuses(rows, today());
   return (
@@ -410,7 +410,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                 <div class="overflow-x-auto">
                   <table class="table table-cards table-fixed w-full">
                     {i === 0 && <thead><tr>{headCols.filter(([col]) => col !== (byTitle ? "title" : "member")).map(([col, key], n) => (
-                      <th class={n === 0 ? "w-2/5" : "w-1/5"}><a href={buildListUrl("/members", cur, { sort: col, dir: nextTrainingDir(col, sort, dir), page: 1 })} class="link link-hover">{t(key)} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? dir : "desc"} /></a></th>
+                      <th class={n === 0 ? "w-2/5" : "w-1/5"} aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? dir : "desc")}><a href={buildListUrl("/members", cur, { sort: col, dir: nextTrainingDir(col, sort, dir), page: 1 })} class="link link-hover">{t(key)} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? dir : "desc"} /></a></th>
                     ))}</tr></thead>}
                     <tbody>{g.map((x) => <TrainingRow x={x} status={status} showMember={byTitle} showTitle={!byTitle} />)}</tbody>
                   </table>
@@ -423,7 +423,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
       <div class="overflow-x-auto">
         <table class="table table-cards table-zebra w-full">
           <thead><tr>{headCols.map(([col, key]) => (
-            <th><a href={buildListUrl("/members", cur, { sort: col, dir: nextTrainingDir(col, sort, dir), page: 1 })} class="link link-hover">{t(key)} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? dir : "desc"} /></a></th>
+            <th aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? dir : "desc")}><a href={buildListUrl("/members", cur, { sort: col, dir: nextTrainingDir(col, sort, dir), page: 1 })} class="link link-hover">{t(key)} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? dir : "desc"} /></a></th>
           ))}</tr></thead>
           <tbody>
             {unit === 0 && <tr><td colspan={5} class="text-center opacity-50 py-4">{t("training.empty")}</td></tr>}
