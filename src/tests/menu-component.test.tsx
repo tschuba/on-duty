@@ -22,6 +22,7 @@ describe("Menu", () => {
   it("setzt Ausrichtung, Richtung und Klassen", () => {
     expect(html(<Menu id="a" label="l" trigger="t" />)).not.toContain("menu-start");
     expect(html(<Menu id="a" label="l" trigger="t" align="start" />)).toContain("menu-pop menu-start ");
+    expect(html(<Menu id="a" label="l" trigger="t" align="center" top />)).toContain("menu-pop menu-center menu-top ");
     expect(html(<Menu id="a" label="l" trigger="t" top />)).toContain("menu-pop menu-top ");
     expect(html(<Menu id="a" label="l" trigger="t" class="w-72" triggerClass="btn" />)).toMatch(/w-72/);
   });

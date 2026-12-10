@@ -11,8 +11,8 @@ type MenuProps = {
   children?: Child;
   /** Klassen am Auslöser, z. B. `btn btn-outline btn-square`. */
   triggerClass?: string;
-  /** Ausrichtung: `end` = rechtsbündig unter dem Auslöser (Standard), `start` = linksbündig. */
-  align?: "start" | "end";
+  /** Ausrichtung: `end` = rechtsbündig unter dem Auslöser (Standard), `start` = linksbündig, `center` = mittig. */
+  align?: "start" | "center" | "end";
   /** Öffnet nach oben statt nach unten. */
   top?: boolean;
   /** Klassen am Menü, z. B. die Breite (`w-72`). */
@@ -31,7 +31,7 @@ type MenuProps = {
  */
 export function Menu({ label, trigger, children, triggerClass = "btn btn-outline btn-square", align = "end", top, class: cls = "", id, panel }: MenuProps) {
   const mid = id ?? `menu-${++seq}`;
-  const pos = `${align === "start" ? " menu-start" : ""}${top ? " menu-top" : ""}`;
+  const pos = `${align === "start" ? " menu-start" : align === "center" ? " menu-center" : ""}${top ? " menu-top" : ""}`;
   return (
     <>
       <button type="button" class={triggerClass} popovertarget={mid} style={`anchor-name:--${mid}`} aria-haspopup={panel ? "dialog" : "menu"} aria-label={label} title={label}>{trigger}</button>

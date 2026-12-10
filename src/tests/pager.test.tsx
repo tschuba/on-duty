@@ -31,20 +31,20 @@ describe("Pager rendering", () => {
     const html = await render(1, 1);
     expect(html).toContain('aria-current="page"');
     expect(html).not.toContain("«");
-    expect(html).not.toContain("dropdown-content");
+    expect(html).not.toContain("popover");
   });
   it("stays on one line and compact on mobile", async () => {
     const html = String(await (<Pager countLabel="x" page={2} totalPages={5} pageUrl={(p) => `?page=${p}`} pageSize={10} pageSizeOptions={[10, 25]} />));
     expect(html).toContain("flex-nowrap");
     expect(html).toContain("aria-label=");
     expect(html).toContain("whitespace-nowrap hidden md:inline");
-    expect(html).toContain("dropdown dropdown-top join-item md:hidden");
+    expect(html).toContain("join-item gap-1 rounded-none md:hidden");
     expect(html).toContain("join-item btn btn-primary hidden md:inline-flex");
     expect(html).toContain("join-item btn hidden md:inline-flex");
   });
   it("uses a grid popup for 8–50 pages", async () => {
     const html = await render(5, GRID_MAX_PAGES);
-    expect(html).toContain("dropdown-content");
+    expect(html).toContain("popover=\"auto\"");
     expect(html).toContain("repeat(7,");
     expect(html).not.toContain('type="number"');
   });
@@ -52,6 +52,17 @@ describe("Pager rendering", () => {
     const html = await render(5, GRID_MAX_PAGES + 1);
     expect(html).toContain('type="number"');
     expect(html).not.toContain("repeat(7,");
+  });
+  it("closes the popover instead of blurring when the page does not change", async () => {
+    const html = await render(5, GRID_MAX_PAGES + 1);
+    expect(html).toContain("hidePopover()");
+    expect(html).not.toContain("this.blur()");
+  });
+  it("renders the picker as a centered popover above the trigger", async () => {
+    const html = await render(5, 20);
+    expect(html).toContain("menu-pop menu-center menu-top");
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).not.toContain("data-arrow");
   });
 });
 
