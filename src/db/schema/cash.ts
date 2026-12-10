@@ -8,7 +8,7 @@ import { lendingLoans } from "./lending";
 /* v8 ignore start -- table schema declarations, no branching logic to unit-test */
 export const cashBasisEnum = pgEnum("cash_basis", ["paid", "booked"]);
 export const cashDirectionEnum = pgEnum("cash_direction", ["income", "expense"]);
-export const cashTagDirectionEnum = pgEnum("cash_tag_direction", ["income", "expense", "both"]);
+export const cashTagDirectionEnum = pgEnum("cash_tag_direction", ["income", "expense"]);
 export const cashTagMeaningEnum = pgEnum("cash_tag_meaning", ["opening", "deposit", "donation", "lending"]);
 export const cashEntryStatusEnum = pgEnum("cash_entry_status", ["open", "booked", "reversed", "cancelled"]);
 export const cashSourceRoleEnum = pgEnum("cash_source_role", ["receivable", "refund", "retention"]);
@@ -117,7 +117,7 @@ export const cashTags = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
-    direction: cashTagDirectionEnum("direction").notNull(),
+    direction: cashTagDirectionEnum("direction"), // null = ohne Festlegung
     meaning: cashTagMeaningEnum("meaning"),
     active: boolean("active").notNull().default(true),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),

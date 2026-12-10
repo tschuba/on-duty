@@ -35,6 +35,7 @@ import {
   CashError, csvCell, createCashEvent, deleteCashEvent, listCashEvents, updateCashEvent, type CashEventRow, resolveCashEvent, cashDate, todayStr, balanceAt, bookDonation, carryPreview, closeYear, reopenYear, yearLog, yearReport, type YearReport, cancelEntry, cashEventSummary, cashPerms, countUnbookedDonations, createEntry, currentYear, hasCash, listEntries, listTags, listYears,
   loadCashSettings, loadEntry, nextYearLabel, openCash, openReceivablesAt, payEntry, resolveTagChips, saveCashSettings, startWithZero,
   tagUsage, updateOpenEntry, updateTag, validateSettings, yearResult, type CashSettings, type Direction,
+  NO_TAG,
 } from "../lib/cash.js";
 
 export const cashRoutes = new Hono<{ Variables: Variables }>();
@@ -55,14 +56,15 @@ const num = (s: string) => Number(s.replace(",", "."));
 
 // ── Formular ────────────────────────────────────────────────────────────────
 
-type TagRow = { id: string; name: string; direction: string; active: boolean; meaning: string | null };
+type TagRow = { id: string; name: string; direction: string | null; active: boolean; meaning: string | null };
 type ItemValues = { key: string; amount: string; description: string; tagIds: string[] };
 type FormValues = { direction: Direction; bookingDate: string; description: string; receiptRef: string; eventRef: string; newEvent: string; paid: boolean; paidDate: string; items: ItemValues[] };
 
 const BADGE = "badge-ghost";
-const presetsOf = (tags: TagRow[]) => tags.filter((x) => x.active).map((x) => ({ key: x.id, label: x.name, badge: BADGE }));
+const presetsOf = (tags: TagRow[]) => tags.filter((x) => x.active && x.meaning !== "opening" && x.meaning !== "deposit").map((x) => ({ key: x.id, label: x.name, badge: BADGE }));
 // Gelöschte/inaktive Tags bleiben als Chip erhalten, damit Bearbeiten sie nicht stillschweigend verliert.
-const allPresets = (tags: TagRow[]) => tags.map((x) => ({ key: x.id, label: x.name, badge: BADGE }));
+// Anfangsbestand/Kaution vergibt nur das System: nicht als Auswahl, nur wenn die Position sie schon trägt.
+const allPresets = (tags: TagRow[], keep: string[] = []) => tags.filter((x) => (x.meaning !== "opening" && x.meaning !== "deposit") || keep.includes(x.id)).map((x) => ({ key: x.id, label: x.name, badge: BADGE }));
 
 function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
   // Ohne Aufteilung (group data-split=0) ist die Position ein großes Betragsfeld mit Kategorie-Chips.
@@ -82,7 +84,7 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
         </label>
       </Field>
       <div class="min-w-0 max-md:[&_.chip-presets]:hidden max-md:[&_[data-chip-input]:focus-within_.chip-presets]:flex max-md:[&_.chip-presets]:flex-nowrap max-md:[&_.chip-presets]:overflow-x-auto max-md:[&_.chip-preset]:shrink-0">
-          <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} values={item.tagIds} presets={allPresets(tags)}
+          <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} placeholder={t("cash.form.tagsPlaceholder")} values={item.tagIds} presets={allPresets(tags, item.tagIds)}
             suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]:checked" caseSensitive={false} />
           <Field label={t("cash.form.itemDescription")} class="mt-2 group-data-[split=0]/items:hidden">
             <input type="text" name={`desc_${item.key}`} value={item.description} class="input w-full" placeholder={t("cash.form.itemDescription")} />
@@ -430,7 +432,7 @@ async function openHandler(c: any, zero: boolean) {
     if (zero) await startWithZero(date);
     else {
       const amount = num(trimmed(body, "amount"));
-      if (!(amount > 0)) throw new CashError("invalidAmount");
+      if (!Number.isFinite(amount) || amount === 0) throw new CashError("invalidAmount");
       await openCash(amount, date, { userId: user.id });
     }
     setFlash(c, t("cash.flash.opened"), "success");
@@ -447,7 +449,7 @@ cashRoutes.post("/tags/:id", manage, async (c) => {
   const patch: Parameters<typeof updateTag>[1] = {};
   if (body.name !== undefined) patch.name = String(body.name);
   if (body.active !== undefined) patch.active = body.active === "1";
-  if (body.direction === "both") patch.direction = "both";
+  if (body.direction !== undefined) patch.direction = body.direction === "income" || body.direction === "expense" ? body.direction : null;
   try { await updateTag(c.req.param("id"), patch); setFlash(c, t("cash.tags.saved"), "success"); }
   catch (e) { setFlash(c, errText(e), "error"); }
   return c.redirect(`/cash/tags/${c.req.param("id")}`);
@@ -466,19 +468,17 @@ cashRoutes.get("/tags/:id", read, async (c) => {
       <PageHeader title={x.name} backHref="/cash?view=tags"
         actions={editable ? <>
           <ActionMenu items={[
-            x.direction !== "both" && { icon: "icon-[tabler--arrows-exchange]", label: t("cash.tags.widen"), form: "tag-widen", class: "btn-outline" },
             { icon: x.active ? "icon-[tabler--ban]" : "icon-[tabler--check]", label: x.active ? t("cash.tags.deactivate") : t("cash.tags.activate"), form: "tag-toggle", class: "btn-outline" },
           ]} />
           <DetailActions editHref={`/cash/tags/${id}/edit`} />
         </> : undefined} />
       {editable && <>
-        <form id="tag-widen" method="post" action={`/cash/tags/${id}`}><input type="hidden" name="direction" value="both" /></form>
         <form id="tag-toggle" method="post" action={`/cash/tags/${id}`}><input type="hidden" name="active" value={x.active ? "0" : "1"} /></form>
       </>}
       {x.meaning && <div class="alert alert-info mb-4 max-w-2xl"><Icon name="icon-[tabler--lock]" class="h-5 w-5 shrink-0" />{t("cash.tags.system")} – {t("cash.tags.systemHint")}</div>}
       <ViewGrid>
         <ViewField label={t("cash.tags.name")} value={x.name} />
-        <ViewField label={t("cash.tags.direction")} value={x.direction === "both" ? t("cash.tags.both") : t(`cash.direction.${x.direction as Direction}`)} />
+        {x.direction && <ViewField label={t("cash.tags.direction")} value={t(`cash.direction.${x.direction as Direction}`)} />}
         <ViewField label={t("cash.tags.status")} value={x.active ? t("cash.tags.active") : t("cash.tags.inactive")} />
         <ViewField label={t("cash.tags.usage")} value={`${u.income + u.expense} (${t("cash.direction.income")}: ${u.income}, ${t("cash.direction.expense")}: ${u.expense})`} />
       </ViewGrid>
@@ -496,6 +496,12 @@ cashRoutes.get("/tags/:id/edit", manage, async (c) => {
       <PageHeader title={x.name} backHref="/cash?view=tags" actions={<FormActions formId="tag-form" cancelHref={`/cash/tags/${id}`} />} />
       <form id="tag-form" method="post" action={`/cash/tags/${id}`} class="max-w-md">
         <Field label={t("cash.tags.name")} required><input type="text" name="name" value={x.name} required class="input w-full" /></Field>
+        <Field label={t("cash.tags.direction")}>
+          <select name="direction" class="select w-full">
+            <option value="" selected={!x.direction}>{t("cash.tags.noDirection")}</option>
+            {(["income", "expense"] as const).map((d) => <option value={d} selected={x.direction === d}>{t(`cash.direction.${d}`)}</option>)}
+          </select>
+        </Field>
       </form>
     </Layout>,
   );
@@ -681,7 +687,7 @@ function TagsView({ tags, usage }: { tags: TagRow[]; usage: Awaited<ReturnType<t
             return (
               <tr class={`cursor-pointer hover ${x.active ? "" : "opacity-60"}`} onclick={`location.href='/cash/tags/${x.id}'`}>
                 <td class="whitespace-nowrap">{x.meaning && <span class="mr-1 inline-block align-middle" title={t("cash.tags.system")}><Icon name="icon-[tabler--lock]" class="h-4 w-4" /></span>}<a href={`/cash/tags/${x.id}`} class="link link-hover">{x.name}</a></td>
-                <td data-label={t("cash.tags.direction")}><span class="badge badge-ghost badge-sm">{x.direction === "both" ? t("cash.tags.both") : t(`cash.direction.${x.direction as Direction}`)}</span></td>
+                <td data-label={t("cash.tags.direction")} data-empty={x.direction ? undefined : ""}>{x.direction && <span class="badge badge-ghost badge-sm">{t(`cash.direction.${x.direction as Direction}`)}</span>}</td>
                 <td data-label={t("cash.tags.usage")} class="text-right tabular-nums" title={`${t("cash.direction.income")}: ${u.income} · ${t("cash.direction.expense")}: ${u.expense}`}>{u.income + u.expense || "–"}</td>
                 <td data-label={t("cash.tags.status")}><span class="inline-flex items-center gap-2"><span class={`status ${x.active ? "status-success" : "status-neutral"}`} aria-hidden="true" />{x.active ? t("cash.tags.active") : t("cash.tags.inactive")}</span></td>
               </tr>
@@ -738,11 +744,13 @@ function ReportView({ rep, full, by, prevLabel, org }: { rep: YearReport; full: 
         </tbody></table>
       </>)}
       <p class="print-only text-xs mb-6">{t(`cash.report.basis.${y.basis as "paid" | "booked"}`)}</p>
-      {rep.lines.length > 0 && (<>
+      {(rep.lines.length > 0 || rep.other) && (<>
         <h3 class="font-semibold mb-1 rpt-h">{t("cash.report.byTag")}</h3>
         <table class="table w-full mb-1">
           <thead><tr><th>{t("cash.tags.name")}</th><th class="text-right">{t("cash.report.income")}</th><th class="text-right">{t("cash.report.expense")}</th></tr></thead>
-          <tbody>{rep.lines.map((l) => <tr><td>{l.name}</td><td class="text-right whitespace-nowrap">{l.income ? eur(l.income) : "–"}</td><td class="text-right whitespace-nowrap">{l.expense ? eur(l.expense) : "–"}</td></tr>)}</tbody>
+          <tbody>{rep.lines.map((l) => <tr><td>{l.name}</td><td class="text-right whitespace-nowrap">{l.income ? eur(l.income) : "–"}</td><td class="text-right whitespace-nowrap">{l.expense ? eur(l.expense) : "–"}</td></tr>)}
+            {rep.other && <tr class="italic"><td>{t("cash.report.other")} (<a class="link" href={`/cash?tag=none&from=${y.startDate}&to=${y.endDate}`}>{t("cash.report.otherCount", { count: String(rep.other.count) })}</a>)</td><td class="text-right whitespace-nowrap">{rep.other.income ? eur(rep.other.income) : "–"}</td><td class="text-right whitespace-nowrap">{rep.other.expense ? eur(rep.other.expense) : "–"}</td></tr>}
+          </tbody>
           <tfoot><tr class="font-bold border-t border-base-content/40"><td>{t("cash.report.sum")}</td><td class="text-right whitespace-nowrap">{eur(rep.income)}</td><td class="text-right whitespace-nowrap">{eur(rep.expense)}</td></tr></tfoot>
         </table>
         <p class="text-xs opacity-60 mb-6">{t("cash.report.byTagHint")}</p>
@@ -1011,7 +1019,7 @@ cashRoutes.get("/", report, async (c) => {
               <QuickRangeFilter presets={presets} range={range} base={baseRange} dir="past" action="/cash" names={{ start: "from", end: "to" }} bare href={(p) => buildListUrl("/cash", stateNoRange, p)} />
             </>
           ) },
-          { type: "list", param: "tag", title: t("cash.filter.tag"), compact: true, selected: tagIds, options: tags.map((x) => ({ value: x.id, label: x.name, dim: !x.active })) },
+          { type: "list", param: "tag", title: t("cash.filter.tag"), compact: true, selected: tagIds, options: [{ value: NO_TAG, label: t("cash.report.other") }, ...tags.filter((x) => x.meaning !== "opening" && x.meaning !== "deposit").map((x) => ({ value: x.id, label: x.name, dim: !x.active }))] },
           { type: "list", param: "event", title: t("cash.filter.event"), compact: true, selected: eventIds, options: evs.map((e) => ({ value: e.id, label: e.name, group: e.from?.slice(0, 4) })) },
         ]} />
 

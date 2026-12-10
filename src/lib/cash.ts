@@ -6,6 +6,7 @@ import {
 } from "../db/schema/index.js";
 import { addDays } from "./quick-range.js";
 import { now, resolveTimezone, toLocalDate } from "./datetime.js";
+import { t } from "../i18n/index.js";
 
 // Kassenbuch: Regeln siehe Backlog 180. Alle Schreibfunktionen laufen in einer Transaktion
 // unter einem Advisory-Lock (Kasse ist klein, ein Schreiber zur Zeit schützt Jahresanhängen,
@@ -192,13 +193,12 @@ async function validateItems(x: Exec, direction: Direction, items: ItemInput[]) 
   const byId = new Map(tags.map((t) => [t.id, t]));
   for (const it of items) {
     if (!(money(it.amount) > 0)) throw new CashError("invalidAmount");
-    if (!it.tagIds.length) throw new CashError("noTag");
     const ts = it.tagIds.map((id) => byId.get(id));
     if (ts.some((t) => !t)) throw new CashError("unknownTag");
-    for (const t of ts as Tag[]) {
-      if (!t.active) throw new CashError("inactiveTag", { name: t.name });
-      if (t.direction !== "both" && t.direction !== direction) throw new CashError("tagDirection", { name: t.name });
-      if ((t.meaning === "opening" || t.meaning === "deposit") && it.tagIds.length > 1) throw new CashError("exclusiveTag", { name: t.name });
+    for (const tg of ts as Tag[]) {
+      if (!tg.active) throw new CashError("inactiveTag", { name: tg.name });
+      if (tg.direction && tg.direction !== direction) throw new CashError("tagDirection", { name: tg.name });
+      if ((tg.meaning === "opening" || tg.meaning === "deposit") && it.tagIds.length > 1) throw new CashError("exclusiveTag", { name: tg.name });
     }
   }
 }
@@ -206,7 +206,8 @@ async function validateItems(x: Exec, direction: Direction, items: ItemInput[]) 
 async function writeItems(x: Exec, entryId: string, items: ItemInput[]) {
   for (const it of items) {
     const [row] = await x.insert(cashEntryItems).values({ entryId, amount: money(it.amount).toFixed(2), description: it.description?.trim() || null }).returning();
-    await x.insert(cashItemTags).values([...new Set(it.tagIds)].map((tagId) => ({ itemId: row.id, tagId })));
+    const tagIds = [...new Set(it.tagIds)];
+    if (tagIds.length) await x.insert(cashItemTags).values(tagIds.map((tagId) => ({ itemId: row.id, tagId })));
   }
   const total = items.reduce((a, i) => a + money(i.amount), 0);
   await x.update(cashEntries).set({ total: total.toFixed(2) }).where(eq(cashEntries.id, entryId));
@@ -324,7 +325,10 @@ export function openCash(amount: string | number, date: string, ctx: Ctx = {}, e
     const s = await loadCashSettings(x);
     await createFirstYear(x, date, s);
     const tag = await tagMeaning(x, "opening");
-    return createEntry({ direction: "income", bookingDate: date, paid: true, paidDate: date, description: "Anfangsbestand", items: [{ amount, tagIds: [tag.id] }] }, ctx, x);
+    // Vorzeichen bestimmt die Richtung: ein negativer Anfangsbestand wird als Ausgabe gebucht.
+    const signed = money(amount);
+    if (!signed) throw new CashError("invalidAmount");
+    return createEntry({ direction: signed < 0 ? "expense" : "income", bookingDate: date, paid: true, paidDate: date, description: "Anfangsbestand", items: [{ amount: Math.abs(signed), tagIds: [tag.id] }] }, ctx, x);
   });
 }
 
@@ -425,21 +429,25 @@ export function reopenYear(yearId: string, reason: string, userId?: string | nul
 
 // ---------- Tag-Eingabe ----------
 
-// Chip-Werte aus dem Formular: Tag-id oder `new:<Richtung>:<Name>`. Legt neue Tags an (Name global eindeutig,
-// ohne Groß-/Kleinschreibung); existiert der Name mit anderer Richtung, Fehler statt Duplikat.
+// "Sonstiges" ist die Berichtszeile für Positionen ohne Kategorie und daher als Name gesperrt.
+export const isReservedTagName = (name: string) => name.trim().toLowerCase() === t("cash.report.other").trim().toLowerCase();
+
+// Chip-Werte aus dem Formular: Tag-id oder `new:<Richtung>:<Name>`. Legt neue Tags ohne Richtung an (Name global
+// eindeutig, ohne Groß-/Kleinschreibung); hat ein vorhandener Tag eine andere Richtung, Fehler statt Duplikat.
 export async function resolveTagChips(values: string[], userId?: string | null, exec: Exec = db): Promise<string[]> {
   const ids: string[] = [];
   for (const v of values) {
     const m = /^new:(income|expense):(.+)$/s.exec(v);
     if (!m) { ids.push(v); continue; }
     const name = m[2].trim();
+    if (isReservedTagName(name)) throw new CashError("reservedName", { name });
     const [hit] = await exec.select().from(cashTags).where(sql`lower(${cashTags.name}) = lower(${name})`);
     if (hit) {
-      if (hit.direction !== "both" && hit.direction !== m[1]) throw new CashError("tagDirection", { name: hit.name });
+      if (hit.direction && hit.direction !== m[1]) throw new CashError("tagDirection", { name: hit.name });
       ids.push(hit.id);
       continue;
     }
-    const [row] = await exec.insert(cashTags).values({ name, direction: m[1] as Direction, createdBy: userId ?? null }).returning();
+    const [row] = await exec.insert(cashTags).values({ name, createdBy: userId ?? null }).returning();
     ids.push(row.id);
   }
   return ids;
@@ -462,6 +470,7 @@ export const hasCash = (perms: Set<string>, level: CashLevel) => IMPLIED[level].
 
 // ---------- Listen und Zähler ----------
 
+export const NO_TAG = "none";
 export type EntryFilter = {
   from?: string; to?: string; yearId?: string; direction?: Direction[]; tagIds?: string[]; cashEventIds?: string[];
   status?: ("open" | "booked" | "reversed" | "cancelled")[];
@@ -479,7 +488,14 @@ export async function listEntries(f: EntryFilter, page: number, pageSize: number
   if (f.direction?.length) conds.push(inArray(cashEntries.direction, f.direction));
   if (f.status?.length) conds.push(inArray(cashEntries.status, f.status));
   if (f.cashEventIds?.length) conds.push(inArray(cashEntries.cashEventId, f.cashEventIds));
-  if (f.tagIds?.length) conds.push(sql`EXISTS (SELECT 1 FROM cash_entry_items i JOIN cash_item_tags it ON it.item_id = i.id WHERE i.entry_id = ${cashEntries.id} AND it.tag_id IN (${sql.join(f.tagIds.map((t) => sql`${t}`), sql`, `)}))`);
+  if (f.tagIds?.length) {
+    // `none` = Positionen ohne Kategorie ("Sonstiges"); mit anderen Kategorien ODER-verknüpft.
+    const ids = f.tagIds.filter((v) => v !== NO_TAG);
+    const parts = ids.map((v) => sql`${v}`);
+    const byTag = ids.length ? sql`EXISTS (SELECT 1 FROM cash_entry_items i JOIN cash_item_tags it ON it.item_id = i.id WHERE i.entry_id = ${cashEntries.id} AND it.tag_id IN (${sql.join(parts, sql`, `)}))` : null;
+    const untagged = f.tagIds.includes(NO_TAG) ? sql`EXISTS (SELECT 1 FROM cash_entry_items i WHERE i.entry_id = ${cashEntries.id} AND NOT EXISTS (SELECT 1 FROM cash_item_tags it WHERE it.item_id = i.id))` : null;
+    conds.push(byTag && untagged ? sql`(${byTag} OR ${untagged})` : (byTag ?? untagged)!);
+  }
   const where = and(...conds);
   const [{ n }] = await exec.select({ n: sql<number>`COUNT(*)::int` }).from(cashEntries).where(where);
   const entries = await exec.select().from(cashEntries).where(where)
@@ -527,7 +543,7 @@ export async function currentYear(exec: Exec = db): Promise<Year | undefined> {
 
 // ---------- Tag-Verwaltung ----------
 
-export type TagPatch = { name?: string; active?: boolean; direction?: "income" | "expense" | "both" };
+export type TagPatch = { name?: string; active?: boolean; direction?: "income" | "expense" | null };
 
 // Verwendungen je Tag und Richtung der Originalbuchung (Stornobuchungen zählen nicht).
 export async function tagUsage(exec: Exec = db) {
@@ -553,18 +569,18 @@ export function updateTag(id: string, patch: TagPatch, exec: Db = db) {
     if (patch.name !== undefined && patch.name.trim() !== tag.name) {
       const name = patch.name.trim();
       if (!name) throw new CashError("nameRequired");
+      if (isReservedTagName(name)) throw new CashError("reservedName", { name });
       const [dup] = await x.select().from(cashTags).where(sql`lower(${cashTags.name}) = lower(${name}) AND ${cashTags.id} <> ${id}`);
       if (dup) throw new CashError("nameTaken", { name });
       set.name = name;
     }
     if (patch.active !== undefined) set.active = patch.active;
-    if (patch.direction && patch.direction !== tag.direction) {
-      const u = (await tagUsage(x)).get(id) ?? { income: 0, expense: 0 };
-      const used = u.income + u.expense > 0;
-      const widen = patch.direction === "both";
-      // Gesperrt, sobald verwendet; Erweiterung auf "both" bleibt erlaubt, Verengung nur ohne Gegenrichtung.
-      if (used && !widen && u[patch.direction === "income" ? "expense" : "income"] > 0) throw new CashError("tagLocked");
-      if (used && !widen && tag.direction !== "both") throw new CashError("tagLocked");
+    if (patch.direction !== undefined && patch.direction !== tag.direction) {
+      // Entfernen der Richtung ist immer erlaubt; Setzen/Ändern nur ohne Verwendung in der Gegenrichtung.
+      if (patch.direction) {
+        const u = (await tagUsage(x)).get(id) ?? { income: 0, expense: 0 };
+        if (u[patch.direction === "income" ? "expense" : "income"] > 0) throw new CashError("tagLocked");
+      }
       set.direction = patch.direction;
     }
     if (Object.keys(set).length) await x.update(cashTags).set(set).where(eq(cashTags.id, id));
@@ -584,6 +600,7 @@ export async function countCashAttention(exec: Exec = db): Promise<number> {
 // ---------- Jahresabschluss (Bericht) ----------
 
 export type ReportLine = { name: string; income: number; expense: number };
+export type OtherLine = { income: number; expense: number; count: number };
 export type ReportEntry = {
   id: string; date: string; direction: Direction; description: string | null; receiptRef: string | null; total: number; status: string;
   tags: string[]; donationId: string | null; lendingLoanId: string | null; carriedFrom: string | null; correctionOf: string | null;
@@ -591,7 +608,7 @@ export type ReportEntry = {
 export type YearReport = {
   year: Year; closed: boolean;
   start: number; opening: number; income: number; expense: number; result: number; deposits: number; end: number;
-  open: OpenReceivables; corrections: number | null; lines: ReportLine[]; entries: ReportEntry[];
+  open: OpenReceivables; corrections: number | null; lines: ReportLine[]; other: OtherLine | null; entries: ReportEntry[];
 };
 
 // Eine Auswertung für beide Druckfassungen; `entries` enthält Einzelbuchungen und wird nur mit cash:read angezeigt.
@@ -615,6 +632,8 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
   for (const o of origs) origDesc.set(o.id, labelAt(basisDate(year.basis as Basis, o)));
 
   const lines = new Map<string, ReportLine>();
+  const other: OtherLine = { income: 0, expense: 0, count: 0 };
+  const reversedHere = new Set(entries.flatMap((e) => (e.reversesEntryId ? [e.reversesEntryId] : [])));
   let income = 0, expense = 0, opening = 0, deposits = 0, corr = 0, hasCorr = false;
   for (const e of entries) {
     const sgn = e.direction === "income" ? 1 : -1;
@@ -630,6 +649,11 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
       // Stornobuchung im selben Jahr rechnet netto gegen die Richtung des Originals.
       const col: Direction = reversal ? (e.direction === "income" ? "expense" : "income") : e.direction;
       const f = reversal ? -1 : 1;
+      if (!tg.length) {
+        other[col] += f * amt;
+        // Zählt nur wirksame Positionen: Storno und im selben Jahr stornierte Originale heben sich auf.
+        if (!reversal && !reversedHere.has(e.id)) other.count++;
+      }
       for (const l of tg) {
         const row = lines.get(l.name) ?? { name: l.name, income: 0, expense: 0 };
         row[col] += f * amt;
@@ -647,6 +671,7 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
   return {
     year, closed, start, opening: money(opening), income: money(income), expense: money(expense), result: money(income - expense), deposits: money(deposits), end, open,
     corrections: hasCorr ? money(corr) : null,
+    other: other.count ? { income: money(other.income), expense: money(other.expense), count: other.count } : null,
     lines: [...lines.values()].map((l) => ({ ...l, income: money(l.income), expense: money(l.expense) })).sort((a, b) => a.name.localeCompare(b.name, "de")),
     entries: entries.map((e) => ({
       id: e.id, date: (year.basis === "paid" ? e.paidDate : e.bookingDate) ?? e.bookingDate, direction: e.direction, description: e.description, receiptRef: e.receiptRef,
