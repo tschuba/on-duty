@@ -1,7 +1,7 @@
 import { t } from "../i18n/index.js";
 import { Menu } from "./menu.js";
 
-// Sticky pager; bottom-6 keeps it above the fixed version footer (layout.tsx, 1.5rem). Must be placed OUTSIDE any overflow-x-auto wrapper, otherwise
+// Sticky pager (bottom-0). Must be placed OUTSIDE any overflow-x-auto wrapper, otherwise
 // sticky binds to that scroll container instead of the viewport.
 const WINDOW_ALL = 7;
 export const GRID_MAX_PAGES = 50;
@@ -69,7 +69,7 @@ export function Pager(props: {
           </Menu>
   );
   return (
-    <div class="sticky bottom-6 z-10 focus-within:z-30 bg-base-100 border-t border-base-300 py-2 mt-auto flex flex-nowrap md:flex-wrap items-center justify-end gap-2 md:gap-4">
+    <div class="sticky bottom-0 z-10 focus-within:z-30 bg-base-100 border-t border-base-300 py-2 mt-auto flex flex-nowrap md:flex-wrap items-center justify-end gap-2 md:gap-4">
       <span class="text-sm opacity-70 mr-auto whitespace-nowrap">{countLabel}</span>
       {pageSizeOptions && (
         <div class="flex items-center gap-2 text-sm opacity-70">
