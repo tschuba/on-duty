@@ -10,6 +10,7 @@ import { DetailActions, FormActions, HeaderAction, PageHeader } from "../compone
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { parseMulti } from "../lib/list-query.js";
 import { Icon } from "../components/icon.js";
+import { Menu } from "../components/menu.js";
 import { RowAction } from "../components/row-action.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { ModalScaffold } from "./admin.js";
@@ -195,15 +196,12 @@ export const rolesPage = async (c: Context<{ Variables: Variables }>, error?: { 
                           : canDeleteTypes && <RowAction icon="icon-[tabler--trash]" label={t("common.delete")} class="btn-ghost text-base-content/30" disabled title={delWhy} />}
                       </div>
                       {(canWriteTypes || canDeleteTypes) && (
-                        <div class="dropdown dropdown-end md:hidden">
-                          <div tabindex={0} role="button" class="btn btn-xs btn-ghost" onclick="event.preventDefault();event.stopPropagation()" aria-label={t("common.actions")}><Icon name="icon-[tabler--dots-vertical]" class="h-4 w-4" /></div>
-                          <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-20 w-48 p-2 shadow text-sm font-normal">
+                        <Menu id={`menu-type-${ty.id}`} label={t("common.actions")} triggerClass="btn btn-xs btn-ghost md:hidden" class="w-48 text-sm font-normal" trigger={<Icon name="icon-[tabler--dots-vertical]" class="h-4 w-4" />}>
                             {canWriteTypes && <li><a href={`/role-types/${ty.id}/edit`}><Icon name="icon-[tabler--pencil]" class="h-4 w-4" />{t("common.edit")}</a></li>}
                             {canDeleteTypes && (delOk
                               ? <li><button type="button" class="text-error" onclick={openDel}><Icon name="icon-[tabler--trash]" class="h-4 w-4" />{t("common.delete")}</button></li>
                               : <li class="menu-disabled" title={delWhy}><span><Icon name="icon-[tabler--trash]" class="h-4 w-4" />{t("common.delete")}</span></li>)}
-                          </ul>
-                        </div>
+                        </Menu>
                       )}
                       {delOk && <DeleteDialog triggerless id={`type-${ty.id}`} action={`/role-types/${ty.id}/delete`} title={t("admin.roleTypes.confirmDelete.title")} body={t("admin.roleTypes.confirmDelete.body", { name: ty.name })} />}
                     </>);
