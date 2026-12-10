@@ -8,6 +8,7 @@ import { db } from "../db/index.js";
 import { inventoryItems, inventoryTemplates, inventoryItemTags, inventoryItemNumbers, inventoryItemSerials, inventoryInspections, inventoryInspectionRecords, inventoryInspectionTemplates, inventoryItemAssignments, lendingItems, lendingLoans, members, persons } from "../db/schema/index.js";
 import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
+import { Menu } from "../components/menu.js";
 import { LocationPicker } from "../components/location-picker.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { ImpressumHint } from "../components/impressum-hint.js";
@@ -2165,15 +2166,12 @@ function LocationCard({ item, today }: { item: ItemWithRelations; today: string 
               <span class="inline-flex items-center gap-1" title={t("inventory.location.latitude")}><Icon name="icon-[tabler--world-latitude]" class="h-4 w-4 opacity-60" /><span class="sr-only">{t("inventory.location.latitude")}: </span>{Number(item.latitude).toFixed(6)}</span>
               <span class="inline-flex items-center gap-1" title={t("inventory.location.longitude")}><Icon name="icon-[tabler--world-longitude]" class="h-4 w-4 opacity-60" /><span class="sr-only">{t("inventory.location.longitude")}: </span>{Number(item.longitude).toFixed(6)}</span>
             </div>
-            <div class="dropdown dropdown-end">
-              <div tabindex={0} role="button" class="btn btn-ghost btn-sm min-h-11">{t("inventory.location.openIn")} <Icon name="icon-[tabler--chevron-down]" class="h-4 w-4" /></div>
-              <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-64 p-2 shadow">
+            <Menu id="menu-location-open" label={t("inventory.location.openIn")} triggerClass="btn btn-ghost btn-sm min-h-11" class="w-64" trigger={<>{t("inventory.location.openIn")} <Icon name="icon-[tabler--chevron-down]" class="h-4 w-4" /></>}>
                 <li><button type="button" data-url={coords} onclick="navigator.clipboard.writeText(this.dataset.url)">{t("inventory.location.copyCoords")}</button></li>
                 <li class="hidden pointer-coarse:flex"><a href={`geo:${item.latitude},${item.longitude}`}>{t("inventory.location.navigate")}</a></li>
                 <li><a href={`https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=18/${item.latitude}/${item.longitude}`} target="_blank" rel="noopener noreferrer">{t("inventory.location.osm")}</a></li>
                 {!item.retiredAt && <li><a href={`/inventory/map?focus=${item.id}`}>{t("inventory.location.showOnMap")}</a></li>}
-              </ul>
-            </div>
+            </Menu>
           </div>
         </>}
       </div>

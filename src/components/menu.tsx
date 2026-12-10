@@ -19,6 +19,8 @@ type MenuProps = {
   class?: string;
   /** Feste Id (nötig, wenn das Menü per htmx ersetzt wird); sonst fortlaufend. */
   id?: string;
+  /** Freier Inhalt (Formulare, Schalter) statt einer `<li>`-Liste: `<div>` ohne `menu`-Klasse, Auslöser meldet einen Dialog. */
+  panel?: boolean;
 };
 
 /**
@@ -27,13 +29,15 @@ type MenuProps = {
  * Verhalten, das der Browser nicht liefert (Schließen beim Verlassen per Tab, nach Auswahl), steckt in
  * `src/browser/menu.ts`. Das CSS steht in `app.css` (`.menu-pop`).
  */
-export function Menu({ label, trigger, children, triggerClass = "btn btn-outline btn-square", align = "end", top, class: cls = "", id }: MenuProps) {
+export function Menu({ label, trigger, children, triggerClass = "btn btn-outline btn-square", align = "end", top, class: cls = "", id, panel }: MenuProps) {
   const mid = id ?? `menu-${++seq}`;
   const pos = `${align === "start" ? " menu-start" : ""}${top ? " menu-top" : ""}`;
   return (
     <>
-      <button type="button" class={triggerClass} popovertarget={mid} style={`anchor-name:--${mid}`} aria-haspopup="menu" aria-label={label} title={label}>{trigger}</button>
-      <ul id={mid} popover="auto" data-menu class={`menu-pop${pos} menu bg-base-200 rounded-box p-2 shadow ${cls}`} style={`position-anchor:--${mid}`}>{children}</ul>
+      <button type="button" class={triggerClass} popovertarget={mid} style={`anchor-name:--${mid}`} aria-haspopup={panel ? "dialog" : "menu"} aria-label={label} title={label}>{trigger}</button>
+      {panel
+        ? <div id={mid} popover="auto" data-menu class={`menu-pop${pos} bg-base-200 rounded-box p-2 shadow ${cls}`} style={`position-anchor:--${mid}`}>{children}</div>
+        : <ul id={mid} popover="auto" data-menu class={`menu-pop${pos} menu bg-base-200 rounded-box p-2 shadow ${cls}`} style={`position-anchor:--${mid}`}>{children}</ul>}
     </>
   );
 }

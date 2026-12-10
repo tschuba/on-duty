@@ -30,4 +30,11 @@ describe("Menu", () => {
     const b = html(<Menu label="l" trigger="t" />).match(/id="(menu-\d+)"/)![1];
     expect(a).not.toBe(b);
   });
+  it("rendert im Panel-Modus ein div ohne menu-Klasse und meldet einen Dialog", () => {
+    const out = html(<Menu id="p" panel label="l" trigger="t"><form /></Menu>);
+    expect(out).toContain('aria-haspopup="dialog"');
+    expect(out).toContain('<div id="p" popover="auto"');
+    expect(out).not.toContain("<ul");
+    expect(out).not.toMatch(/class="[^"]*\bmenu bg-base-200/);
+  });
 });
