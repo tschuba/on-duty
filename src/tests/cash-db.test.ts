@@ -55,7 +55,10 @@ describe.skipIf(!url)("cash (real DB)", () => {
   it("resolves new tag chips", async () => {
     const [a] = await c.resolveTagChips(["new:income:Flohmarkt"]);
     expect(await c.resolveTagChips(["new:income:flohmarkt", a])).toEqual([a, a]);
+    expect(await c.resolveTagChips(["new:expense:FLOHMARKT"])).toEqual([a]); // neue Kategorien ohne Richtung
+    await c.updateTag(a, { direction: "income" });
     await rejects(c.resolveTagChips(["new:expense:FLOHMARKT"]), "tagDirection");
+    await c.updateTag(a, { direction: null });
   });
 
   it("manages tags", async () => {
@@ -64,10 +67,18 @@ describe.skipIf(!url)("cash (real DB)", () => {
     await c.updateTag(a, { name: "Basar neu" });
     await rejects(c.updateTag(a, { name: "flohmarkt" }), "nameTaken");
     await c.updateTag(a, { direction: "expense" }); // ungenutzt: frei
-    await c.updateTag(a, { direction: "both" });
+    await c.updateTag(a, { direction: null });
+    await rejects(c.updateTag(a, { name: "Sonstiges" }), "reservedName");
+    await rejects(c.resolveTagChips(["new:income: sonstiges "]), "reservedName");
     await rejects(c.updateTag(tags.donation, { name: "x" }), "fixedTag");
     await rejects(c.updateTag(tags.donation, { active: false }), "fixedTag");
     await rejects(c.updateTag(tags.deposit, { direction: "income" }), "fixedTag");
+  });
+
+  it("reserves the name of the report line for untagged items", () => {
+    expect(c.NO_TAG).toBe("none");
+    expect(c.isReservedTagName("  SONSTIGES ")).toBe(true);
+    expect(c.isReservedTagName("Sonstige")).toBe(false);
   });
 
   it("refuses to book before the cash is opened", async () => {
@@ -86,7 +97,8 @@ describe.skipIf(!url)("cash (real DB)", () => {
     expect(await c.balanceAt()).toBe(125.5);
     await rejects(c.createEntry({ direction: "expense", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [free] }] }), "tagDirection");
     await rejects(c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [tags.opening, free] }] }), "exclusiveTag");
-    await rejects(c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [] }] }), "noTag");
+    // ohne Kategorie erlaubt; gleich wieder storniert, damit der Saldo der Folgetests stimmt
+    await c.cancelEntry(await c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [] }] }));
 
     const r = await c.cancelEntry(id);
     expect(r.kind).toBe("reversed");
@@ -223,6 +235,18 @@ describe.skipIf(!url)("cash (real DB)", () => {
     expect(rep.opening).toBe(100);
     expect(rep.result).toBe(rep.income - rep.expense);
     expect((await c.yearReport(years[2].id)).closed).toBe(false);
+    // Positionen ohne Kategorie: eigene Berichtszeile "Sonstiges" und Filter `none`
+    const cur = (await c.listYears()).at(-1)!;
+    const before = (await c.yearReport(cur.id)).other?.count ?? 0;
+    const bare = await c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 3, tagIds: [] }, { amount: 4, tagIds: [free] }] });
+    const other = (await c.yearReport(cur.id)).other!;
+    expect(other.count).toBe(before + 1);
+    expect(other.income).toBeGreaterThanOrEqual(3);
+    const hit = await c.listEntries({ tagIds: [c.NO_TAG] }, 1, 50);
+    expect(hit.rows.some((r) => r.id === bare)).toBe(true);
+    expect((await c.listEntries({ tagIds: [c.NO_TAG, free] }, 1, 50)).rows.some((r) => r.id === bare)).toBe(true);
+    await c.cancelEntry(bare);
+    expect((await c.yearReport(cur.id)).other?.count ?? 0).toBe(before); // Original + Storno zählen nicht
     const res = await c.yearResult(years[0].id);
     expect(res.opening).toBe(100);
     expect(res.result).toBe(res.income - res.expense);
