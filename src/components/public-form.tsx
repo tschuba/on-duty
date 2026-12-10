@@ -85,8 +85,9 @@ export async function PublicFooter() {
 }
 
 // Karte um öffentliche Formulare, hebt sie vom Seitenhintergrund ab.
-export function FormCard({ children }: { children: unknown }) {
-  return <div class="card bg-base-200 border border-base-content/15 shadow-sm"><div class="card-body">{children as never}</div></div>;
+// `compact`: schmaleres Padding unter `md` (Handy), z. B. Kassenformular.
+export function FormCard({ children, compact }: { children: unknown; compact?: boolean }) {
+  return <div class="card bg-base-200 border border-base-content/15 shadow-sm"><div class={`card-body${compact ? " p-4 md:p-6 gap-3 md:gap-4" : ""}`}>{children as never}</div></div>;
 }
 
 // Abschnitt mit Überschrift innerhalb eines Formulars.

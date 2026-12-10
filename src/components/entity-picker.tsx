@@ -75,7 +75,7 @@ export function EntityPicker({ id, name, searchUrl, selectedId, selectedName, pl
         )}
       </Box>
       {!multiple && <input type="hidden" id={id} name={name} value={selectedId ?? ""} />}
-      <ul id={listId} role="listbox" hidden class="picker-list menu menu-sm absolute left-0 right-0 top-full z-50 mt-1 max-h-60 flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 shadow" />
+      <ul id={listId} role="listbox" hidden class="picker-list menu menu-sm w-full absolute left-0 right-0 top-full z-50 mt-1 max-h-60 flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 shadow" />
       <script dangerouslySetInnerHTML={{ __html: PICKER_SCRIPT }} />
     </div>
   );
@@ -142,10 +142,20 @@ const PICKER_SCRIPT = `
       p.input.setAttribute('aria-expanded', 'false'); p.input.removeAttribute('aria-activedescendant');
       pickerOptions(p.ul).forEach(function(o) { o.setAttribute('aria-selected', 'false'); o.firstChild.classList.remove('menu-active'); });
     }
+    function pickerPlace(root, ul) {
+      // Unten zu wenig Platz (Fensterrand, mobile Leiste): nach oben öffnen bzw. Höhe begrenzen.
+      var r = root.getBoundingClientRect(), bar = window.innerWidth < 768 ? 88 : 0, max = 240;
+      var below = window.innerHeight - r.bottom - 12 - bar, above = r.top - 80;
+      var up = below < 160 && above > below;
+      ul.style.top = up ? 'auto' : ''; ul.style.bottom = up ? '100%' : '';
+      ul.style.marginTop = up ? '0' : ''; ul.style.marginBottom = up ? '0.25rem' : '';
+      ul.style.maxHeight = Math.max(120, Math.min(max, up ? above : below)) + 'px';
+    }
     function pickerOpen(root) {
       var p = pickerParts(root);
       p.ul.hidden = !p.ul.children.length;
       p.input.setAttribute('aria-expanded', p.ul.hidden ? 'false' : 'true');
+      if (!p.ul.hidden) pickerPlace(root, p.ul);
     }
     function pickerMove(root, dir) {
       var p = pickerParts(root);

@@ -89,6 +89,8 @@ Wenige feste Zustände (z. B. Alle/Anstehend/Erledigt) sind ein `select`-Abschni
 
 Speichern/Abbrechen/Löschen stehen im Kopf, nicht unter dem Formular. Jedes Formular bekommt eine feste `id`; der Kopf-Button verweist per `form="<id>"` darauf (kein JS, Enter im Feld funktioniert weiter). Löschen = eigenes kleines `<form>` im Inhalt, Button im Kopf zeigt per `form=` darauf. Bei mehreren Formularen zeigt der Kopf nur auf das Hauptformular.
 
+**Ausnahme Handy (Kassenbuchung `/cash/new`, `/cash/:id/edit`):** Unter `md` stehen Speichern und Speichern & Neu in einer festen Leiste am unteren Rand (`fixed inset-x-0 bottom-0`, `env(safe-area-inset-bottom)`), zusammen mit Betrag und Kurzfassung; der Kopf zeigt dort nur Abbrechen. Umsetzung: `FormActions mobileBar` blendet die Kopf-Buttons unter `md` aus, das Formular rendert die Leiste (beide Buttons verweisen per Submit auf dasselbe Formular). Nur für lange Formulare mit Live-Zusammenfassung verwenden.
+
 ### Icon-only (Container-Queries)
 
 Eine einzige Schwelle für alle Seiten, gemessen an der Header-Breite (Container, nicht Viewport): **`@2xl` = 672 px** (Tablet hochkant und größer).
@@ -208,7 +210,7 @@ Zwei Kategorien. Entscheidend ist nur, ob die Tabelle die **primäre Datenliste 
 
 - `class="table table-zebra w-full"`
 - Sortierbare Spalten, wo fachlich sinnvoll (Klick auf Spaltenkopf, `SortIcon` als Indikator).
-- Pagination bei potenziell langen Listen: `Pager` (`src/components/pager.tsx`, gekürztes Fenster: erste/letzte Seite, aktuelle ±1, „…“; ab 8 Seiten Sprechblase zur Seitenwahl) mit `sticky bottom-6 z-10 bg-base-100 border-t` (`bottom-6` = Höhe des fixen Versions-Footers). Der Pager steht **außerhalb** des `overflow-x-auto`-Wrappers (siehe Sticky-Regeln). Unter `md` bricht er nie um: Zähler, Seitengrößen-Select (nur `aria-label`) und aktuelle Seite; die Seitenwahl läuft immer über die Sprechblase, auch bei ≤ 7 Seiten.
+- Pagination bei potenziell langen Listen: `Pager` (`src/components/pager.tsx`, gekürztes Fenster: erste/letzte Seite, aktuelle ±1, „…“; ab 8 Seiten Sprechblase zur Seitenwahl) mit `sticky bottom-0 z-10 bg-base-100 border-t` (klebt am unteren Rand des Scroll-Containers; es gibt keinen fixen Footer mehr). Der Pager steht **außerhalb** des `overflow-x-auto`-Wrappers (siehe Sticky-Regeln). Unter `md` bricht er nie um: Zähler, Seitengrößen-Select (nur `aria-label`) und aktuelle Seite; die Seitenwahl läuft immer über die Sprechblase, auch bei ≤ 7 Seiten.
 - Empty State: Ist die Liste leer, entfällt die Tabelle samt Kopf. Stattdessen steht `<p class="text-center opacity-50 py-8">{leerer-Text}</p>`, der erklärt, warum nichts angezeigt wird (z. B. Filter, Zeitraum). Pager (und Navbar-Filter) bleiben sichtbar. Umgesetzt in members (inkl. Bewerbungen, `/applications` leitet auf `/members?status=requested`), donations (Spenden und Spender), Ausbildungsübersicht, Inventar (Liste, Felder, Vorlagen, Prüfvorlagen, Prüfungsübersicht). Jubiläen und Termine zeigen bei leerer Liste ebenfalls nur den Absatz. `admin.tsx` hat keine Leerzeile; leere Listen dort wurden nicht gemessen.
 
 ### Kleine Inline-Sub-Tabellen
