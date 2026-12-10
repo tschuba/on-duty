@@ -7,7 +7,42 @@ on:
     types: [published]
 
 jobs:
+  # Release images only: every CI job that runs on a master push must have succeeded for the tagged commit.
+  # `edge` (push to master) is not gated, so it is available as soon as it is built.
+  ci-gate:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REQUIRED: typecheck build coverage-baseline
+    steps:
+      - name: Require green CI for ${{ github.sha }}
+        run: |
+          deadline=$((SECONDS + 1200))
+          while true; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?filter=latest&per_page=100" --jq '.check_runs')
+            pending=0
+            for name in $REQUIRED; do
+              result=$(jq -r --arg n "$name" '[.[] | select(.name == $n)] | if length == 0 then "missing" elif .[0].status != "completed" then "pending" else .[0].conclusion end' <<< "$runs")
+              echo "$name: $result"
+              case "$result" in
+                success) ;;
+                missing|pending) pending=1 ;;
+                *) echo "::error::CI job '$name' did not succeed ($result) for $GITHUB_SHA; not publishing a release image"; exit 1 ;;
+              esac
+            done
+            [ "$pending" = 0 ] && exit 0
+            if [ "$SECONDS" -ge "$deadline" ]; then echo "::error::CI for $GITHUB_SHA did not finish within 20 min"; exit 1; fi
+            sleep 20
+          done
+
   build-push:
+    needs: [ci-gate]
+    # Run on push (ci-gate is skipped there) and on release once the gate has passed.
+    if: ${{ !cancelled() && (needs.ci-gate.result == 'success' || needs.ci-gate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

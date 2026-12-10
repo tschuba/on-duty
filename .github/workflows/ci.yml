@@ -10,6 +10,11 @@ permissions:
   contents: read
   actions: read
 
+# Superseded PR runs are cancelled. Master runs never are: the release gate in docker-publish.yml needs them to finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   typecheck:
     runs-on: ubuntu-latest
@@ -22,6 +27,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+
+  # Same steps as the Dockerfile build stage, so a broken tsup/Tailwind/browser-Sentry build fails here, not after the merge.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: for s in fonts htmx calendar trix leaflet cap; do node scripts/copy-$s.mjs; done
+      - run: pnpm build
 
   coverage-baseline:
     if: github.ref == 'refs/heads/master'

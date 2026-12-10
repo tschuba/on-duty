@@ -15,6 +15,7 @@ rulesets:
           required_status_checks:
             - context: "coverage-check"
             - context: "typecheck"
+            - context: "build"
             - context: "PR Title"
             - context: "Bump Version"
           strict_required_status_checks_policy: true
