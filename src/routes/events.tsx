@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { RowLink } from "../components/row-link.js";
 import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { events, eventRsvps, eventTags, mailLog, members, persons } from "../db/schema/index.js";
@@ -227,7 +228,7 @@ function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: str
               </div>
               <div class="min-w-0 space-y-1 lg:space-y-1.5">
                 {linked && <div class={`text-xs font-bold uppercase tracking-wider ${ev.visibility === "public" ? "text-primary" : "opacity-60"}`}>{t(ev.visibility === "public" ? "events.form.visibility.public" : "events.visibility.internal")}</div>}
-                <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}</div>
+                <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{linked ? <RowLink href={`/events/${ev.id}`}>{ev.title}</RowLink> : ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}</div>
                 <div class="text-sm opacity-70"><EventTimeLabel ev={ev} tz={tz} card />{(ev.location || ev.latitude != null) && <> · <EventPlace ev={ev} /></>}</div>
                 <RsvpLine ev={ev} />
                 {ev.description && <p class="text-sm opacity-70 line-clamp-3">{ev.description}</p>}

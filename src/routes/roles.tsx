@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { RowLink } from "../components/row-link.js";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
 import { eq, and, count, countDistinct, asc, isNull, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
@@ -238,7 +239,7 @@ export const rolesPage = async (c: Context<{ Variables: Variables }>, error?: { 
                           🔒
                         </span>
                       )}
-                      {r.title}
+                      <RowLink href={`/roles/${r.id}`}>{r.title}</RowLink>
                     </td>
                     {ty.allowsActiveStatus && (
                     <td>
