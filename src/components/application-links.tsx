@@ -1,4 +1,5 @@
 import { Field } from "./field.js";
+import { Menu } from "./menu.js";
 import { ImpressumHint } from "./impressum-hint.js";
 import { Icon } from "./icon.js";
 import { env } from "../env.js";
@@ -47,10 +48,10 @@ export function ApplicationLinkRows({ forms, canManageForms, liClass = "" }: { f
             <span class="text-xs opacity-60 truncate">{status.text}</span>
           </div>
           <div class="join w-full mt-2">
-            <button type="button" class="btn btn-neutral join-item flex-[2] h-11 apply-link-copy" data-url={url} title={t("applications.links.copy")} aria-label={t("applications.links.copy")} onclick="document.activeElement.blur()">
+            <button type="button" class="btn btn-neutral join-item flex-[2] h-11 apply-link-copy" data-url={url} title={t("applications.links.copy")} aria-label={t("applications.links.copy")}>
               <Icon name="icon-[tabler--clipboard]" class="h-5 w-5" />
             </button>
-            <a href={url} target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("applications.links.open")} aria-label={t("applications.links.open")} onclick="document.activeElement.blur()">
+            <a href={url} target="_blank" rel="noopener" class="btn join-item flex-1 h-11" title={t("applications.links.open")} aria-label={t("applications.links.open")}>
               <Icon name="icon-[tabler--external-link]" class="h-5 w-5" />
             </a>
             {canManageForms && (
@@ -59,7 +60,7 @@ export function ApplicationLinkRows({ forms, canManageForms, liClass = "" }: { f
                 class="btn join-item flex-1 h-11"
                 title={t("applications.links.settings")}
                 aria-label={t("applications.links.settings")}
-                onclick={`document.getElementById('form-settings-${type}').showModal();document.activeElement.blur()`}
+                onclick={`document.getElementById('form-settings-${type}').showModal()`}
               >
                 <Icon name="icon-[tabler--settings]" class="h-5 w-5" />
               </button>
@@ -73,37 +74,27 @@ export function ApplicationLinkRows({ forms, canManageForms, liClass = "" }: { f
 
 // Links zu den öffentlichen Antragsformularen (Dropdown) – gezeigt in der Mitgliederliste.
 export function ApplicationLinks({ forms, canManageForms }: { forms: Forms; canManageForms: boolean }) {
-  return (
-        <div class="dropdown dropdown-end" onfocusin={`
-          const c = this.querySelector('.dropdown-content');
-          c.style.translate = '';
-          const b = c.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 8;
-          const dx = Math.max(m - b.left, Math.min(0, vw - m - b.right));
-          if (dx) c.style.translate = dx + 'px';
-        `}>
-          <div
-            tabindex={0}
-            role="button"
-            class="btn btn-outline gap-2"
-            aria-label={`${t("applications.links.title")}: ${(["membership", "youth"] as const).map((type) => `${TYPE_LABELS[type]}: ${formatFormStatusText(forms[type]).text}`).join(", ")}`}
-          >
-            <Icon name="icon-[tabler--link]" class="h-5 w-5" />
-            <span class="@max-2xl:hidden">{t("applications.links.title")}</span>
-            <span class="flex items-center gap-2 border-l border-base-content/20 pl-2 @max-2xl:hidden">
-              {(["membership", "youth"] as const).map((type) => {
-                const status = formatFormStatusText(forms[type]);
-                return (
-                  <span key={type} class={`flex items-center gap-1 ${status.active ? "text-success" : "text-error opacity-40"}`} title={`${TYPE_LABELS[type]}: ${status.text}`}>
-                    <Icon name={type === "membership" ? "icon-[tabler--users-plus]" : "icon-[tabler--mood-boy]"} class="h-5 w-5" />
-                  </span>
-                );
-              })}
+  const label = `${t("applications.links.title")}: ${(["membership", "youth"] as const).map((type) => `${TYPE_LABELS[type]}: ${formatFormStatusText(forms[type]).text}`).join(", ")}`;
+  const trigger = (
+    <>
+      <Icon name="icon-[tabler--link]" class="h-5 w-5" />
+      <span class="@max-2xl:hidden">{t("applications.links.title")}</span>
+      <span class="flex items-center gap-2 border-l border-base-content/20 pl-2 @max-2xl:hidden">
+        {(["membership", "youth"] as const).map((type) => {
+          const status = formatFormStatusText(forms[type]);
+          return (
+            <span key={type} class={`flex items-center gap-1 ${status.active ? "text-success" : "text-error opacity-40"}`} title={`${TYPE_LABELS[type]}: ${status.text}`}>
+              <Icon name={type === "membership" ? "icon-[tabler--users-plus]" : "icon-[tabler--mood-boy]"} class="h-5 w-5" />
             </span>
-          </div>
-          <ul tabindex={0} class="dropdown-content bg-base-200 rounded-box z-50 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
-            <ApplicationLinkRows forms={forms} canManageForms={canManageForms} />
-          </ul>
-        </div>
+          );
+        })}
+      </span>
+    </>
+  );
+  return (
+    <Menu label={label} trigger={trigger} triggerClass="btn btn-outline gap-2" class="w-72">
+      <ApplicationLinkRows forms={forms} canManageForms={canManageForms} />
+    </Menu>
   );
 }
 

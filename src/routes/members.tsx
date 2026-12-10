@@ -1,4 +1,5 @@
 import { isOptedOut, saveTopicPrefs, setEventMailsEnabled, topicPrefs } from "../lib/event-mail.js";
+import { Menu } from "../components/menu.js";
 import { RowLink } from "../components/row-link.js";
 import { TopicPrefs } from "../components/topic-prefs.js";
 import { RowAction } from "../components/row-action.js";
@@ -1082,7 +1083,7 @@ export function filterMembers(all: MemberWithStatus[], statusFilter: MemberStatu
 function MembersExportButton({ empty, oob }: { empty: boolean; oob?: boolean }) {
   return (
     <li id="members-export-btn" class={empty ? "menu-disabled" : ""} title={empty ? t("common.exportEmpty") : undefined} {...(oob ? { "hx-swap-oob": "true" } : {})}>
-      <button type="button" disabled={empty} onclick="document.getElementById('members-export-modal').showModal();document.activeElement.blur()">
+      <button type="button" disabled={empty} onclick="document.getElementById('members-export-modal').showModal()">
         <Icon name="icon-[tabler--download]" class="h-5 w-5" />{t("common.export")}
       </button>
     </li>
@@ -1176,18 +1177,15 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
     <Layout title={t("members.title")} user={user}>
       <PageHeader title={<span class="flex items-center [&_details]:min-w-0"><TitleSwitch items={memberViews(user.permissions as Set<string>, "members")} /><HelpLink href="/help/members#status" label={t("help.members.aria.context")} /></span>} actions={<>
         {canReview && <span class="@max-md:hidden"><ApplicationLinks forms={forms} canManageForms={user.permissions.has("applications:manage")} /></span>}
-        <div class="dropdown dropdown-end ml-2">
-          <div tabindex={0} role="button" class="btn btn-outline btn-square" aria-label={t("common.moreActions")} title={t("common.moreActions")}>
-            <Icon name="icon-[tabler--dots]" class="h-5 w-5" />
-          </div>
-          <ul tabindex={0} class="dropdown-content menu bg-base-200 rounded-box z-10 w-72 max-w-[calc(100vw-1rem)] p-2 shadow">
+        <span class="ml-2">
+          <Menu label={t("common.moreActions")} trigger={<Icon name="icon-[tabler--dots]" class="h-5 w-5" />} class="w-72">
             {canReview && <li class="menu-title @md:hidden">{t("applications.links.title")}</li>}
             {canReview && <ApplicationLinkRows forms={forms} canManageForms={user.permissions.has("applications:manage")} liClass="@md:hidden border-b-0!" />}
             {canReview && <li class="@md:hidden"><hr class="border-base-content/15 my-1 p-0" /></li>}
             {user.permissions.has("import:run") && <li><a href="/import?kind=members"><Icon name="icon-[tabler--upload]" class="h-5 w-5" />{t("import.action")}</a></li>}
             <MembersExportButton empty={sorted.length === 0} />
-          </ul>
-        </div>
+          </Menu>
+        </span>
         {isEditor && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("members.addMember")} href="/members/new" class="btn-primary" />}
       </>} />
 
