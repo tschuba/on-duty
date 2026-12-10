@@ -243,7 +243,11 @@ const emptyItem = (key: string): ItemValues => ({ key, amount: "", description: 
 // Anzeigename der gewählten Veranstaltung (`e:<Termin-ID>` / `c:<Kassen-Veranstaltung-ID>`); freier Name hat Vorrang.
 async function eventLabelOf(ref: string, newEvent = ""): Promise<string> {
   if (newEvent) return newEvent;
-  if (ref.startsWith("e:")) return (await db.select({ title: events.title }).from(events).where(eq(events.id, ref.slice(2))).limit(1))[0]?.title ?? "";
+  if (ref.startsWith("e:")) {
+    const id = ref.slice(2);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return ""; // ungültige ID (z. B. manipulierte URL): kein Label statt DB-Fehler
+    return (await db.select({ title: events.title }).from(events).where(eq(events.id, id)).limit(1))[0]?.title ?? "";
+  }
   if (ref.startsWith("c:")) return (await listCashEvents()).find((x) => x.id === ref.slice(2))?.name ?? "";
   return "";
 }
