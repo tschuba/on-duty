@@ -30,3 +30,13 @@ describe("no freestanding <h1> in routes", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("ActionMenu (mobile menu)", () => {
+  it("passes the form to the menu entry so it submits", async () => {
+    const { ActionMenu } = await import("../components/page-header.js");
+    const html = String(await (<ActionMenu items={[{ icon: "icon-[tabler--ban]", label: "Aus", form: "f1" }]} />));
+    const menu = html.slice(html.indexOf("popover"));
+    expect(menu).toContain('type="submit"');
+    expect(menu).toContain('form="f1"');
+  });
+});
