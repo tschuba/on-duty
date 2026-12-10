@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { RowLink } from "../components/row-link.js";
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { inventoryTemplates, inventoryTemplateFieldDefs, inventoryTemplateInspections } from "../db/schema/index.js";
@@ -109,7 +110,7 @@ export async function renderTemplateList(c: any) {
             {rows.length === 0 && <tr><td colspan={4} class="text-center opacity-50 py-8">{t("inventory.itemTemplates.empty")}</td></tr>}
             {rows.map((r) => (
               <tr class="cursor-pointer hover" onclick={`location.href='${BASE}/${r.id}'`}>
-                <td class="font-medium">{r.name}</td>
+                <td class="font-medium"><RowLink href={`${BASE}/${r.id}`}>{r.name}</RowLink></td>
                 <td class="max-w-xs truncate" data-empty={!r.description || undefined}>{r.description}</td>
                 <td data-label={t("inventory.itemTemplates.colFields")}>{r.enabledFields.length + r.fieldDefs.length}</td>
                 <td data-label={t("inventory.itemTemplates.inspections")}>{r.inspections.length}</td>

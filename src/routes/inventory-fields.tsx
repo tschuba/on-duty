@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { RowLink } from "../components/row-link.js";
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { inventoryFieldDefs, inventoryFieldValues, inventoryTemplateFieldDefs } from "../db/schema/index.js";
@@ -58,7 +59,7 @@ export async function renderFieldList(c: any) {
             {defs.length === 0 && <tr><td colspan={4} class="text-center opacity-50 py-8">{t("inventory.fields.empty")}</td></tr>}
             {defs.map((d) => (
               <tr class="cursor-pointer hover" onclick={`location.href='${BASE}/${d.id}'`}>
-                <td class="font-medium">{d.name}</td>
+                <td class="font-medium"><RowLink href={`${BASE}/${d.id}`}>{d.name}</RowLink></td>
                 <td data-label={t("inventory.fields.type")}><span class="badge badge-sm badge-ghost">{t(`inventory.fields.type.${d.type}`)}</span></td>
                 <td data-label={t("inventory.fields.usageLabel")}>{t("inventory.fields.usage", { count: d.values.length })}</td>
                 <td data-empty={!d.archived || undefined}>{d.archived && <span class="badge badge-sm badge-neutral">{t("inventory.fields.archived")}</span>}</td>

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { RowLink } from "../components/row-link.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { Field, PublicDescription, RichTextField, ViewField, ViewGrid } from "../components/field.js";
@@ -934,7 +935,7 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
             const status = itemStatus(item, !!lending);
             return (
               <tr key={item.id} class="cursor-pointer hover" onclick={`window.location='/inventory/${item.id}'`}>
-                <td data-label={t("inventory.table.name")}>{item.name}</td>
+                <td data-label={t("inventory.table.name")}><RowLink href={`/inventory/${item.id}`}>{item.name}</RowLink></td>
                 <td data-label={t("inventory.table.tags")} data-empty={item.tags.length === 0 || undefined}><div class="flex flex-wrap gap-1"><TagBadges compact tags={item.tags.map((tg) => tg.tag)} /></div></td>
                 <td data-label={t("inventory.table.dueDate")} data-empty={!due || undefined} class="hidden md:table-cell">
                   {due ? <span class={due.dueDate! < today ? "text-error font-semibold" : ""}>{formatDate(due.dueDate!)} <span class="opacity-60">{due.name}</span></span> : "—"}

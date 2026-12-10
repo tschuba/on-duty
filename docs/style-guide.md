@@ -275,7 +275,7 @@ Muster für „eine von wenigen Optionen wählen" (z. B. Vorlagenauswahl in `GET
 Jede Detailseite im Umfang (members, inventory, events, roles, role-types, donors, donations, admin/users, admin/permissions) öffnet zuerst read-only:
 
 - `GET /:id` = Read-only-Ansicht (`ViewGrid` + `ViewField` aus `src/components/field.tsx`, nie lokal neu definieren), `GET /:id/edit` = Formular. Ohne Schreibrecht leitet `/:id/edit` auf `/:id` um (entfällt bei `/inventory/fields`, `/inventory/inspection-templates`, `/inventory/templates`: ein einziges Recht `inventory:configure`, kein Leserecht). „Neu“-Formulare öffnen direkt im Bearbeiten-Modus.
-- Listen-Zeilenklick (auch bei Einträgen der Terminliste) führt auf `/:id`. Nach Speichern: Redirect auf `/:id` + Toast; bei Validierungsfehler im Formular bleiben.
+- Listen-Zeilenklick (auch bei Einträgen der Terminliste) führt auf `/:id`. Jede Zeile mit `onclick`-Navigation enthält in der Hauptzelle zusätzlich einen `RowLink` (`src/components/row-link.tsx`) mit demselben Ziel, damit sie per Tastatur und Screenreader erreichbar ist. Nach Speichern: Redirect auf `/:id` + Toast; bei Validierungsfehler im Formular bleiben.
 - Read-only-Header: `DetailActions` (`src/components/page-header.tsx`) – „Löschen“ (`btn-outline btn-error`, nur mit Löschrecht), optional „Kopieren“ (`copyHref`, `btn-outline btn-primary`), rechts davon „Bearbeiten“ (`btn-primary`, `pencil`, nur mit Schreibrecht).
 - Formular-Header: `FormActions` mit `cancelHref` (Abbrechen → `/:id`, Rückfrage bei Änderungen), Verwerfen, Speichern. Kein Löschen im Formular.
 - Ausgenommen: anniversary-years, applications, Einstellungsseiten ohne Datensatz (`/admin/config`, `/organisation`, `/account`).
