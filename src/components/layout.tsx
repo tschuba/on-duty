@@ -137,37 +137,48 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                   </div>
                 </div>
               }>
-                <li class="pointer-events-none mb-1">
-                  <div class="flex w-full flex-row items-center gap-3">
+                <li class="mb-1">
+                  <a href="/account" class="flex w-full flex-row items-center gap-3">
                     <div class="avatar avatar-placeholder shrink-0"><div class="bg-primary text-primary-content w-10 rounded-full"><span>{initials}</span></div></div>
-                    <div class="min-w-0 flex-1"><div class="truncate font-semibold">{user.name}</div><div class="truncate text-xs opacity-60">{user.email}</div></div>
-                  </div>
-                </li>
-                <li class="m-0 border-t border-base-content/20 p-0" aria-hidden="true" />
-                {counts && <AdminMenuItems user={user} counts={counts} />}
-                <li class="menu-title mt-1">{t("common.theme")}</li>
-                <li class="flex flex-row gap-1 hover:bg-transparent">
-                  {([["light", "icon-[tabler--sun]"], ["auto", "icon-[tabler--clock]"], ["dark", "icon-[tabler--moon]"]] as const).map(([m, icon]) => (
-                    <button
-                      type="button"
-                      data-theme-opt={m}
-                      title={t(`common.theme.${m}`)}
-                      aria-label={t(`common.theme.${m}`)}
-                      class="theme-opt flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-field px-1 py-2"
-                      onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}`}
-                    >
-                      <Icon name={icon} class="h-5 w-5" />
-                      <span class="text-xs">{t(`common.theme.${m}`)}</span>
-                    </button>
-                  ))}
-                </li>
-                <li class="mt-2 border-t border-base-content/20 pt-2">
-                  <a href="/account" class="flex w-full items-center gap-2 px-3 py-2"><Icon name="icon-[tabler--user-circle]" class="h-5 w-5" />{t("common.nav.account")}</a>
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate font-semibold">{user.name}</div>
+                      <div class="truncate text-xs opacity-60">{user.email}</div>
+                      <div class="text-xs text-primary">{t("common.nav.accountManage")} ›</div>
+                    </div>
+                  </a>
                 </li>
                 <li>
                   <form action="/logout" method="post" class="p-0">
-                    <button type="submit" class="flex w-full items-center gap-2 px-3 py-2"><Icon name="icon-[tabler--logout]" class="h-5 w-5" />{t("common.logout")}</button>
+                    <button type="submit" class="flex min-h-11 w-full items-center gap-3 px-3"><Icon name="icon-[tabler--logout]" class="h-5 w-5" />{t("common.logout")}</button>
                   </form>
+                </li>
+                <li class="m-0 border-t border-base-content/20 p-0" aria-hidden="true" />
+                <li class="hover:bg-transparent">
+                  <div class="flex min-h-12 w-full flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
+                    <span>{t("common.theme")}</span>
+                    <div class="join" role="group" aria-label={t("common.theme")}>
+                      {([["light", "icon-[tabler--sun]"], ["auto", "icon-[tabler--device-desktop]"], ["dark", "icon-[tabler--moon]"]] as const).map(([m, icon]) => (
+                        <button
+                          type="button"
+                          data-theme-opt={m}
+                          title={t(`common.theme.${m}`)}
+                          aria-label={t(`common.theme.${m}`)}
+                          class="theme-opt join-item btn btn-sm btn-outline border-base-300"
+                          onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}`}
+                        >
+                          <Icon name={icon} class="h-5 w-5" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </li>
+                {counts && <AdminMenuItems user={user} counts={counts} />}
+                <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
+                  <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
+                    <a href={SOURCE_REPO_URL} target="_blank" rel="noopener noreferrer" class="link link-hover">{t("common.nav.license")}</a>
+                    <span aria-hidden="true">·</span>
+                    <a href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`} target="_blank" rel="noopener noreferrer" class="link link-hover">{t("common.nav.version")} {APP_VERSION}</a>
+                  </div>
                 </li>
             </Menu>
           </div>
@@ -184,7 +195,6 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           </div>
         </div>
       </div>
-        <footer class="sticky bottom-0 mt-auto h-6 shrink-0 px-4 flex items-center justify-center gap-3 text-xs text-base-content/60 bg-base-100 pointer-events-none"><a href={SOURCE_REPO_URL} target="_blank" rel="noopener" class="link link-hover pointer-events-auto">{t("common.footer.source")}</a><a href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`} target="_blank" rel="noopener" class="link link-hover pointer-events-auto">v{APP_VERSION}</a></footer>
         </div>
         {user && counts && (
           <div class="drawer-side z-50 is-drawer-close:overflow-visible">
