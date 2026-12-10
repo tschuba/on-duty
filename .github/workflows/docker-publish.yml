@@ -73,9 +73,35 @@ jobs:
             type=semver,pattern={{major}}
 
       - uses: docker/build-push-action@v7
+        id: build
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Der Multi-Arch-Build ist langsam; die Layer (pnpm-Install, Build) kommen aus dem GitHub-Cache.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Herkunftsnachweis und SBOM hängen als Attestation am Image-Index (in GHCR als „unknown/unknown“ sichtbar).
+          provenance: mode=max
+          sbom: true
+
+      # Nur Bericht (exit-code 0): ein Fund blockiert weder `edge` noch ein Release. Ergebnis steht im Job-Log und in der Zusammenfassung.
+      - name: Scan image (report only)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/tschuba/on-duty@${{ steps.build.outputs.digest }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table
+          output: trivy.txt
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Scan summary
+        if: always()
+        run: |
+          { echo '### Trivy (HIGH, CRITICAL, fix available)'; echo '```'; cat trivy.txt 2>/dev/null || echo 'no report'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

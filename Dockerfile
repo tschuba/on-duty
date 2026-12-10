@@ -40,4 +40,9 @@ COPY docs/observability/dashboard.json ./docs/observability/dashboard.json
 COPY branding ./branding
 COPY LICENSE ./LICENSE
 EXPOSE 3000
+# Gilt auch für Einmal-Container, die dieses Image mit anderem `command` nutzen (zitadel-init*, openobserve-init):
+# dort lauscht nichts auf Port 3000, der Check schlägt fehl, ohne dass es etwas bewirkt (kein Neustart durch Docker).
+# Compose-Dateien setzen ihren eigenen Check für `app`.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://localhost:3000/health > /dev/null || exit 1
 CMD ["node", "--import", "./dist/lib/otel.js", "dist/entrypoint.js"]

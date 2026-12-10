@@ -338,6 +338,7 @@ Die App loggt mit Pino auf stdout (`docker logs`).
 - Jeder Request erhält eine ID (`X-Request-Id` des Proxys oder neu erzeugt), die in jeder Log-Zeile und im Response-Header steht. Bei einem Serverfehler zeigt die 500-Seite sie als „Fehler-ID“ – damit lässt sich die Log-Zeile finden.
 - Es werden nur IDs geloggt, keine Namen, E-Mails oder IBANs. Die Redaction (`email`, `iban`, `password`, `authorization`, `cookie`) greift nur auf Feldnamen, nicht in Freitext.
 - `/health` prüft die Datenbank (`select 1`): `200` bei Erfolg, `503` bei Fehler, ohne Details. Der Compose-Healthcheck nutzt das automatisch.
+- Das Image hat selbst einen `HEALTHCHECK` (`/health` auf Port 3000, gilt auch für `docker run` ohne Compose). Die Einmal-Container (`zitadel-init`, `zitadel-init-hooks`, `openobserve-init`) nutzen dasselbe Image mit anderem `command`; ihr Check ist in den Compose-Dateien abgeschaltet (`healthcheck: disable: true`), sonst stünden sie als `unhealthy` da. Neue Dienste mit diesem Image, die nicht auf Port 3000 lauschen, brauchen dasselbe.
 
 ### Live-Logs (optional)
 

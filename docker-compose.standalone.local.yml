@@ -16,12 +16,18 @@ services:
 
   zitadel-init:
     image: on-duty-standalone-local:latest
+    healthcheck:
+      disable: true # Einmal-Container: der HEALTHCHECK des Images prüft Port 3000
 
   openobserve-init:
     image: on-duty-standalone-local:latest
+    healthcheck:
+      disable: true # Einmal-Container: der HEALTHCHECK des Images prüft Port 3000
 
   zitadel-init-hooks:
     image: on-duty-standalone-local:latest
+    healthcheck:
+      disable: true # Einmal-Container: der HEALTHCHECK des Images prüft Port 3000
     environment:
       # *.localhost resolves to loopback, so the public URL is unreachable here -> go straight to the app network.
       # Host-Modus (scripts/dev-stack.sh) setzt WEBHOOK_URL auf host.docker.internal.
