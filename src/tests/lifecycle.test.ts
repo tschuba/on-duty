@@ -98,3 +98,31 @@ describe("installFatalHandlers", () => {
     expect(exit).toHaveBeenCalledWith(1);
   });
 });
+
+describe("installShutdown with background tasks", () => {
+  it("waits for tracked tasks before closing the pool", async () => {
+    const { track } = await import("../lib/background.js");
+    let finish!: () => void;
+    track(new Promise<void>((r) => { finish = () => { order.push("task"); r(); }; }));
+    const s = setup({ graceMs: 500 });
+    s.proc.emit("SIGTERM");
+    await settle();
+    expect(order).toEqual(["server.close"]);
+    finish();
+    await settle();
+    expect(order).toEqual(["server.close", "task", "sentry", "otel", "pool", "exit:0"]);
+  });
+
+  it("logs the pending count and goes on when tasks outlast the grace period", async () => {
+    const { track, pendingCount } = await import("../lib/background.js");
+    const stuck = new Promise<void>(() => {});
+    track(stuck);
+    const before = pendingCount();
+    const s = setup({ graceMs: 50 });
+    s.proc.emit("SIGTERM");
+    await new Promise((r) => setTimeout(r, 120));
+    expect(logger.warn).toHaveBeenCalledWith({ pending: before }, expect.stringContaining("background tasks"));
+    expect(order).toContain("pool");
+    expect(s.exit).toHaveBeenCalledWith(0);
+  });
+});
