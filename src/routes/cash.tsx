@@ -94,6 +94,9 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
   );
 }
 
+// Betragsfarbe nach Richtung; stornierte/gegengebuchte Buchungen bleiben neutral und durchgestrichen.
+const amountTone = (direction: string, status: string) =>
+  status === "cancelled" || status === "reversed" ? "opacity-50 line-through" : direction === "income" ? "text-success" : "text-error";
 const DIR_RADIO = { income: "checked:bg-success checked:text-success-content checked:border-success", expense: "checked:bg-error checked:text-error-content checked:border-error" } as const;
 const SET_DATE = (id: string, offset: number) => `var d=new Date();d.setDate(d.getDate()+(${offset}));document.getElementById('${id}').value=d.toLocaleDateString('sv')`;
 
@@ -699,7 +702,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
                   <tr key={r.id} class="cursor-pointer hover" onclick={`location.href='/cash/${r.id}'`}>
                     <td data-label={t("cash.table.date")} class="whitespace-nowrap">{formatDate(r.paidDate ?? r.bookingDate)}</td>
                     <td><a href={`/cash/${r.id}`} class="link link-hover">{r.description ?? "—"}</a></td>
-                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap tabular-nums ${r.direction === "income" ? "text-success" : "text-error"}`}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</td>
+                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap tabular-nums ${amountTone(r.direction, r.status)}`}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</td>
                     <td data-label={t("cash.table.status")} data-empty={r.status === "booked" ? "" : undefined}>{r.status !== "booked" && <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{t(`cash.status.${r.status}`)}</span>}</td>
                   </tr>
                 ))}
@@ -1060,8 +1063,10 @@ cashRoutes.get("/", report, async (c) => {
         {canManage && unbooked > 0 && <SummaryBadge tone="badge-warning" tier={3}>{unbooked} {t("cash.stats.unbooked")}</SummaryBadge>}
       </>}>
       <StatGrid id="cash-stats" cols={2 + (openRec.income.count > 0 ? 1 : 0) + (openRec.expense.count > 0 ? 1 : 0) + (canManage ? 1 : 0)}>
-        <StatCard label={t("cash.stats.balance")} value={eur(balance)} />
-        <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} />
+        <StatCard label={t("cash.stats.balance")} value={eur(balance)} tone={balance < 0 ? "text-error" : balance > 0 ? "text-success" : undefined}>
+          {(openRec.income.count > 0 || openRec.expense.count > 0) && <div class="stat-desc whitespace-normal">{t("cash.stats.afterOpen", { amount: eur(balance + openRec.income.total - openRec.expense.total).replace(/\s/g, "\u00a0") })}</div>}
+        </StatCard>
+        <StatCard label={t("cash.stats.result", { label: cur?.label ?? "" })} value={res ? eur(res.result) : "–"} tone={res && res.result < 0 ? "text-error" : undefined} />
         {openTile("income", openRec.income)}
         {openTile("expense", openRec.expense)}
         {canManage && <StatCard label={t("cash.stats.unbooked")} value={unbooked} tone={unbooked ? "text-warning" : undefined} href="/donations" link="view" />}
@@ -1118,7 +1123,7 @@ cashRoutes.get("/", report, async (c) => {
                     <td data-label={t("cash.table.tags")} data-empty={!tagNames.length || undefined}>
                       <div class="flex flex-wrap gap-1">{tagNames.map((n) => <span class="badge badge-ghost badge-sm">{n}</span>)}</div>
                     </td>
-                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap">{sign(r) < 0 ? "−" : "+"}{eur(r.total)}</td>
+                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap tabular-nums ${amountTone(r.direction, r.status)}`}>{sign(r) < 0 ? "−" : "+"}{eur(r.total)}</td>
                     <td data-label={t("cash.table.status")}>
                       <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{r.reversesEntryId ? t("cash.table.correction") : t(`cash.status.${r.status}`)}</span>
                       {r.status === "open" && <div class="text-xs opacity-60">{t("cash.table.openSince", { days: daysOpen(r.bookingDate) })}</div>}
@@ -1241,10 +1246,10 @@ cashRoutes.get("/:id", read, async (c) => {
             <tr>
               <td>{n + 1}</td><td>{i.description ?? "—"}</td>
               <td><div class="flex flex-wrap gap-1">{i.tagIds.map((id) => <span class="badge badge-ghost badge-sm">{tagName.get(id) ?? id}</span>)}</div></td>
-              <td class={`text-right tabular-nums whitespace-nowrap ${struck ? "line-through" : ""}`}>{sgn}{eur(i.amount)}</td>
+              <td class={`text-right tabular-nums whitespace-nowrap ${amountTone(e.direction, e.status)}`}>{sgn}{eur(i.amount)}</td>
             </tr>
           ))}</tbody>
-          <tfoot><tr class="font-semibold"><td colspan={3}>{t("cash.form.total")}</td><td class="text-right tabular-nums whitespace-nowrap">{sgn}{eur(e.total)}</td></tr></tfoot>
+          <tfoot><tr class="font-semibold"><td colspan={3}>{t("cash.form.total")}</td><td class={`text-right tabular-nums whitespace-nowrap ${amountTone(e.direction, e.status)}`}>{sgn}{eur(e.total)}</td></tr></tfoot>
         </table>
       </div>
       {canCancel && e.status === "booked" && !e.reversesEntryId && (
