@@ -31,7 +31,7 @@ export function StatsBar({ storageKey, label, summary, children }: { storageKey:
         <span data-stats-summary class="hidden min-w-0 flex-1 items-center justify-start gap-1 overflow-x-auto [scrollbar-width:none]">{summary}</span>
       </button>
       <div data-stats-body class="grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 motion-reduce:transition-none [&[data-collapsed]]:grid-rows-[0fr]">
-        <div class="min-h-0 overflow-hidden -mx-2 px-2">{children}</div>
+        <div class="min-h-0 overflow-hidden -mx-2 px-2 -my-1 py-1">{children}</div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: JS }} />
     </div>
