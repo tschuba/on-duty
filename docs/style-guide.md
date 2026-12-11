@@ -272,6 +272,14 @@ Muster für „eine von wenigen Optionen wählen" (z. B. Vorlagenauswahl in `GET
 - Inhalt: `TagAvatar` (Icon + Farbe aus `TAG_STYLES`, ohne Eintrag dezent neutral) links, rechts Textblock mit `space-y-1` (ab `lg` `space-y-1.5`): Titel (`font-medium`), Beschreibung (`text-sm opacity-70 line-clamp-2`), Zählzeile (`text-sm opacity-60`, Nullteile entfallen).
 - Die Option „leer/ohne" steht zuerst und ist gestrichelt (`border-dashed`).
 
+### Kassen-Veranstaltungen (`/cash?view=events`, `/cash/events/:id`)
+
+Abwandlung der Datumsblock-Liste als Tabelle (`table-cards` unter `md`): links Datumsblock (`bg-primary text-primary-content`, bei vergangenen `bg-base-300`), Spalten Name / Offen / Ergebnis. Laufende Veranstaltungen tragen einen Balken in `primary` und das Badge „Läuft“.
+
+- **Gruppen:** „Laufend und anstehend“ ist immer sichtbar (`h2`), „Vergangen“ ist ein einklappbares `details` im Archiv-Stil (kleine graue Versalien-Überschrift mit Icon, Zähler und Gesamtergebnis; Tabelle auf `bg-base-200/60` mit dünnem Rand ab `md`). Jahrestrenner nur, wenn die Gruppe mehrere Jahre umfasst.
+- **Offen:** Offene Buchungen erscheinen nur als gelbes Badge („{amount} offen ({count})“), das Ergebnis schließt sie aus. Vergangene Veranstaltungen mit offenen Buchungen bekommen einen Balken in `warning`. Der Balken liegt ab `md` an der ersten `td` (am `tr` wird er nicht gezeichnet), darunter am `tr`.
+- **Detail:** Kopf mit Zeitraum, Termin-Link und Primäraktion „Neue Buchung“; Statistikkarten für Einnahmen, Ausgaben, Ergebnis und Offen. Die Offen-Karte ist eine filternde Kachel (Link auf `/cash?status=open&event=<id>`). Darunter Verhältnisbalken und Buchungstabelle mit offenen Buchungen zuerst.
+
 ## Detail-Seiten (Read-only/Edit)
 
 Jede Detailseite im Umfang (members, inventory, events, roles, role-types, donors, donations, admin/users, admin/permissions) öffnet zuerst read-only:

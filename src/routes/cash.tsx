@@ -544,6 +544,7 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
                   const year = (r.to ?? r.from ?? "").slice(0, 4);
                   const prevYear = i ? (g.rows[i - 1].to ?? g.rows[i - 1].from ?? "").slice(0, 4) : "";
                   const yearRows = g.rows.filter((x) => (x.to ?? x.from ?? "").slice(0, 4) === year);
+                  const yearTotal = yearRows.reduce((a, x) => a + x.result, 0);
                   const showYear = g.key === "past" && multiYear && year !== prevYear;
                   const running = !!(r.from ?? r.to) && (r.from ?? r.to)! <= today && (r.to ?? r.from)! >= today;
                   const start = r.from ?? r.to;
@@ -552,7 +553,7 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
                   return (<>
                     {showYear && (
                       <tr><td colspan={4} class="py-1 text-xs font-semibold tracking-wider opacity-60">
-                        {year || "—"} <span class="font-normal">· {t("cash.events.yearSummary", { count: yearRows.length, result: signed(yearRows.reduce((a, x) => a + x.result, 0)) })}</span>
+                        {year || "—"} <span class="font-normal">· {yearTotal === 0 ? t("cash.events.yearSummary", { count: yearRows.length }) : t("cash.events.yearSummaryResult", { count: yearRows.length, result: signed(yearTotal) })}</span>
                       </td></tr>
                     )}
                     <tr class={`cursor-pointer hover max-md:border-l-4! ${bar.tr}`} onclick={`location.href='/cash/events/${r.id}'`}>
