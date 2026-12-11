@@ -139,6 +139,7 @@ export function ChipInput({ name, label, placeholder, values, max, maxFrom, spli
             if (!preset && root.dataset.createFrom) {
               var df = document.querySelector(root.dataset.createFrom);
               if (df && df.value) { fresh = value; value = 'new:' + df.value + ':' + value; }
+              else if (!df) { fresh = value; value = 'new:?:' + value; }
             }
             var ci = !root.dataset.case, key = ci ? value.toLowerCase() : value;
             var exists = Array.from(root.querySelectorAll('[data-chip]')).some(function(s){
