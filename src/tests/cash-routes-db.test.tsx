@@ -51,9 +51,10 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     expect((await req("GET", "/new")).status).toBe(302);
     await ok("POST", "/settings", { mode: "calendar", cutoff: "01-06", basis: "paid", back: "/cash" });
     await ok("POST", "/settings", { mode: "bogus" });
-    await ok("POST", "/open", { mode: "calendar", cutoff: "01-06", basis: "paid", date: today, amount: "0" });
-    await ok("POST", "/open", { mode: "calendar", cutoff: "01-06", basis: "paid", date: today, amount: "100" });
-    await ok("POST", "/open-zero", { mode: "calendar", cutoff: "01-06", basis: "paid", date: today });
+    // Ohne Betrag: Fehler (kein Jahr); mit 0: nur das Jahr; danach ist die Kasse eröffnet.
+    expect((await req("POST", "/open", { mode: "calendar", basis: "paid", date: today })).status).toBe(422);
+    await ok("POST", "/open", { mode: "calendar", basis: "paid", date: today, amount: "0" });
+    await ok("POST", "/open", { mode: "calendar", basis: "paid", date: today, amount: "100" });
 
     // Buchen
     const [{ id: inTag }] = await db.insert(s.cashTags).values({ name: "RtFest", direction: "income" }).returning();

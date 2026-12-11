@@ -52,6 +52,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/open-cash.ts`],
+  outfile: `${root}public/js/open-cash.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/busy.ts`],
   outfile: `${root}public/js/busy.min.js`,
   bundle: true,

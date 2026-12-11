@@ -12,7 +12,8 @@ import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { ChipInput } from "../components/chip-input.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
-import { CashSettingsFields, CashSettingsForm } from "../components/cash-settings-form.js";
+import { CashSettingsForm } from "../components/cash-settings-form.js";
+import { OpenCashWizard, type OpenError, type OpenValues } from "../components/open-cash-wizard.js";
 import { cutoffFromStart } from "../lib/fiscal-start.js";
 import { Layout } from "../components/layout.js";
 import { ActionMenu, DetailActions, HeaderAction, FormActions, PageHeader } from "../components/page-header.js";
@@ -429,25 +430,36 @@ cashRoutes.post("/settings", manage, async (c) => {
   return c.redirect(dest);
 });
 
-// Eröffnen: Einstellungen speichern, dann Eröffnungsbuchung oder Bestand 0.
-async function openHandler(c: any, zero: boolean) {
+// Eröffnen: Einstellungen speichern, dann Eröffnungsbuchung (Betrag ≠ 0) oder nur das erste Jahr (Betrag 0).
+// Ein leeres Feld ist ein Fehler: Der Betrag wird bewusst eingegeben, auch wenn er 0 ist.
+const OPEN_FIELD: Record<string, "mode" | "cutoff" | "basis" | "date" | "amount"> = {
+  invalidMode: "mode", invalidCutoff: "cutoff", invalidBasis: "basis", invalidDate: "date", future: "date", invalidOpening: "amount", invalidAmount: "amount",
+};
+cashRoutes.post("/open", manage, async (c) => {
   const user = c.get("user");
   const body = await c.req.parseBody();
   try {
     await saveCashSettings(settingsFrom(body));
     const date = trimmed(body, "date");
-    if (zero) await startWithZero(date);
-    else {
-      const amount = num(trimmed(body, "amount"));
-      if (!Number.isFinite(amount) || amount === 0) throw new CashError("invalidAmount");
-      await openCash(amount, date, { userId: user.id });
-    }
+    const raw = trimmed(body, "amount");
+    const amount = num(raw);
+    if (!raw || !Number.isFinite(amount)) throw new CashError("invalidOpening");
+    if (amount === 0) await startWithZero(date);
+    else await openCash(amount, date, { userId: user.id });
     setFlash(c, t("cash.flash.opened"), "success");
-  } catch (e) { setFlash(c, errText(e), "error"); }
-  return c.redirect("/cash");
-}
-cashRoutes.post("/open", manage, (c) => openHandler(c, false));
-cashRoutes.post("/open-zero", manage, (c) => openHandler(c, true));
+    return c.redirect("/cash");
+  } catch (e) {
+    const message = errText(e);
+    if (e instanceof CashError && e.code === "alreadyStarted") { setFlash(c, message, "error"); return c.redirect("/cash"); }
+    const field = e instanceof CashError ? OPEN_FIELD[e.code] : undefined;
+    const values = { mode: String(body.mode ?? ""), cutoff: trimmed(body, "cutoff"), start: trimmed(body, "start"), basis: String(body.basis ?? ""), date: trimmed(body, "date"), amount: trimmed(body, "amount") };
+    return c.html(
+      <Layout title={t("cash.title")} user={user}>
+        <PageHeader title={t("cash.title")} />
+        <OpenCash settings={await loadCashSettings()} canManage values={values} error={{ field, message }} />
+      </Layout>, 422);
+  }
+});
 
 // ── Tags ────────────────────────────────────────────────────────────────────
 
@@ -858,24 +870,9 @@ function ReportView({ rep, full, by, prevLabel, org }: { rep: YearReport; full: 
   );
 }
 
-function OpenCash({ settings, canManage }: { settings: CashSettings; canManage: boolean }) {
+function OpenCash({ settings, canManage, values, error }: { settings: CashSettings; canManage: boolean; values?: OpenValues; error?: OpenError }) {
   if (!canManage) return <p class="text-center opacity-50 py-8">{t("cash.error.noYear")}</p>;
-  return (
-    <section class="max-w-xl">
-      <h2 class="text-lg font-semibold mb-2">{t("cash.open.title")}</h2>
-      <p class="opacity-70 mb-4">{t("cash.open.body")}</p>
-      <form method="post" action="/cash/open" class="flex flex-col gap-4">
-        <CashSettingsFields settings={settings} id="cash-open" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t("cash.open.date")} required><input type="date" name="date" value={todayStr()} max={todayStr()} class="input w-full" /></Field>
-          <Field label={t("cash.open.amount")}><input type="text" inputmode="decimal" name="amount" class="input w-full" placeholder={t("cash.open.amount")} /></Field>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="submit" class="btn btn-primary">{t("cash.open.submit")}</button>
-        </div>
-      </form>
-    </section>
-  );
+  return <OpenCashWizard settings={settings} values={values} error={error} />;
 }
 
 cashRoutes.get("/", report, async (c) => {
