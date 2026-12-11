@@ -64,7 +64,7 @@ function signedAmount(s: string): { value: number; sign: Direction | "" } {
 
 // ── Formular ────────────────────────────────────────────────────────────────
 
-type TagRow = { id: string; name: string; direction: string | null; active: boolean; meaning: string | null };
+type TagRow = { id: string; name: string; direction: Direction | null; active: boolean; meaning: string | null };
 type ItemValues = { key: string; amount: string; description: string; tagIds: string[] };
 type FormValues = { direction: Direction | ""; bookingDate: string; description: string; receiptRef: string; eventRef: string; newEvent: string; paid: boolean; paidDate: string; items: ItemValues[] };
 
