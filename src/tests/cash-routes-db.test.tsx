@@ -89,7 +89,10 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("GET", `/${done.id}`);
     await ok("GET", `/${open[0].id}`);
     await ok("GET", "/00000000-0000-0000-0000-000000000000");
-    await ok("GET", `/${open[0].id}/edit`);
+    // Beim Bearbeiten trägt das Formular die gespeicherte Art (Beträge sind vorzeichenlos); neue Buchungen haben sie nicht.
+    const editHtml = await (await ok("GET", `/${open[0].id}/edit`)).text();
+    expect(editHtml).toContain(`data-saved-dir="${open[0].direction}"`);
+    expect(await (await ok("GET", "/new")).text()).not.toContain("data-saved-dir");
     await ok("GET", `/${done.id}/edit`);
     await ok("POST", `/${open[0].id}/edit`, { direction: "expense", bookingDate: today, amount_0: "6", tags_0: outTag });
     await ok("POST", `/${open[0].id}/edit`, { direction: "expense", bookingDate: today, amount_0: "", tags_0: outTag });

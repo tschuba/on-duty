@@ -161,7 +161,8 @@ const SUMMARY_SCRIPT = (labels: string) => `(function(){
     var cats=catChips(), cd={};cats.forEach(function(c){cd[c.dir]=1});
     var cks=Object.keys(cd);
     // Rangfolge: Vorzeichen, dann eindeutige Kategorie, dann positiver Betrag = Einnahme.
-    var dir=mixed?'':(ks[0]||(cks.length===1?cks[0]:'')||(cks.length>1?'':(pos?'income':'')));
+    // Rückfall beim Bearbeiten: die gespeicherte Art (Beträge sind dort vorzeichenlos), solange nichts anderes ableitbar ist.
+    var dir=mixed?'':(ks[0]||(cks.length===1?cks[0]:'')||(cks.length>1?'':(f0.dataset.savedDir||(pos?'income':''))));
     f0.querySelector('[name=direction]').value=dir;
     f0.querySelectorAll('[data-dir-badge]').forEach(function(b){b.className=b.dataset[b.dataset.dirBadge===dir?'on':'off']});
     var w=f0.querySelector('[data-mixed-warning]'); if(w)w.classList.toggle('hidden',!mixed);
@@ -186,13 +187,13 @@ const SUMMARY_SCRIPT = (labels: string) => `(function(){
   window.cashSummary();
 })();`;
 
-function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, saveAndNew }: {
-  values: FormValues; tags: TagRow[]; eventLabel: string; action: string; id: string; error?: string; lockPaid?: boolean; saveAndNew?: boolean;
+function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, saveAndNew, savedDirection }: {
+  values: FormValues; tags: TagRow[]; eventLabel: string; action: string; id: string; error?: string; lockPaid?: boolean; saveAndNew?: boolean; savedDirection?: Direction;
 }) {
   const split = values.items.length > 1;
   const moreOpen = !!(values.receiptRef || values.eventRef || values.newEvent);
   return (
-    <form id={id} method="post" action={action} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
+    <form id={id} method="post" action={action} data-saved-dir={savedDirection || undefined} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
       oninput="cashSummary()" onchange="cashSummary()">
       <div class="flex flex-col gap-3 md:gap-4 min-w-0">
       {error && <div class="alert alert-error" role="alert">{error}</div>}
@@ -437,7 +438,7 @@ cashRoutes.get("/:id/edit", manage, async (c) => {
   return c.html(
     <Layout title={t("cash.editEntry")} user={user}>
       <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
-      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid />
+      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid savedDirection={e.direction} />
     </Layout>,
   );
 });
@@ -455,7 +456,7 @@ cashRoutes.post("/:id/edit", manage, async (c) => {
     return c.html(
       <Layout title={t("cash.editEntry")} user={user}>
         <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
-        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid />
+        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid savedDirection={v.direction || undefined} />
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");
