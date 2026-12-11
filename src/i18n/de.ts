@@ -2390,6 +2390,7 @@ export const de = {
   "cash.flash.reversed": "Stornobuchung angelegt.",
   "cash.flash.opened": "Kasse eröffnet.",
   "cash.stats.balance": "Kassenstand",
+  "cash.stats.afterOpen": "nach offenen Posten: {amount}",
   "cash.stats.result": "Ergebnis {label}",
   "cash.stats.openIncome": "Offene Forderungen",
   "cash.stats.openExpense": "Offene Zahlungen",
