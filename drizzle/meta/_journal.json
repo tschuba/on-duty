@@ -736,6 +736,27 @@
       "when": 1796939744029,
       "tag": "0104_chemical_landau",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797009671702,
+      "tag": "0105_cash_item_amount_signed",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797009680970,
+      "tag": "0106_cash_signed_amounts_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797009698722,
+      "tag": "0107_cash_drop_direction",
+      "breakpoints": true
     }
   ]
 }

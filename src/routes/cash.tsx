@@ -62,11 +62,14 @@ function signedAmount(s: string): { value: number; sign: Direction | "" } {
   return { value: num(m?.[2] ?? ""), sign };
 }
 
+// Betrag mit Vorzeichen als Zahl (ohne Vorzeichen = positiv); NaN bei ungültiger Eingabe.
+const signedNum = (s: string) => { const a = signedAmount(s); return a.sign === "expense" ? -a.value : a.value; };
+
 // ── Formular ────────────────────────────────────────────────────────────────
 
 type TagRow = { id: string; name: string; direction: Direction | null; active: boolean; meaning: string | null; uses?: number };
 type ItemValues = { key: string; amount: string; description: string; tagIds: string[] };
-type FormValues = { direction: Direction | ""; bookingDate: string; description: string; receiptRef: string; eventRef: string; newEvent: string; paid: boolean; paidDate: string; items: ItemValues[] };
+type FormValues = { bookingDate: string; description: string; receiptRef: string; eventRef: string; newEvent: string; paid: boolean; paidDate: string; items: ItemValues[] };
 
 const BADGE = "badge-ghost";
 // Schnellauswahl: die meistgenutzten Kategorien (Gleichstand: Name); alle übrigen erscheinen nur beim Tippen im Dropdown.
@@ -81,9 +84,9 @@ const presetsOf = (tags: TagRow[]) => tags.filter((x) => x.active && x.meaning !
 const allPresets = (tags: TagRow[], keep: string[] = []) => tags.filter((x) => (x.meaning !== "opening" && x.meaning !== "deposit") || keep.includes(x.id)).map((x) => ({ key: x.id, label: x.name, badge: BADGE, direction: x.direction }));
 
 function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
-  // Ohne Aufteilung (group data-split=0) ist die Position ein großes Betragsfeld mit Kategorie-Chips.
+  // Das große Betragsfeld gilt mit und ohne Aufteilung.
   return (
-    <div class="grid grid-cols-1 gap-3 items-start group-data-[split=0]/items:md:grid-cols-[14rem_minmax(0,1fr)] group-data-[split=1]/items:sm:grid-cols-[10rem_minmax(0,1fr)] group-data-[split=1]/items:rounded-box group-data-[split=1]/items:border group-data-[split=1]/items:border-base-300 group-data-[split=1]/items:bg-base-100 group-data-[split=1]/items:p-3" data-item>
+    <div class="grid grid-cols-1 gap-3 items-start md:grid-cols-[14rem_minmax(0,1fr)] group-data-[split=1]/items:rounded-box group-data-[split=1]/items:border group-data-[split=1]/items:border-base-300 group-data-[split=1]/items:bg-base-100 group-data-[split=1]/items:p-3" data-item>
       <div class="col-span-full flex items-center justify-between group-data-[split=0]/items:hidden">
         <span class="text-sm font-semibold opacity-70 [counter-increment:pos] after:ml-1 after:content-[counter(pos)]">{t("cash.form.position")}</span>
         <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label={t("cash.form.removeItem")} title={t("cash.form.removeItem")}
@@ -92,14 +95,14 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
         </button>
       </div>
       <Field label={t("cash.form.amount")} required floating={false}>
-        <label class="input w-full max-w-full group-data-[split=0]/items:h-14 group-data-[split=0]/items:md:h-16 group-data-[split=0]/items:text-2xl group-data-[split=0]/items:md:text-3xl group-data-[split=0]/items:font-semibold">
+        <label class="input w-full max-w-full h-14 md:h-16 text-2xl md:text-3xl font-semibold">
           <input type="text" inputmode="decimal" name={`amount_${item.key}`} value={item.amount} class="grow w-0 min-w-0 tabular-nums text-right" data-amount placeholder="±0,00" />
           <span class="opacity-60">€</span>
         </label>
       </Field>
       <div class="min-w-0 max-md:[&_.chip-presets]:hidden max-md:[&_[data-chip-input]:focus-within_.chip-presets]:flex max-md:[&_.chip-presets]:flex-nowrap max-md:[&_.chip-presets]:overflow-x-auto max-md:[&_.chip-preset]:shrink-0">
           <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} placeholder={t("cash.form.tagsPlaceholder")} values={item.tagIds} presets={allPresets(tags, item.tagIds)} quickKeys={[...quickKeys(tags)]}
-            suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]" caseSensitive={false} />
+            suggestionsFrom="#cash-tag-names" caseSensitive={false} />
           <Field label={t("cash.form.itemDescription")} class="mt-2 group-data-[split=0]/items:hidden">
             <input type="text" name={`desc_${item.key}`} value={item.description} class="input w-full" placeholder={t("cash.form.itemDescription")} />
           </Field>
@@ -108,108 +111,83 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
   );
 }
 
-// Betragsfarbe nach Richtung; stornierte/gegengebuchte Buchungen bleiben neutral und durchgestrichen.
-const amountTone = (direction: string, status: string) =>
-  status === "cancelled" || status === "reversed" ? "opacity-50 line-through" : direction === "income" ? "text-success" : "text-error";
-// Art der Buchung: reine Anzeige (kein Bedienelement); sie ergibt sich aus Vorzeichen und Kategorie. Aktiv = gefärbt.
-const DIR_ON = { income: "bg-success text-success-content border-success", expense: "bg-error text-error-content border-error" } as const;
+// Betragsfarbe nach Vorzeichen; stornierte/gegengebuchte Buchungen bleiben neutral und durchgestrichen.
+const amountTone = (amount: number | string, status: string) =>
+  status === "cancelled" || status === "reversed" ? "opacity-50 line-through" : Number(amount) > 0 ? "text-success" : "text-error";
+// Betrag mit Vorzeichen für die Anzeige („+5,00 €“, „−3,00 €“).
+const signedEur = (v: number | string) => `${Number(v) < 0 ? "−" : "+"}${eur(Math.abs(Number(v)))}`;
 const SET_DATE = (id: string, offset: number) => `var d=new Date();d.setDate(d.getDate()+(${offset}));document.getElementById('${id}').value=d.toLocaleDateString('sv')`;
 
-const SUMMARY_SCRIPT = (labels: string) => `(function(){
+export const SUMMARY_SCRIPT = (labels: string) => `(function(){
   var L=${labels};
   // Betrag ohne Vorzeichen (NaN, wenn keine Zahl).
   window.cashAmt=function(i){var n=parseFloat(i.value.trim().replace(/^[-−–+] */,'').replace(',','.'));return isFinite(n)?n:NaN};
+  // Betrag mit Vorzeichen (ohne Vorzeichen = positiv).
+  window.cashSigned=function(i){var n=window.cashAmt(i),c=i.value.trim().charAt(0);return(c==='-'||c==='\u2212'||c==='\u2013')?-n:n};
+  var eur=function(v){return v.toLocaleString('de-DE',{style:'currency',currency:'EUR'})};
+  var tone=function(el,v){el.classList.toggle('text-success',v>0);el.classList.toggle('text-error',v<0)};
   window.cashSummary=function(){
     var f=document.getElementById('cash-form'); if(!f) return;
-    var s=0; f.querySelectorAll('[data-amount]').forEach(function(i){var n=window.cashAmt(i);if(isFinite(n))s+=n});
-    var ct=document.getElementById('cash-total'); if(ct) ct.textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
-    if(window.cashDerive)window.cashDerive();
-    var d=f.querySelector('[name=direction]'), dir=d?d.value:'';
+    var s=0,any=false; f.querySelectorAll('[data-amount]').forEach(function(i){var n=window.cashSigned(i);if(isFinite(n)){s+=n;any=true}});
+    s=Math.round(s*100)/100;
+    var ct=document.getElementById('cash-total'); if(ct){ct.textContent=eur(s);tone(ct,s)}
+    if(window.cashDerive)window.cashDerive(any&&s===0);
     document.querySelectorAll('[data-sum-amount]').forEach(function(a){
-      a.textContent=(dir==='income'?'+ ':dir==='expense'?'− ':'')+s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
-      a.classList.toggle('text-success',dir==='income'); a.classList.toggle('text-error',dir==='expense');
+      a.textContent=(s>0?'+':s<0?'\u2212':'')+eur(Math.abs(s)); tone(a,s);
     });
     var dt=f.querySelector('[name=bookingDate]').value;
-    f.querySelector('[data-sum-dir]').textContent=L[dir]||'';
     var sd=f.querySelector('[data-sum-short]');
     f.querySelector('[data-sum-date]').textContent=dt?new Date(dt+'T00:00').toLocaleDateString('de-DE'):'';
     var tg=[].slice.call(f.querySelectorAll('[data-chip]')).map(function(c){return c.dataset.label||c.dataset.chip});
     f.querySelector('[data-sum-tags]').textContent=tg.join(', ');
     var p=f.querySelector('[type=checkbox][name=paid]'); f.querySelector('[data-sum-paid]').textContent=p?(p.checked?L.paid:L.open):'';
-    if(sd) sd.textContent=[L[dir],tg.join(', ')].filter(Boolean).join(' · ');
+    if(sd) sd.textContent=tg.join(', ');
   };
   document.addEventListener('click',function(e){if(e.target.closest('.chip-remove,.chip-preset,[data-item] button'))setTimeout(window.cashSummary,0)});
-  // Art (reine Anzeige): Vorzeichen im Betrag, sonst Kategorie mit fester Art, sonst positiver Betrag = Einnahme.
-  // Gemischte Vorzeichen werden nicht angeglichen, sondern gewarnt (eine Buchung hat genau eine Art).
+  // Warnungen (keine Fehler): Kategorie mit fester Art widerspricht dem Vorzeichen ihrer Position; Gesamtbetrag 0.
   var f0=document.getElementById('cash-form');
-  function sgn(i){var c=i.value.trim().charAt(0);return c==='+'?'income':(c==='-'||c==='\u2212'||c==='\u2013')?'expense':''}
-  // Chips mit fester Art der Kategorie (aus den Presets der Eingabe).
-  function catChips(){
-    var out=[];
-    f0.querySelectorAll('[data-chip-input]').forEach(function(r){
-      if(!r.dataset.presets)return;
-      var ps=JSON.parse(r.dataset.presets);
-      r.querySelectorAll('[data-chip]').forEach(function(c){var p=ps.filter(function(x){return x.key===c.dataset.chip})[0];if(p&&p.direction)out.push({el:c,name:p.label,dir:p.direction})});
-    });
-    return out;
-  }
-  window.cashDerive=function(){
+  window.cashDerive=function(zero){
     if(!f0)return;
-    var signs={},pos=false;
-    f0.querySelectorAll('[data-amount]').forEach(function(i){var d=sgn(i);if(d)signs[d]=1;if(window.cashAmt(i)>0)pos=true});
-    var ks=Object.keys(signs), mixed=ks.length>1;
-    var cats=catChips(), cd={};cats.forEach(function(c){cd[c.dir]=1});
-    var cks=Object.keys(cd);
-    // Rangfolge: Vorzeichen, dann eindeutige Kategorie, dann positiver Betrag = Einnahme.
-    // Rückfall beim Bearbeiten: die gespeicherte Art (Beträge sind dort vorzeichenlos), solange nichts anderes ableitbar ist.
-    var dir=mixed?'':(ks[0]||(cks.length===1?cks[0]:'')||(cks.length>1?'':(f0.dataset.savedDir||(pos?'income':''))));
-    f0.querySelector('[name=direction]').value=dir;
-    f0.querySelectorAll('[data-dir-badge]').forEach(function(b){b.className=b.dataset[b.dataset.dirBadge===dir?'on':'off']});
-    var w=f0.querySelector('[data-mixed-warning]'); if(w)w.classList.toggle('hidden',!mixed);
-    // Warnung (kein Fehler): Kategorie mit fester Art widerspricht dem Betrag oder einer anderen Kategorie.
-    var bad=cats.filter(function(c){return cks.length>1||(dir&&c.dir!==dir)});
-    f0.querySelectorAll('[data-chip]').forEach(function(c){
-      var on=bad.some(function(x){return x.el===c});
-      c.classList.toggle('badge-warning',on);c.classList.toggle('badge-soft',on);
-      var m=c.querySelector('[data-warn]');
-      if(on&&!m){m=document.createElement('span');m.dataset.warn='1';m.textContent='\u26A0';m.setAttribute('aria-hidden','true');c.insertBefore(m,c.firstChild)}
-      if(!on&&m)m.remove();
+    var bad=[];
+    f0.querySelectorAll('[data-item]').forEach(function(row){
+      var inp=row.querySelector('[data-amount]'),n=inp?window.cashSigned(inp):NaN;
+      var dir=isFinite(n)&&n!==0?(n>0?'income':'expense'):'';
+      var r=row.querySelector('[data-chip-input]'),ps=r&&r.dataset.presets?JSON.parse(r.dataset.presets):[];
+      row.querySelectorAll('[data-chip]').forEach(function(c){
+        var p=ps.filter(function(x){return x.key===c.dataset.chip})[0];
+        var on=!!(p&&p.direction&&dir&&p.direction!==dir);
+        if(on)bad.push({name:p.label,kind:p.direction,other:dir});
+        c.classList.toggle('badge-warning',on);c.classList.toggle('badge-soft',on);
+        var m=c.querySelector('[data-warn]');
+        if(on&&!m){m=document.createElement('span');m.dataset.warn='1';m.textContent='\u26A0';m.setAttribute('aria-hidden','true');c.insertBefore(m,c.firstChild)}
+        if(!on&&m)m.remove();
+      });
     });
     var cw=f0.querySelector('[data-cat-warning]');
     if(cw){
-      var txt='';
-      if(bad.length&&cks.length>1){var a=cats.filter(function(c){return c.dir==='income'})[0],e=cats.filter(function(c){return c.dir==='expense'})[0];txt=L.catPair.replace('{a}',a.name).replace('{b}',e.name)}
-      else if(bad.length){txt=L.catSign.replace('{name}',bad[0].name).replace('{kind}',L[bad[0].dir]).replace('{other}',L[dir])}
+      var txt=bad.length?L.catSign.replace('{name}',bad[0].name).replace('{kind}',L[bad[0].kind]).replace('{other}',L[bad[0].other]):'';
       cw.textContent=txt?'\u26A0 '+txt:'';cw.classList.toggle('hidden',!txt);
     }
+    var zw=f0.querySelector('[data-zero-warning]'); if(zw)zw.classList.toggle('hidden',!zero);
   };
   if(f0)f0.addEventListener('chip:change',function(){window.cashSummary()});
   window.cashSummary();
 })();`;
 
-function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, saveAndNew, savedDirection }: {
-  values: FormValues; tags: TagRow[]; eventLabel: string; action: string; id: string; error?: string; lockPaid?: boolean; saveAndNew?: boolean; savedDirection?: Direction;
+function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, saveAndNew }: {
+  values: FormValues; tags: TagRow[]; eventLabel: string; action: string; id: string; error?: string; lockPaid?: boolean; saveAndNew?: boolean;
 }) {
   const split = values.items.length > 1;
   const moreOpen = !!(values.receiptRef || values.eventRef || values.newEvent);
   return (
-    <form id={id} method="post" action={action} data-saved-dir={savedDirection || undefined} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
+    <form id={id} method="post" action={action} class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
       oninput="cashSummary()" onchange="cashSummary()">
       <div class="flex flex-col gap-3 md:gap-4 min-w-0">
       {error && <div class="alert alert-error" role="alert">{error}</div>}
       <script type="application/json" id="cash-tag-names" dangerouslySetInnerHTML={{ __html: JSON.stringify(presetsOf(tags).filter((p) => !quickKeys(tags).has(p.key)).map((p) => p.label)).replace(/</g, "\\u003c") }} />
       <FormCard compact>
-        <div class="join w-full" role="status" aria-label={t("cash.form.direction")}>
-          <input type="hidden" name="direction" value={values.direction} />
-          {(["income", "expense"] as const).map((d) => {
-            const base = "join-item flex-1 grid place-items-center min-h-10 border text-sm font-medium select-none";
-            const off = `${base} border-base-300 opacity-50`, on = `${base} ${DIR_ON[d]}`;
-            return <span class={values.direction === d ? on : off} data-dir-badge={d} data-on={on} data-off={off}>{t(`cash.direction.${d}`)}</span>;
-          })}
-        </div>
         <div id="cash-items-wrap" class="group/items flex flex-col gap-3" data-split={split ? "1" : "0"}>
-          <div id="cash-items" class="flex flex-col gap-3 [counter-reset:pos]"
-            oninput="var s=0;this.querySelectorAll('[data-amount]').forEach(function(i){var n=cashAmt(i);if(isFinite(n))s+=n});document.getElementById('cash-total').textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'})">
+          <div id="cash-items" class="flex flex-col gap-3 [counter-reset:pos]">
             {values.items.map((it) => <ItemRow item={it} tags={tags} />)}
           </div>
           <button type="button" class="link link-primary text-sm self-start group-data-[split=1]/items:hidden"
@@ -217,14 +195,14 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
             <Icon name="icon-[tabler--plus]" class="w-4 h-4 inline" /> {t("cash.form.split")}
           </button>
           <p class="alert alert-warning alert-soft border-warning text-sm text-base-content hidden" role="status" data-cat-warning />
-          <p class="alert alert-warning alert-soft border-warning text-sm text-base-content hidden" role="alert" data-mixed-warning>{t("cash.form.mixedSigns")}</p>
+          <p class="alert alert-warning alert-soft border-warning text-sm text-base-content hidden" role="alert" data-zero-warning>{t("cash.form.zeroTotal")}</p>
           <div class="flex flex-col gap-3 group-data-[split=0]/items:hidden">
             <button type="button" data-add-item class="btn btn-outline btn-sm self-start" hx-get="/cash/item-row" hx-vals="js:{i: Date.now()}" hx-target="#cash-items" hx-swap="beforeend">
               <Icon name="icon-[tabler--plus]" class="w-4 h-4" />{t("cash.form.addItem")}
             </button>
             <p class="text-xs opacity-70">{t("cash.form.tagsHint")}</p>
             <div class="flex justify-between items-center border-t border-base-300 pt-3 font-semibold">
-              <span>{t("cash.form.total")}</span><output id="cash-total" class="tabular-nums">{values.items.reduce((a, i) => a + (signedAmount(i.amount).value || 0), 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</output>
+              <span>{t("cash.form.total")}</span><output id="cash-total" class="tabular-nums">{values.items.reduce((a, i) => a + (signedNum(i.amount) || 0), 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</output>
             </div>
           </div>
         </div>
@@ -293,7 +271,6 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
           <h2 class="text-sm opacity-70">{t("cash.form.summary")}</h2>
           <div class="text-3xl font-bold tabular-nums" data-sum-amount>0,00 €</div>
           <ul class="text-sm space-y-1 opacity-80">
-            <li data-sum-dir />
             <li data-sum-date />
             <li data-sum-tags />
             <li data-sum-paid />
@@ -308,7 +285,7 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
         {saveAndNew && <button type="submit" name="_action" value="save_and_new" class="btn btn-outline btn-primary btn-square" aria-label={t("common.saveAndNew")} title={t("common.saveAndNew")}><Icon name="icon-[tabler--stack-plus]" class="w-5 h-5" /></button>}
         <button type="submit" class="btn btn-primary px-6"><Icon name="icon-[tabler--check]" class="w-5 h-5" />{t("common.save")}</button>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: SUMMARY_SCRIPT(JSON.stringify({ income: t("cash.direction.income"), expense: t("cash.direction.expense"), paid: t("cash.form.paid"), open: t("cash.form.open"), catSign: t("cash.form.catSign"), catPair: t("cash.form.catPair") })) }} />
+      <script dangerouslySetInnerHTML={{ __html: SUMMARY_SCRIPT(JSON.stringify({ income: t("cash.direction.income"), expense: t("cash.direction.expense"), paid: t("cash.form.paid"), open: t("cash.form.open"), catSign: t("cash.form.catSign") })) }} />
     </form>
   );
 }
@@ -335,7 +312,6 @@ function parseForm(body: Record<string, any>): FormValues {
   const keys = [...new Set(Object.keys(body).filter((k) => /^(amount|desc|tags)_/.test(k)).map((k) => k.replace(/^[a-z]+_/, "")))];
   const arr = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(String);
   return {
-    direction: body.direction === "expense" ? "expense" : body.direction === "income" ? "income" : "",
     bookingDate: trimmed(body, "bookingDate"),
     description: trimmed(body, "description"),
     receiptRef: trimmed(body, "receiptRef"),
@@ -348,22 +324,19 @@ function parseForm(body: Record<string, any>): FormValues {
 }
 
 // Wandelt Formularwerte in Eingabe um; neue Tags werden angelegt (alles in einer Transaktion mit dem Buchen).
-// Die Art ergibt sich aus einem Vorzeichen im Betrag (hat Vorrang), sonst aus der Auswahl, sonst Einnahme (auch ohne JavaScript).
-async function submit<T>(v: FormValues, userId: string, run: (items: { amount: number; description: string; tagIds: string[] }[], tx: any, eventRef: string, direction: Direction) => Promise<T>): Promise<T> {
-  const parsed = v.items.map((it) => ({ it, ...signedAmount(it.amount) }));
+// Jede Position trägt ihr Vorzeichen (ohne Vorzeichen = positiv = Einnahme, auch ohne JavaScript); neue Kategorien erhalten die Art ihrer Position.
+async function submit<T>(v: FormValues, userId: string, run: (items: { amount: number; description: string; tagIds: string[] }[], tx: any, eventRef: string) => Promise<T>): Promise<T> {
+  const parsed = v.items.map((it) => ({ it, value: signedNum(it.amount) }));
   if (parsed.some((p) => !Number.isFinite(p.value))) throw new CashError("invalidAmount");
-  const signs = new Set(parsed.flatMap((p) => (p.sign ? [p.sign] : [])));
-  if (signs.size > 1) throw new CashError("signConflict");
-  const direction: Direction = [...signs][0] ?? (v.direction || "income"); // ohne Vorzeichen und Auswahl: positiver Betrag = Einnahme
   return db.transaction(async (tx) => {
     const items = [];
     for (const { it, value } of parsed) {
       // `new:?:Name` = neue Kategorie, deren Art beim Tippen noch offen war.
-      const tagIds = it.tagIds.map((x) => x.replace(/^new:\?:/, `new:${direction}:`));
+      const tagIds = it.tagIds.map((x) => x.replace(/^new:\?:/, `new:${value < 0 ? "expense" : "income"}:`));
       items.push({ amount: value, description: it.description, tagIds: await resolveTagChips(tagIds, userId, tx) });
     }
     const eventRef = v.newEvent ? `c:${await createCashEvent({ name: v.newEvent }, tx)}` : v.eventRef;
-    return run(items, tx, eventRef, direction);
+    return run(items, tx, eventRef);
   });
 }
 
@@ -393,7 +366,7 @@ cashRoutes.get("/new", manage, async (c) => {
   const user = c.get("user");
   if (!(await currentYear())) return c.redirect("/cash");
   const qDate = c.req.query("date") ?? "";
-  const values: FormValues = { direction: c.req.query("direction") === "expense" ? "expense" : c.req.query("direction") === "income" ? "income" : "", bookingDate: /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? qDate : todayStr(), description: "", receiptRef: "", eventRef: c.req.query("event") ? `e:${c.req.query("event")}` : "", newEvent: "", paid: true, paidDate: "", items: [emptyItem("0")] };
+  const values: FormValues = { bookingDate: /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? qDate : todayStr(), description: "", receiptRef: "", eventRef: c.req.query("event") ? `e:${c.req.query("event")}` : "", newEvent: "", paid: true, paidDate: "", items: [emptyItem("0")] };
   const { tags, eventLabel } = await formData(values);
   return c.html(
     <Layout title={t("cash.newEntry")} user={user}>
@@ -407,10 +380,9 @@ cashRoutes.post("/new", manage, async (c) => {
   const user = c.get("user");
   const body = await c.req.parseBody({ all: true });
   const v = parseForm(body);
-  let saved: Direction | "" = v.direction;
   try {
-    await submit(v, user.id, (items, tx, eventRef, direction) => createEntry({
-      direction: (saved = direction), bookingDate: v.bookingDate, paid: v.paid, paidDate: v.paidDate || null, description: v.description, receiptRef: v.receiptRef, eventRef, items,
+    await submit(v, user.id, (items, tx, eventRef) => createEntry({
+      bookingDate: v.bookingDate, paid: v.paid, paidDate: v.paidDate || null, description: v.description, receiptRef: v.receiptRef, eventRef, items,
     }, { userId: user.id }, tx));
   } catch (e) {
     const { tags, eventLabel } = await formData(v);
@@ -421,7 +393,7 @@ cashRoutes.post("/new", manage, async (c) => {
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");
-  if (body._action === "save_and_new") return c.redirect(`/cash/new?direction=${saved}&date=${encodeURIComponent(v.bookingDate)}`);
+  if (body._action === "save_and_new") return c.redirect(`/cash/new?date=${encodeURIComponent(v.bookingDate)}`);
   return c.redirect("/cash");
 });
 
@@ -431,14 +403,14 @@ cashRoutes.get("/:id/edit", manage, async (c) => {
   if (!e || e.status !== "open") return c.redirect("/cash");
   const ce = e.cashEventId ? (await listCashEvents()).find((x) => x.id === e.cashEventId) : undefined;
   const values: FormValues = {
-    direction: e.direction, bookingDate: e.bookingDate, description: e.description ?? "", receiptRef: e.receiptRef ?? "", eventRef: ce ? (ce.eventId ? `e:${ce.eventId}` : `c:${ce.id}`) : "", newEvent: "", paid: false, paidDate: "",
+    bookingDate: e.bookingDate, description: e.description ?? "", receiptRef: e.receiptRef ?? "", eventRef: ce ? (ce.eventId ? `e:${ce.eventId}` : `c:${ce.id}`) : "", newEvent: "", paid: false, paidDate: "",
     items: e.items.map((i) => ({ key: i.id, amount: String(i.amount).replace(".", ","), description: i.description ?? "", tagIds: i.tagIds })),
   };
   const { tags, eventLabel } = await formData(values);
   return c.html(
     <Layout title={t("cash.editEntry")} user={user}>
       <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
-      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid savedDirection={e.direction} />
+      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid />
     </Layout>,
   );
 });
@@ -448,15 +420,15 @@ cashRoutes.post("/:id/edit", manage, async (c) => {
   const id = c.req.param("id");
   const v = parseForm(await c.req.parseBody({ all: true }));
   try {
-    await submit(v, user.id, (items, tx, eventRef, direction) => updateOpenEntry(id, {
-      direction, bookingDate: v.bookingDate, description: v.description, receiptRef: v.receiptRef, eventRef, items,
+    await submit(v, user.id, (items, tx, eventRef) => updateOpenEntry(id, {
+      bookingDate: v.bookingDate, description: v.description, receiptRef: v.receiptRef, eventRef, items,
     }, { userId: user.id }, tx));
   } catch (e) {
     const { tags, eventLabel } = await formData(v);
     return c.html(
       <Layout title={t("cash.editEntry")} user={user}>
         <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
-        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid savedDirection={v.direction || undefined} />
+        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid />
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");
@@ -808,7 +780,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
                   <tr key={r.id} class="cursor-pointer hover" onclick={`location.href='/cash/${r.id}'`}>
                     <td data-label={t("cash.table.date")} class="whitespace-nowrap">{formatDate(r.paidDate ?? r.bookingDate)}</td>
                     <td><a href={`/cash/${r.id}`} class="link link-hover">{r.description ?? "—"}</a></td>
-                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.direction, r.status)}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</span></td>
+                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.total, r.status)}>{signedEur(r.total)}</span></td>
                     <td data-label={t("cash.table.status")} data-empty={r.status === "booked" ? "" : undefined}>{r.status !== "booked" && <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{t(`cash.status.${r.status}`)}</span>}</td>
                   </tr>
                 ))}
@@ -949,7 +921,7 @@ function ReportView({ rep, full, by, prevLabel, org }: { rep: YearReport; full: 
                 {e.correctionOf && <div class="text-xs opacity-60">{t("cash.report.correctionOf", { label: e.correctionOf })}</div>}
               </td>
               <td>{e.tags.join(", ")}</td>
-              <td class="text-right whitespace-nowrap">{e.direction === "income" ? "+" : "−"}{eur(e.total)}</td>
+              <td class="text-right whitespace-nowrap">{signedEur(e.total)}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -1119,7 +1091,6 @@ cashRoutes.get("/", report, async (c) => {
   const stateNoRange = { ...state, from: undefined, to: undefined };
   const presets = rangePresets(today, "past", undefined, true, fyPresets);
   const daysOpen = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 86400000));
-  const sign = (r: { direction: string }) => (r.direction === "income" ? 1 : -1);
   // Kachel ist genau dann hervorgehoben, wenn die Liste auf "offen" + diese Richtung gefiltert ist (ohne Tag/Ereignis/Zeitraum).
   const openTile = (dir: Direction, o: { count: number; total: number }) => o.count > 0 && (
     <StatCard label={t(dir === "income" ? "cash.stats.openIncome" : "cash.stats.openExpense")} value={o.count} tone="text-warning"
@@ -1201,7 +1172,7 @@ cashRoutes.get("/", report, async (c) => {
                     <td data-label={t("cash.table.tags")} data-empty={!tagNames.length || undefined}>
                       <div class="flex flex-wrap gap-1">{tagNames.map((n) => <span class="badge badge-ghost badge-sm">{n}</span>)}</div>
                     </td>
-                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.direction, r.status)}>{sign(r) < 0 ? "−" : "+"}{eur(r.total)}</span></td>
+                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.total, r.status)}>{signedEur(r.total)}</span></td>
                     <td data-label={t("cash.table.status")}>
                       <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{r.reversesEntryId ? t("cash.table.correction") : t(`cash.status.${r.status}`)}</span>
                       {r.status === "open" && <div class="text-xs opacity-60">{t("cash.table.openSince", { days: daysOpen(r.bookingDate) })}</div>}
@@ -1244,11 +1215,12 @@ cashRoutes.get("/report.csv", read, async (c) => {
   const y = years.find((x) => x.id === c.req.query("year"));
   if (!y) return c.notFound();
   const rep = await yearReport(y.id);
-  const head = [t("cash.csv.date"), t("cash.csv.direction"), t("cash.csv.amount"), t("cash.csv.description"), t("cash.csv.receipt"), t("cash.csv.tags"), t("cash.csv.status"), t("cash.csv.note")];
-  const lines = rep.entries.map((e) => [
-    e.date, t(`cash.direction.${e.direction}`), (e.direction === "income" ? e.total : -e.total).toFixed(2).replace(".", ","), e.description ?? "", e.receiptRef ?? "", e.tags.join(", "), t(`cash.status.${e.status as "open"}`),
+  const head = [t("cash.csv.date"), t("cash.csv.amount"), t("cash.csv.description"), t("cash.csv.receipt"), t("cash.csv.tags"), t("cash.csv.status"), t("cash.csv.note")];
+  // Eine Zeile je Position mit Vorzeichen (Einnahme +, Ausgabe −); Buchungsangaben stehen in jeder Zeile.
+  const lines = rep.entries.flatMap((e) => e.items.map((i) => [
+    e.date, i.amount.toFixed(2).replace(".", ","), [e.description, i.description].filter(Boolean).join(" – "), e.receiptRef ?? "", i.tags.join(", "), t(`cash.status.${e.status as "open"}`),
     e.carriedFrom ? t("cash.report.carriedFrom", { label: e.carriedFrom }) : e.correctionOf ? t("cash.report.correctionOf", { label: e.correctionOf }) : "",
-  ]);
+  ]));
   const body = "\uFEFF" + [head, ...lines].map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n";
   c.header("Content-Type", "text/csv; charset=utf-8");
   c.header("Content-Disposition", `attachment; filename="kasse_${y.label.replace(/\s+/g, "_")}.csv"`);
@@ -1283,7 +1255,6 @@ cashRoutes.get("/:id", read, async (c) => {
   ]);
   const tagName = new Map(tags.map((x) => [x.id, x.name]));
   const struck = e.status === "reversed" || e.status === "cancelled";
-  const sgn = e.direction === "income" ? "+" : "−";
   const row = (label: string, v: unknown) => v ? <><dt class="opacity-60">{label}</dt><dd>{v}</dd></> : null;
   const today = todayStr();
   const title = e.description?.trim() || t("cash.detail.title");
@@ -1323,10 +1294,10 @@ cashRoutes.get("/:id", read, async (c) => {
             <tr>
               <td>{n + 1}</td><td>{i.description ?? "—"}</td>
               <td><div class="flex flex-wrap gap-1">{i.tagIds.map((id) => <span class="badge badge-ghost badge-sm">{tagName.get(id) ?? id}</span>)}</div></td>
-              <td class={`text-right tabular-nums whitespace-nowrap ${amountTone(e.direction, e.status)}`}>{sgn}{eur(i.amount)}</td>
+              <td class={`text-right tabular-nums whitespace-nowrap ${amountTone(i.amount, e.status)}`}>{signedEur(i.amount)}</td>
             </tr>
           ))}</tbody>
-          <tfoot><tr class="font-semibold"><td colspan={3}>{t("cash.form.total")}</td><td class={`text-right tabular-nums whitespace-nowrap ${amountTone(e.direction, e.status)}`}>{sgn}{eur(e.total)}</td></tr></tfoot>
+          <tfoot><tr class="font-semibold"><td colspan={3}>{t("cash.form.total")}</td><td class={`text-right tabular-nums whitespace-nowrap ${amountTone(e.total, e.status)}`}>{signedEur(e.total)}</td></tr></tfoot>
         </table>
       </div>
       {canCancel && e.status === "booked" && !e.reversesEntryId && (
