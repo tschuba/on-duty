@@ -11,7 +11,7 @@ function DirDot({ d }: { d?: "income" | "expense" | null }) {
   const label = t(`cash.direction.${d}`);
   return <span class={`dir-dot inline-block size-2 rounded-full shrink-0 ${DOT[d]}`} role="img" aria-label={label} title={label} />;
 }
-export function ChipInput({ name, label, placeholder, values, max, maxFrom, splitOnComma = false, caseSensitive = true, hint, suggestionsFrom, presets, presetButtons = true, createDirectionFrom }: {
+export function ChipInput({ name, label, placeholder, values, max, maxFrom, splitOnComma = false, caseSensitive = true, hint, suggestionsFrom, presets, presetButtons = true, quickKeys, createDirectionFrom }: {
   name: string;
   label: string;
   placeholder?: string;
@@ -29,6 +29,8 @@ export function ChipInput({ name, label, placeholder, values, max, maxFrom, spli
   presets?: { key: string; label: string; badge: string; direction?: "income" | "expense" | null }[];
   /** false: presets only map key→label, no one-click buttons. */
   presetButtons?: boolean;
+  /** Nur diese Presets als Schnellauswahl-Buttons (Standard: alle). */
+  quickKeys?: string[];
   /** CSS selector of a field holding "income"|"expense": unknown text then becomes a new chip `new:<direction>:<name>` (server creates the tag). */
   createDirectionFrom?: string;
 }) {
@@ -55,7 +57,7 @@ export function ChipInput({ name, label, placeholder, values, max, maxFrom, spli
           {...(suggestionsFrom ? { role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": listId, autocomplete: "off" } : {})} />
         {presets && presetButtons && (
           <div class="chip-presets basis-full flex flex-wrap items-center gap-1 border-t border-base-300 mt-1 pt-2">
-            {presets.map((p) => (
+            {presets.filter((p) => !quickKeys || quickKeys.includes(p.key)).map((p) => (
               <button type="button" class={`chip-preset badge badge-outline cursor-pointer ${p.badge}`} data-preset={p.key} hidden={list.includes(p.key)}>+ {p.label}<DirDot d={p.direction} /></button>
             ))}
           </div>

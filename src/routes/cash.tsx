@@ -64,11 +64,17 @@ function signedAmount(s: string): { value: number; sign: Direction | "" } {
 
 // ── Formular ────────────────────────────────────────────────────────────────
 
-type TagRow = { id: string; name: string; direction: Direction | null; active: boolean; meaning: string | null };
+type TagRow = { id: string; name: string; direction: Direction | null; active: boolean; meaning: string | null; uses?: number };
 type ItemValues = { key: string; amount: string; description: string; tagIds: string[] };
 type FormValues = { direction: Direction | ""; bookingDate: string; description: string; receiptRef: string; eventRef: string; newEvent: string; paid: boolean; paidDate: string; items: ItemValues[] };
 
 const BADGE = "badge-ghost";
+// Schnellauswahl: die meistgenutzten Kategorien (Gleichstand: Name); alle übrigen erscheinen nur beim Tippen im Dropdown.
+const QUICK_TAGS = 6;
+const quickKeys = (tags: TagRow[]) => new Set(
+  tags.filter((x) => x.active && x.meaning !== "opening" && x.meaning !== "deposit")
+    .sort((a, b) => (b.uses ?? 0) - (a.uses ?? 0) || a.name.localeCompare(b.name, "de")).slice(0, QUICK_TAGS).map((x) => x.id));
+const withUses = async (tags: TagRow[]): Promise<TagRow[]> => { const u = await tagUsage(); return tags.map((x) => { const n = u.get(x.id); return { ...x, uses: n ? n.income + n.expense : 0 }; }); };
 const presetsOf = (tags: TagRow[]) => tags.filter((x) => x.active && x.meaning !== "opening" && x.meaning !== "deposit").map((x) => ({ key: x.id, label: x.name, badge: BADGE, direction: x.direction }));
 // Gelöschte/inaktive Tags bleiben als Chip erhalten, damit Bearbeiten sie nicht stillschweigend verliert.
 // Anfangsbestand/Kaution vergibt nur das System: nicht als Auswahl, nur wenn die Position sie schon trägt.
@@ -92,7 +98,7 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
         </label>
       </Field>
       <div class="min-w-0 max-md:[&_.chip-presets]:hidden max-md:[&_[data-chip-input]:focus-within_.chip-presets]:flex max-md:[&_.chip-presets]:flex-nowrap max-md:[&_.chip-presets]:overflow-x-auto max-md:[&_.chip-preset]:shrink-0">
-          <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} placeholder={t("cash.form.tagsPlaceholder")} values={item.tagIds} presets={allPresets(tags, item.tagIds)}
+          <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} placeholder={t("cash.form.tagsPlaceholder")} values={item.tagIds} presets={allPresets(tags, item.tagIds)} quickKeys={[...quickKeys(tags)]}
             suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]" caseSensitive={false} />
           <Field label={t("cash.form.itemDescription")} class="mt-2 group-data-[split=0]/items:hidden">
             <input type="text" name={`desc_${item.key}`} value={item.description} class="input w-full" placeholder={t("cash.form.itemDescription")} />
@@ -190,7 +196,7 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
       oninput="cashSummary()" onchange="cashSummary()">
       <div class="flex flex-col gap-3 md:gap-4 min-w-0">
       {error && <div class="alert alert-error" role="alert">{error}</div>}
-      <script type="application/json" id="cash-tag-names" dangerouslySetInnerHTML={{ __html: JSON.stringify(presetsOf(tags).map((p) => p.label)).replace(/</g, "\\u003c") }} />
+      <script type="application/json" id="cash-tag-names" dangerouslySetInnerHTML={{ __html: JSON.stringify(presetsOf(tags).filter((p) => !quickKeys(tags).has(p.key)).map((p) => p.label)).replace(/</g, "\\u003c") }} />
       <FormCard compact>
         <div class="join w-full" role="status" aria-label={t("cash.form.direction")}>
           <input type="hidden" name="direction" value={values.direction} />
@@ -321,7 +327,7 @@ async function eventLabelOf(ref: string, newEvent = ""): Promise<string> {
 }
 
 async function formData(v: FormValues) {
-  return { tags: (await listTags()) as TagRow[], eventLabel: await eventLabelOf(v.eventRef, v.newEvent) };
+  return { tags: await withUses((await listTags()) as TagRow[]), eventLabel: await eventLabelOf(v.eventRef, v.newEvent) };
 }
 
 function parseForm(body: Record<string, any>): FormValues {
@@ -378,7 +384,7 @@ cashRoutes.get("/search-events", manage, async (c) => {
 });
 
 cashRoutes.get("/item-row", manage, async (c) => {
-  const tags = (await listTags()) as TagRow[];
+  const tags = await withUses((await listTags()) as TagRow[]);
   return c.html(<ItemRow item={emptyItem(String(Number(c.req.query("i")) || Date.now()))} tags={tags} />);
 });
 
