@@ -1,8 +1,9 @@
 import { t } from "../i18n/index.js";
+import { env } from "../env.js";
 import { Field } from "./field.js";
 import { OptionCard } from "./option-card.js";
 import { FiscalStartPicker } from "./fiscal-start-picker.js";
-import { todayStr } from "../lib/cash.js";
+import { anniversaryHint, todayStr } from "../lib/cash.js";
 import type { CashSettings } from "../lib/cash.js";
 
 export type OpenValues = { mode: string; cutoff: string; start: string; basis: string; date: string; amount: string };
@@ -25,7 +26,7 @@ export function OpenCashWizard({ settings, values, error }: { settings: CashSett
   const labels = STEPS.map((s) => t(`cash.open.step.${s}`));
 
   return (
-    <section class="max-w-3xl" data-open-wizard data-step={step} data-today={todayStr()}
+    <section class="max-w-3xl" data-open-wizard data-step={step} data-today={todayStr()} data-anniversary={env.ANNIVERSARY_CUTOFF}
       data-sum-mode={t("cash.open.summary.mode")} data-sum-basis={t("cash.open.summary.basis")} data-sum-year={t("cash.open.summary.year")}
       data-sum-none={t("cash.open.summary.none")} data-locked={t("cash.open.locked")} data-busy={t("cash.open.busy")}
       data-future={t("cash.error.future")} data-invalid-amount={t("cash.error.invalidOpening")} data-need-start={t("cash.open.needStart")}
@@ -48,7 +49,7 @@ export function OpenCashWizard({ settings, values, error }: { settings: CashSett
             <h3 class="text-lg font-semibold">{t("cash.open.q.year")}</h3>
             <p class="text-sm opacity-70 -mt-2">{t("cash.open.q.yearHint")}</p>
             <div class="group flex flex-col gap-2">
-              {modes.map((m) => <OptionCard wizard name="mode" value={m} checked={v.mode === m} title={t(`cash.settings.mode.${m}`)} text={t(`cash.open.mode.${m}.hint`)} />)}
+              {modes.map((m) => <OptionCard wizard name="mode" value={m} checked={v.mode === m} title={t(`cash.settings.mode.${m}`)} text={m === "anniversary" ? anniversaryHint() : t(`cash.open.mode.${m}.hint`)} />)}
               <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block mt-1">
                 <FiscalStartPicker cutoff="" id="cash-open" selectedStart={start} />
               </div>

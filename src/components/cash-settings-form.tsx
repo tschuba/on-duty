@@ -2,6 +2,7 @@ import { t } from "../i18n/index.js";
 import { OptionCard } from "./option-card.js";
 import { FiscalStartPicker } from "./fiscal-start-picker.js";
 import { formatDate } from "../lib/format.js";
+import { anniversaryHint } from "../lib/cash.js";
 import type { CashSettings } from "../lib/cash.js";
 
 type Year = { label: string; startDate: string; endDate: string; basis: string };
@@ -20,7 +21,7 @@ export function CashSettingsFields({ settings, year, id, editable = true, next }
           <div class="flex flex-col gap-2">
             {modes.map((m) => (
               <OptionCard name="mode" value={m} id={`${id}-mode-${m}`} checked={settings.mode === m} disabled={!editable}
-                title={t(`cash.settings.mode.${m}`)} text={t(`cash.open.mode.${m}.hint`)} />
+                title={t(`cash.settings.mode.${m}`)} text={m === "anniversary" ? anniversaryHint() : t(`cash.open.mode.${m}.hint`)} />
             ))}
           </div>
           <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block">

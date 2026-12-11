@@ -67,7 +67,7 @@ function setup(root: HTMLElement): void {
     const d = date.value;
     if (!d) { box.textContent = root.dataset.sumNone ?? ""; return; }
     const mode = checked("mode");
-    const cutoff = mode === "calendar" ? "12-31" : mode === "custom" ? cutoffFromStart(checked("start")) : "";
+    const cutoff = mode === "calendar" ? "12-31" : mode === "anniversary" ? (root.dataset.anniversary ?? "") : mode === "custom" ? cutoffFromStart(checked("start")) : "";
     if (!cutoff) { box.textContent = ""; return; }
     const end = yearEnd(d, cutoff), fmt = (x: string) => x.split("-").reverse().join(".");
     box.textContent = (root.dataset.sumYear ?? "").replace("{from}", fmt(d)).replace("{to}", fmt(end));

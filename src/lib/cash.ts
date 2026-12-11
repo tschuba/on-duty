@@ -78,6 +78,16 @@ export async function saveCashSettings(s: CashSettings, exec: Exec = db): Promis
   }
 }
 
+const MONTH_KEYS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
+
+// Hinweistext der Karte „Jubiläums-Stichtag“: nennt das konkrete Datum (z. B. „6. Januar“).
+export function anniversaryHint(): string {
+  const [m, d] = env.ANNIVERSARY_CUTOFF.split("-").map(Number);
+  const month = MONTH_KEYS[m - 1];
+  const date = month ? `${d}. ${t(`month.${month}` as never)}` : env.ANNIVERSARY_CUTOFF;
+  return t("cash.open.mode.anniversary.hint", { date });
+}
+
 const cutoffOf = (s: CashSettings) => (s.mode === "calendar" ? "12-31" : s.mode === "anniversary" ? env.ANNIVERSARY_CUTOFF : s.cutoff);
 
 // ---------- Geschäftsjahre ----------
