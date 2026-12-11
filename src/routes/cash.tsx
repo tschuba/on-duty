@@ -117,6 +117,7 @@ const SUMMARY_SCRIPT = (labels: string) => `(function(){
     var f=document.getElementById('cash-form'); if(!f) return;
     var s=0; f.querySelectorAll('[data-amount]').forEach(function(i){var n=window.cashAmt(i);if(isFinite(n))s+=n});
     var ct=document.getElementById('cash-total'); if(ct) ct.textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+    if(window.cashDerive)window.cashDerive();
     var d=f.querySelector('[name=direction]'), dir=d?d.value:'';
     document.querySelectorAll('[data-sum-amount]').forEach(function(a){
       a.textContent=(dir==='income'?'+ ':dir==='expense'?'− ':'')+s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -132,28 +133,50 @@ const SUMMARY_SCRIPT = (labels: string) => `(function(){
     if(sd) sd.textContent=[L[dir],tg.join(', ')].filter(Boolean).join(' · ');
   };
   document.addEventListener('click',function(e){if(e.target.closest('.chip-remove,.chip-preset,[data-item] button'))setTimeout(window.cashSummary,0)});
-  // Art und Vorzeichen halten sich gegenseitig synchron: ein Vorzeichen im Betrag setzt die Art, ein Wechsel der Art zieht vorhandene Vorzeichen nach.
+  // Art (reine Anzeige): Vorzeichen im Betrag, sonst Kategorie mit fester Art, sonst positiver Betrag = Einnahme.
+  // Gemischte Vorzeichen werden nicht angeglichen, sondern gewarnt (eine Buchung hat genau eine Art).
   var f0=document.getElementById('cash-form');
-  function sgn(i){var c=i.value.trim().charAt(0);return c==='+'?'income':(c==='-'||c==='−'||c==='–')?'expense':''}
-  function setDir(v){
-    f0.querySelector('[name=direction]').value=v;
-    f0.querySelectorAll('[data-dir-badge]').forEach(function(b){var on=b.dataset.dirBadge===v;b.className=b.dataset[on?'on':'off']});
-  }
-  function fixSigns(dir){f0.querySelectorAll('[data-amount]').forEach(function(i){if(!sgn(i))return;var nv=(dir==='expense'?'-':'+')+i.value.trim().slice(1).trim();if(i.value!==nv)i.value=nv})}
-  if(f0){
-    f0.addEventListener('input',function(e){var i=e.target;if(i&&i.matches&&i.matches('[data-amount]')){var d=sgn(i);if(d){setDir(d);fixSigns(d)}else if(!f0.querySelector('[name=direction]').value&&window.cashAmt(i)>0)setDir('income');window.cashSummary()}});
-    // Eine Kategorie mit fester Richtung setzt ebenfalls die Art.
-    f0.addEventListener('chip:change',function(){
-      var d='';
-      f0.querySelectorAll('[data-chip-input]').forEach(function(r){
-        if(!r.dataset.presets)return;
-        var ps=JSON.parse(r.dataset.presets);
-        r.querySelectorAll('[data-chip]').forEach(function(c){var p=ps.filter(function(x){return x.key===c.dataset.chip})[0];if(p&&p.direction)d=p.direction});
-      });
-      if(d){setDir(d);fixSigns(d)}
-      window.cashSummary();
+  function sgn(i){var c=i.value.trim().charAt(0);return c==='+'?'income':(c==='-'||c==='\u2212'||c==='\u2013')?'expense':''}
+  // Chips mit fester Art der Kategorie (aus den Presets der Eingabe).
+  function catChips(){
+    var out=[];
+    f0.querySelectorAll('[data-chip-input]').forEach(function(r){
+      if(!r.dataset.presets)return;
+      var ps=JSON.parse(r.dataset.presets);
+      r.querySelectorAll('[data-chip]').forEach(function(c){var p=ps.filter(function(x){return x.key===c.dataset.chip})[0];if(p&&p.direction)out.push({el:c,name:p.label,dir:p.direction})});
     });
+    return out;
   }
+  window.cashDerive=function(){
+    if(!f0)return;
+    var signs={},pos=false;
+    f0.querySelectorAll('[data-amount]').forEach(function(i){var d=sgn(i);if(d)signs[d]=1;if(window.cashAmt(i)>0)pos=true});
+    var ks=Object.keys(signs), mixed=ks.length>1;
+    var cats=catChips(), cd={};cats.forEach(function(c){cd[c.dir]=1});
+    var cks=Object.keys(cd);
+    // Rangfolge: Vorzeichen, dann eindeutige Kategorie, dann positiver Betrag = Einnahme.
+    var dir=mixed?'':(ks[0]||(cks.length===1?cks[0]:'')||(cks.length>1?'':(pos?'income':'')));
+    f0.querySelector('[name=direction]').value=dir;
+    f0.querySelectorAll('[data-dir-badge]').forEach(function(b){b.className=b.dataset[b.dataset.dirBadge===dir?'on':'off']});
+    var w=f0.querySelector('[data-mixed-warning]'); if(w)w.classList.toggle('hidden',!mixed);
+    // Warnung (kein Fehler): Kategorie mit fester Art widerspricht dem Betrag oder einer anderen Kategorie.
+    var bad=cats.filter(function(c){return cks.length>1||(dir&&c.dir!==dir)});
+    f0.querySelectorAll('[data-chip]').forEach(function(c){
+      var on=bad.some(function(x){return x.el===c});
+      c.classList.toggle('badge-warning',on);c.classList.toggle('badge-soft',on);
+      var m=c.querySelector('[data-warn]');
+      if(on&&!m){m=document.createElement('span');m.dataset.warn='1';m.textContent='\u26A0';m.setAttribute('aria-hidden','true');c.insertBefore(m,c.firstChild)}
+      if(!on&&m)m.remove();
+    });
+    var cw=f0.querySelector('[data-cat-warning]');
+    if(cw){
+      var txt='';
+      if(bad.length&&cks.length>1){var a=cats.filter(function(c){return c.dir==='income'})[0],e=cats.filter(function(c){return c.dir==='expense'})[0];txt=L.catPair.replace('{a}',a.name).replace('{b}',e.name)}
+      else if(bad.length){txt=L.catSign.replace('{name}',bad[0].name).replace('{kind}',L[bad[0].dir]).replace('{other}',L[dir])}
+      cw.textContent=txt?'\u26A0 '+txt:'';cw.classList.toggle('hidden',!txt);
+    }
+  };
+  if(f0)f0.addEventListener('chip:change',function(){window.cashSummary()});
   window.cashSummary();
 })();`;
 
@@ -186,6 +209,8 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
             onclick="this.closest('#cash-items-wrap').dataset.split='1';document.querySelector('#cash-items-wrap [data-add-item]').click()">
             <Icon name="icon-[tabler--plus]" class="w-4 h-4 inline" /> {t("cash.form.split")}
           </button>
+          <p class="alert alert-warning alert-soft border-warning text-sm text-base-content hidden" role="status" data-cat-warning />
+          <p class="alert alert-warning alert-soft border-warning text-sm text-base-content hidden" role="alert" data-mixed-warning>{t("cash.form.mixedSigns")}</p>
           <div class="flex flex-col gap-3 group-data-[split=0]/items:hidden">
             <button type="button" data-add-item class="btn btn-outline btn-sm self-start" hx-get="/cash/item-row" hx-vals="js:{i: Date.now()}" hx-target="#cash-items" hx-swap="beforeend">
               <Icon name="icon-[tabler--plus]" class="w-4 h-4" />{t("cash.form.addItem")}
@@ -276,7 +301,7 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
         {saveAndNew && <button type="submit" name="_action" value="save_and_new" class="btn btn-outline btn-primary btn-square" aria-label={t("common.saveAndNew")} title={t("common.saveAndNew")}><Icon name="icon-[tabler--stack-plus]" class="w-5 h-5" /></button>}
         <button type="submit" class="btn btn-primary px-6"><Icon name="icon-[tabler--check]" class="w-5 h-5" />{t("common.save")}</button>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: SUMMARY_SCRIPT(JSON.stringify({ income: t("cash.direction.income"), expense: t("cash.direction.expense"), paid: t("cash.form.paid"), open: t("cash.form.open") })) }} />
+      <script dangerouslySetInnerHTML={{ __html: SUMMARY_SCRIPT(JSON.stringify({ income: t("cash.direction.income"), expense: t("cash.direction.expense"), paid: t("cash.form.paid"), open: t("cash.form.open"), catSign: t("cash.form.catSign"), catPair: t("cash.form.catPair") })) }} />
     </form>
   );
 }
