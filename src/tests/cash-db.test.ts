@@ -22,7 +22,7 @@ describe.skipIf(!url)("cash (real DB)", () => {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: process.env.APP_TIMEZONE }).format(new Date());
   const year = Number(today.slice(0, 4));
   const inc = (amount: number, extra: object = {}) =>
-    c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount, tagIds: [free] }], ...extra } as any);
+    c.createEntry({ bookingDate: today, paid: true, items: [{ amount, tagIds: [free] }], ...extra } as any);
 
   beforeAll(async () => {
     ({ db, pool } = await import("../db/index.js"));
@@ -107,10 +107,10 @@ describe.skipIf(!url)("cash (real DB)", () => {
 
     const id = await inc(25.5);
     expect(await c.balanceAt()).toBe(125.5);
-    await rejects(c.createEntry({ direction: "expense", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [free] }] }), "tagDirection");
-    await rejects(c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [tags.opening, free] }] }), "exclusiveTag");
+    await rejects(c.createEntry({ bookingDate: today, paid: true, items: [{ amount: -1, tagIds: [free] }] }), "tagDirection");
+    await rejects(c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [tags.opening, free] }] }), "exclusiveTag");
     // ohne Kategorie erlaubt; gleich wieder storniert, damit der Saldo der Folgetests stimmt
-    await c.cancelEntry(await c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [] }] }));
+    await c.cancelEntry(await c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 1, tagIds: [] }] }));
 
     const r = await c.cancelEntry(id);
     expect(r.kind).toBe("reversed");
@@ -122,19 +122,19 @@ describe.skipIf(!url)("cash (real DB)", () => {
   });
 
   it("open entries: edit, pay, cancel, no double booking per donation", async () => {
-    const id = await c.createEntry({ direction: "expense", bookingDate: today, paid: false, items: [{ amount: 10, tagIds: [freeOut] }] });
+    const id = await c.createEntry({ bookingDate: today, paid: false, items: [{ amount: -10, tagIds: [freeOut] }] });
     expect((await c.openReceivablesAt(today)).expense).toEqual({ count: 1, total: 10 });
-    const rec = await c.createEntry({ direction: "income", bookingDate: today, paid: false, items: [{ amount: 7, tagIds: [free] }] });
+    const rec = await c.createEntry({ bookingDate: today, paid: false, items: [{ amount: 7, tagIds: [free] }] });
     expect((await c.openReceivablesAt(today)).income).toEqual({ count: 1, total: 7 });
     await c.cancelEntry(rec);
     expect((await c.openReceivablesAt(today)).income.count).toBe(0);
-    await c.updateOpenEntry(id, { direction: "expense", bookingDate: today, items: [{ amount: 12, tagIds: [freeOut] }] });
+    await c.updateOpenEntry(id, { bookingDate: today, items: [{ amount: -12, tagIds: [freeOut] }] });
     await rejects(c.payEntry(id, `${year + 1}-12-31`), "future");
     await c.payEntry(id);
     await rejects(c.payEntry(id), "notOpen");
     expect(await c.balanceAt()).toBe(88);
 
-    const open = await c.createEntry({ direction: "expense", bookingDate: today, paid: false, items: [{ amount: 3, tagIds: [freeOut] }] });
+    const open = await c.createEntry({ bookingDate: today, paid: false, items: [{ amount: -3, tagIds: [freeOut] }] });
     expect((await c.cancelEntry(open)).kind).toBe("cancelled");
 
     const [p] = await db.insert(s.persons).values({ lastName: "L", firstName: "F" }).returning();
@@ -160,8 +160,8 @@ describe.skipIf(!url)("cash (real DB)", () => {
     expect((await c.donationEntries([don.id])).get(don.id)).toBe(eid);
     const [ev] = await db.insert(s.events).values({ title: "Fest", startsAt: new Date(), endsAt: new Date() }).returning();
     await inc(40, { eventRef: `e:${ev.id}` });
-    await c.createEntry({ direction: "expense", bookingDate: today, paid: true, eventRef: `e:${ev.id}`, items: [{ amount: 15, tagIds: [freeOut] }] });
-    await c.createEntry({ direction: "income", bookingDate: today, paid: false, eventRef: `e:${ev.id}`, items: [{ amount: 9, tagIds: [free] }] });
+    await c.createEntry({ bookingDate: today, paid: true, eventRef: `e:${ev.id}`, items: [{ amount: -15, tagIds: [freeOut] }] });
+    await c.createEntry({ bookingDate: today, paid: false, eventRef: `e:${ev.id}`, items: [{ amount: 9, tagIds: [free] }] });
     const sum = await c.eventSummary(ev.id);
     expect(sum).toMatchObject({ income: 40, expense: 15, result: 25, expected: 9, any: true });
     expect(await c.cashEventSummary(sum.cashEventId!)).toEqual(sum);
@@ -171,9 +171,9 @@ describe.skipIf(!url)("cash (real DB)", () => {
   it("aggregates open amount and result per event and sorts open entries first", async () => {
     const id = await c.createCashEvent({ name: "Aggregat" });
     const ref = { eventRef: `c:${id}` };
-    await c.createEntry({ direction: "income", bookingDate: "2025-01-01", paid: true, items: [{ amount: 100, tagIds: [free] }], ...ref } as any);
-    await c.createEntry({ direction: "expense", bookingDate: "2025-01-02", paid: true, items: [{ amount: 30, tagIds: [freeOut] }], ...ref } as any);
-    await c.createEntry({ direction: "expense", bookingDate: "2024-12-01", paid: false, items: [{ amount: 12.5, tagIds: [freeOut] }], ...ref } as any);
+    await c.createEntry({ bookingDate: "2025-01-01", paid: true, items: [{ amount: 100, tagIds: [free] }], ...ref } as any);
+    await c.createEntry({ bookingDate: "2025-01-02", paid: true, items: [{ amount: -30, tagIds: [freeOut] }], ...ref } as any);
+    await c.createEntry({ bookingDate: "2024-12-01", paid: false, items: [{ amount: -12.5, tagIds: [freeOut] }], ...ref } as any);
     expect((await c.listCashEvents()).find((e) => e.id === id)).toMatchObject({ entries: 3, openCount: 1, openAmount: -12.5, result: 70 });
     const sum = await c.cashEventSummary(id);
     expect(sum).toMatchObject({ result: 70, expected: -12.5 });
@@ -226,6 +226,65 @@ describe.skipIf(!url)("cash (real DB)", () => {
     await c.cancelReceivable(loan.id); // nichts Offenes mehr: no-op
   });
 
+  it("books mixed positions: signed total, per-position tag check, open items, reversal, report, filter", async () => {
+    const bal = await c.balanceAt();
+    const mixed = (extra: object = {}) => c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 5, tagIds: [free] }, { amount: -3, tagIds: [freeOut] }], ...extra });
+    // Gesamtbetrag 0 und Position 0 sind unzulässig; die feste Kategorie-Art gilt je Position.
+    await rejects(c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 5, tagIds: [] }, { amount: -5, tagIds: [] }] }), "invalidAmount");
+    await rejects(c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 5, tagIds: [] }, { amount: 0, tagIds: [] }] }), "invalidAmount");
+    await rejects(c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 5, tagIds: [free] }, { amount: 3, tagIds: [freeOut] }] }), "tagDirection");
+    await rejects(c.createEntry({ bookingDate: today, paid: true, items: [{ amount: -5, tagIds: [free] }, { amount: 9, tagIds: [] }] }), "tagDirection");
+
+    const cur = (await c.listYears()).at(-1)!;
+    const line = async (name: string) => (await c.yearReport(cur.id)).lines.find((l) => l.name === name);
+    const [f0, m0] = [await line("Fest"), await line("Material")];
+    const id = await mixed();
+    expect(await c.balanceAt()).toBe(bal + 2);
+    const [e] = await db.select().from(s.cashEntries).where(eq(s.cashEntries.id, id));
+    expect(Number(e.total)).toBe(2);
+    const filter = async (direction: ("income" | "expense")[]) => (await c.listEntries({ direction, cashEventIds: undefined }, 1, 500)).rows.some((r) => r.id === id);
+    expect(await filter(["income"])).toBe(true); // Richtung = Vorzeichen des Saldos
+    expect(await filter(["expense"])).toBe(false);
+    expect((await c.loadEntry(id))!.items.map((i) => Number(i.amount)).sort()).toEqual([-3, 5]);
+
+    // Bericht: je Position nach Vorzeichen; Storno hebt je Kategorie wieder auf.
+    expect((await line("Fest"))?.income).toBe((f0?.income ?? 0) + 5); // je Position nach Vorzeichen
+    expect((await line("Material"))?.expense).toBe((m0?.expense ?? 0) + 3);
+    const rep = await c.yearReport(cur.id);
+    const ent = rep.entries.find((x) => x.id === id)!;
+    expect(ent.total).toBe(2);
+    expect(ent.items.map((i) => i.amount).sort()).toEqual([-3, 5]);
+    const r = await c.cancelEntry(id);
+    expect(await c.balanceAt()).toBe(bal);
+    const rev = (await c.loadEntry(r.id))!;
+    expect(Number(rev.total)).toBe(-2);
+    expect(rev.items.map((i) => Number(i.amount)).sort()).toEqual([-5, 3]);
+    expect(rev.items.flatMap((i) => i.tagIds).sort()).toEqual([free, freeOut].sort());
+    expect((await line("Fest"))?.income).toBe(f0?.income ?? 0);
+    expect((await line("Material"))?.expense).toBe(m0?.expense ?? 0);
+
+    // Offene gemischte Buchung zählt als eine Forderung (Saldo +2) bzw. eine Zahlung (Saldo −2), Betrag ohne Vorzeichen.
+    const before = await c.openReceivablesAt(today);
+    const openIn = await mixed({ paid: false });
+    const openOut = await c.createEntry({ bookingDate: today, paid: false, items: [{ amount: 1, tagIds: [] }, { amount: -3, tagIds: [] }] });
+    const after = await c.openReceivablesAt(today);
+    expect(after.income).toEqual({ count: before.income.count + 1, total: before.income.total + 2 });
+    expect(after.expense).toEqual({ count: before.expense.count + 1, total: before.expense.total + 2 });
+    await c.cancelEntry(openIn);
+    await c.cancelEntry(openOut);
+
+    // Bearbeiten einer offenen Buchung auf gemischte Positionen.
+    const draft = await c.createEntry({ bookingDate: today, paid: false, items: [{ amount: 4, tagIds: [] }] });
+    await c.updateOpenEntry(draft, { bookingDate: today, items: [{ amount: 4, tagIds: [] }, { amount: -1, tagIds: [] }] });
+    expect(Number((await c.loadEntry(draft))!.total)).toBe(3);
+    await rejects(c.updateOpenEntry(draft, { bookingDate: today, items: [{ amount: 4, tagIds: [] }, { amount: -4, tagIds: [] }] }), "invalidAmount");
+    await c.cancelEntry(draft);
+
+    // Negativer Anfangsbestand-artige Einzelposition: Kategorie-Nutzung zählt je Position.
+    const usage = (await c.tagUsage()).get(free)!;
+    expect(usage.income).toBeGreaterThan(0);
+  });
+
   it("serialises concurrent writers (no duplicate years)", async () => {
     await Promise.all([1, 2, 3].map(() => inc(1)));
     const years = await c.listYears();
@@ -264,7 +323,7 @@ describe.skipIf(!url)("cash (real DB)", () => {
     // Positionen ohne Kategorie: eigene Berichtszeile "Sonstiges" und Filter `none`
     const cur = (await c.listYears()).at(-1)!;
     const before = (await c.yearReport(cur.id)).other?.count ?? 0;
-    const bare = await c.createEntry({ direction: "income", bookingDate: today, paid: true, items: [{ amount: 3, tagIds: [] }, { amount: 4, tagIds: [free] }] });
+    const bare = await c.createEntry({ bookingDate: today, paid: true, items: [{ amount: 3, tagIds: [] }, { amount: 4, tagIds: [free] }] });
     const other = (await c.yearReport(cur.id)).other!;
     expect(other.count).toBe(before + 1);
     expect(other.income).toBeGreaterThanOrEqual(3);

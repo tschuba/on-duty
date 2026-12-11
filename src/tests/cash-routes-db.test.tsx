@@ -62,40 +62,40 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("GET", "/item-row?i=3");
     await ok("GET", "/new");
     await ok("GET", "/new?event=abc");
-    await ok("POST", "/new", { direction: "income", bookingDate: today, amount_0: "x", tags_0: inTag });
-    await ok("POST", "/new", { direction: "income", bookingDate: today, amount_0: "12,50", desc_0: "a", tags_0: [inTag], newEvent: "Sommerfest", description: "d", receiptRef: "R1" });
-    await ok("POST", "/new", { direction: "expense", bookingDate: today, paid: "0", amount_0: "5", tags_0: [outTag, "new:expense:RtNeu"] });
-    await ok("POST", "/new", { direction: "expense", bookingDate: today, paid: "0", amount_0: "7", tags_0: outTag });
-    // Art: ohne Auswahl und Vorzeichen Fehler, Vorzeichen setzt die Art, widersprüchliche Vorzeichen werden abgelehnt.
+    await ok("POST", "/new", { bookingDate: today, amount_0: "x", tags_0: inTag });
+    await ok("POST", "/new", { bookingDate: today, amount_0: "12,50", desc_0: "a", tags_0: [inTag], newEvent: "Sommerfest", description: "d", receiptRef: "R1" });
+    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-5", tags_0: [outTag, "new:?:RtNeu"] }); // neue Kategorie erhält die Art der Position
+    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-7", tags_0: outTag });
+    // Vorzeichen je Position: gemischte Positionen sind erlaubt, Gesamtbetrag 0 wird abgelehnt.
     const before = (await db.select().from(s.cashEntries)).length;
-    expect((await req("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-3" })).status).toBe(422);
+    expect((await req("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-5" })).status).toBe(422);
     expect((await db.select().from(s.cashEntries)).length).toBe(before);
+    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-3" }); // Saldo +2
     await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-4,50" });
-    await ok("POST", "/new", { direction: "income", bookingDate: today, paid: "0", amount_0: "-3" }); // Vorzeichen hat Vorrang
     const added = (await db.select().from(s.cashEntries)).slice(before);
-    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "2" }); // ohne Art und Vorzeichen: Einnahme
-    expect(added.length).toBe(2);
-    expect(added.every((e: any) => e.direction === "expense")).toBe(true);
+    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "2" }); // ohne Vorzeichen: Einnahme
+    expect(added.map((e: any) => Number(e.total)).sort((a: number, b: number) => a - b)).toEqual([-4.5, 2]);
     const plain = (await db.select().from(s.cashEntries)).slice(before + 2);
-    expect(plain.map((e: any) => e.direction)).toEqual(["income"]);
+    expect(plain.map((e: any) => Number(e.total))).toEqual([2]);
     for (const e of plain) await ok("POST", `/${e.id}/cancel`, {});
     for (const e of added) await ok("POST", `/${e.id}/cancel`, {});
     const entries = await db.select().from(s.cashEntries);
     const open = entries.filter((e: any) => e.status === "open");
-    const done = entries.find((e: any) => e.status !== "open" && e.direction === "income" && !e.reversesEntryId);
+    const done = entries.find((e: any) => e.status !== "open" && Number(e.total) > 0 && !e.reversesEntryId);
     expect(open.length).toBe(2);
 
     // Details, Bearbeiten, Zahlen, Stornieren
     await ok("GET", `/${done.id}`);
     await ok("GET", `/${open[0].id}`);
     await ok("GET", "/00000000-0000-0000-0000-000000000000");
-    // Beim Bearbeiten trägt das Formular die gespeicherte Art (Beträge sind vorzeichenlos); neue Buchungen haben sie nicht.
+    // Beim Bearbeiten zeigt das Formular die Beträge mit Vorzeichen; es gibt keine gespeicherte Art mehr.
     const editHtml = await (await ok("GET", `/${open[0].id}/edit`)).text();
-    expect(editHtml).toContain(`data-saved-dir="${open[0].direction}"`);
-    expect(await (await ok("GET", "/new")).text()).not.toContain("data-saved-dir");
+    expect(editHtml).toContain('value="-');
+    expect(editHtml).not.toContain("data-saved-dir");
+    expect(editHtml).not.toContain('name="direction"');
     await ok("GET", `/${done.id}/edit`);
-    await ok("POST", `/${open[0].id}/edit`, { direction: "expense", bookingDate: today, amount_0: "6", tags_0: outTag });
-    await ok("POST", `/${open[0].id}/edit`, { direction: "expense", bookingDate: today, amount_0: "", tags_0: outTag });
+    await ok("POST", `/${open[0].id}/edit`, { bookingDate: today, amount_0: "-6", tags_0: outTag });
+    await ok("POST", `/${open[0].id}/edit`, { bookingDate: today, amount_0: "", tags_0: outTag });
     await ok("POST", `/${open[0].id}/pay`, { paidDate: today });
     await ok("POST", `/${open[0].id}/pay`, {});
     await ok("POST", `/${open[1].id}/cancel`, { date: today });
@@ -143,6 +143,18 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("GET", `/?view=report&year=${y.id}&detail=1`);
     const csv = await ok("GET", `/report.csv?year=${y.id}`);
     expect(csv.status).toBe(200);
+    // Gemischte Buchung (+5, −3): CSV eine Zeile je Position mit Vorzeichen, Liste und Detail zeigen den Saldo.
+    const [{ id: mixIn }] = await db.insert(s.cashTags).values({ name: "RtMixEin", direction: "income" }).returning();
+    const [{ id: mixOut }] = await db.insert(s.cashTags).values({ name: "RtMixAus", direction: "expense" }).returning();
+    const mixedId = await c.createEntry({ bookingDate: today, paid: true, description: "Gemischt", items: [{ amount: 5, description: "Spende", tagIds: [mixIn] }, { amount: -3, description: "Material", tagIds: [mixOut] }] });
+    const lines = (await (await ok("GET", `/report.csv?year=${y.id}`)).text()).split("\r\n").filter((l: string) => l.includes("Gemischt"));
+    expect(lines.map((l: string) => l.split(";")[1]).sort()).toEqual(["-3,00", "5,00"]);
+    expect(lines.map((l: string) => l.split(";").length)).toEqual([7, 7]);
+    const detail = await (await ok("GET", `/${mixedId}`)).text();
+    expect(detail).toContain("+2,00");
+    expect(detail).toContain("−3,00");
+    expect((await (await ok("GET", "/")).text())).toContain("+2,00");
+    await c.cancelEntry(mixedId);
     expect((await req("GET", "/report.csv?year=nope")).status).toBe(404);
     await ok("POST", `/year/${y.id}/close`, { carry: "1" });
     await ok("POST", `/year/${y.id}/close`, {});

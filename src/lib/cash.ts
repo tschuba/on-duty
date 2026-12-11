@@ -186,7 +186,6 @@ export const tagMeaning = async (x: Exec, meaning: NonNullable<Tag["meaning"]>) 
 
 export type ItemInput = { amount: string | number; description?: string | null; tagIds: string[] };
 export type EntryInput = {
-  direction: Direction;
   bookingDate: string;
   paid: boolean;
   paidDate?: string | null; // Standard: heute
@@ -198,18 +197,21 @@ export type EntryInput = {
 };
 type Ctx = { userId?: string | null; confirmCarry?: boolean };
 
-async function validateItems(x: Exec, direction: Direction, items: ItemInput[]) {
+// Beträge tragen ihr Vorzeichen (+ Einnahme, − Ausgabe); der Gesamtbetrag darf nicht 0 sein.
+const dirOf = (amount: unknown): Direction => (money(amount) > 0 ? "income" : "expense");
+
+async function validateItems(x: Exec, items: ItemInput[]) {
   if (!items.length) throw new CashError("noItems");
+  if (items.some((i) => !money(i.amount)) || !money(items.reduce((a, i) => a + money(i.amount), 0))) throw new CashError("invalidAmount");
   const ids = [...new Set(items.flatMap((i) => i.tagIds))];
   const tags = ids.length ? await x.select().from(cashTags).where(inArray(cashTags.id, ids)) : [];
   const byId = new Map(tags.map((t) => [t.id, t]));
   for (const it of items) {
-    if (!(money(it.amount) > 0)) throw new CashError("invalidAmount");
     const ts = it.tagIds.map((id) => byId.get(id));
     if (ts.some((t) => !t)) throw new CashError("unknownTag");
     for (const tg of ts as Tag[]) {
       if (!tg.active) throw new CashError("inactiveTag", { name: tg.name });
-      if (tg.direction && tg.direction !== direction) throw new CashError("tagDirection", { name: tg.name });
+      if (tg.direction && tg.direction !== dirOf(it.amount)) throw new CashError("tagDirection", { name: tg.name });
       if ((tg.meaning === "opening" || tg.meaning === "deposit") && it.tagIds.length > 1) throw new CashError("exclusiveTag", { name: tg.name });
     }
   }
@@ -244,11 +246,10 @@ const isUnique = (e: any) => e?.code === "23505" || e?.cause?.code === "23505";
 export function createEntry(input: EntryInput, ctx: Ctx = {}, exec: Exec = db) {
   return locked(exec, async (x) => {
     const s = await loadCashSettings(x);
-    await validateItems(x, input.direction, input.items);
+    await validateItems(x, input.items);
     await checkDates(x, input, s, !!ctx.confirmCarry);
     try {
       const [e] = await x.insert(cashEntries).values({
-        direction: input.direction,
         bookingDate: input.bookingDate,
         paidDate: input.paid ? input.paidDate || todayStr() : null,
         status: input.paid ? "booked" : "open",
@@ -274,10 +275,10 @@ export function updateOpenEntry(id: string, input: Omit<EntryInput, "paid" | "pa
     if (!e) throw new CashError("notFound");
     if (e.status !== "open") throw new CashError("notOpen");
     const s = await loadCashSettings(x);
-    await validateItems(x, input.direction, input.items);
+    await validateItems(x, input.items);
     await checkDates(x, { ...input, paid: false }, s, !!ctx.confirmCarry);
     await x.update(cashEntries).set({
-      direction: input.direction, bookingDate: input.bookingDate, originalBookingDate: null,
+      bookingDate: input.bookingDate, originalBookingDate: null,
       description: input.description?.trim() || null, receiptRef: input.receiptRef?.trim() || null, cashEventId: await resolveCashEvent(x, input.eventRef),
     }).where(eq(cashEntries.id, id));
     await x.delete(cashEntryItems).where(eq(cashEntryItems.entryId, id));
@@ -316,16 +317,15 @@ export function cancelEntry(id: string, opts: { date?: string | null; userId?: s
     const items = await x.select().from(cashEntryItems).where(eq(cashEntryItems.entryId, id));
     const links = items.length ? await x.select().from(cashItemTags).where(inArray(cashItemTags.itemId, items.map((i) => i.id))) : [];
     const [r] = await x.insert(cashEntries).values({
-      direction: e.direction === "income" ? "expense" : "income",
       bookingDate: date, paidDate: date, status: "booked", reversesEntryId: id,
       description: `Korrektur zu ${e.description?.trim() || e.id}`, cashEventId: e.cashEventId, createdBy: opts.userId ?? null,
     }).returning();
     for (const it of items) {
-      const [ni] = await x.insert(cashEntryItems).values({ entryId: r.id, amount: it.amount, description: it.description }).returning();
+      const [ni] = await x.insert(cashEntryItems).values({ entryId: r.id, amount: (-Number(it.amount)).toFixed(2), description: it.description }).returning();
       const tagIds = links.filter((l) => l.itemId === it.id).map((l) => l.tagId);
       if (tagIds.length) await x.insert(cashItemTags).values(tagIds.map((tagId) => ({ itemId: ni.id, tagId })));
     }
-    await x.update(cashEntries).set({ total: e.total }).where(eq(cashEntries.id, r.id));
+    await x.update(cashEntries).set({ total: (-Number(e.total)).toFixed(2) }).where(eq(cashEntries.id, r.id));
     await x.update(cashEntries).set({ status: "reversed" }).where(eq(cashEntries.id, id));
     return { kind: "reversed" as const, id: r.id };
   });
@@ -337,20 +337,18 @@ export function openCash(amount: string | number, date: string, ctx: Ctx = {}, e
     const s = await loadCashSettings(x);
     await createFirstYear(x, date, s);
     const tag = await tagMeaning(x, "opening");
-    // Vorzeichen bestimmt die Richtung: ein negativer Anfangsbestand wird als Ausgabe gebucht.
+    // Ein negativer Anfangsbestand wird mit negativem Vorzeichen gebucht.
     const signed = money(amount);
     if (!signed) throw new CashError("invalidAmount");
-    return createEntry({ direction: signed < 0 ? "expense" : "income", bookingDate: date, paid: true, paidDate: date, description: "Anfangsbestand", items: [{ amount: Math.abs(signed), tagIds: [tag.id] }] }, ctx, x);
+    return createEntry({ bookingDate: date, paid: true, paidDate: date, description: "Anfangsbestand", items: [{ amount: signed, tagIds: [tag.id] }] }, ctx, x);
   });
 }
 
 // ---------- Auswertung ----------
 
-const SIGNED = sql`CASE WHEN ${cashEntries.direction} = 'income' THEN ${cashEntryItems.amount} ELSE -${cashEntryItems.amount} END`;
-
 // Kassenstand: Σ Positionen gebuchter/stornierter Einträge bis Stichtag, in jedem Modus.
 export async function balanceAt(asOf: string = todayStr(), exec: Exec = db): Promise<number> {
-  const [r] = await exec.select({ v: sql<string>`COALESCE(SUM(${SIGNED}), 0)` }).from(cashEntryItems)
+  const [r] = await exec.select({ v: sql<string>`COALESCE(SUM(${cashEntryItems.amount}), 0)` }).from(cashEntryItems)
     .innerJoin(cashEntries, eq(cashEntries.id, cashEntryItems.entryId))
     .where(sql`${cashEntries.status} IN ('booked','reversed') AND ${cashEntries.paidDate} <= ${asOf}`);
   return money(r.v);
@@ -361,12 +359,14 @@ export type OpenReceivables = { income: OpenSide; expense: OpenSide };
 
 // Offene Posten zum Stichtag, getrennt nach Forderung (income) und Zahlung (expense); abgeschlossene Jahre liefern ihre eingefrorenen Werte (siehe closeYear).
 export async function openReceivablesAt(asOf: string, exec: Exec = db): Promise<OpenReceivables> {
-  const rows = await exec.select({ dir: cashEntries.direction, n: sql<number>`COUNT(*)::int`, v: sql<string>`COALESCE(SUM(${cashEntries.total}), 0)` }).from(cashEntries)
+  // Eine Buchung zählt als Ganzes nach dem Vorzeichen ihres Saldos (total); Beträge werden ohne Vorzeichen geführt.
+  const dir = sql<string>`CASE WHEN ${cashEntries.total} > 0 THEN 'income' ELSE 'expense' END`;
+  const rows = await exec.select({ dir, n: sql<number>`COUNT(*)::int`, v: sql<string>`COALESCE(SUM(ABS(${cashEntries.total})), 0)` }).from(cashEntries)
     .where(sql`${cashEntries.reversesEntryId} IS NULL
       AND COALESCE(${cashEntries.originalBookingDate}, ${cashEntries.bookingDate}) <= ${asOf}
       AND (${cashEntries.paidDate} IS NULL OR ${cashEntries.paidDate} > ${asOf})
       AND (${cashEntries.cancelledAt} IS NULL OR (${cashEntries.cancelledAt} AT TIME ZONE ${resolveTimezone()})::date > ${asOf})`)
-    .groupBy(cashEntries.direction);
+    .groupBy(dir);
   const side = (d: Direction): OpenSide => { const r = rows.find((x) => x.dir === d); return { count: r?.n ?? 0, total: money(r?.v ?? 0) }; };
   return { income: side("income"), expense: side("expense") };
 }
@@ -381,7 +381,7 @@ export async function yearResult(yearId: string, exec: Exec = db): Promise<YearR
     ? sql`e.status IN ('booked','reversed') AND e.paid_date BETWEEN ${y.startDate} AND ${y.endDate}`
     : sql`e.status <> 'cancelled' AND e.booking_date BETWEEN ${y.startDate} AND ${y.endDate}`;
   const { rows } = await exec.execute<{ kind: string; direction: string; total: string }>(sql`
-    SELECT COALESCE(m.meaning::text, 'regular') AS kind, e.direction::text AS direction, SUM(i.amount) AS total
+    SELECT COALESCE(m.meaning::text, 'regular') AS kind, CASE WHEN i.amount > 0 THEN 'income' ELSE 'expense' END AS direction, SUM(ABS(i.amount)) AS total
     FROM cash_entry_items i JOIN cash_entries e ON e.id = i.entry_id
     LEFT JOIN LATERAL (SELECT t.meaning FROM cash_item_tags it JOIN cash_tags t ON t.id = it.tag_id
       WHERE it.item_id = i.id AND t.meaning IN ('opening','deposit') LIMIT 1) m ON true
@@ -498,7 +498,8 @@ export async function listEntries(f: EntryFilter, page: number, pageSize: number
   }
   if (f.from) conds.push(sql`${cashEntries.bookingDate} >= ${f.from}`);
   if (f.to) conds.push(sql`${cashEntries.bookingDate} <= ${f.to}`);
-  if (f.direction?.length) conds.push(inArray(cashEntries.direction, f.direction));
+  // Richtung = Vorzeichen des Saldos der Buchung.
+  if (f.direction?.length) conds.push(sql`CASE WHEN ${cashEntries.total} > 0 THEN 'income' ELSE 'expense' END IN (${sql.join(f.direction.map((d) => sql`${d}`), sql`, `)})`);
   if (f.status?.length) conds.push(inArray(cashEntries.status, f.status));
   if (f.cashEventIds?.length) conds.push(inArray(cashEntries.cashEventId, f.cashEventIds));
   if (f.tagIds?.length) {
@@ -558,10 +559,10 @@ export async function currentYear(exec: Exec = db): Promise<Year | undefined> {
 
 export type TagPatch = { name?: string; active?: boolean; direction?: "income" | "expense" | null };
 
-// Verwendungen je Tag und Richtung der Originalbuchung (Stornobuchungen zählen nicht).
+// Verwendungen je Tag und Richtung (Vorzeichen der Position) der Originalbuchung (Stornobuchungen zählen nicht).
 export async function tagUsage(exec: Exec = db) {
   const { rows } = await exec.execute<{ tag_id: string; direction: string; n: number }>(sql`
-    SELECT it.tag_id, e.direction::text AS direction, COUNT(*)::int AS n
+    SELECT it.tag_id, CASE WHEN i.amount > 0 THEN 'income' ELSE 'expense' END AS direction, COUNT(*)::int AS n
     FROM cash_item_tags it JOIN cash_entry_items i ON i.id = it.item_id JOIN cash_entries e ON e.id = i.entry_id
     WHERE e.reverses_entry_id IS NULL GROUP BY 1, 2`);
   const map = new Map<string, { income: number; expense: number }>();
@@ -615,8 +616,9 @@ export async function countCashAttention(exec: Exec = db): Promise<number> {
 export type ReportLine = { name: string; income: number; expense: number };
 export type OtherLine = { income: number; expense: number; count: number };
 export type ReportEntry = {
-  id: string; date: string; direction: Direction; description: string | null; receiptRef: string | null; total: number; status: string;
+  id: string; date: string; description: string | null; receiptRef: string | null; total: number; status: string; // total mit Vorzeichen
   tags: string[]; donationId: string | null; lendingLoanId: string | null; carriedFrom: string | null; correctionOf: string | null;
+  items: { amount: number; description: string | null; tags: string[] }[]; // Beträge mit Vorzeichen
 };
 export type YearReport = {
   year: Year; closed: boolean;
@@ -649,18 +651,17 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
   const reversedHere = new Set(entries.flatMap((e) => (e.reversesEntryId ? [e.reversesEntryId] : [])));
   let income = 0, expense = 0, opening = 0, deposits = 0, corr = 0, hasCorr = false;
   for (const e of entries) {
-    const sgn = e.direction === "income" ? 1 : -1;
     const reversal = !!e.reversesEntryId;
     const carryNet = reversal && !inSet.has(e.reversesEntryId!);
     for (const it of items.filter((i) => i.entryId === e.id)) {
-      const amt = money(it.amount);
+      const signedAmt = money(it.amount), amt = Math.abs(signedAmt), dir = dirOf(signedAmt);
       const tg = links.filter((l) => l.itemId === it.id);
-      if (tg.some((l) => l.meaning === "opening")) { opening += sgn * amt; continue; }
-      if (tg.some((l) => l.meaning === "deposit")) { deposits += sgn * amt; continue; }
-      if (e.direction === "income") income += amt; else expense += amt;
-      if (carryNet) { corr += sgn * amt; hasCorr = true; continue; }
+      if (tg.some((l) => l.meaning === "opening")) { opening += signedAmt; continue; }
+      if (tg.some((l) => l.meaning === "deposit")) { deposits += signedAmt; continue; }
+      if (dir === "income") income += amt; else expense += amt;
+      if (carryNet) { corr += signedAmt; hasCorr = true; continue; }
       // Stornobuchung im selben Jahr rechnet netto gegen die Richtung des Originals.
-      const col: Direction = reversal ? (e.direction === "income" ? "expense" : "income") : e.direction;
+      const col: Direction = reversal ? (dir === "income" ? "expense" : "income") : dir;
       const f = reversal ? -1 : 1;
       if (!tg.length) {
         other[col] += f * amt;
@@ -687,9 +688,10 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
     other: other.count ? { income: money(other.income), expense: money(other.expense), count: other.count } : null,
     lines: [...lines.values()].map((l) => ({ ...l, income: money(l.income), expense: money(l.expense) })).sort((a, b) => a.name.localeCompare(b.name, "de")),
     entries: entries.map((e) => ({
-      id: e.id, date: (year.basis === "paid" ? e.paidDate : e.bookingDate) ?? e.bookingDate, direction: e.direction, description: e.description, receiptRef: e.receiptRef,
+      id: e.id, date: (year.basis === "paid" ? e.paidDate : e.bookingDate) ?? e.bookingDate, description: e.description, receiptRef: e.receiptRef,
       total: money(e.total), status: e.status, donationId: e.donationId, lendingLoanId: e.lendingLoanId,
       tags: [...new Set(items.filter((i) => i.entryId === e.id).flatMap((i) => links.filter((l) => l.itemId === i.id).map((l) => l.name)))],
+      items: items.filter((i) => i.entryId === e.id).map((i) => ({ amount: money(i.amount), description: i.description, tags: links.filter((l) => l.itemId === i.id).map((l) => l.name) })),
       carriedFrom: e.originalBookingDate ? labelAt(e.originalBookingDate) : null,
       correctionOf: e.reversesEntryId ? (origDesc.get(e.reversesEntryId) ?? year.label) : null,
     })),
@@ -731,7 +733,7 @@ export function bookDonation(donationId: string, paidDate: string, userId?: stri
     const tag = await tagMeaning(x, "donation");
     const note = d.date === paidDate ? "" : ` (Spende vom ${d.date.split("-").reverse().join(".")})`;
     return createEntry({
-      direction: "income", bookingDate: paidDate, paid: true, paidDate, description: `Spende${note}`,
+      bookingDate: paidDate, paid: true, paidDate, description: `Spende${note}`,
       items: [{ amount: d.amount, tagIds: [tag.id] }], source: { donationId },
     }, { userId }, x);
   });
@@ -763,8 +765,8 @@ export async function eventSummary(eventId: string, exec: Exec = db): Promise<Ev
 // Basis des jeweiligen Geschäftsjahrs; deposit/opening und cancelled zählen nicht, offene Einträge getrennt als "erwartet".
 export async function cashEventSummary(cashEventId: string, exec: Exec = db): Promise<EventSummary> {
   const { rows } = await exec.execute<{ status: string; direction: string; basis: string | null; counted: boolean; total: string }>(sql`
-    SELECT e.status::text AS status, e.direction::text AS direction, y.basis::text AS basis,
-      (y.id IS NOT NULL AND (CASE WHEN y.basis = 'paid' THEN e.paid_date IS NOT NULL ELSE TRUE END)) AS counted, SUM(i.amount) AS total
+    SELECT e.status::text AS status, CASE WHEN i.amount > 0 THEN 'income' ELSE 'expense' END AS direction, y.basis::text AS basis,
+      (y.id IS NOT NULL AND (CASE WHEN y.basis = 'paid' THEN e.paid_date IS NOT NULL ELSE TRUE END)) AS counted, SUM(ABS(i.amount)) AS total
     FROM cash_entries e JOIN cash_entry_items i ON i.entry_id = e.id
     LEFT JOIN cash_fiscal_years y ON (CASE WHEN e.status IN ('booked','reversed') THEN e.paid_date ELSE e.booking_date END) BETWEEN y.start_date AND y.end_date
     WHERE e.cash_event_id = ${cashEventId} AND e.status <> 'cancelled'
@@ -849,16 +851,16 @@ export async function listCashEvents(exec: Exec = db): Promise<CashEventRow[]> {
     entries: sql<number>`(SELECT COUNT(*)::int FROM cash_entries e WHERE e.cash_event_id = ${cashEvents.id})`,
   }).from(cashEvents).leftJoin(events, eq(events.id, cashEvents.eventId));
   // Offen und Ergebnis je Veranstaltung in einer Abfrage (gleiche Regeln wie cashEventSummary).
-  const { rows: agg } = await exec.execute<{ cash_event_id: string; status: string; direction: string; n: number; total: string }>(sql`
-    SELECT e.cash_event_id, e.status::text AS status, e.direction::text AS direction, COUNT(DISTINCT e.id)::int AS n, SUM(i.amount) AS total
+  const { rows: agg } = await exec.execute<{ cash_event_id: string; status: string; n: number; total: string }>(sql`
+    SELECT e.cash_event_id, e.status::text AS status, COUNT(DISTINCT e.id)::int AS n, SUM(i.amount) AS total
     FROM cash_entries e JOIN cash_entry_items i ON i.entry_id = e.id
     WHERE e.cash_event_id IS NOT NULL AND e.status <> 'cancelled'
       AND NOT EXISTS (SELECT 1 FROM cash_item_tags it JOIN cash_tags t ON t.id = it.tag_id WHERE it.item_id = i.id AND t.meaning IN ('opening','deposit'))
-    GROUP BY 1, 2, 3`);
+    GROUP BY 1, 2`);
   const sums = new Map<string, { openCount: number; openAmount: number; result: number }>();
   for (const a of agg) {
     const m = sums.get(a.cash_event_id) ?? { openCount: 0, openAmount: 0, result: 0 };
-    const v = Number(a.total) * (a.direction === "income" ? 1 : -1);
+    const v = Number(a.total);
     if (a.status === "open") { m.openCount += a.n; m.openAmount += v; } else m.result += v;
     sums.set(a.cash_event_id, m);
   }
@@ -884,7 +886,7 @@ export async function createReceivable(loanId: string, input: ReceivableInput, c
     const items: ItemInput[] = [];
     if (rent > 0) items.push({ amount: rent, description: "Miete", tagIds: [(await tagMeaning(x, "lending")).id] });
     if (deposit > 0) items.push({ amount: deposit, description: "Kaution", tagIds: [(await tagMeaning(x, "deposit")).id] });
-    return createEntry({ direction: "income", bookingDate: todayStr(), paid: false, description: "Verleih", items, source: { lendingLoanId: loanId, sourceRole: "receivable" } }, ctx, x);
+    return createEntry({ bookingDate: todayStr(), paid: false, description: "Verleih", items, source: { lendingLoanId: loanId, sourceRole: "receivable" } }, ctx, x);
   });
 }
 
@@ -911,10 +913,10 @@ export function settleLoan(loanId: string, o: Settle, ctx: Ctx = {}, exec: Db = 
     const retention = money(o.retention);
     if (retention < 0 || retention > deposit) throw new CashError("invalidAmount");
     const refundDate = date < rec.bookingDate ? rec.bookingDate : date;
-    await createEntry({ direction: "expense", bookingDate: refundDate, paid: true, paidDate: refundDate, description: "Kaution zurück", items: [{ amount: deposit, tagIds: [depTag.id] }],
+    await createEntry({ bookingDate: refundDate, paid: true, paidDate: refundDate, description: "Kaution zurück", items: [{ amount: -deposit, tagIds: [depTag.id] }],
       source: { lendingLoanId: loanId, sourceRole: "refund" } }, ctx, x);
     if (retention > 0) {
-      await createEntry({ direction: "income", bookingDate: refundDate, paid: true, paidDate: refundDate, description: "Kaution einbehalten", items: [{ amount: retention, tagIds: [(await tagMeaning(x, "lending")).id] }],
+      await createEntry({ bookingDate: refundDate, paid: true, paidDate: refundDate, description: "Kaution einbehalten", items: [{ amount: retention, tagIds: [(await tagMeaning(x, "lending")).id] }],
         source: { lendingLoanId: loanId, sourceRole: "retention" } }, ctx, x);
     }
   });
@@ -932,7 +934,7 @@ export async function loanPayment(loanId: string, exec: Exec = db) {
   const entries = await loanEntries(exec, loanId);
   const rec = entries.find((e) => e.sourceRole === "receivable");
   const detail = rec ? await loadEntry(rec.id, exec) : undefined;
-  const sum = (role: string) => money(entries.filter((e) => e.sourceRole === role && e.status === "booked").reduce((a, e) => a + Number(e.total), 0));
+  const sum = (role: string) => money(entries.filter((e) => e.sourceRole === role && e.status === "booked").reduce((a, e) => a + Math.abs(Number(e.total)), 0));
   return { receivable: detail, refunded: sum("refund"), retained: sum("retention") };
 }
 

@@ -1,0 +1,2 @@
+ALTER TABLE "cash_entry_items" DROP CONSTRAINT "cash_entry_items_amount_check";--> statement-breakpoint
+ALTER TABLE "cash_entry_items" ADD CONSTRAINT "cash_entry_items_amount_check" CHECK ("cash_entry_items"."amount" <> 0);

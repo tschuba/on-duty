@@ -7,7 +7,6 @@ import { lendingLoans } from "./lending";
 
 /* v8 ignore start -- table schema declarations, no branching logic to unit-test */
 export const cashBasisEnum = pgEnum("cash_basis", ["paid", "booked"]);
-export const cashDirectionEnum = pgEnum("cash_direction", ["income", "expense"]);
 export const cashTagDirectionEnum = pgEnum("cash_tag_direction", ["income", "expense"]);
 export const cashTagMeaningEnum = pgEnum("cash_tag_meaning", ["opening", "deposit", "donation", "lending"]);
 export const cashEntryStatusEnum = pgEnum("cash_entry_status", ["open", "booked", "reversed", "cancelled"]);
@@ -66,7 +65,6 @@ export const cashEntries = pgTable(
   "cash_entries",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    direction: cashDirectionEnum("direction").notNull(),
     bookingDate: date("booking_date").notNull(),
     paidDate: date("paid_date"),
     status: cashEntryStatusEnum("status").notNull(),
@@ -109,7 +107,7 @@ export const cashEntryItems = pgTable(
     amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
     description: text("description"),
   },
-  (t) => [check("cash_entry_items_amount_check", sql`${t.amount} > 0`), index("cash_entry_items_entry_idx").on(t.entryId)],
+  (t) => [check("cash_entry_items_amount_check", sql`${t.amount} <> 0`), index("cash_entry_items_entry_idx").on(t.entryId)],
 );
 
 export const cashTags = pgTable(
