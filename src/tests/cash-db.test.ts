@@ -156,6 +156,20 @@ describe.skipIf(!url)("cash (real DB)", () => {
     expect(await c.eventSummary(randomUUID())).toMatchObject({ any: false, cashEventId: null });
   });
 
+  it("aggregates open amount and result per event and sorts open entries first", async () => {
+    const id = await c.createCashEvent({ name: "Aggregat" });
+    const ref = { eventRef: `c:${id}` };
+    await c.createEntry({ direction: "income", bookingDate: "2025-01-01", paid: true, items: [{ amount: 100, tagIds: [free] }], ...ref } as any);
+    await c.createEntry({ direction: "expense", bookingDate: "2025-01-02", paid: true, items: [{ amount: 30, tagIds: [freeOut] }], ...ref } as any);
+    await c.createEntry({ direction: "expense", bookingDate: "2024-12-01", paid: false, items: [{ amount: 12.5, tagIds: [freeOut] }], ...ref } as any);
+    expect((await c.listCashEvents()).find((e) => e.id === id)).toMatchObject({ entries: 3, openCount: 1, openAmount: -12.5, result: 70 });
+    const sum = await c.cashEventSummary(id);
+    expect(sum).toMatchObject({ result: 70, expected: -12.5 });
+    const rows = (await c.listEntries({ cashEventIds: [id], openFirst: true }, 1, 20)).rows;
+    expect(rows.map((r) => r.status)).toEqual(["open", "booked", "booked"]);
+    expect((await c.listEntries({ cashEventIds: [id] }, 1, 20)).rows[2].status).toBe("open");
+  });
+
   it("manages events without a date and keeps them when the event is deleted", async () => {
     const id = await c.createCashEvent({ name: " Sommerfest ", from: "2025-07-01", to: "2025-07-02" });
     await rejects(c.createCashEvent({ name: "  " }), "eventName");
