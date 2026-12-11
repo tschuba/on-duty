@@ -93,7 +93,7 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
       </Field>
       <div class="min-w-0 max-md:[&_.chip-presets]:hidden max-md:[&_[data-chip-input]:focus-within_.chip-presets]:flex max-md:[&_.chip-presets]:flex-nowrap max-md:[&_.chip-presets]:overflow-x-auto max-md:[&_.chip-preset]:shrink-0">
           <ChipInput name={`tags_${item.key}`} label={t("cash.form.tags")} placeholder={t("cash.form.tagsPlaceholder")} values={item.tagIds} presets={allPresets(tags, item.tagIds)}
-            suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]:checked" caseSensitive={false} />
+            suggestionsFrom="#cash-tag-names" createDirectionFrom="input[name=direction]" caseSensitive={false} />
           <Field label={t("cash.form.itemDescription")} class="mt-2 group-data-[split=0]/items:hidden">
             <input type="text" name={`desc_${item.key}`} value={item.description} class="input w-full" placeholder={t("cash.form.itemDescription")} />
           </Field>
@@ -105,7 +105,8 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
 // Betragsfarbe nach Richtung; stornierte/gegengebuchte Buchungen bleiben neutral und durchgestrichen.
 const amountTone = (direction: string, status: string) =>
   status === "cancelled" || status === "reversed" ? "opacity-50 line-through" : direction === "income" ? "text-success" : "text-error";
-const DIR_RADIO = { income: "checked:bg-success checked:text-success-content checked:border-success", expense: "checked:bg-error checked:text-error-content checked:border-error" } as const;
+// Art der Buchung: reine Anzeige (kein Bedienelement); sie ergibt sich aus Vorzeichen und Kategorie. Aktiv = gefärbt.
+const DIR_ON = { income: "bg-success text-success-content border-success", expense: "bg-error text-error-content border-error" } as const;
 const SET_DATE = (id: string, offset: number) => `var d=new Date();d.setDate(d.getDate()+(${offset}));document.getElementById('${id}').value=d.toLocaleDateString('sv')`;
 
 const SUMMARY_SCRIPT = (labels: string) => `(function(){
@@ -116,7 +117,7 @@ const SUMMARY_SCRIPT = (labels: string) => `(function(){
     var f=document.getElementById('cash-form'); if(!f) return;
     var s=0; f.querySelectorAll('[data-amount]').forEach(function(i){var n=window.cashAmt(i);if(isFinite(n))s+=n});
     var ct=document.getElementById('cash-total'); if(ct) ct.textContent=s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
-    var d=f.querySelector('[name=direction]:checked'), dir=d?d.value:'';
+    var d=f.querySelector('[name=direction]'), dir=d?d.value:'';
     document.querySelectorAll('[data-sum-amount]').forEach(function(a){
       a.textContent=(dir==='income'?'+ ':dir==='expense'?'− ':'')+s.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
       a.classList.toggle('text-success',dir==='income'); a.classList.toggle('text-error',dir==='expense');
@@ -134,11 +135,13 @@ const SUMMARY_SCRIPT = (labels: string) => `(function(){
   // Art und Vorzeichen halten sich gegenseitig synchron: ein Vorzeichen im Betrag setzt die Art, ein Wechsel der Art zieht vorhandene Vorzeichen nach.
   var f0=document.getElementById('cash-form');
   function sgn(i){var c=i.value.trim().charAt(0);return c==='+'?'income':(c==='-'||c==='−'||c==='–')?'expense':''}
-  function setDir(v){var r=f0.querySelector('[name=direction][value='+v+']');if(r)r.checked=true}
+  function setDir(v){
+    f0.querySelector('[name=direction]').value=v;
+    f0.querySelectorAll('[data-dir-badge]').forEach(function(b){var on=b.dataset.dirBadge===v;b.className=b.dataset[on?'on':'off']});
+  }
   function fixSigns(dir){f0.querySelectorAll('[data-amount]').forEach(function(i){if(!sgn(i))return;var nv=(dir==='expense'?'-':'+')+i.value.trim().slice(1).trim();if(i.value!==nv)i.value=nv})}
   if(f0){
-    f0.addEventListener('input',function(e){var i=e.target;if(i&&i.matches&&i.matches('[data-amount]')){var d=sgn(i);if(d){setDir(d);fixSigns(d)}window.cashSummary()}});
-    f0.addEventListener('change',function(e){var i=e.target;if(i&&i.name==='direction'){fixSigns(i.value);window.cashSummary()}});
+    f0.addEventListener('input',function(e){var i=e.target;if(i&&i.matches&&i.matches('[data-amount]')){var d=sgn(i);if(d){setDir(d);fixSigns(d)}else if(!f0.querySelector('[name=direction]').value&&window.cashAmt(i)>0)setDir('income');window.cashSummary()}});
     // Eine Kategorie mit fester Richtung setzt ebenfalls die Art.
     f0.addEventListener('chip:change',function(){
       var d='';
@@ -166,8 +169,13 @@ function EntryForm({ values, tags, eventLabel, action, id, error, lockPaid, save
       {error && <div class="alert alert-error" role="alert">{error}</div>}
       <script type="application/json" id="cash-tag-names" dangerouslySetInnerHTML={{ __html: JSON.stringify(presetsOf(tags).map((p) => p.label)).replace(/</g, "\\u003c") }} />
       <FormCard compact>
-        <div class="join w-full" role="radiogroup" aria-label={t("cash.form.direction")}>
-          {(["income", "expense"] as const).map((d) => <input type="radio" name="direction" value={d} class={`join-item btn flex-1 ${DIR_RADIO[d]}`} aria-label={t(`cash.direction.${d}`)} checked={values.direction === d} required />)}
+        <div class="join w-full" role="status" aria-label={t("cash.form.direction")}>
+          <input type="hidden" name="direction" value={values.direction} />
+          {(["income", "expense"] as const).map((d) => {
+            const base = "join-item flex-1 grid place-items-center min-h-10 border text-sm font-medium select-none";
+            const off = `${base} border-base-300 opacity-50`, on = `${base} ${DIR_ON[d]}`;
+            return <span class={values.direction === d ? on : off} data-dir-badge={d} data-on={on} data-off={off}>{t(`cash.direction.${d}`)}</span>;
+          })}
         </div>
         <div id="cash-items-wrap" class="group/items flex flex-col gap-3" data-split={split ? "1" : "0"}>
           <div id="cash-items" class="flex flex-col gap-3 [counter-reset:pos]"
@@ -308,14 +316,13 @@ function parseForm(body: Record<string, any>): FormValues {
 }
 
 // Wandelt Formularwerte in Eingabe um; neue Tags werden angelegt (alles in einer Transaktion mit dem Buchen).
-// Die Art ergibt sich aus der Auswahl; ein Vorzeichen im Betrag hat Vorrang (auch ohne JavaScript). Ohne beides: Fehler.
+// Die Art ergibt sich aus einem Vorzeichen im Betrag (hat Vorrang), sonst aus der Auswahl, sonst Einnahme (auch ohne JavaScript).
 async function submit<T>(v: FormValues, userId: string, run: (items: { amount: number; description: string; tagIds: string[] }[], tx: any, eventRef: string, direction: Direction) => Promise<T>): Promise<T> {
   const parsed = v.items.map((it) => ({ it, ...signedAmount(it.amount) }));
   if (parsed.some((p) => !Number.isFinite(p.value))) throw new CashError("invalidAmount");
   const signs = new Set(parsed.flatMap((p) => (p.sign ? [p.sign] : [])));
   if (signs.size > 1) throw new CashError("signConflict");
-  const direction = [...signs][0] ?? v.direction;
-  if (!direction) throw new CashError("noDirection");
+  const direction: Direction = [...signs][0] ?? (v.direction || "income"); // ohne Vorzeichen und Auswahl: positiver Betrag = Einnahme
   return db.transaction(async (tx) => {
     const items = [];
     for (const { it, value } of parsed) {

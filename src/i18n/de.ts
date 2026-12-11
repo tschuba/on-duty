@@ -2533,7 +2533,6 @@ export const de = {
   "cash.error.alreadyStarted": "Die Kasse ist bereits eröffnet.",
   "cash.error.noItems": "Mindestens eine Position nötig.",
   "cash.error.invalidAmount": "Betrag muss größer als 0 sein.",
-  "cash.error.noDirection": "Bitte Einnahme oder Ausgabe wählen.",
   "cash.error.signConflict": "Die Vorzeichen der Beträge widersprechen sich.",
   "cash.error.invalidOpening": "Bitte den Anfangsbestand eingeben (0, wenn die Kasse leer startet).",
   "cash.error.reservedName": "„{name}“ ist als Kategoriename reserviert.",
