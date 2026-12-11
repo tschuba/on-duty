@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.js";
+import { OptionCard } from "./option-card.js";
 import { FiscalStartPicker } from "./fiscal-start-picker.js";
 import { formatDate } from "../lib/format.js";
 import type { CashSettings } from "../lib/cash.js";
@@ -11,33 +12,36 @@ export function CashSettingsFields({ settings, year, id, editable = true, next }
 }) {
   const modes = ["calendar", "anniversary", "custom"] as const;
   return (
-    <div class="group flex flex-col gap-4 max-w-xl">
-      <fieldset class="fieldset p-0 gap-2">
-        <legend class="fieldset-legend">{t("cash.settings.mode")}</legend>
-        {modes.map((m) => (
-          <label class="label cursor-pointer justify-start gap-2 pointer-coarse:min-h-11">
-            <input type="radio" name="mode" value={m} id={`${id}-mode-${m}`} class="radio radio-sm" checked={settings.mode === m} disabled={!editable} />
-            {t(`cash.settings.mode.${m}`)}
-          </label>
-        ))}
-      </fieldset>
-      <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block">
-        <FiscalStartPicker cutoff={settings.cutoff} id={id} editable={editable} />
-      </div>
-      <fieldset class="fieldset p-0 gap-2">
-        <legend class="fieldset-legend">{t("cash.settings.basis")}</legend>
-        {(["paid", "booked"] as const).map((b) => (
-          <label class="label cursor-pointer items-start justify-start gap-2 pointer-coarse:min-h-11 whitespace-normal">
-            <input type="radio" name="basis" value={b} class="radio radio-sm mt-0.5" checked={settings.basis === b} disabled={!editable} />
-            <span class="flex flex-col">
-              <span class="font-medium">{t(`cash.settings.basis.${b}`)}</span>
-              <span class="text-sm opacity-70">{t(`cash.settings.basis.${b}.hint`)}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+    <div class="group flex flex-col gap-4 max-w-3xl">
+      <section class="card card-border bg-base-100 border-base-300">
+        <div class="card-body gap-3">
+          <h3 class="text-lg font-semibold">{t("cash.open.q.year")}</h3>
+          <p class="text-sm opacity-70 -mt-2">{t("cash.open.q.yearHint")}</p>
+          <div class="flex flex-col gap-2">
+            {modes.map((m) => (
+              <OptionCard name="mode" value={m} id={`${id}-mode-${m}`} checked={settings.mode === m} disabled={!editable}
+                title={t(`cash.settings.mode.${m}`)} text={t(`cash.open.mode.${m}.hint`)} />
+            ))}
+          </div>
+          <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block">
+            <FiscalStartPicker cutoff={settings.cutoff} id={id} editable={editable} />
+          </div>
+        </div>
+      </section>
+      <section class="card card-border bg-base-100 border-base-300">
+        <div class="card-body gap-3">
+          <h3 class="text-lg font-semibold">{t("cash.open.q.basis")}</h3>
+          <p class="text-sm opacity-70 -mt-2">{t("cash.open.q.basisHint")}</p>
+          <div class="grid sm:grid-cols-2 gap-2">
+            {(["paid", "booked"] as const).map((b) => (
+              <OptionCard name="basis" value={b} checked={settings.basis === b} disabled={!editable}
+                title={t(`cash.settings.basis.${b}`)} text={t(`cash.settings.basis.${b}.hint`)} />
+            ))}
+          </div>
+        </div>
+      </section>
       {year && (
-        <p class="text-sm opacity-70">
+        <p class="rounded-box bg-base-200 p-3 text-sm">
           {t("cash.settings.current", { label: year.label, from: formatDate(year.startDate), to: formatDate(year.endDate) })}
           {next && <> {t("cash.settings.applies", { label: next })}</>}
         </p>
@@ -47,12 +51,13 @@ export function CashSettingsFields({ settings, year, id, editable = true, next }
 }
 
 // Eine Quelle (org_config), zwei Einstiege (/organisation, Dialog auf /cash); beide posten nach /cash/settings.
-export function CashSettingsForm({ id = "cash-settings", back, ...rest }: { settings: CashSettings; year?: Year; back: string; id?: string; editable?: boolean; next?: string }) {
+// `bare`: ohne eigenen Speichern-Button (die Seite legt ihn in den Seitenkopf, `FormActions` mit `form={id}`).
+export function CashSettingsForm({ id = "cash-settings", back, bare, ...rest }: { settings: CashSettings; year?: Year; back: string; id?: string; editable?: boolean; next?: string; bare?: boolean }) {
   return (
     <form id={id} method="post" action="/cash/settings" class="flex flex-col gap-4">
       <input type="hidden" name="back" value={back} />
       <CashSettingsFields id={id} {...rest} />
-      {rest.editable !== false && <div><button type="submit" class="btn btn-primary">{t("common.save")}</button></div>}
+      {rest.editable !== false && !bare && <div><button type="submit" class="btn btn-primary">{t("common.save")}</button></div>}
     </form>
   );
 }

@@ -34,6 +34,7 @@ const ROUTES: [method: string, path: string, allowedBy: string[]][] = [
   ["POST", "/x/edit", ["cash:manage"]],
   ["POST", "/x/pay", ["cash:manage"]],
   ["POST", "/x/cancel", ["cash:cancel", "cash:manage"]],
+  ["GET", "/settings", ["cash:read", "cash:manage"]],
   ["POST", "/settings", ["cash:manage"]],
   ["POST", "/open", ["cash:manage"]],
   ["POST", "/tags/x", ["cash:manage"]],

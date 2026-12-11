@@ -422,6 +422,21 @@ function settingsFrom(body: Record<string, any>): CashSettings {
   return validateSettings({ mode: String(body.mode ?? "") as never, cutoff, basis: String(body.basis ?? "") as never });
 }
 
+cashRoutes.get("/settings", read, async (c) => {
+  const user = c.get("user");
+  const canManage = hasCash(user.permissions, "manage");
+  const settings = await loadCashSettings();
+  const years = await listYears();
+  return c.html(
+    <Layout title={`${t("cash.settings.title")} · ${t("cash.title")}`} user={user}>
+      <PageHeader title={<span class="flex items-center">{t("cash.settings.title")}<HelpLink href="/help/cash#settings" label={t("help.cash.aria.context")} /></span>} backHref="/cash" backLabel={t("cash.settings.back")}
+        actions={canManage ? <FormActions formId="cash-settings-form" cancelHref="/cash" /> : undefined} />
+      <CashSettingsForm settings={settings} back="/cash/settings" id="cash-settings-form" editable={canManage} bare
+        year={years.at(-1)} next={years.length ? nextYearLabel(settings, years.at(-1)!) : undefined} />
+    </Layout>,
+  );
+});
+
 cashRoutes.post("/settings", manage, async (c) => {
   const body = await c.req.parseBody();
   const dest = safeReturnTo(body.back) ?? "/cash";
@@ -899,19 +914,9 @@ cashRoutes.get("/", report, async (c) => {
   const helpAnchor = reportView ? "report" : tagsView || eventsView ? "entries" : "flow";
   const helpLink = (anchor: string) => <HelpLink href={`/help/cash#${anchor}`} label={t("help.cash.aria.context")} />;
   const title = <span class="flex items-center [&_details]:min-w-0"><TitleSwitch items={canRead ? views : views.slice(1, 2)} />{helpLink(helpAnchor)}</span>;
-  const settingsDialog = canManage && (
-    <dialog id="cash-settings-dialog" class="modal">
-      <div class="modal-box">
-        <h3 class="font-bold text-lg mb-4 flex items-center">{t("cash.settings.title")}{helpLink("settings")}</h3>
-        <CashSettingsForm settings={settings} back="/cash" id="cash-settings-form"
-          year={years.at(-1)} next={years.length ? nextYearLabel(settings, years.at(-1)!) : undefined} />
-      </div>
-      <form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form>
-    </dialog>
-  );
   const headerActions = (
     <>
-      {canManage && years.length > 0 && <HeaderAction icon="icon-[tabler--adjustments-horizontal]" label={t("cash.settingsAction")} class="btn-outline" onclick="document.getElementById('cash-settings-dialog').showModal()" />}
+      {canManage && years.length > 0 && <HeaderAction icon="icon-[tabler--adjustments-horizontal]" label={t("cash.settingsAction")} class="btn-outline" href="/cash/settings" />}
       {canManage && years.length > 0 && !tagsView && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={eventsView ? t("cash.events.new") : t("cash.newEntry")} href={eventsView ? "/cash/events/new" : "/cash/new"} class="btn-primary" />}
     </>
   );
@@ -933,7 +938,7 @@ cashRoutes.get("/", report, async (c) => {
             hasCash(perms, "reopen") && rep.closed && { icon: "icon-[tabler--lock-open]", label: t("cash.report.reopen"), class: "btn-outline", onclick: "document.getElementById('cash-reopen').showModal()" },
             canRead && { icon: "icon-[tabler--download]", label: t("cash.report.csv"), class: "btn-outline", onclick: `var f=document.createElement('iframe');f.hidden=true;f.src='/cash/report.csv?year=${yid}';document.body.appendChild(f);setTimeout(function(){f.remove()},60000)` },
             canManage && !rep.closed && { icon: "icon-[tabler--printer]", label: t("cash.report.print"), class: "btn-outline", onclick: "window.print()" },
-            canManage && { icon: "icon-[tabler--adjustments-horizontal]", label: t("cash.settingsAction"), class: "btn-outline", onclick: "document.getElementById('cash-settings-dialog').showModal()" },
+            canManage && { icon: "icon-[tabler--adjustments-horizontal]", label: t("cash.settingsAction"), class: "btn-outline", href: "/cash/settings" },
           ]} hideLabel="@max-[1090px]:hidden" />
           {!(canManage && !rep.closed) && <HeaderAction variant="primary" class="btn-primary" icon="icon-[tabler--printer]" label={t("cash.report.print")} onclick="window.print()" />}
           {canManage && !rep.closed && <HeaderAction variant="primary" icon="icon-[tabler--lock]" label={t("cash.report.close")} class="btn-primary" onclick="document.getElementById('cash-close').showModal()" />}
@@ -982,7 +987,6 @@ cashRoutes.get("/", report, async (c) => {
             </form>
           </div><form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form></dialog>
         )}
-        {settingsDialog}
       </Layout>,
     );
   }
@@ -1001,7 +1005,6 @@ cashRoutes.get("/", report, async (c) => {
       <Layout title={`${t("cash.view.events")} · ${t("cash.title")}`} user={user}>
         <PageHeader title={title} actions={headerActions} />
         <EventsView rows={await listCashEvents()} search={(q.search ?? "").trim()} status={q.status === "upcoming" || q.status === "past" ? q.status : ""} />
-        {settingsDialog}
       </Layout>,
     );
   }
@@ -1011,7 +1014,6 @@ cashRoutes.get("/", report, async (c) => {
       <Layout title={`${t("cash.view.tags")} · ${t("cash.title")}`} user={user}>
         <PageHeader title={title} actions={headerActions} />
         <TagsView tags={(await listTags()) as TagRow[]} usage={await tagUsage()} />
-        {settingsDialog}
       </Layout>,
     );
   }
@@ -1139,7 +1141,6 @@ cashRoutes.get("/", report, async (c) => {
       <Pager countLabel={t("cash.table.countLabel", { count: total })} page={page} totalPages={totalPages}
         pageUrl={(p) => buildListUrl("/cash", state, { page: p })} pageSize={pageSize} pageSizeOptions={PAGE_SIZE_OPTIONS} pageSizeStorageKey="cash_pageSize" />
 
-      {settingsDialog}
     </Layout>,
   );
 });
