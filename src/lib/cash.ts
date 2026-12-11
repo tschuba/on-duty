@@ -474,6 +474,7 @@ export const NO_TAG = "none";
 export type EntryFilter = {
   from?: string; to?: string; yearId?: string; direction?: Direction[]; tagIds?: string[]; cashEventIds?: string[];
   status?: ("open" | "booked" | "reversed" | "cancelled")[];
+  openFirst?: boolean; // offene Buchungen vor allen anderen, danach wie üblich nach Datum
 };
 
 export async function listEntries(f: EntryFilter, page: number, pageSize: number, exec: Exec = db) {
@@ -499,7 +500,7 @@ export async function listEntries(f: EntryFilter, page: number, pageSize: number
   const where = and(...conds);
   const [{ n }] = await exec.select({ n: sql<number>`COUNT(*)::int` }).from(cashEntries).where(where);
   const entries = await exec.select().from(cashEntries).where(where)
-    .orderBy(desc(cashEntries.bookingDate), desc(cashEntries.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
+    .orderBy(...(f.openFirst ? [sql`(${cashEntries.status} = 'open') DESC`] : []), desc(cashEntries.bookingDate), desc(cashEntries.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
   const ids = entries.map((e) => e.id);
   const items = ids.length ? await exec.select().from(cashEntryItems).where(inArray(cashEntryItems.entryId, ids)) : [];
   const links = items.length
@@ -769,7 +770,7 @@ export async function cashEventSummary(cashEventId: string, exec: Exec = db): Pr
 // ---------- Veranstaltungen (Termin optional) ----------
 
 export type CashEventInput = { name: string; from?: string | null; to?: string | null };
-export type CashEventRow = { id: string; eventId: string | null; name: string; from: string | null; to: string | null; entries: number };
+export type CashEventRow = { id: string; eventId: string | null; name: string; from: string | null; to: string | null; entries: number; openCount: number; openAmount: number; result: number };
 
 function cleanEvent(i: CashEventInput) {
   const name = i.name.trim(), from = i.from || null, to = i.to || null;
@@ -835,8 +836,23 @@ export async function listCashEvents(exec: Exec = db): Promise<CashEventRow[]> {
     title: events.title, startsAt: events.startsAt, endsAt: events.endsAt,
     entries: sql<number>`(SELECT COUNT(*)::int FROM cash_entries e WHERE e.cash_event_id = ${cashEvents.id})`,
   }).from(cashEvents).leftJoin(events, eq(events.id, cashEvents.eventId));
+  // Offen und Ergebnis je Veranstaltung in einer Abfrage (gleiche Regeln wie cashEventSummary).
+  const { rows: agg } = await exec.execute<{ cash_event_id: string; status: string; direction: string; n: number; total: string }>(sql`
+    SELECT e.cash_event_id, e.status::text AS status, e.direction::text AS direction, COUNT(DISTINCT e.id)::int AS n, SUM(i.amount) AS total
+    FROM cash_entries e JOIN cash_entry_items i ON i.entry_id = e.id
+    WHERE e.cash_event_id IS NOT NULL AND e.status <> 'cancelled'
+      AND NOT EXISTS (SELECT 1 FROM cash_item_tags it JOIN cash_tags t ON t.id = it.tag_id WHERE it.item_id = i.id AND t.meaning IN ('opening','deposit'))
+    GROUP BY 1, 2, 3`);
+  const sums = new Map<string, { openCount: number; openAmount: number; result: number }>();
+  for (const a of agg) {
+    const m = sums.get(a.cash_event_id) ?? { openCount: 0, openAmount: 0, result: 0 };
+    const v = Number(a.total) * (a.direction === "income" ? 1 : -1);
+    if (a.status === "open") { m.openCount += a.n; m.openAmount += v; } else m.result += v;
+    sums.set(a.cash_event_id, m);
+  }
   return rows.map((r) => ({
     id: r.id, eventId: r.eventId, entries: r.entries,
+    openCount: sums.get(r.id)?.openCount ?? 0, openAmount: money(sums.get(r.id)?.openAmount ?? 0), result: money(sums.get(r.id)?.result ?? 0),
     name: r.title ?? r.name ?? "",
     from: r.startsAt ? toLocalDate(r.startsAt, tz) : r.fromDate,
     to: r.endsAt ? toLocalDate(r.endsAt, tz) : r.toDate,

@@ -507,6 +507,7 @@ cashRoutes.get("/tags/:id/edit", manage, async (c) => {
   );
 });
 
+const MONTH_ABBR = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"];
 const period = (r: { from: string | null; to: string | null }) =>
   !r.from && !r.to ? "" : r.from && r.to && r.from !== r.to ? `${formatDate(r.from)} – ${formatDate(r.to)}` : formatDate((r.from ?? r.to)!);
 
@@ -519,6 +520,8 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
   // Anstehende aufsteigend (nächste zuerst), Vergangene wie geliefert absteigend.
   const upcoming = shown.filter((r) => !isPast(r)).reverse();
   const past = shown.filter(isPast);
+  const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${eur(Math.abs(v))}`;
+  const multiYear = new Set(past.map((r) => (r.to ?? r.from ?? "").slice(0, 4))).size > 1;
   const groups = [
     { key: "upcoming", rows: upcoming, border: true },
     { key: "past", rows: past, border: false },
@@ -531,32 +534,72 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
           options: (["upcoming", "past"] as const).map((v) => ({ value: v, label: t(`cash.events.status.${v}`) })) }]} />
       {!groups.length && <p class="text-center opacity-50 py-8">{t("cash.events.noMatch")}</p>}
       {groups.map((g) => (
-        <section class="mb-6">
-          <h2 class="text-lg font-semibold mb-2">{g.key === "upcoming" ? t("cash.events.group.upcoming") : t("cash.events.group.past")}</h2>
-          <div class="overflow-x-auto">
-            <table class="table table-zebra table-cards w-full">
-              <thead><tr><th>{t("cash.events.name")}</th><th>{t("cash.events.period")}</th><th class="text-right">{t("cash.events.entries")}</th></tr></thead>
+        <Group past={g.key === "past"} open={status === "past" || !upcoming.length} title={g.key === "upcoming" ? t("cash.events.group.upcoming") : t("cash.events.group.past")} count={g.rows.length}
+          total={g.key === "past" ? g.rows.reduce((a, r) => a + r.result, 0) : undefined}>
+          <div class={g.key === "past" ? "overflow-x-auto md:rounded-box md:border md:border-base-content/10 md:bg-base-200/60" : "overflow-x-auto"}>
+            <table class="table table-cards w-full">
+              <thead><tr><th class="w-20"></th><th>{t("cash.events.name")}</th><th class="text-right">{t("cash.events.open")}</th><th class="text-right" title={t("cash.events.resultHint")}>{t("cash.events.result")}</th></tr></thead>
               <tbody>
-                {g.rows.map((r) => {
+                {g.rows.map((r, i) => {
+                  const year = (r.to ?? r.from ?? "").slice(0, 4);
+                  const prevYear = i ? (g.rows[i - 1].to ?? g.rows[i - 1].from ?? "").slice(0, 4) : "";
+                  const yearRows = g.rows.filter((x) => (x.to ?? x.from ?? "").slice(0, 4) === year);
+                  const showYear = g.key === "past" && multiYear && year !== prevYear;
                   const running = !!(r.from ?? r.to) && (r.from ?? r.to)! <= today && (r.to ?? r.from)! >= today;
-                  return (
-                    <tr class="cursor-pointer hover" onclick={`location.href='/cash/events/${r.id}'`}>
-                      <td class={`border-l-4 ${running ? "border-l-primary" : "border-l-transparent"}`}>
-                        <a href={`/cash/events/${r.id}`} class="link link-hover">{r.name}</a>
+                  const start = r.from ?? r.to;
+                  const past = g.key === "past";
+                  const bar = running ? { tr: "max-md:border-l-primary!", td: "md:border-l-primary" } : past && r.openCount > 0 ? { tr: "max-md:border-l-warning!", td: "md:border-l-warning" } : { tr: "", td: "md:border-l-transparent" };
+                  return (<>
+                    {showYear && (
+                      <tr><td colspan={4} class="py-1 text-xs font-semibold tracking-wider opacity-60">
+                        {year || "—"} <span class="font-normal">· {t("cash.events.yearSummary", { count: yearRows.length, result: signed(yearRows.reduce((a, x) => a + x.result, 0)) })}</span>
+                      </td></tr>
+                    )}
+                    <tr class={`cursor-pointer hover max-md:border-l-4! ${bar.tr}`} onclick={`location.href='/cash/events/${r.id}'`}>
+                      <td class={`w-20 md:border-l-4 ${bar.td}`}>
+                        <div class={`rounded-box w-14 py-1 flex flex-col items-center leading-tight ${past || !start ? "bg-base-300" : "bg-primary text-primary-content"}`}>
+                          {start ? <>
+                            <span class="text-xs uppercase">{MONTH_ABBR[Number(start.slice(5, 7)) - 1]}</span>
+                            <span class="text-xl font-bold">{Number(start.slice(8, 10))}</span>
+                            {r.to && r.to !== start && <span class="text-[10px]">{t("cash.events.until", { day: Number(r.to.slice(8, 10)) })}</span>}
+                          </> : <Icon name="icon-[tabler--calendar-off]" class="h-6 w-6 my-2 opacity-60" />}
+                        </div>
+                      </td>
+                      <td>
+                        <a href={`/cash/events/${r.id}`} class="link link-hover font-medium">{r.name}</a>
                         {running && <span class="badge badge-sm badge-primary badge-outline ml-2">{t("cash.events.running")}</span>}
                         {r.eventId && <span class="badge badge-sm badge-ghost ml-2" title={t("cash.events.linked")}><Icon name="icon-[tabler--calendar-event]" class="h-3 w-3" />{t("cash.events.linkedBadge")}</span>}
+                        <div class="text-xs opacity-60" data-empty={period(r) ? undefined : ""}>{period(r)}</div>
                       </td>
-                      <td data-label={t("cash.events.period")} data-empty={period(r) ? undefined : ""} class="whitespace-nowrap">{period(r)}</td>
-                      <td data-label={t("cash.events.entries")} class="text-right tabular-nums">{r.entries ? <span class="badge badge-sm badge-ghost">{r.entries}</span> : "–"}</td>
+                      <td data-label={t("cash.events.open")} class="text-right" data-empty={r.openCount ? undefined : ""}>
+                        {r.openCount > 0 ? <span class="badge badge-sm badge-warning whitespace-nowrap">{t("cash.events.openBadge", { count: r.openCount, amount: eur(r.openAmount) })}</span> : <span class="opacity-40">–</span>}
+                      </td>
+                      <td data-label={t("cash.events.result")} class="text-right whitespace-nowrap tabular-nums">
+                        {r.entries > r.openCount ? <span class={`font-semibold ${r.result > 0 ? "text-success" : r.result < 0 ? "text-error" : ""}`}>{signed(r.result)}</span> : <span class="opacity-40 font-normal">–</span>}
+                      </td>
                     </tr>
-                  );
+                  </>);
                 })}
               </tbody>
             </table>
           </div>
-        </section>
+        </Group>
       ))}
     </>
+  );
+}
+
+function Group({ past, open, title, count, total, children }: { past: boolean; open: boolean; title: string; count: number; total?: number; children?: unknown }) {
+  if (!past) return <section class="mb-6"><h2 class="text-lg font-semibold mb-2">{title} <span class="badge badge-sm badge-ghost">{count}</span></h2>{children}</section>;
+  const sum = total === undefined || total === 0 ? "" : `${total > 0 ? "+" : "−"}${eur(Math.abs(total))}`;
+  return (
+    <details class="mb-6" open={open}>
+      <summary class="cursor-pointer mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide opacity-70">
+        <Icon name="icon-[tabler--history]" class="h-4 w-4" />{title} <span class="badge badge-sm badge-ghost">{count}</span>
+        {sum && <span class="normal-case tracking-normal font-normal ml-1">· {t("cash.events.result")} <span class={`font-semibold ${total! > 0 ? "text-success" : "text-error"}`}>{sum}</span></span>}
+      </summary>
+      {children}
+    </details>
   );
 }
 
@@ -601,42 +644,68 @@ cashRoutes.get("/events/:id", read, async (c) => {
       <HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} form="event-delete" class="btn-outline btn-error" />
     </form>
   );
-  const [sum, { rows: bookings }] = await Promise.all([cashEventSummary(id), listEntries({ cashEventIds: [id] }, 1, 20)]);
+  const [sum, { rows: bookings }] = await Promise.all([cashEventSummary(id), listEntries({ cashEventIds: [id], openFirst: true }, 1, 20)]);
   const more = x.entries - bookings.length;
+  const today = todayStr();
+  const running = !!(x.from ?? x.to) && (x.from ?? x.to)! <= today && (x.to ?? x.from)! >= today;
   return c.html(
     <Layout title={x.name} user={user}>
-      <PageHeader title={x.name} backHref="/cash?view=events" actions={editable ? <DetailActions editHref={`/cash/events/${id}/edit`} remove={remove} /> : undefined} />
-      {x.eventId && <div class="alert alert-info mb-4 max-w-2xl"><Icon name="icon-[tabler--calendar-event]" class="h-5 w-5 shrink-0" /><span>{t("cash.events.linked")} – <a class="link" href={`/events/${x.eventId}`}>{t("cash.events.openEvent")}</a></span></div>}
-      <ViewGrid>
-        <ViewField label={t("cash.events.name")} value={x.name} />
-        <ViewField label={t("cash.events.period")} value={period(x)} hideEmpty />
-      </ViewGrid>
+      <PageHeader
+        title={<>{x.name}{running && <span class="badge badge-primary badge-outline align-middle ml-2">{t("cash.events.running")}</span>}</>}
+        backHref="/cash?view=events"
+        subtitle={<>
+          {period(x)}
+          {x.eventId && <>{period(x) && " · "}<a class="link" href={`/events/${x.eventId}`} title={t("cash.events.linked")}>{t("cash.events.openEvent")}</a></>}
+        </>}
+        actions={<>
+          {remove}
+          {editable && <HeaderAction icon="icon-[tabler--pencil]" label={t("common.edit")} href={`/cash/events/${id}/edit`} class="btn-outline" />}
+          {hasCash(user.permissions, "manage") && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("cash.newEntry")} href={`/cash/new?event=${id}`} class="btn-primary" />}
+        </>}
+      />
       {sum.any && (
-        <StatGrid id="cash-event-stats" cols={4}>
-          <StatCard label={t("cash.event.income")} value={eur(sum.income)} />
-          <StatCard label={t("cash.event.expense")} value={eur(sum.expense)} />
-          <StatCard label={t("cash.event.result")} value={eur(sum.result)} tone={sum.result < 0 ? "text-error" : undefined} />
-          <StatCard label={t("cash.event.expected")} value={eur(sum.expected)} tone={sum.expected ? "text-warning" : undefined} />
-        </StatGrid>
+        <>
+          <StatGrid id="cash-event-stats" cols={4} class="!mb-3">
+            <StatCard label={t("cash.event.income")} value={eur(sum.income)} tone={sum.income > 0 ? "text-success" : undefined} />
+            <StatCard label={t("cash.event.expense")} value={eur(sum.expense)} tone={sum.expense > 0 ? "text-error" : undefined} />
+            <StatCard label={t("cash.event.result")} value={eur(sum.result)} tone={sum.result < 0 ? "text-error" : sum.result > 0 ? "text-success" : undefined} accent={`border-t-4 ${sum.result < 0 ? "border-error" : sum.result > 0 ? "border-success" : "border-base-300"}`} />
+            <StatCard label={t("cash.event.expected")} value={eur(sum.expected)} tone={sum.expected ? "text-warning" : undefined} {...(x.openCount > 0 ? { href: buildListUrl("/cash", { status: "open", event: [id] }), link: "filter" as const } : {})}>
+              {x.openCount > 0 && <div class="stat-desc">{t("cash.events.entriesCount", { count: x.openCount })}</div>}
+            </StatCard>
+          </StatGrid>
+          {sum.income + sum.expense > 0 && (() => {
+            const pct = Math.round((sum.income / (sum.income + sum.expense)) * 100);
+            return (
+              <div class="mb-6" role="img" aria-label={`${t("cash.events.shareIncome", { pct })}, ${t("cash.events.shareExpense", { pct: 100 - pct })}`}>
+                <div class="flex h-2 rounded-full overflow-hidden bg-base-300"><div class="bg-success" style={`width:${pct}%`} /><div class="bg-error/70 flex-1" /></div>
+                <div class="flex justify-between text-xs opacity-60 mt-1"><span>{t("cash.events.shareIncome", { pct })}</span><span>{t("cash.events.shareExpense", { pct: 100 - pct })}</span></div>
+              </div>
+            );
+          })()}
+        </>
       )}
       {bookings.length > 0 && (
-        <Section title={t("cash.events.entries")} badge={String(x.entries)} collapsible={false} actions={<a class="link text-sm" href={`/cash?event=${id}`}>{t("cash.events.showEntries")}</a>}>
+        <section class="mb-6">
+          <div class="flex items-baseline justify-between mb-2">
+            <h2 class="text-lg font-semibold">{t("cash.events.entries")} <span class="badge badge-sm badge-ghost">{x.entries}</span></h2>
+            {more > 0 && <a class="link text-sm" href={`/cash?event=${id}`}>{t("cash.events.showAll")} →</a>}
+          </div>
           <div class="overflow-x-auto">
             <table class="table table-zebra table-cards w-full">
+              <thead><tr><th>{t("cash.table.date")}</th><th>{t("cash.table.description")}</th><th class="text-right">{t("cash.table.amount")}</th><th>{t("cash.table.status")}</th></tr></thead>
               <tbody>
                 {bookings.map((r) => (
                   <tr key={r.id} class="cursor-pointer hover" onclick={`location.href='/cash/${r.id}'`}>
                     <td data-label={t("cash.table.date")} class="whitespace-nowrap">{formatDate(r.paidDate ?? r.bookingDate)}</td>
                     <td><a href={`/cash/${r.id}`} class="link link-hover">{r.description ?? "—"}</a></td>
-                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap ${r.direction === "income" ? "text-success" : ""}`}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</td>
-                    <td data-label={t("cash.table.status")}><span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{t(`cash.status.${r.status}`)}</span></td>
+                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap tabular-nums ${r.direction === "income" ? "text-success" : "text-error"}`}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</td>
+                    <td data-label={t("cash.table.status")} data-empty={r.status === "booked" ? "" : undefined}>{r.status !== "booked" && <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{t(`cash.status.${r.status}`)}</span>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {more > 0 && <p class="text-sm opacity-60 mt-2">{t("cash.events.moreEntries", { count: more })}</p>}
-        </Section>
+        </section>
       )}
     </Layout>,
   );
