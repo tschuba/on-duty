@@ -13,6 +13,7 @@ import { PageSearch } from "../components/page-search.js";
 import { ChipInput } from "../components/chip-input.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { CashSettingsFields, CashSettingsForm } from "../components/cash-settings-form.js";
+import { cutoffFromStart } from "../lib/fiscal-start.js";
 import { Layout } from "../components/layout.js";
 import { ActionMenu, DetailActions, HeaderAction, FormActions, PageHeader } from "../components/page-header.js";
 import { RowAction } from "../components/row-action.js";
@@ -414,7 +415,10 @@ cashRoutes.post("/:id/cancel", requireAuth(cashPerms("cancel")), async (c) => {
 // ── Einstellungen / Eröffnung ───────────────────────────────────────────────
 
 function settingsFrom(body: Record<string, any>): CashSettings {
-  return validateSettings({ mode: String(body.mode ?? "") as never, cutoff: trimmed(body, "cutoff"), basis: String(body.basis ?? "") as never });
+  // Der Kalender liefert den Beginn des Jahres (`start`), gespeichert wird der Stichtag (Vortag); `cutoff` bleibt für Altaufrufe.
+  const start = trimmed(body, "start");
+  const cutoff = start ? cutoffFromStart(start) : trimmed(body, "cutoff");
+  return validateSettings({ mode: String(body.mode ?? "") as never, cutoff, basis: String(body.basis ?? "") as never });
 }
 
 cashRoutes.post("/settings", manage, async (c) => {

@@ -44,7 +44,8 @@ describe.skipIf(!url)("cash (real DB)", () => {
   });
 
   it("validates settings", () => {
-    expect(c.validCutoff("02-29")).toBe(false);
+    expect(c.validCutoff("02-29")).toBe(true);
+    expect(c.validCutoff("02-30")).toBe(false);
     expect(c.validCutoff("13-01")).toBe(false);
     expect(c.validCutoff("09-30")).toBe(true);
     expect(() => c.validateSettings({ mode: "custom", cutoff: "x", basis: "paid" })).toThrow();

@@ -7,6 +7,7 @@ import {
 import { addDays } from "./quick-range.js";
 import { now, resolveTimezone, toLocalDate } from "./datetime.js";
 import { t } from "../i18n/index.js";
+import { yearEnd } from "./fiscal-start.js";
 
 // Kassenbuch: Regeln siehe Backlog 180. Alle Schreibfunktionen laufen in einer Transaktion
 // unter einem Advisory-Lock (Kasse ist klein, ein Schreiber zur Zeit schützt Jahresanhängen,
@@ -46,8 +47,10 @@ async function locked<T>(exec: Exec, fn: (x: Exec) => Promise<T>): Promise<T> {
 export function validCutoff(v: string): boolean {
   const m = /^(\d{2})-(\d{2})$/.exec(v);
   if (!m) return false;
+  // "02-29" steht für den letzten Tag im Februar (Jahr von 1. März bis Ende Februar), siehe yearEnd.
+  if (v === "02-29") return true;
   const [mo, d] = [Number(m[1]), Number(m[2])];
-  // 2001 ist kein Schaltjahr: "02-29" fällt damit heraus.
+  // 2001 ist kein Schaltjahr: weitere ungültige Tage (z. B. "02-30") fallen heraus.
   const dt = new Date(2001, mo - 1, d);
   return dt.getMonth() === mo - 1 && dt.getDate() === d;
 }
@@ -79,12 +82,8 @@ const cutoffOf = (s: CashSettings) => (s.mode === "calendar" ? "12-31" : s.mode 
 
 // ---------- Geschäftsjahre ----------
 
-// Erster Stichtag (MM-TT) am oder nach `start`.
-export function yearEnd(start: string, cutoff: string): string {
-  const y = Number(start.slice(0, 4));
-  const at = (yy: number) => `${yy}-${cutoff}`;
-  return at(y) >= start ? at(y) : at(y + 1);
-}
+// Erster Stichtag (MM-TT) am oder nach `start`; die Rechnung steht in fiscal-start.ts (auch im Browser genutzt).
+export { yearEnd };
 
 export const yearLabel = (end: string) => end.slice(0, 4);
 

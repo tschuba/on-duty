@@ -44,6 +44,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/fiscal-start.ts`],
+  outfile: `${root}public/js/fiscal-start.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/busy.ts`],
   outfile: `${root}public/js/busy.min.js`,
   bundle: true,

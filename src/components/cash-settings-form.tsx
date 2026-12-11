@@ -1,5 +1,5 @@
 import { t } from "../i18n/index.js";
-import { Field } from "./field.js";
+import { FiscalStartPicker } from "./fiscal-start-picker.js";
 import { formatDate } from "../lib/format.js";
 import type { CashSettings } from "../lib/cash.js";
 
@@ -21,10 +21,8 @@ export function CashSettingsFields({ settings, year, id, editable = true, next }
           </label>
         ))}
       </fieldset>
-      <div class={`hidden group-has-[#${id}-mode-custom:checked]:block`}>
-        <Field label={t("cash.settings.cutoff")} hint={t("cash.settings.cutoffHint")}>
-          <input type="text" name="cutoff" value={settings.cutoff} pattern="\d{2}-\d{2}" placeholder={t("cash.settings.cutoff")} class="input w-full" disabled={!editable} />
-        </Field>
+      <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block">
+        <FiscalStartPicker cutoff={settings.cutoff} id={id} editable={editable} />
       </div>
       <fieldset class="fieldset p-0 gap-2">
         <legend class="fieldset-legend">{t("cash.settings.basis")}</legend>
