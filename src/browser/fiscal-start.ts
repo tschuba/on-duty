@@ -24,28 +24,38 @@ function markers(root: HTMLElement): { sm: number; sd: number; em: number; ed: n
   return { sm, sd, em, ed, leap };
 }
 
+// Ergebnis in der Karte „Eigener Stichtag“ (Satz, Hinweis, „Ändern“); liegt außerhalb des Fieldsets.
+const result = (root: HTMLElement): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-fs-for="${root.dataset.fsId ?? ""}"]`);
+
+function setCollapsed(root: HTMLElement, collapsed: boolean): void {
+  root.toggleAttribute("data-collapsed", collapsed);
+  result(root)?.querySelector<HTMLElement>("[data-fs-expand]")?.classList.toggle("hidden", !collapsed);
+}
+
 function update(root: HTMLElement): void {
   const months = (root.dataset.months ?? "").split("|");
   const mk = markers(root);
   root.querySelectorAll<HTMLElement>(".fs-day").forEach((el) => el.classList.remove(...END_CLASSES));
   root.querySelectorAll<HTMLElement>("[data-tag]").forEach((el) => (el.textContent = ""));
-  const summary = root.querySelector<HTMLElement>("[data-summary]");
+  const out = result(root);
+  const summary = out?.querySelector<HTMLElement>("[data-fs-summary]");
   if (mk) {
     const end = root.querySelector<HTMLElement>(`.fs-day[data-m="${mk.em}"][data-d="${mk.ed}"]`);
     if (end && !end.querySelector("input:checked")) end.classList.add(...END_CLASSES);
     const tag = (m: number) => root.querySelector<HTMLElement>(`[data-month="${m}"] [data-tag]`);
     const begin = tag(mk.sm), endTag = tag(mk.em);
-    if (mk.sm === mk.em && begin) begin.textContent = root.dataset.both ?? "";
-    else {
+    if (mk.sm !== mk.em) {
       if (begin) begin.textContent = root.dataset.begin ?? "";
       if (endTag) endTag.textContent = root.dataset.end ?? "";
     }
     if (summary) {
-      summary.textContent = ((mk.leap ? root.dataset.leapText : root.dataset.text) ?? "")
+      summary.textContent = (root.dataset.text ?? "")
         .replace("{start}", `${mk.sd}. ${months[mk.sm - 1]}`)
         .replace("{end}", `${mk.ed}. ${months[mk.em - 1]}`);
     }
   }
+  out?.querySelector<HTMLElement>("[data-fs-hint]")?.classList.toggle("hidden", !mk?.leap);
   renderSheet(root);
 }
 
@@ -119,6 +129,9 @@ function setup(root: HTMLElement): void {
   root.dataset.fsReady = "1";
   const mk = markers(root);
   states.set(root, { view: mk?.sm ?? 1, picking: false });
+  // Mit gespeicherter Auswahl startet der Kalender eingeklappt; ohne Skript bleibt er offen.
+  const checked = root.querySelector<HTMLInputElement>("input[name=start]:checked");
+  setCollapsed(root, !!checked && !checked.disabled);
   const box = root.querySelector<HTMLElement>(".\\@container");
   const apply = () => {
     const w = box?.getBoundingClientRect().width ?? 0;
@@ -132,11 +145,26 @@ function setup(root: HTMLElement): void {
   if (box) new ResizeObserver(apply).observe(box);
   const sheet = root.querySelector<HTMLElement>("[data-sheet]");
   if (sheet) sheet.addEventListener("click", (e) => onSheetClick(root, sheet, e.target as Element));
+  root.addEventListener("click", (e) => {
+    // Nur nach Maus/Tipp einklappen (detail > 0); Pfeiltasten wechseln die Radios, ohne zu klicken.
+    if (e.detail > 0 && (e.target as Element).closest(".fs-day, [data-day]") && root.querySelector("input[name=start]:checked")) {
+      setCollapsed(root, true);
+      result(root)?.querySelector<HTMLElement>("[data-fs-expand]")?.focus();
+    }
+  });
   update(root);
   apply();
 }
 
 const roots = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>("[data-fiscal-start]"));
+document.addEventListener("click", (e) => {
+  const btn = (e.target as Element).closest?.<HTMLElement>("[data-fs-expand]");
+  const id = btn?.closest<HTMLElement>("[data-fs-for]")?.dataset.fsFor;
+  const root = roots().find((r) => r.dataset.fsId === id);
+  if (!root) return;
+  setCollapsed(root, false);
+  (root.querySelector<HTMLElement>("[data-day][aria-pressed=true]") ?? root.querySelector<HTMLElement>("input[name=start]:checked"))?.focus();
+});
 document.addEventListener("change", (e) => {
   const root = (e.target as Element).closest?.<HTMLElement>("[data-fiscal-start]");
   if (root) update(root);

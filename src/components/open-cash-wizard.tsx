@@ -2,7 +2,7 @@ import { t } from "../i18n/index.js";
 import { env } from "../env.js";
 import { Field } from "./field.js";
 import { OptionCard } from "./option-card.js";
-import { FiscalStartPicker } from "./fiscal-start-picker.js";
+import { FiscalStartPicker, FiscalStartResult } from "./fiscal-start-picker.js";
 import { anniversaryHint, todayStr } from "../lib/cash.js";
 import type { CashSettings } from "../lib/cash.js";
 
@@ -49,7 +49,8 @@ export function OpenCashWizard({ settings, values, error }: { settings: CashSett
             <h3 class="text-lg font-semibold">{t("cash.open.q.year")}</h3>
             <p class="text-sm opacity-70 -mt-2">{t("cash.open.q.yearHint")}</p>
             <div class="group flex flex-col gap-2">
-              {modes.map((m) => <OptionCard wizard name="mode" value={m} checked={v.mode === m} title={t(`cash.settings.mode.${m}`)} text={m === "anniversary" ? anniversaryHint() : t(`cash.open.mode.${m}.hint`)} />)}
+              {modes.map((m) => <OptionCard wizard name="mode" value={m} checked={v.mode === m} title={t(`cash.settings.mode.${m}`)} text={m === "anniversary" ? anniversaryHint() : t(`cash.open.mode.${m}.hint`)}
+                selected={m === "custom" ? <FiscalStartResult id="cash-open" cutoff="" selectedStart={start} /> : undefined} />)}
               <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block mt-1">
                 <FiscalStartPicker cutoff="" id="cash-open" selectedStart={start} />
               </div>

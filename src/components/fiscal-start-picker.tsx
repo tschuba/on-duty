@@ -1,9 +1,34 @@
 import { t } from "../i18n/index.js";
-import { startFromCutoff } from "../lib/fiscal-start.js";
+import { cutoffFromStart, startFromCutoff } from "../lib/fiscal-start.js";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
 const DIM = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const pad = (n: number) => String(n).padStart(2, "0");
+
+// Ergebnis (Satz, Schaltjahr-Hinweis, „Ändern“) für die Karte „Eigener Stichtag“; `fiscal-start.min.js` hält es aktuell.
+export function FiscalStartResult({ id, cutoff, selectedStart }: { id: string; cutoff: string; selectedStart?: string }) {
+  const start = selectedStart ?? startFromCutoff(cutoff);
+  const months = MONTHS.map((m) => t(`month.${m}`));
+  const end = start ? cutoffFromStart(start) : null;
+  let text = t("cash.settings.start.none");
+  if (start && end) {
+    const [sm, sd] = start.split("-").map(Number);
+    const [em, ed] = end === "02-29" ? [2, 28] : end.split("-").map(Number);
+    text = t("cash.settings.start.summary").replace("{start}", `${sd}. ${months[sm - 1]}`).replace("{end}", `${ed}. ${months[em - 1]}`);
+  }
+  return (
+    <span class="flex flex-wrap items-start gap-x-4 gap-y-2" data-fs-for={id}>
+      <span class="flex flex-col flex-1 text-sm" style="min-width:12rem">
+        <span aria-live="polite" data-fs-summary>{text}</span>
+        <span class={`text-xs mt-1${end === "02-29" ? "" : " hidden"}`} data-fs-hint>{t("cash.settings.cutoffHint")}</span>
+      </span>
+      <button type="button" class="btn btn-sm btn-ghost text-primary gap-1 hidden ml-auto" data-fs-expand>
+        <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+        {t("cash.settings.start.change")}
+      </button>
+    </span>
+  );
+}
 
 // Kalender ohne Jahr: wählt den Beginn des Geschäftsjahres (Formularfeld `start`, „MM-TT“). Der Server rechnet auf den
 // Stichtag um (`cutoffFromStart`). Ohne JavaScript bleibt die Auswahl voll bedienbar; `fiscal-start.min.js` ergänzt
@@ -12,9 +37,9 @@ export function FiscalStartPicker({ cutoff, id, editable = true, selectedStart }
   const selected = selectedStart ?? startFromCutoff(cutoff);
   const months = MONTHS.map((m) => t(`month.${m}`));
   return (
-    <fieldset class="group/fs fieldset p-0 gap-2" data-fiscal-start data-months={months.join("|")}
-      data-leap-text={t("cash.settings.start.summaryLeap")} data-text={t("cash.settings.start.summary")}
-      data-begin={t("cash.settings.start.begin")} data-end={t("cash.settings.start.end")} data-both={t("cash.settings.start.both")}
+    <fieldset class="group/fs fieldset p-0 gap-2 data-[collapsed]:hidden" data-fiscal-start data-fs-id={id} data-months={months.join("|")}
+      data-text={t("cash.settings.start.summary")}
+      data-begin={t("cash.settings.start.begin")} data-end={t("cash.settings.start.end")}
       data-label-prev={t("cash.settings.start.prev")} data-label-next={t("cash.settings.start.next")} data-pick-label={t("cash.settings.start.pickMonth")} data-jump={t("cash.settings.start.jump")}>
       <legend class="fieldset-legend">{t("cash.settings.cutoff")}</legend>
       <div class="@container">
@@ -50,8 +75,6 @@ export function FiscalStartPicker({ cutoff, id, editable = true, selectedStart }
         </div>
       </div>
       <div class="hidden group-data-[narrow]/fs:block max-w-xs w-full mx-auto" data-sheet />
-      <p class="text-sm" aria-live="polite" data-summary>{t("cash.settings.start.none")}</p>
-      <p class="label text-xs opacity-70 whitespace-normal">{t("cash.settings.cutoffHint")}</p>
       <script src="/js/fiscal-start.min.js" defer />
     </fieldset>
   );
