@@ -136,7 +136,9 @@ function borrowerLabel(l: LoanWithBorrower): string {
 
 // Kennzahlen über alle Vorgänge (nicht über die gefilterte Liste). Die Karten überschneiden sich:
 // „Überfällig“ und „Heute fällig“ sind meist auch „Verliehen“.
-function LendingStats({ loans, today, openRequests, requestsHref }: { loans: LoanRange[]; today: string; openRequests: number | null; requestsHref: string }) {
+function LendingStats({ loans, today, openRequests, requestsHref, selected }: { loans: LoanRange[]; today: string; openRequests: number | null; requestsHref: string; selected?: RowState }) {
+  // Ausgewählte Karte: Klick hebt den Filter auf.
+  const sx = (st: RowState, href: string) => (selected === st ? { selected: true, href: "/inventory/lending" } : { href });
   const open = loans.filter((l) => !l.returnedAt);
   const overdue = loans.filter((l) => loanStatus(l, today) === "overdue").length;
   // Leere start/end heben das Standardfenster auf, sonst weicht die Liste von der Kartenzahl ab.
@@ -150,11 +152,11 @@ function LendingStats({ loans, today, openRequests, requestsHref }: { loans: Loa
       <SummaryBadge tone="badge-soft" tier={3}>{loans.filter((l) => loanStatus(l, today) === "planned").length} {t("lending.stats.planned")}</SummaryBadge>
     </>}>
     <StatGrid id="lending-stats" cols={openRequests === null ? 4 : 5}>
-        <StatCard label={t("lending.stats.overdue")} value={overdue} tone={overdue > 0 ? "text-error" : undefined} href={statusHref("overdue")} link="filter" />
-        {openRequests !== null && <StatCard label={t("lending.stats.requests")} value={openRequests} tone={openRequests > 0 ? "text-primary" : undefined} href={requestsHref} link="filter" />}
+        <StatCard label={t("lending.stats.overdue")} value={overdue} tone={overdue > 0 ? "text-error" : undefined} link="filter" {...sx("overdue", statusHref("overdue"))} />
+        {openRequests !== null && <StatCard label={t("lending.stats.requests")} value={openRequests} tone={openRequests > 0 ? "text-primary" : undefined} link="filter" {...sx("requested", requestsHref)} />}
         <StatCard label={t("lending.stats.out")} value={open.filter((l) => l.pickedUpAt).length} tone="text-info" />
         <StatCard label={t("lending.stats.dueToday")} value={open.filter((l) => l.plannedTo === today).length} />
-        <StatCard label={t("lending.stats.planned")} value={loans.filter((l) => loanStatus(l, today) === "planned").length} href={statusHref("planned")} link="filter" />
+        <StatCard label={t("lending.stats.planned")} value={loans.filter((l) => loanStatus(l, today) === "planned").length} link="filter" {...sx("planned", statusHref("planned"))} />
       </StatGrid>
     </StatsBar>
   );
@@ -283,6 +285,10 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
   }
 
   const presets = rangePresets(today, "future", undefined, true, LAST_YEAR(today));
+  // Karte ist genau dann ausgewählt, wenn die Liste nur auf diesen Status gefiltert ist (Anfragen sind vom Zeitraum ausgenommen, Zustandskarten heben ihn auf).
+  const narrowed = !search && tagFilter.length === 0 && !member && !itemFilter;
+  const only = narrowed && statusFilter.length === 1 ? statusFilter[0] : undefined;
+  const statSel = only === "requested" || (only && !start && !end) ? only : undefined;
 
   return c.html(
     <Layout title={t("lending.title")} user={user}>
@@ -290,7 +296,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
         {canManage && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("lending.newLoan")} href="/inventory/lending/loans/new" class="btn-primary" />}
       </>} />
 
-      <LendingStats loans={all} today={today} openRequests={canManage ? openRequests : null} requestsHref="/inventory/lending?status=requested" />
+      <LendingStats loans={all} today={today} openRequests={canManage ? openRequests : null} requestsHref="/inventory/lending?status=requested" selected={statSel} />
 
       <PageSearch name="q" action="/inventory/lending" label={t("inventory.tabs.lending")} value={search}
         hidden={[...(statusParam ?? []).map((v): [string, string] => ["status", v]), ...tagFilter.map((v): [string, string] => ["tag", v]), ...(member ? [["member", member] as [string, string]] : []), ...(itemFilter ? [["item", itemFilter] as [string, string]] : []), ...Object.entries(rp).flatMap(([k, v]) => (v ? [[k, v] as [string, string]] : []))]}

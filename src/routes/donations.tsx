@@ -416,7 +416,7 @@ export function sortDonations<T extends Sortable>(list: T[], sort: SortKey = "da
 
 const eur = (cents: number) => formatAmount(cents / 100);
 
-function DonationStats({ s, openHref }: { s: DonationSummary; openHref: string }) {
+function DonationStats({ s, openHref, openSelected }: { s: DonationSummary; openHref: string; openSelected?: boolean }) {
   const dash = (n: number, text: string) => (s.count === 0 ? "–" : n === 0 ? "0" : text);
   return (
     <StatsBar storageKey="donations_statsVisible" summary={<>
@@ -427,7 +427,7 @@ function DonationStats({ s, openHref }: { s: DonationSummary; openHref: string }
       <SummaryBadge tone="badge-soft" tier={4}>{s.donors} {t("donations.stats.donors")}</SummaryBadge>
     </>}>
     <StatGrid id="donations-stats" cols={5}>
-        <StatCard label={t("donations.stats.open")} value={s.open.count} tone="text-warning" href={openHref} link="filter">
+        <StatCard label={t("donations.stats.open")} value={s.open.count} tone="text-warning" link="filter" {...(openSelected ? { selected: true, href: openHref } : { href: openHref })}>
           <div class="stat-desc text-sm">{dash(s.open.count, eur(s.open.cents))}</div>
         </StatCard>
         <StatCard label={t("donations.stats.total")} value={eur(s.cents)} />
@@ -492,6 +492,8 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
   const canLink = user.permissions.has("members:read") && (await readableMemberIds(user.memberScope?.read));
   const canRecord = user.permissions.has("donations:record");
 
+  const openSelected = receipt.length === 1 && receipt[0] === "open";
+
   return c.html(
     <Layout title={donorView ? `${t("donations.tabs.donors")} · ${t("donations.title")}` : t("donations.title")} user={user}>
       <PageHeader title={<TitleSwitch items={views} />} actions={<>
@@ -500,7 +502,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
           : <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("donations.newDonation")} href="/donations/new" class="btn-primary" />)}
       </>} />
 
-      {!donorView && <DonationStats s={summarizeDonations(filtered)} openHref={buildListUrl("/donations", { ...state, receipt: ["open"] })} />}
+      {!donorView && <DonationStats s={summarizeDonations(filtered)} openHref={buildListUrl("/donations", { ...state, receipt: openSelected ? undefined : ["open"] })} openSelected={openSelected} />}
 
       <PageSearch label={t("donations.title")} value={search} hidden={[...keep, ...rangeHidden, ...receipt.map((r): [string, string] => ["receipt", r])]} />
       <FilterDialog navbar id="donations-filter-dialog" hidden={[...keep, ...(search ? [["search", search] as [string, string]] : [])]}
