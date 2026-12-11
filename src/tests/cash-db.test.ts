@@ -44,12 +44,24 @@ describe.skipIf(!url)("cash (real DB)", () => {
   });
 
   it("validates settings", () => {
-    expect(c.validCutoff("02-29")).toBe(false);
+    expect(c.validCutoff("02-29")).toBe(true);
+    expect(c.validCutoff("02-30")).toBe(false);
     expect(c.validCutoff("13-01")).toBe(false);
     expect(c.validCutoff("09-30")).toBe(true);
     expect(() => c.validateSettings({ mode: "custom", cutoff: "x", basis: "paid" })).toThrow();
     expect(c.yearEnd("2026-03-05", "01-06")).toBe("2027-01-06");
     expect(c.yearEnd("2026-01-01", "12-31")).toBe("2026-12-31");
+  });
+
+  it("freezes the anniversary cutoff when saving", async () => {
+    await c.saveCashSettings({ mode: "anniversary", cutoff: "", basis: "paid" });
+    expect(await c.loadCashSettings()).toEqual({ mode: "anniversary", cutoff: "01-06", basis: "paid" });
+    // Spätere Änderung der Konfiguration verschiebt die gespeicherte Kasse nicht.
+    const { env } = await import("../env.js");
+    const before = env.ANNIVERSARY_CUTOFF;
+    env.ANNIVERSARY_CUTOFF = "09-30";
+    try { expect((await c.loadCashSettings()).cutoff).toBe("01-06"); } finally { env.ANNIVERSARY_CUTOFF = before; }
+    await c.saveCashSettings({ mode: "calendar", cutoff: "", basis: "paid" });
   });
 
   it("resolves new tag chips", async () => {

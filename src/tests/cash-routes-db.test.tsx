@@ -51,9 +51,10 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     expect((await req("GET", "/new")).status).toBe(302);
     await ok("POST", "/settings", { mode: "calendar", cutoff: "01-06", basis: "paid", back: "/cash" });
     await ok("POST", "/settings", { mode: "bogus" });
-    await ok("POST", "/open", { mode: "calendar", cutoff: "01-06", basis: "paid", date: today, amount: "0" });
-    await ok("POST", "/open", { mode: "calendar", cutoff: "01-06", basis: "paid", date: today, amount: "100" });
-    await ok("POST", "/open-zero", { mode: "calendar", cutoff: "01-06", basis: "paid", date: today });
+    // Ohne Betrag: Fehler (kein Jahr); mit 0: nur das Jahr; danach ist die Kasse eröffnet.
+    expect((await req("POST", "/open", { mode: "calendar", basis: "paid", date: today })).status).toBe(422);
+    await ok("POST", "/open", { mode: "calendar", basis: "paid", date: today, amount: "0" });
+    await ok("POST", "/open", { mode: "calendar", basis: "paid", date: today, amount: "100" });
 
     // Buchen
     const [{ id: inTag }] = await db.insert(s.cashTags).values({ name: "RtFest", direction: "income" }).returning();
@@ -65,6 +66,20 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("POST", "/new", { direction: "income", bookingDate: today, amount_0: "12,50", desc_0: "a", tags_0: [inTag], newEvent: "Sommerfest", description: "d", receiptRef: "R1" });
     await ok("POST", "/new", { direction: "expense", bookingDate: today, paid: "0", amount_0: "5", tags_0: [outTag, "new:expense:RtNeu"] });
     await ok("POST", "/new", { direction: "expense", bookingDate: today, paid: "0", amount_0: "7", tags_0: outTag });
+    // Art: ohne Auswahl und Vorzeichen Fehler, Vorzeichen setzt die Art, widersprüchliche Vorzeichen werden abgelehnt.
+    const before = (await db.select().from(s.cashEntries)).length;
+    expect((await req("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-3" })).status).toBe(422);
+    expect((await db.select().from(s.cashEntries)).length).toBe(before);
+    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-4,50" });
+    await ok("POST", "/new", { direction: "income", bookingDate: today, paid: "0", amount_0: "-3" }); // Vorzeichen hat Vorrang
+    const added = (await db.select().from(s.cashEntries)).slice(before);
+    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "2" }); // ohne Art und Vorzeichen: Einnahme
+    expect(added.length).toBe(2);
+    expect(added.every((e: any) => e.direction === "expense")).toBe(true);
+    const plain = (await db.select().from(s.cashEntries)).slice(before + 2);
+    expect(plain.map((e: any) => e.direction)).toEqual(["income"]);
+    for (const e of plain) await ok("POST", `/${e.id}/cancel`, {});
+    for (const e of added) await ok("POST", `/${e.id}/cancel`, {});
     const entries = await db.select().from(s.cashEntries);
     const open = entries.filter((e: any) => e.status === "open");
     const done = entries.find((e: any) => e.status !== "open" && e.direction === "income" && !e.reversesEntryId);
@@ -74,7 +89,10 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("GET", `/${done.id}`);
     await ok("GET", `/${open[0].id}`);
     await ok("GET", "/00000000-0000-0000-0000-000000000000");
-    await ok("GET", `/${open[0].id}/edit`);
+    // Beim Bearbeiten trägt das Formular die gespeicherte Art (Beträge sind vorzeichenlos); neue Buchungen haben sie nicht.
+    const editHtml = await (await ok("GET", `/${open[0].id}/edit`)).text();
+    expect(editHtml).toContain(`data-saved-dir="${open[0].direction}"`);
+    expect(await (await ok("GET", "/new")).text()).not.toContain("data-saved-dir");
     await ok("GET", `/${done.id}/edit`);
     await ok("POST", `/${open[0].id}/edit`, { direction: "expense", bookingDate: today, amount_0: "6", tags_0: outTag });
     await ok("POST", `/${open[0].id}/edit`, { direction: "expense", bookingDate: today, amount_0: "", tags_0: outTag });

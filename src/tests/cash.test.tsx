@@ -50,9 +50,18 @@ describe("cash permissions", () => {
 });
 
 describe("fiscal year dates", () => {
-  it("validates cutoffs without 29 Feb", () => {
-    expect(validCutoff("02-29")).toBe(false);
+  it("validates cutoffs; 02-29 means the last day of February", () => {
+    expect(validCutoff("02-29")).toBe(true);
+    expect(validCutoff("02-30")).toBe(false);
+    expect(validCutoff("04-31")).toBe(false);
     expect(validCutoff("12-31")).toBe(true);
+  });
+  it("resolves the 02-29 cutoff per year", () => {
+    expect(yearEnd("2025-03-01", "02-29")).toBe("2026-02-28");
+    expect(yearEnd("2027-03-01", "02-29")).toBe("2028-02-29");
+    expect(yearEnd("2028-02-29", "02-29")).toBe("2028-02-29");
+    expect(yearEnd("2028-02-28", "02-29")).toBe("2028-02-29");
+    expect(yearEnd("2100-03-01", "02-29")).toBe("2101-02-28");
   });
   it("ends on the next cutoff", () => {
     expect(yearEnd("2026-01-07", "01-06")).toBe("2027-01-06");

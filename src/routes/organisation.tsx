@@ -11,8 +11,8 @@ import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
 import { sanitizeRichText } from "../lib/sanitize.js";
 import { loadOrgConfig, REQUIRED_RECEIPT_FIELDS, REQUIRED_IMPRESSUM_FIELDS, ORG_TABS as TABS, TAB_FIELDS, canReadOrgTab, canWriteOrgTab, privacyMode, type OrgTab } from "../lib/org-config.js";
-import { CashSettingsForm } from "../components/cash-settings-form.js";
-import { hasCash, listYears, loadCashSettings, nextYearLabel } from "../lib/cash.js";
+import { hasCash, listYears, loadCashSettings } from "../lib/cash.js";
+import { formatDate } from "../lib/format.js";
 import { HTTP_STATUS } from "../lib/constants.js";
 
 // Full class names so Tailwind's scanner picks them up.
@@ -156,9 +156,10 @@ organisationRoutes.get("/", guard, async (c) => {
         <section id="cash" class="mb-8 max-w-4xl mx-auto">
           <h2 class="text-xl font-semibold mb-4">{t("organisation.tabs.cash")}</h2>
           <div class="card bg-base-200 shadow"><div class="card-body">
-            {/* Eigenes Formular (POST /cash/settings), daher außerhalb von #org-form. */}
-            <CashSettingsForm settings={cashSettings} back="/organisation#cash" id="org-cash-settings" editable={hasCash(perms, "manage")}
-              year={cashYears.at(-1)} next={cashYears.length ? nextYearLabel(cashSettings, cashYears.at(-1)!) : undefined} />
+            {/* Bearbeitet wird auf /cash/settings; hier nur die Zusammenfassung. */}
+            <p>{t("cash.settings.summary", { mode: t(`cash.settings.mode.${cashSettings.mode}`), basis: t(`cash.settings.basis.${cashSettings.basis}`) })}</p>
+            {cashYears.length > 0 && <p class="text-sm opacity-70">{t("cash.settings.current", { label: cashYears.at(-1)!.label, from: formatDate(cashYears.at(-1)!.startDate), to: formatDate(cashYears.at(-1)!.endDate) })}</p>}
+            <div class="card-actions"><a href="/cash/settings" class="btn btn-outline">{t("cash.settings.edit")}</a></div>
           </div></div>
         </section>
       )}
