@@ -93,7 +93,7 @@ function ItemRow({ item, tags }: { item: ItemValues; tags: TagRow[] }) {
       </div>
       <Field label={t("cash.form.amount")} required floating={false}>
         <label class="input w-full max-w-full group-data-[split=0]/items:h-14 group-data-[split=0]/items:md:h-16 group-data-[split=0]/items:text-2xl group-data-[split=0]/items:md:text-3xl group-data-[split=0]/items:font-semibold">
-          <input type="text" inputmode="decimal" name={`amount_${item.key}`} value={item.amount} class="grow w-0 min-w-0 tabular-nums text-right" data-amount placeholder="0,00" />
+          <input type="text" inputmode="decimal" name={`amount_${item.key}`} value={item.amount} class="grow w-0 min-w-0 tabular-nums text-right" data-amount placeholder="±0,00" />
           <span class="opacity-60">€</span>
         </label>
       </Field>
