@@ -733,7 +733,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
                   <tr key={r.id} class="cursor-pointer hover" onclick={`location.href='/cash/${r.id}'`}>
                     <td data-label={t("cash.table.date")} class="whitespace-nowrap">{formatDate(r.paidDate ?? r.bookingDate)}</td>
                     <td><a href={`/cash/${r.id}`} class="link link-hover">{r.description ?? "—"}</a></td>
-                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap tabular-nums ${amountTone(r.direction, r.status)}`}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</td>
+                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.direction, r.status)}>{r.direction === "income" ? "+" : "−"}{eur(r.total)}</span></td>
                     <td data-label={t("cash.table.status")} data-empty={r.status === "booked" ? "" : undefined}>{r.status !== "booked" && <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{t(`cash.status.${r.status}`)}</span>}</td>
                   </tr>
                 ))}
@@ -1126,7 +1126,7 @@ cashRoutes.get("/", report, async (c) => {
                     <td data-label={t("cash.table.tags")} data-empty={!tagNames.length || undefined}>
                       <div class="flex flex-wrap gap-1">{tagNames.map((n) => <span class="badge badge-ghost badge-sm">{n}</span>)}</div>
                     </td>
-                    <td data-label={t("cash.table.amount")} class={`text-right whitespace-nowrap tabular-nums ${amountTone(r.direction, r.status)}`}>{sign(r) < 0 ? "−" : "+"}{eur(r.total)}</td>
+                    <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.direction, r.status)}>{sign(r) < 0 ? "−" : "+"}{eur(r.total)}</span></td>
                     <td data-label={t("cash.table.status")}>
                       <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{r.reversesEntryId ? t("cash.table.correction") : t(`cash.status.${r.status}`)}</span>
                       {r.status === "open" && <div class="text-xs opacity-60">{t("cash.table.openSince", { days: daysOpen(r.bookingDate) })}</div>}
