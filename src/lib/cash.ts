@@ -72,7 +72,9 @@ export async function loadCashSettings(exec: Exec = db): Promise<CashSettings> {
 
 export async function saveCashSettings(s: CashSettings, exec: Exec = db): Promise<void> {
   validateSettings(s);
-  const entries = { cashFiscalYearMode: s.mode, cashFiscalYearCutoff: s.mode === "custom" ? s.cutoff : "", cashFiscalYearBasis: s.basis };
+  // „Jubiläum“ friert den aktuellen ANNIVERSARY_CUTOFF ein: Eine spätere Änderung der Konfiguration verschiebt die Kasse nicht.
+  const cutoff = s.mode === "custom" ? s.cutoff : s.mode === "anniversary" ? env.ANNIVERSARY_CUTOFF : "";
+  const entries = { cashFiscalYearMode: s.mode, cashFiscalYearCutoff: cutoff, cashFiscalYearBasis: s.basis };
   for (const [key, value] of Object.entries(entries)) {
     await exec.insert(orgConfig).values({ key, value }).onConflictDoUpdate({ target: orgConfig.key, set: { value } });
   }
@@ -81,14 +83,15 @@ export async function saveCashSettings(s: CashSettings, exec: Exec = db): Promis
 const MONTH_KEYS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
 
 // Hinweistext der Karte „Jubiläums-Stichtag“: nennt das konkrete Datum (z. B. „6. Januar“).
-export function anniversaryHint(): string {
-  const [m, d] = env.ANNIVERSARY_CUTOFF.split("-").map(Number);
+export function anniversaryHint(frozen?: string): string {
+  const cutoff = frozen || env.ANNIVERSARY_CUTOFF;
+  const [m, d] = cutoff.split("-").map(Number);
   const month = MONTH_KEYS[m - 1];
-  const date = month ? `${d}. ${t(`month.${month}` as never)}` : env.ANNIVERSARY_CUTOFF;
+  const date = month ? `${d}. ${t(`month.${month}` as never)}` : cutoff;
   return t("cash.open.mode.anniversary.hint", { date });
 }
 
-const cutoffOf = (s: CashSettings) => (s.mode === "calendar" ? "12-31" : s.mode === "anniversary" ? env.ANNIVERSARY_CUTOFF : s.cutoff);
+const cutoffOf = (s: CashSettings) => (s.mode === "calendar" ? "12-31" : s.mode === "anniversary" ? (s.cutoff || env.ANNIVERSARY_CUTOFF) : s.cutoff);
 
 // ---------- Geschäftsjahre ----------
 

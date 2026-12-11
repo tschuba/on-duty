@@ -53,6 +53,17 @@ describe.skipIf(!url)("cash (real DB)", () => {
     expect(c.yearEnd("2026-01-01", "12-31")).toBe("2026-12-31");
   });
 
+  it("freezes the anniversary cutoff when saving", async () => {
+    await c.saveCashSettings({ mode: "anniversary", cutoff: "", basis: "paid" });
+    expect(await c.loadCashSettings()).toEqual({ mode: "anniversary", cutoff: "01-06", basis: "paid" });
+    // Spätere Änderung der Konfiguration verschiebt die gespeicherte Kasse nicht.
+    const { env } = await import("../env.js");
+    const before = env.ANNIVERSARY_CUTOFF;
+    env.ANNIVERSARY_CUTOFF = "09-30";
+    try { expect((await c.loadCashSettings()).cutoff).toBe("01-06"); } finally { env.ANNIVERSARY_CUTOFF = before; }
+    await c.saveCashSettings({ mode: "calendar", cutoff: "", basis: "paid" });
+  });
+
   it("resolves new tag chips", async () => {
     const [a] = await c.resolveTagChips(["new:income:Flohmarkt"]);
     expect(await c.resolveTagChips(["new:income:flohmarkt", a])).toEqual([a, a]);

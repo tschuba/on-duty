@@ -21,7 +21,7 @@ export function CashSettingsFields({ settings, year, id, editable = true, next }
           <div class="flex flex-col gap-2">
             {modes.map((m) => (
               <OptionCard name="mode" value={m} id={`${id}-mode-${m}`} checked={settings.mode === m} disabled={!editable}
-                title={t(`cash.settings.mode.${m}`)} text={m === "anniversary" ? anniversaryHint() : t(`cash.open.mode.${m}.hint`)} />
+                title={t(`cash.settings.mode.${m}`)} text={m === "anniversary" ? anniversaryHint(settings.mode === "anniversary" ? settings.cutoff : undefined) : t(`cash.open.mode.${m}.hint`)} />
             ))}
           </div>
           <div class="hidden group-has-[input[name=mode][value=custom]:checked]:block">

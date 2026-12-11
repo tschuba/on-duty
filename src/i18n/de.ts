@@ -2500,7 +2500,7 @@ export const de = {
   "cash.open.q.basisHint": "Entscheidet, in welches Jahr eine Buchung fällt.",
   "cash.open.q.start": "Womit startet die Kasse?",
   "cash.open.mode.calendar.hint": "1. Januar bis 31. Dezember. Für die meisten Vereine passend.",
-  "cash.open.mode.anniversary.hint": "Das Jahr endet am {date}, dem Jubiläums-Stichtag der Organisation.",
+  "cash.open.mode.anniversary.hint": "Das Jahr endet am {date}, dem Stichtag für Jubiläen. Der Tag wird jetzt übernommen und ändert sich später nicht mehr.",
   "cash.open.mode.custom.hint": "Jahreswechsel an einem festen Tag, den du im Kalender wählst.",
   "cash.settings.basis.short": "Basis",
   "cash.open.date": "Startdatum",
