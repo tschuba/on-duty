@@ -1032,6 +1032,47 @@ describe("GET /:id", () => {
     expect(html).toContain('href="/members/new?copyFrom=m1"');
   });
 
+  describe("returnTo (Zurück zum Aufrufer)", () => {
+    const RT = "%2Fdonations%3Fpage%3D2";
+    it("detail: neutral back link to the caller, edit link carries returnTo", async () => {
+      findFirstResult = memberWithAssignments();
+      const html = await (await memberRoutes.request(`/m1?returnTo=${RT}`)).text();
+      expect(html).toContain('href="/donations?page=2"');
+      expect(html).toContain("← Zurück<");
+      expect(html).toContain(`href="/members/m1/edit?returnTo=${RT}"`);
+    });
+    it("detail without returnTo (e.g. Referer ignored) falls back to the list", async () => {
+      findFirstResult = memberWithAssignments();
+      const html = await (await memberRoutes.request("/m1", { headers: { referer: "http://localhost:3000/donations" } })).text();
+      expect(html).toContain('href="/members"');
+      expect(html).toContain("Zurück zur Liste");
+      expect(html).toContain('href="/members/m1/edit"');
+    });
+    it("detail ignores a foreign returnTo", async () => {
+      findFirstResult = memberWithAssignments();
+      const html = await (await memberRoutes.request("/m1?returnTo=https%3A%2F%2Fevil.example")).text();
+      expect(html).not.toContain("evil.example");
+      expect(html).toContain("Zurück zur Liste");
+    });
+    it("edit form: cancel goes to the detail page with returnTo; form posts back to the same chain", async () => {
+      findFirstResult = memberWithAssignments();
+      rolesFixture = [roleAktiv];
+      const html = await (await memberRoutes.request(`/m1/edit?returnTo=${RT}`)).text();
+      expect(html).toContain(`href="/members/m1?returnTo=${RT}"`);
+      expect(html).toContain('name="returnTo" value="/donations?page=2"');
+    });
+    it("saving redirects to the detail page and keeps returnTo (field or query)", async () => {
+      findFirstResult = memberWithAssignments();
+      const form = { lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01" };
+      const viaField = await memberRoutes.request("/m1", { method: "POST", body: formBody({ ...form, returnTo: "/donations?page=2" }) });
+      expect(viaField.headers.get("location")).toBe(`/members/m1?returnTo=${RT}`);
+      const viaQuery = await memberRoutes.request(`/m1?returnTo=${RT}`, { method: "POST", body: formBody(form) });
+      expect(viaQuery.headers.get("location")).toBe(`/members/m1?returnTo=${RT}`);
+      const plain = await memberRoutes.request("/m1", { method: "POST", body: formBody(form) });
+      expect(plain.headers.get("location")).toBe("/members/m1");
+    });
+  });
+
   it("redirects /:id/edit to /:id without members:write", async () => {
     currentUser = { id: "u1", permissions: new Set(["members:read"]), disabled: false };
     findFirstResult = memberWithAssignments();

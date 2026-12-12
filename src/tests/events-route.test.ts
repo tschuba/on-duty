@@ -360,6 +360,49 @@ describe("POST /events/:id/edit", () => {
   });
 });
 
+describe("returnTo (Zurück zum Aufrufer)", () => {
+  const RT = "%2Fcash%3Fview%3Devents";
+  it("detail: neutral back link to the caller; edit and mail-log links carry returnTo", async () => {
+    eventFindFirstResult = makeEvent();
+    const html = await (await eventRoutes.request(`/e1?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/cash?view=events"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`/events/e1/edit?returnTo=${RT}`);
+    expect(html).toContain(`/events/e1/mail-log?returnTo=${RT}`);
+  });
+  it("detail without returnTo keeps the list link", async () => {
+    eventFindFirstResult = makeEvent();
+    const html = await (await eventRoutes.request("/e1")).text();
+    expect(html).toContain('href="/events"');
+    expect(html).toContain("Zurück zur Liste");
+  });
+  it("detail ignores a foreign returnTo", async () => {
+    eventFindFirstResult = makeEvent();
+    const html = await (await eventRoutes.request("/e1?returnTo=https%3A%2F%2Fevil.example")).text();
+    expect(html).not.toContain("evil.example");
+    expect(html).toContain("Zurück zur Liste");
+  });
+  it("edit form: cancel returns to the detail page with returnTo; saving redirects there", async () => {
+    eventFindFirstResult = makeEvent();
+    const html = await (await eventRoutes.request(`/e1/edit?returnTo=${RT}`)).text();
+    expect(html).toContain(`href="/events/e1?returnTo=${RT}"`);
+    const res = await eventRoutes.request(`/e1/edit?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody({ title: "Geändert", startsAt: "2026-11-15T18:00", endsAt: "2026-11-15T20:00", visibility: "public" }),
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`/events/e1?returnTo=${RT}`);
+  });
+  it("saving without returnTo redirects to the plain detail page", async () => {
+    eventFindFirstResult = makeEvent();
+    const res = await eventRoutes.request("/e1/edit", {
+      method: "POST",
+      body: formBody({ title: "Geändert", startsAt: "2026-11-15T18:00", endsAt: "2026-11-15T20:00", visibility: "public" }),
+    });
+    expect(res.headers.get("location")).toBe("/events/e1");
+  });
+});
+
 describe("POST /events/:id/delete", () => {
   it("rejects an active upcoming event with 422", async () => {
     eventFindFirstResult = makeEvent({ startsAt: new Date("2999-01-01T10:00:00Z"), endsAt: new Date("2999-01-01T11:00:00Z"), cancelledAt: null });

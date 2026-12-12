@@ -18,6 +18,8 @@ import { Section } from "../components/section.js";
 import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
 import { StatusBadge, STATUS_LABELS } from "../components/status-badge.js";
+import { ReturnToField } from "../components/return-to-field.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { StatusReasonPopover } from "../components/status-reason-popover.js";
 import { RolePopover } from "../components/role-popover.js";
@@ -1816,17 +1818,9 @@ memberRoutes.get("/export", requireAuth("members:read"), async (c) => {
 });
 
 // GET /members/:id — view or edit
-// Zurück zur Herkunftsseite (Referer, same-origin); Mitgliederseiten selbst ausgenommen.
-function backHref(c: Context): string {
-  try {
-    const ref = new URL(c.req.header("referer") ?? "");
-    if (ref.host === new URL(c.req.url).host && !ref.pathname.startsWith("/members/") && !ref.pathname.startsWith("/help")) return ref.pathname + ref.search;
-  } catch {}
-  return "/members";
-}
-
 memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const m = await fetchScoped(c, c.req.param("id"), "read");
   if (!m) return c.notFound();
 
@@ -1842,7 +1836,7 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
   const roleItems = sortRoleItems(openRoles.map((a) => ({ ...toRoleItem(a), label: roleLabel(a.role.title, a.note) + (a.from ? ` ${t("members.view.sinceDate", { date: formatDate(a.from) })}` : "") })));
   return c.html(
     <Layout title={`${m.firstName} ${m.lastName}`} user={user}>
-      <PageHeader title={<>{m.firstName} {m.lastName} <StatusReasonPopover status={m.status} reason={explainMemberStatus(m, m.assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT).reason} /> </>} backHref={backHref(c)} actions={<DetailActions editHref={isEditor || canWriteBank ? `/members/${m.id}/edit` : undefined} copyHref={isEditor ? `/members/new?copyFrom=${m.id}` : undefined} remove={canDelete && <DeleteMemberButton member={m} blockedBy={blockedBy} assignedItemsCount={assignedItemsCount} />} />} />
+      <PageHeader title={<>{m.firstName} {m.lastName} <StatusReasonPopover status={m.status} reason={explainMemberStatus(m, m.assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT).reason} /> </>} backHref="/members" returnTo={returnTo} actions={<DetailActions editHref={isEditor || canWriteBank ? withReturnTo(`/members/${m.id}/edit`, returnTo) : undefined} copyHref={isEditor ? `/members/new?copyFrom=${m.id}` : undefined} remove={canDelete && <DeleteMemberButton member={m} blockedBy={blockedBy} assignedItemsCount={assignedItemsCount} />} />} />
       <ViewGrid>
         <ViewField label={t("members.form.lastName")} value={m.lastName} />
         <ViewField label={t("members.form.firstName")} value={m.firstName} />
@@ -1880,17 +1874,18 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
 
 memberRoutes.get("/:id/edit", requireAuth("members:read"), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const m = await fetchScoped(c, id, "read");
   if (!m) return c.notFound();
   const canWriteMaster = user.permissions.has("members:write") && inScope(user.memberScope?.write, m.status);
-  if (!canWriteMaster && !user.permissions.has("members:bank-data:write")) return c.redirect(`/members/${id}`);
+  if (!canWriteMaster && !user.permissions.has("members:bank-data:write")) return c.redirect(withReturnTo(`/members/${id}`, returnTo));
   if (!canWriteMaster) {
     // Nur Bankdaten-Schreibrecht: Formular enthält ausschließlich die Bankdaten.
     return c.html(
       <Layout title={`${m.firstName} ${m.lastName}`} user={user}>
-        <PageHeader title={`${m.firstName} ${m.lastName}`} backHref={backHref(c)} actions={<FormActions formId="member-form" cancelHref={`/members/${id}`} />} />
-        <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl">
+        <PageHeader title={`${m.firstName} ${m.lastName}`} backHref="/members" returnTo={returnTo} actions={<FormActions formId="member-form" cancelHref={withReturnTo(`/members/${id}`, returnTo)} />} />
+        <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl"><ReturnToField returnTo={returnTo} />
           <BankDataSection m={m} editable />
         </form>
       </Layout>
@@ -1902,8 +1897,8 @@ memberRoutes.get("/:id/edit", requireAuth("members:read"), async (c) => {
 
   return c.html(
     <Layout title={`${m.firstName} ${m.lastName}`} user={user}>
-      <PageHeader title={<>{m.firstName} {m.lastName} <StatusBadgeSlot saved={m.status} /></>} backHref={backHref(c)} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={`/members/${m.id}`} /></>} />
-      <form id="member-form" method="post" action={`/members/${m.id}`} class="space-y-4 max-w-4xl">
+      <PageHeader title={<>{m.firstName} {m.lastName} <StatusBadgeSlot saved={m.status} /></>} backHref="/members" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={withReturnTo(`/members/${m.id}`, returnTo)} /></>} />
+      <form id="member-form" method="post" action={`/members/${m.id}`} class="space-y-4 max-w-4xl"><ReturnToField returnTo={returnTo} />
         <MemberFormFields m={m} eventMails={!(await isOptedOut(m.personId))} topics={await topicPrefs(m.personId)} />
         {canReadBank && <BankDataSection m={m} editable={canWriteBank} />}
         <Section title={t("members.form.assignments")} open actions={!(m.exitDate || m.deathDate) && <AssignmentAddButton memberId={m.id} />}>
@@ -1928,6 +1923,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
   if (!canWriteMaster && !canWriteBank) return c.notFound();
 
   const body = await c.req.parseBody({ all: true });
+  const returnTo = returnToOf(c, body);
   const errors: Record<string, string> = {};
 
   // Fields without permission are ignored, not rejected: bank-only users never touch master data.
@@ -1936,7 +1932,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
     if (errors.iban) {
       return c.html(
         <Layout title={`${existing.firstName} ${existing.lastName}`} user={user}>
-          <form method="post" action={`/members/${id}`} class="space-y-4">
+          <form method="post" action={`/members/${id}`} class="space-y-4"><ReturnToField returnTo={returnTo} />
             <BankDataSection m={{ ...existing, ...bank, iban: trimmed(body, "iban") }} editable errors={errors} />
             <button type="submit" class="btn btn-primary">{t("common.save")}</button>
           </form>
@@ -1946,7 +1942,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
     }
     await db.update(members).set(bank).where(eq(members.id, id));
     setFlash(c, t("members.flash.saved"), "success");
-    return c.redirect(`/members/${id}`);
+    return c.redirect(withReturnTo(`/members/${id}`, returnTo));
   }
   const bank = canWriteBank ? parseBankData(body, errors) : null;
 
@@ -1974,8 +1970,8 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
       ...(bank && { ...bank, iban: trimmed(body, "iban") }) };
     return c.html(
       <Layout title={`${firstName} ${lastName}`} user={user}>
-        <PageHeader title={<>{firstName} {lastName} <StatusBadgeSlot saved={existing.status} /></>} backHref={"/members"} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={`/members/${id}`} /></>} />
-        <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl">
+        <PageHeader title={<>{firstName} {lastName} <StatusBadgeSlot saved={existing.status} /></>} backHref="/members" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={withReturnTo(`/members/${id}`, returnTo)} /></>} />
+        <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl"><ReturnToField returnTo={returnTo} />
           <MemberFormFields m={m} errors={errors} />
           {canWriteBank && <BankDataSection m={m} editable errors={errors} />}
           <Section title={t("members.form.assignments")} open actions={!(existing.exitDate || existing.deathDate) && <AssignmentAddButton memberId={id} />}>
@@ -2014,8 +2010,8 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
 
     return c.html(
       <Layout title={`${firstName} ${lastName}`} user={user}>
-        <PageHeader title={<>{firstName} {lastName} <StatusBadgeSlot saved={existing.status} /></>} backHref={"/members"} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={`/members/${id}`} /></>} />
-        <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl">
+        <PageHeader title={<>{firstName} {lastName} <StatusBadgeSlot saved={existing.status} /></>} backHref="/members" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={withReturnTo(`/members/${id}`, returnTo)} /></>} />
+        <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl"><ReturnToField returnTo={returnTo} />
           <MemberFormFields m={{ ...existing, lastName, firstName, birthDate, entryDate, firstEntryDate, exitDate, deathDate,
             street: body.street as string, houseNumber: body.houseNumber as string,
             zip: body.zip as string, city: body.city as string, gender: (body.gender as any) || null,
@@ -2075,7 +2071,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
   setFlash(c, t("members.flash.saved"), "success");
   // Fällt das Mitglied durch die Änderung aus dem Lesebereich (Austritt, Geburtsdatum), wäre das Detail ein 404.
   const after = await fetchMember(id);
-  return c.redirect(after && inScope(user.memberScope?.read, after.status) ? `/members/${id}` : "/members");
+  return c.redirect(after && inScope(user.memberScope?.read, after.status) ? withReturnTo(`/members/${id}`, returnTo) : "/members");
 });
 
 // ── Funktionszuweisungen (Edit: sofort persistent) ───────────────────────────

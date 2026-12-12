@@ -58,7 +58,17 @@ Jede Seite wird über `Layout` (`src/components/layout.tsx`) gerendert: `<main c
 
 ### Seitenkopf
 
-`PageHeader` (`title`, `backHref?`/`backLabel?`, `subtitle?`, `actions?`) — Titel links, Aktionen rechtsbündig (Primär zuletzt). Detail- und Formularseiten setzen `backHref` auf die Liste. Aktionen sind `HeaderAction` (`variant`, `icon`, `label`; setzt `aria-label` + `title`) bzw. `FormActions` (Abbrechen / Speichern & Neu / Speichern). Im Überlaufmenü (`ActionMenu`, unter `@md`) erscheinen Aktionen mit `btn-error`/`btn-warning` als `text-error`/`text-warning`.
+`PageHeader` (`title`, `backHref?`/`backLabel?`, `returnTo?`, `subtitle?`, `actions?`) — Titel links, Aktionen rechtsbündig (Primär zuletzt). Detail- und Formularseiten setzen `backHref` auf die Liste (bei mehreren Einstiegen zusätzlich `returnTo`, siehe unten). Aktionen sind `HeaderAction` (`variant`, `icon`, `label`; setzt `aria-label` + `title`) bzw. `FormActions` (Abbrechen / Speichern & Neu / Speichern). Im Überlaufmenü (`ActionMenu`, unter `@md`) erscheinen Aktionen mit `btn-error`/`btn-warning` als `text-error`/`text-warning`.
+
+### Zurück zum Aufrufer (`returnTo`)
+
+Seiten, die von mehreren Stellen erreichbar sind (Mitglied, Spender, Spende, Veranstaltung, Kassenbuchung, Inventargegenstand, Schulung), führen „Zurück“ zur Seite, von der man kam, nicht pauschal zur Liste. Ein Mechanismus für alle: der Query-Parameter `?returnTo=<Pfad inkl. Query>` (Helper in `src/lib/return-to.ts`).
+
+- **Einstiegslink:** `data-return` am Link (`<a data-return …>`, `RowLink ret`, `MemberLink` hat es schon). Ein Klick-Handler in `layout.tsx` hängt dann `returnTo=<aktueller Pfad + Query>` an, samt Listenfiltern und Seite. Klickbare Tabellenzeilen: `onclick={rowClick(href, true)}`, der Zeilenlink bekommt `ret`.
+- **Zielseite:** `const returnTo = returnToOf(c)` (Query, bei POST zusätzlich Formularfeld) und `<PageHeader backHref="/liste" returnTo={returnTo} …>`. Mit `returnTo` heißt der Link „← Zurück“, ohne bleibt „← Zurück zur Liste“ mit `backHref` als Fallback.
+- **Kette weiterreichen:** Bearbeiten-Link, Formular-`action`, Abbrechen und Redirect nach Speichern/Aktionen mit `withReturnTo(url, returnTo)` bauen. Abbrechen und Speichern führen zur Detailseite, deren „Zurück“ zeigt weiter auf den ursprünglichen Aufrufer. Ein Hidden-Feld (`<ReturnToField returnTo>`) ist nur nötig, wenn die Form-`action` das Ziel nicht schon in der URL trägt.
+- **Sicherheit:** `returnToOf`/`safeReturnTo` lassen nur Pfade der eigenen App durch (`/…`, nicht `//…` oder `https://…`); alles andere entfällt still, es gilt der Fallback.
+- **Nicht** Referer oder `?from=` verwenden. Der Browser-Zurück-Button bleibt der Browser-Verlauf: Nach Speichern mit Redirect liegt das Bearbeiten-Formular noch im Verlauf. Die Links der App sind der verlässliche Weg.
 
 ### Such- und Filterbedienung
 

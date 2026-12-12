@@ -23,6 +23,7 @@ import { resolveTimezone, toLocalDate } from "../lib/datetime.js";
 import { buildListUrl, PAGE_SIZE_OPTIONS, parsePagination } from "../lib/list-query.js";
 import { TRAINING_TITLE_MAX, parseTrainingInput, trainingStatuses, sortTrainings, parseTrainingSort, nextTrainingDir, defaultTrainingDir, type SortDir, type TrainingSortKey, type TrainingStatus } from "../lib/training.js";
 import { t } from "../i18n/index.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { SortIcon, ariaSort, memberViews } from "./members.js";
 import { TitleSwitch } from "../components/title-switch.js";
 
@@ -112,11 +113,11 @@ function TrainingFields({ values = {} }: { values?: FormValues }) {
 }
 
 // Anlegen und Bearbeiten auf eigener Seite. `picker`: Anlegen mit Mitgliederauswahl (`fromMember`: vorbelegt aus der Detailseite, bestimmt das Rücksprungziel).
-function TrainingPage({ user, title, action, back, values, error, picker }: { user: AuthedUser; title: string; action: string; back: string; values?: FormValues; error?: string; picker?: { member?: { id: string; name: string }; fromMember?: boolean } }) {
+function TrainingPage({ user, title, action, back, returnTo, values, error, picker }: { user: AuthedUser; title: string; action: string; back: string; returnTo?: string; values?: FormValues; error?: string; picker?: { member?: { id: string; name: string }; fromMember?: boolean } }) {
   return (
     <Layout title={title} user={user}>
       <div class="max-w-2xl mx-auto">
-        <PageHeader title={title} backHref={back.startsWith("/training/") ? LIST_URL : back} actions={<FormActions formId="training-form" cancelHref={back} />} />
+        <PageHeader title={title} backHref={back} returnTo={returnTo} actions={<FormActions formId="training-form" cancelHref={back} />} />
         <form id="training-form" method="post" action={action} class="space-y-4">
           {error && <div class="alert alert-error text-sm" role="alert">{error}</div>}
           {picker && (
@@ -151,18 +152,18 @@ trainingRoutes.get("/members/:id/training", read, async (c) => {
   return c.html(<TrainingBox memberId={id} rows={await loadRecords(id, sort, parseDir(c.req.query("dir")))} sort={sort} dir={parseDir(c.req.query("dir"))} canWrite={p.has("training:write")} canDelete={p.has("training:delete")} />);
 });
 
-// `?from=training` (von der Detailseite): Rücksprung dorthin statt zum Mitglied.
-function editTarget(c: import("hono").Context<{ Variables: Variables }>, id: string, tid: string) {
-  const fromTraining = c.req.query("from") === "training";
-  return { action: `/members/${id}/training/${tid}${fromTraining ? "?from=training" : ""}`, back: fromTraining ? `/training/${tid}` : `/members/${id}` };
+// `?returnTo=` (z. B. die Schulungs-Detailseite): Rücksprung dorthin statt zum Mitglied.
+function editTarget(c: import("hono").Context<{ Variables: Variables }>, id: string, tid: string, body?: Record<string, unknown>) {
+  const returnTo = returnToOf(c, body);
+  return { action: withReturnTo(`/members/${id}/training/${tid}`, returnTo), back: returnTo ?? `/members/${id}`, returnTo };
 }
 
 trainingRoutes.get("/members/:id/training/:tid/edit", write, async (c) => {
   const id = c.req.param("id");
   const r = await findRecord(id, c.req.param("tid"));
   if (!r) return c.notFound();
-  const { action, back } = editTarget(c, id, r.id);
-  return c.html(<TrainingPage user={c.get("user")} title={t("training.titleEdit")} action={action} back={back} values={r} />);
+  const { action, back, returnTo } = editTarget(c, id, r.id);
+  return c.html(<TrainingPage user={c.get("user")} title={t("training.titleEdit")} action={action} back={back} returnTo={returnTo} values={r} />);
 });
 
 const LIST_URL = "/members?view=training";
@@ -183,11 +184,11 @@ async function save(c: import("hono").Context<{ Variables: Variables }>, tid: st
   const parsed = parseTrainingInput(body, today());
   if (!("value" in parsed)) {
     c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY);
-    const { action, back } = editTarget(c, id, tid);
-    return c.html(<TrainingPage user={c.get("user")} title={t("training.titleEdit")} action={action} back={back} values={formValues(body)} error={t(`training.error.${parsed.error}`)} />);
+    const { action, back, returnTo } = editTarget(c, id, tid, body);
+    return c.html(<TrainingPage user={c.get("user")} title={t("training.titleEdit")} action={action} back={back} returnTo={returnTo} values={formValues(body)} error={t(`training.error.${parsed.error}`)} />);
   }
   await db.update(trainingRecords).set(parsed.value).where(eq(trainingRecords.id, tid));
-  return c.redirect(editTarget(c, id, tid).back);
+  return c.redirect(editTarget(c, id, tid, body).back);
 }
 
 // Anlegen (eigene Seite): Mitglied kommt aus dem Formular.
@@ -238,12 +239,13 @@ trainingRoutes.get("/training/search-members", write, async (c) => {
 // Detailseite (nur lesen).
 trainingRoutes.get("/training/:id", read, async (c) => {
   const tid = c.req.param("id");
+  const returnTo = returnToOf(c);
   const [x] = UUID.test(tid) ? await db.select({ r: trainingRecords, firstName: persons.firstName, lastName: persons.lastName }).from(trainingRecords)
     .innerJoin(members, eq(members.id, trainingRecords.memberId)).innerJoin(persons, eq(persons.id, members.personId)).where(eq(trainingRecords.id, tid)) : [];
   if (!x) return c.notFound();
   const status = trainingStatuses([x.r], today()).get(x.r.id);
   const rows: [string, unknown][] = [
-    [t("training.col.member"), <a class="link link-hover" href={`/members/${x.r.memberId}`}>{x.lastName}, {x.firstName}</a>],
+    [t("training.col.member"), <a class="link link-hover" data-return href={`/members/${x.r.memberId}`}>{x.lastName}, {x.firstName}</a>],
     [t("training.form.title"), <>{x.r.title} <StatusBadge s={status} /></>],
     [t("training.form.completedAt"), x.r.completedAt ? formatDate(x.r.completedAt) : "–"],
     [t("training.form.expiresAt"), x.r.expiresAt ? formatDate(x.r.expiresAt) : "–"],
@@ -253,8 +255,8 @@ trainingRoutes.get("/training/:id", read, async (c) => {
   return c.html(
     <Layout title={x.r.title} user={c.get("user")}>
       <div class="max-w-2xl mx-auto">
-        <PageHeader title={t("training.titleView")} backHref={LIST_URL} actions={c.get("user").permissions.has("training:write") && (
-          <HeaderAction variant="primary" icon="icon-[tabler--pencil]" label={t("common.edit")} href={`/members/${x.r.memberId}/training/${x.r.id}/edit?from=training`} class="btn-primary" />
+        <PageHeader title={t("training.titleView")} backHref={LIST_URL} returnTo={returnTo} actions={c.get("user").permissions.has("training:write") && (
+          <HeaderAction variant="primary" icon="icon-[tabler--pencil]" label={t("common.edit")} href={withReturnTo(`/members/${x.r.memberId}/training/${x.r.id}/edit`, withReturnTo(`/training/${x.r.id}`, returnTo))} class="btn-primary" />
         )} />
         <dl class="space-y-4">
           {rows.map(([k, v]) => <div><dt class="text-sm opacity-60">{k}</dt><dd>{v as never}</dd></div>)}
@@ -289,7 +291,7 @@ type ListRow = { r: Record_; firstName: string; lastName: string };
 function TrainingRow({ x, status, showMember, showTitle = true }: { x: ListRow; status: Map<string, TrainingStatus>; showMember: boolean; showTitle?: boolean }) {
   return (
     <tr class={`cursor-pointer hover ${status.get(x.r.id) === "replaced" ? "opacity-50" : ""}`} onclick={`window.location='/training/${x.r.id}'`}>
-      {showMember && <td class="max-md:font-semibold"><a class="link link-hover" onclick="event.stopPropagation()" href={`/members/${x.r.memberId}`}>{x.lastName}, {x.firstName}</a>{!showTitle && <> <StatusBadge s={status.get(x.r.id)} /></>}</td>}
+      {showMember && <td class="max-md:font-semibold"><a class="link link-hover" data-return onclick="event.stopPropagation()" href={`/members/${x.r.memberId}`}>{x.lastName}, {x.firstName}</a>{!showTitle && <> <StatusBadge s={status.get(x.r.id)} /></>}</td>}
       {showTitle && <td><RowLink href={`/training/${x.r.id}`}>{x.r.title}</RowLink> <StatusBadge s={status.get(x.r.id)} /></td>}
       <td data-label={t("training.form.completedAt")} data-empty={!x.r.completedAt || undefined}>{x.r.completedAt ? (showTitle ? formatDate(x.r.completedAt) : <RowLink href={`/training/${x.r.id}`}>{formatDate(x.r.completedAt)}</RowLink>) : "–"}</td>
       <td data-label={t("training.form.expiresAt")} data-empty={!x.r.expiresAt || undefined}>{x.r.expiresAt ? formatDate(x.r.expiresAt) : "–"}</td>
@@ -399,7 +401,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                     <span class="font-bold">{g[0].r.title}</span>
                   </>) : (<>
                     <div class="avatar avatar-placeholder"><div class="bg-primary text-primary-content w-9 rounded-full text-sm font-semibold">{g[0].firstName[0]}{g[0].lastName[0]}</div></div>
-                    <a class="link link-hover" href={`/members/${g[0].r.memberId}`}><span class="font-bold">{g[0].lastName}</span>, {g[0].firstName}</a>
+                    <a class="link link-hover" data-return href={`/members/${g[0].r.memberId}`}><span class="font-bold">{g[0].lastName}</span>, {g[0].firstName}</a>
                   </>)}
                   <span class="badge badge-sm badge-ghost">{g.length}</span>
                   <span class="ml-auto flex flex-wrap gap-1">

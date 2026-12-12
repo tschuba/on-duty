@@ -30,7 +30,8 @@ import { formatDate } from "../lib/format.js";
 import { formatDay, resolveTimezone } from "../lib/datetime.js";
 import { loadOrgConfig } from "../lib/org-config.js";
 import { trimmed } from "../lib/forms.js";
-import { safeReturnTo } from "../lib/return-to.js";
+import { returnToOf, safeReturnTo, withReturnTo } from "../lib/return-to.js";
+import { rowClick } from "../components/row-link.js";
 import { buildListUrl, parsePagination, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
 import { parseRange, rangePresets, type RangePreset } from "../lib/quick-range.js";
 import {
@@ -364,20 +365,22 @@ cashRoutes.get("/item-row", manage, async (c) => {
 
 cashRoutes.get("/new", manage, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   if (!(await currentYear())) return c.redirect("/cash");
   const qDate = c.req.query("date") ?? "";
   const values: FormValues = { bookingDate: /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? qDate : todayStr(), description: "", receiptRef: "", eventRef: c.req.query("event") ? `e:${c.req.query("event")}` : "", newEvent: "", paid: true, paidDate: "", items: [emptyItem("0")] };
   const { tags, eventLabel } = await formData(values);
   return c.html(
     <Layout title={t("cash.newEntry")} user={user}>
-      <PageHeader title={t("cash.newEntry")} backHref="/cash" backLabel={t("common.backToList")} actions={<FormActions formId="cash-form" cancelHref="/cash" saveAndNew mobileBar />} />
-      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action="/cash/new" id="cash-form" saveAndNew />
+      <PageHeader title={t("cash.newEntry")} backHref="/cash" returnTo={returnTo} backLabel={t("common.backToList")} actions={<FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} saveAndNew mobileBar />} />
+      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={withReturnTo("/cash/new", returnTo)} id="cash-form" saveAndNew />
     </Layout>,
   );
 });
 
 cashRoutes.post("/new", manage, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const body = await c.req.parseBody({ all: true });
   const v = parseForm(body);
   try {
@@ -388,19 +391,20 @@ cashRoutes.post("/new", manage, async (c) => {
     const { tags, eventLabel } = await formData(v);
     return c.html(
       <Layout title={t("cash.newEntry")} user={user}>
-        <PageHeader title={t("cash.newEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" saveAndNew mobileBar />} />
-        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action="/cash/new" id="cash-form" saveAndNew error={errText(e)} />
+        <PageHeader title={t("cash.newEntry")} backHref="/cash" returnTo={returnTo} actions={<FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} saveAndNew mobileBar />} />
+        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={withReturnTo("/cash/new", returnTo)} id="cash-form" saveAndNew error={errText(e)} />
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");
-  if (body._action === "save_and_new") return c.redirect(`/cash/new?date=${encodeURIComponent(v.bookingDate)}`);
-  return c.redirect("/cash");
+  if (body._action === "save_and_new") return c.redirect(withReturnTo(`/cash/new?date=${encodeURIComponent(v.bookingDate)}`, returnTo));
+  return c.redirect(returnTo ?? "/cash");
 });
 
 cashRoutes.get("/:id/edit", manage, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const e = await loadEntry(c.req.param("id"));
-  if (!e || e.status !== "open") return c.redirect("/cash");
+  if (!e || e.status !== "open") return c.redirect(returnTo ?? "/cash");
   const ce = e.cashEventId ? (await listCashEvents()).find((x) => x.id === e.cashEventId) : undefined;
   const values: FormValues = {
     bookingDate: e.bookingDate, description: e.description ?? "", receiptRef: e.receiptRef ?? "", eventRef: ce ? (ce.eventId ? `e:${ce.eventId}` : `c:${ce.id}`) : "", newEvent: "", paid: false, paidDate: "",
@@ -409,14 +413,15 @@ cashRoutes.get("/:id/edit", manage, async (c) => {
   const { tags, eventLabel } = await formData(values);
   return c.html(
     <Layout title={t("cash.editEntry")} user={user}>
-      <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
-      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={`/cash/${e.id}/edit`} id="cash-form" lockPaid />
+      <PageHeader title={t("cash.editEntry")} backHref="/cash" returnTo={returnTo} actions={<FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} mobileBar />} />
+      <EntryForm values={values} tags={tags} eventLabel={eventLabel} action={withReturnTo(`/cash/${e.id}/edit`, returnTo)} id="cash-form" lockPaid />
     </Layout>,
   );
 });
 
 cashRoutes.post("/:id/edit", manage, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const v = parseForm(await c.req.parseBody({ all: true }));
   try {
@@ -427,17 +432,18 @@ cashRoutes.post("/:id/edit", manage, async (c) => {
     const { tags, eventLabel } = await formData(v);
     return c.html(
       <Layout title={t("cash.editEntry")} user={user}>
-        <PageHeader title={t("cash.editEntry")} backHref="/cash" actions={<FormActions formId="cash-form" cancelHref="/cash" mobileBar />} />
-        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={`/cash/${id}/edit`} id="cash-form" error={errText(e)} lockPaid />
+        <PageHeader title={t("cash.editEntry")} backHref="/cash" returnTo={returnTo} actions={<FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} mobileBar />} />
+        <EntryForm values={v} tags={tags} eventLabel={eventLabel} action={withReturnTo(`/cash/${id}/edit`, returnTo)} id="cash-form" error={errText(e)} lockPaid />
       </Layout>, 422);
   }
   setFlash(c, t("cash.flash.saved"), "success");
-  return c.redirect("/cash");
+  return c.redirect(returnTo ?? "/cash");
 });
 
 // ── Aktionen ────────────────────────────────────────────────────────────────
 
-const back = (c: any, fallback = "/cash") => safeReturnTo(c.req.header("referer")?.replace(/^https?:\/\/[^/]+/, "")) ?? fallback;
+// Nach Zahlen/Stornieren zurück auf die Detailseite der Buchung (die Formulare stehen dort); ein returnTo bleibt erhalten.
+const back = (c: any) => withReturnTo(`/cash/${c.req.param("id")}`, returnToOf(c));
 
 cashRoutes.post("/:id/pay", manage, async (c) => {
   const body = await c.req.parseBody();
@@ -737,7 +743,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
         backHref="/cash?view=events"
         subtitle={<>
           {period(x)}
-          {x.eventId && <>{period(x) && " · "}<a class="link" href={`/events/${x.eventId}`} title={t("cash.events.linked")}>{t("cash.events.openEvent")}</a></>}
+          {x.eventId && <>{period(x) && " · "}<a class="link" data-return href={`/events/${x.eventId}`} title={t("cash.events.linked")}>{t("cash.events.openEvent")}</a></>}
         </>}
         actions={<>
           {remove}
@@ -777,9 +783,9 @@ cashRoutes.get("/events/:id", read, async (c) => {
               <thead><tr><th>{t("cash.table.date")}</th><th>{t("cash.table.description")}</th><th class="text-right">{t("cash.table.amount")}</th><th>{t("cash.table.status")}</th></tr></thead>
               <tbody>
                 {bookings.map((r) => (
-                  <tr key={r.id} class="cursor-pointer hover" onclick={`location.href='/cash/${r.id}'`}>
+                  <tr key={r.id} class="cursor-pointer hover" onclick={rowClick(`/cash/${r.id}`, true)}>
                     <td data-label={t("cash.table.date")} class="whitespace-nowrap">{formatDate(r.paidDate ?? r.bookingDate)}</td>
-                    <td><a href={`/cash/${r.id}`} class="link link-hover">{r.description ?? "—"}</a></td>
+                    <td><a href={`/cash/${r.id}`} data-return class="link link-hover">{r.description ?? "—"}</a></td>
                     <td data-label={t("cash.table.amount")} class="text-right whitespace-nowrap tabular-nums"><span class={amountTone(r.total, r.status)}>{signedEur(r.total)}</span></td>
                     <td data-label={t("cash.table.status")} data-empty={r.status === "booked" ? "" : undefined}>{r.status !== "booked" && <span class={`badge badge-sm ${r.status === "open" ? "badge-warning" : "badge-ghost"}`}>{t(`cash.status.${r.status}`)}</span>}</td>
                   </tr>
@@ -1160,13 +1166,13 @@ cashRoutes.get("/", report, async (c) => {
               {pageRows.map((r) => {
                 const tagNames = [...new Set(r.items.flatMap((i) => i.tags))];
                 return (
-                  <tr key={r.id} class="cursor-pointer hover" onclick={`location.href='/cash/${r.id}'`}>
+                  <tr key={r.id} class="cursor-pointer hover" onclick={rowClick(`/cash/${r.id}`, true)}>
                     <td data-label={t("cash.table.date")} class="whitespace-nowrap">
                       {formatDate(r.paidDate ?? r.bookingDate)}
                       {r.originalBookingDate && <div class="text-xs opacity-60">{formatDate(r.originalBookingDate)}</div>}
                     </td>
                     <td>
-                      <a href={`/cash/${r.id}`} class="link link-hover">{r.description ?? "—"}</a>
+                      <a href={`/cash/${r.id}`} data-return class="link link-hover">{r.description ?? "—"}</a>
                       {r.receiptRef && <span class="text-xs opacity-60 ml-2">{r.receiptRef}</span>}
                     </td>
                     <td data-label={t("cash.table.tags")} data-empty={!tagNames.length || undefined}>
@@ -1241,8 +1247,9 @@ cashRoutes.post("/donation/:id", manage, async (c) => {
 
 cashRoutes.get("/:id", read, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const e = await loadEntry(c.req.param("id"));
-  if (!e) return c.redirect("/cash");
+  if (!e) return c.redirect(returnTo ?? "/cash");
   const canManage = hasCash(user.permissions, "manage");
   const canCancel = hasCash(user.permissions, "cancel");
   const [tags, [reversal], [original], [ev], [creator], [canceller]] = await Promise.all([
@@ -1260,12 +1267,12 @@ cashRoutes.get("/:id", read, async (c) => {
   const title = e.description?.trim() || t("cash.detail.title");
   return c.html(
     <Layout title={title} user={user}>
-      <PageHeader title={title} backHref="/cash" subtitle={<span class={`badge badge-sm ${e.status === "open" ? "badge-warning" : "badge-ghost"}`}>{e.reversesEntryId ? t("cash.table.correction") : t(`cash.status.${e.status}`)}</span>}
+      <PageHeader title={title} backHref="/cash" returnTo={returnTo} subtitle={<span class={`badge badge-sm ${e.status === "open" ? "badge-warning" : "badge-ghost"}`}>{e.reversesEntryId ? t("cash.table.correction") : t(`cash.status.${e.status}`)}</span>}
         actions={<>
           {canManage && e.status === "open" && <>
-            <form method="post" action={`/cash/${e.id}/pay`}><RowAction icon="icon-[tabler--check]" label={t("cash.action.pay")} type="submit" /></form>
-            <RowAction icon="icon-[tabler--pencil]" label={t("cash.action.edit")} href={`/cash/${e.id}/edit`} />
-            <form method="post" action={`/cash/${e.id}/cancel`} onsubmit={`return confirm(${JSON.stringify(t("cash.action.confirmCancelOpen"))})`}>
+            <form method="post" action={withReturnTo(`/cash/${e.id}/pay`, returnTo)}><RowAction icon="icon-[tabler--check]" label={t("cash.action.pay")} type="submit" /></form>
+            <RowAction icon="icon-[tabler--pencil]" label={t("cash.action.edit")} href={withReturnTo(`/cash/${e.id}/edit`, returnTo)} />
+            <form method="post" action={withReturnTo(`/cash/${e.id}/cancel`, returnTo)} onsubmit={`return confirm(${JSON.stringify(t("cash.action.confirmCancelOpen"))})`}>
               <RowAction icon="icon-[tabler--x]" label={t("cash.action.cancel")} class="btn-outline btn-error" type="submit" />
             </form>
           </>}
@@ -1273,8 +1280,8 @@ cashRoutes.get("/:id", read, async (c) => {
             <RowAction icon="icon-[tabler--arrow-back-up]" label={t("cash.action.cancel")} class="btn-outline btn-error" onclick="document.getElementById('cash-cancel').showModal()" />
           )}
         </>} />
-      {reversal && <div role="alert" class="alert alert-warning mb-4">{t("cash.detail.reversedBy", { date: formatDate(reversal.bookingDate) })} <a class="link" href={`/cash/${reversal.id}`}>{t("cash.detail.open")}</a></div>}
-      {original && <div role="alert" class="alert alert-info mb-4">{t("cash.detail.correctionOf", { date: formatDate(original.bookingDate) })} <a class="link" href={`/cash/${original.id}`}>{t("cash.detail.open")}</a></div>}
+      {reversal && <div role="alert" class="alert alert-warning mb-4">{t("cash.detail.reversedBy", { date: formatDate(reversal.bookingDate) })} <a class="link" href={withReturnTo(`/cash/${reversal.id}`, returnTo)}>{t("cash.detail.open")}</a></div>}
+      {original && <div role="alert" class="alert alert-info mb-4">{t("cash.detail.correctionOf", { date: formatDate(original.bookingDate) })} <a class="link" href={withReturnTo(`/cash/${original.id}`, returnTo)}>{t("cash.detail.open")}</a></div>}
       {e.status === "cancelled" && <div role="alert" class="alert alert-warning mb-4">{t("cash.detail.cancelled", { date: e.cancelledAt ? formatDate(cashDate(e.cancelledAt)) : "—", user: canceller?.name ?? "—" })}</div>}
       <div class="card bg-base-100 border border-base-300 mb-4"><div class="card-body">
         <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
@@ -1283,7 +1290,7 @@ cashRoutes.get("/:id", read, async (c) => {
           {row(t("cash.detail.originalDate"), e.originalBookingDate && formatDate(e.originalBookingDate))}
           {row(t("cash.form.receiptRef"), e.receiptRef)}
           {row(t("cash.form.event"), ev && <a class="link" href={`/cash?event=${ev.id}`}>{ev.name}</a>)}
-          {row(t("cash.detail.donation"), e.donationId && <a class="link" href={`/donations/${e.donationId}`}>{t("cash.detail.open")}</a>)}
+          {row(t("cash.detail.donation"), e.donationId && <a class="link" data-return href={`/donations/${e.donationId}`}>{t("cash.detail.open")}</a>)}
           {row(t("cash.detail.createdBy"), `${creator?.name ?? "—"}, ${formatDate(cashDate(e.createdAt))}`)}
         </dl>
       </div></div>
@@ -1305,7 +1312,7 @@ cashRoutes.get("/:id", read, async (c) => {
           <div class="modal-box">
             <h3 class="font-bold text-lg">{t("cash.cancel.title")}</h3>
             <p class="py-2 opacity-70">{t("cash.cancel.body")}</p>
-            <form method="post" action={`/cash/${e.id}/cancel`} class="flex flex-col gap-4">
+            <form method="post" action={withReturnTo(`/cash/${e.id}/cancel`, returnTo)} class="flex flex-col gap-4">
               <Field label={t("cash.cancel.date")} required><input type="date" name="date" value={today} min={e.paidDate ?? undefined} max={today} class="input w-full" /></Field>
               <div class="modal-action">
                 <button type="button" class="btn" onclick="document.getElementById('cash-cancel').close()">{t("common.cancel")}</button>

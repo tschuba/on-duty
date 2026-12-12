@@ -71,6 +71,14 @@ describe("POST /:id/receipt-file", () => {
     expect(await readReceiptFile(ID)).toEqual(bytes);
   });
 
+  it("keeps ?returnTo on the redirect to the edit page (ignores foreign targets)", async () => {
+    const fd = () => { const f = new FormData(); f.append("file", new File([new Uint8Array(PDF)], "x.pdf")); return f; };
+    const ok = await donationRoutes.request(`/${ID}/receipt-file?returnTo=%2Fdonations%3Fpage%3D2`, { method: "POST", body: fd(), headers: { Origin: ORIGIN } });
+    expect(ok.headers.get("location")).toBe(`/donations/${ID}/edit?returnTo=%2Fdonations%3Fpage%3D2`);
+    const bad = await donationRoutes.request(`/${ID}/receipt-file?returnTo=https%3A%2F%2Fevil.example`, { method: "POST", body: fd(), headers: { Origin: ORIGIN } });
+    expect(bad.headers.get("location")).toBe(`/donations/${ID}/edit`);
+  });
+
   it("replaces on type change without leftovers", async () => {
     await upload(PDF);
     await upload(PNG);

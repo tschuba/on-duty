@@ -242,6 +242,30 @@ describe("POST /new", () => {
 });
 
 
+describe("returnTo (Zurück zum Aufrufer)", () => {
+  const RT = "%2Fdonations%3Fview%3Ddonors%26page%3D2";
+  beforeEach(() => { donorsFindFirstResult = { id: "d1", personId: "p1", person: makePerson({ id: "p1" }) }; });
+  it("detail: neutral back link, edit link carries returnTo; without it the list link stays", async () => {
+    const html = await (await donorRoutes.request(`/d1?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/donations?view=donors&amp;page=2"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`href="/donors/d1/edit?returnTo=${RT}"`);
+    const plain = await (await donorRoutes.request("/d1")).text();
+    expect(plain).toContain('href="/donations?view=donors"');
+    expect(plain).toContain("Zurück zur Liste");
+  });
+  it("edit: cancel and save go back to the detail page keeping returnTo", async () => {
+    const html = await (await donorRoutes.request(`/d1/edit?returnTo=${RT}`)).text();
+    expect(html).toContain(`href="/donors/d1?returnTo=${RT}"`);
+    const fields = { firstName: "Anna", lastName: "Bauer", street: "A", houseNumber: "1", zip: "12345", city: "X" };
+    const res = await donorRoutes.request(`/d1/edit?returnTo=${RT}`, { method: "POST", body: formBody(fields) });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`/donors/d1?returnTo=${RT}`);
+    const bad = await donorRoutes.request("/d1/edit?returnTo=https%3A%2F%2Fevil.example", { method: "POST", body: formBody(fields) });
+    expect(bad.headers.get("location")).toBe("/donors/d1");
+  });
+});
+
 describe("parseDonorPersonFields with company", () => {
   const addr = { street: "A", houseNumber: "1", zip: "1", city: "X" };
   it("makes first/last name optional when a company name is given", () => {

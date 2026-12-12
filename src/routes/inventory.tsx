@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { RowLink } from "../components/row-link.js";
+import { RowLink, rowClick } from "../components/row-link.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { Field, PublicDescription, RichTextField, ViewField, ViewGrid } from "../components/field.js";
@@ -23,7 +23,7 @@ import { setFlash } from "../lib/flash.js";
 import { formatDate } from "../lib/format.js";
 import { ChipInput } from "../components/chip-input.js";
 import { trimmed, parseTags, parseList } from "../lib/forms.js";
-import { fillReturnTo, safeReturnTo } from "../lib/return-to.js";
+import { fillReturnTo, returnToOf, safeReturnTo, withReturnTo } from "../lib/return-to.js";
 import { tagVocabulary, canonicalizeTags, TAG_SUGGESTIONS_ID, tagSuggestionsJson } from "../lib/tags.js";
 import { buildListUrl, parseMulti, parsePagination, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
@@ -936,8 +936,8 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
             const lending = lendingByItem.get(item.id);
             const status = itemStatus(item, !!lending);
             return (
-              <tr key={item.id} class="cursor-pointer hover" onclick={`window.location='/inventory/${item.id}'`}>
-                <td data-label={t("inventory.table.name")}><RowLink href={`/inventory/${item.id}`}>{item.name}</RowLink></td>
+              <tr key={item.id} class="cursor-pointer hover" onclick={rowClick(`/inventory/${item.id}`, true)}>
+                <td data-label={t("inventory.table.name")}><RowLink href={`/inventory/${item.id}`} ret>{item.name}</RowLink></td>
                 <td data-label={t("inventory.table.tags")} data-empty={item.tags.length === 0 || undefined}><div class="flex flex-wrap gap-1"><TagBadges compact tags={item.tags.map((tg) => tg.tag)} /></div></td>
                 <td data-label={t("inventory.table.dueDate")} data-empty={!due || undefined} class="hidden md:table-cell">
                   {due ? <span class={due.dueDate! < today ? "text-error font-semibold" : ""}>{formatDate(due.dueDate!)} <span class="opacity-60">{due.name}</span></span> : "—"}
@@ -1065,7 +1065,7 @@ function InventoryForm({ title, action, values, errors, formId, assignedMemberNa
 }) {
   return (
     <>
-      <PageHeader title={title} backHref={returnTo ?? "/inventory"} subtitle={t("common.requiredLegend")} actions={<>{extraActions}<FieldConfigurator formId={formId} values={values} canConfigure={canConfigure} /><FormActions formId={formId} cancelHref={cancelHref} /></>} />
+      <PageHeader title={title} backHref="/inventory" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<>{extraActions}<FieldConfigurator formId={formId} values={values} canConfigure={canConfigure} /><FormActions formId={formId} cancelHref={cancelHref} /></>} />
       <form id={formId} method="post" action={action} class="space-y-4 max-w-5xl">
         {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
         <InventoryFormFields values={values} errors={errors} assignedMemberName={assignedMemberName} assignments={assignments} />
@@ -1348,10 +1348,10 @@ inventoryRoutes.post("/", requireAuth("inventory:manage"), async (c) => {
 
 // GET /inventory/:id/edit — also where a completed inspection is recorded (no
 // inline quick-action, see backlog doc: every date is free-form anyway).
-function RetireAction({ item, isBatch, availableToRetire }: { item: ItemWithRelations; isBatch: boolean; availableToRetire: number }) {
+function RetireAction({ item, isBatch, availableToRetire, returnTo }: { item: ItemWithRelations; isBatch: boolean; availableToRetire: number; returnTo?: string }) {
   return (
     item.retiredAt ? (
-      <form method="post" action={`/inventory/${item.id}/reactivate`} onsubmit={`return confirm('${t("inventory.reactivate.confirm")}')`}>
+      <form method="post" action={withReturnTo(`/inventory/${item.id}/reactivate`, returnTo)} onsubmit={`return confirm('${t("inventory.reactivate.confirm")}')`}>
         <HeaderAction type="submit" icon="icon-[tabler--check]" label={t("inventory.reactivate.button")} class="btn-outline" />
       </form>
     ) : (
@@ -1361,7 +1361,7 @@ function RetireAction({ item, isBatch, availableToRetire }: { item: ItemWithRela
           <div class="modal-box">
             <h3 class="font-bold text-lg">{t("inventory.retire.confirmTitle")}</h3>
             <p class="py-2 opacity-70">{t("inventory.retire.confirmBody", { name: item.name })}</p>
-            <form method="post" action={`/inventory/${item.id}/retire`} class="space-y-2">
+            <form method="post" action={withReturnTo(`/inventory/${item.id}/retire`, returnTo)} class="space-y-2">
               {isBatch && (
                 <Field label={t("inventory.retire.quantityLabel")}>
                   <input type="number" name="retireQuantity" min="1" max={Math.max(1, availableToRetire)} value={Math.max(1, availableToRetire)} class="input w-full" placeholder={t("inventory.retire.quantityLabel")} />
@@ -1387,7 +1387,8 @@ function RetireAction({ item, isBatch, availableToRetire }: { item: ItemWithRela
 inventoryRoutes.get("/:id/edit", requireAuth("inventory:read"), async (c) => {
   const user = c.get("user")!;
   const id = c.req.param("id");
-  if (!user.permissions.has("inventory:manage")) return c.redirect(`/inventory/${id}`);
+  const returnTo = returnToOf(c);
+  if (!user.permissions.has("inventory:manage")) return c.redirect(withReturnTo(`/inventory/${id}`, returnTo));
   const item = await fetchItem(id);
   if (!item) return c.notFound();
 
@@ -1433,7 +1434,8 @@ inventoryRoutes.get("/:id/edit", requireAuth("inventory:read"), async (c) => {
         title={item.name}
         action={`/inventory/${item.id}`}
         formId="inventory-edit-form"
-        cancelHref={`/inventory/${item.id}`}
+        returnTo={returnTo}
+        cancelHref={withReturnTo(`/inventory/${item.id}`, returnTo)}
         values={await withFree({ ...values, fieldLocks: await fieldLocks(item) }, item.id)}
         assignedMemberName={!isBatch ? assignmentList[0]?.name : undefined}
         assignments={isBatch ? assignmentList : []}
@@ -1456,6 +1458,7 @@ inventoryRoutes.post("/:id", requireAuth("inventory:manage"), async (c) => {
   if (!existing) return c.notFound();
 
   const body = await c.req.parseBody({ all: true });
+  const returnTo = returnToOf(c, body);
   const { values, errors } = parseInventoryFields(body);
   const tags = canonicalizeTags(parseTags(body, "tags"), await tagVocabulary());
   const numbers = hasField(values.enabledFieldsList, "numbers") ? parseList(body, "numbers") : [];
@@ -1539,7 +1542,8 @@ inventoryRoutes.post("/:id", requireAuth("inventory:manage"), async (c) => {
           title={existing.name}
           action={`/inventory/${id}`}
           formId="inventory-edit-form"
-          cancelHref={`/inventory/${id}`}
+          returnTo={returnTo}
+          cancelHref={withReturnTo(`/inventory/${id}`, returnTo)}
           values={await withFree({ ...values, tagsList: tags, numbersList: numbers, serialsList: serials, inspectionRows, inspectionErrors, fieldLocks: await fieldLocks(existing) }, id)}
           errors={errors}
           assignedMemberName={assignmentNames[0]?.name}
@@ -1599,7 +1603,7 @@ inventoryRoutes.post("/:id", requireAuth("inventory:manage"), async (c) => {
     const assignmentNames = await resolveAssignmentNames(assignments);
     return c.html(
       <Layout title={existing.name} user={user}>
-        <InventoryForm canConfigure={user.permissions.has("inventory:configure")} title={existing.name} action={`/inventory/${id}`} formId="inventory-edit-form"
+        <InventoryForm canConfigure={user.permissions.has("inventory:configure")} title={existing.name} action={`/inventory/${id}`} formId="inventory-edit-form" returnTo={returnTo} cancelHref={withReturnTo(`/inventory/${id}`, returnTo)}
           values={await withFree({ ...values, tagsList: tags, numbersList: numbers, serialsList: serials, inspectionRows, inspectionErrors }, id)} errors={errors}
           assignedMemberName={assignmentNames[0]?.name} assignments={assignmentNames}
           lendable={lendableField(user, wantsLendable, { error: lendableError })} />
@@ -1609,7 +1613,7 @@ inventoryRoutes.post("/:id", requireAuth("inventory:manage"), async (c) => {
   }
 
   setFlash(c, t("inventory.flash.saved"), "success");
-  return c.redirect(`/inventory/${id}`);
+  return c.redirect(withReturnTo(`/inventory/${id}`, returnTo));
 });
 
 // POST /inventory/:id/retire — soft-delete; for a batch, retires `retireQuantity`
@@ -1634,7 +1638,7 @@ inventoryRoutes.post("/:id/retire", requireAuth("inventory:manage"), async (c) =
     retiredReason: reason || null,
   }).where(eq(inventoryItems.id, id));
   setFlash(c, t("inventory.flash.retired"), "success");
-  return c.redirect(`/inventory/${id}`);
+  return c.redirect(withReturnTo(`/inventory/${id}`, returnToOf(c)));
 });
 
 // POST /inventory/:id/reactivate — undo the retirement entirely, low effort, keeps
@@ -1643,7 +1647,7 @@ inventoryRoutes.post("/:id/reactivate", requireAuth("inventory:manage"), async (
   const id = c.req.param("id");
   await db.update(inventoryItems).set({ retiredAt: null, retiredReason: null, retiredQuantity: 0 }).where(eq(inventoryItems.id, id));
   setFlash(c, t("inventory.flash.reactivated"), "success");
-  return c.redirect(`/inventory/${id}`);
+  return c.redirect(withReturnTo(`/inventory/${id}`, returnToOf(c)));
 });
 
 // GET /inventory/inspections — Prüfungen-Liste (Fristen + Historie), filter-UX identisch zu /anniversaries.
@@ -1669,7 +1673,7 @@ inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
     const popup = (
       <div class="space-y-1">
         <div class="flex items-start justify-between gap-x-2 gap-y-2 flex-wrap">
-          <a href={`/inventory/${item.id}`} class="link font-semibold">{item.name}</a>
+          <a href={`/inventory/${item.id}`} data-return class="link font-semibold">{item.name}</a>
           {open.length > 0 && <span class={`badge badge-sm ${tone}`}>{`${open[0].name} · ${dueText(open[0].dueDate, today)}`}</span>}
         </div>
         {tagNames.length > 0 && <div class="flex flex-wrap gap-1"><TagBadges tags={tagNames} /></div>}
@@ -1786,7 +1790,7 @@ inventoryRoutes.get("/inspections", requireAuth("inventory:read"), async (c) => 
               <td data-label={t("inventory.inspections.table.date")} class={r.overdue ? "text-error font-semibold" : ""}>
                 {r.record ? <a class="link" href={`/inventory/${r.itemId}/inspections/${r.record.id}`}>{formatDate(r.date)}</a> : formatDate(r.date)}
               </td>
-              <td data-label={t("inventory.inspections.table.item")}><a class="link" href={`/inventory/${r.itemId}`}>{r.itemName}</a></td>
+              <td data-label={t("inventory.inspections.table.item")}><a class="link" data-return href={`/inventory/${r.itemId}`}>{r.itemName}</a></td>
               <td data-label={t("inventory.inspections.table.inspection")}>{r.inspectionName}</td>
               <td data-label={t("inventory.inspections.table.status")}>
                 {r.record ? t("inventory.inspections.status.done") : r.overdue ? <span class="badge badge-error badge-sm">{t("inventory.inspections.overdue")}</span> : t("inventory.inspections.status.upcoming")}
@@ -2239,6 +2243,7 @@ function LendingCard({ item, lending, today, canManage }: { item: ItemWithRelati
 // Muss nach den statischen Pfaden (/inspections, /search-members) stehen.
 // GET /inventory/:id/label — Etikett 99,1 × 67,7 mm (A4-Bogen 2×4); QR zeigt auf den stabilen Kurzlink /i/:id.
 inventoryRoutes.get("/:id/label", requireAuth("inventory:read"), async (c) => {
+  const returnTo = returnToOf(c);
   const item = await fetchItem(c.req.param("id"));
   if (!item) return c.notFound();
   const { orgName } = await loadOrgConfig();
@@ -2257,7 +2262,7 @@ inventoryRoutes.get("/:id/label", requireAuth("inventory:read"), async (c) => {
   return c.html(
     <Layout title={item.name} user={c.get("user")!}>
       <div class="max-w-2xl mx-auto print-page">
-        <PageHeader title={t("inventory.label.title")} backHref={`/inventory/${item.id}`} backLabel={item.name} actions={<HeaderAction variant="primary" icon="icon-[tabler--printer]" label={t("inventory.label.print")} onclick="window.print()" class="btn-primary" />} />
+        <PageHeader title={t("inventory.label.title")} backHref={withReturnTo(`/inventory/${item.id}`, returnTo)} backLabel={item.name} actions={<HeaderAction variant="primary" icon="icon-[tabler--printer]" label={t("inventory.label.print")} onclick="window.print()" class="btn-primary" />} />
         <div class="text-sm mb-2 print:hidden"><p class="opacity-70">{t(requestable ? "inventory.label.hint.public" : "inventory.label.hint.internal")}</p><p class="text-xs opacity-50 mt-1">{t("inventory.label.format")}</p></div>
         {toggle}
         <div class="print-aushang label-light flex flex-col p-5 border border-base-300 rounded-box bg-white text-black overflow-hidden print:border-0 print:rounded-none" style="width:99.1mm;height:67.7mm;print-color-adjust:exact">
@@ -2278,6 +2283,7 @@ inventoryRoutes.get("/:id/label", requireAuth("inventory:read"), async (c) => {
 
 inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const user = c.get("user")!;
+  const returnTo = returnToOf(c);
   const item = await fetchItem(c.req.param("id"));
   if (!item) return c.notFound();
   const canManage = user.permissions.has("inventory:manage");
@@ -2298,7 +2304,7 @@ inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const status = itemStatus(item, !!lending);
   const assigned = assignmentDisplayList(item);
   const availableToRetire = item.quantity - item.retiredQuantity - assigned.reduce((sum, x) => sum + x.quantity, 0);
-  const retireAction = canManage ? <RetireAction item={item} isBatch={item.quantity > 1} availableToRetire={availableToRetire} /> : undefined;
+  const retireAction = canManage ? <RetireAction item={item} isBatch={item.quantity > 1} availableToRetire={availableToRetire} returnTo={returnTo} /> : undefined;
   const price = item.purchasePrice ? `${item.purchasePrice} €` : null;
   const hasAssignments = hasField(item.enabledFields, "assignments") && assigned.length > 0;
   const customValues = (item.fieldValues ?? []).filter((fv) => fv.value != null && fv.value !== "");
@@ -2309,7 +2315,7 @@ inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const plural = item.quantity > 1;
   return c.html(
     <Layout title={item.name} user={user}>
-      <PageHeader title={<>{item.name} <span class={`badge badge-sm ${status === "retired" ? "badge-neutral" : status === "lendable" ? "badge-info" : "badge-success"}`}>{t(`inventory.status.${status}`)}</span></>} backHref="/inventory" actions={<><HeaderAction icon="icon-[tabler--qrcode]" label={t("inventory.label.menu")} href={`/inventory/${item.id}/label`} class="btn-outline" hideLabel="hidden" /><DetailActions editHref={canManage ? `/inventory/${item.id}/edit` : undefined} remove={retireAction} /></>} />
+      <PageHeader title={<>{item.name} <span class={`badge badge-sm ${status === "retired" ? "badge-neutral" : status === "lendable" ? "badge-info" : "badge-success"}`}>{t(`inventory.status.${status}`)}</span></>} backHref="/inventory" returnTo={returnTo} actions={<><HeaderAction icon="icon-[tabler--qrcode]" label={t("inventory.label.menu")} href={withReturnTo(`/inventory/${item.id}/label`, returnTo)} class="btn-outline" hideLabel="hidden" /><DetailActions editHref={canManage ? withReturnTo(`/inventory/${item.id}/edit`, returnTo) : undefined} remove={retireAction} /></>} />
       {item.retiredAt && (
         <div class="alert alert-warning max-w-2xl mb-4">
           {t("inventory.retire.retiredNotice", { date: formatDate(item.retiredAt) })}{item.retiredReason ? ` — ${item.retiredReason}` : ""}
