@@ -846,7 +846,7 @@ describe("inspection types", () => {
       const list = await (await inventoryRoutes.request("/inspections")).text();
       expect(list).toContain('href="/inventory/inspections?view=templates"');
       const tpl = await (await inventoryRoutes.request("/inspections?view=templates")).text();
-      expect(tpl).toContain("Neue Prüfartvorlage");
+      expect(tpl).toContain("Neue Vorlage");
       expect(tpl).not.toContain("Keine Prüfungen im gewählten Zeitraum.");
     } finally {
       currentUser = own;
