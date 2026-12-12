@@ -28,10 +28,14 @@ describe("Pager rendering", () => {
     String(await (<Pager countLabel="x" page={page} totalPages={total} pageUrl={(p) => `?page=${p}`} />));
 
   it("marks the current page", async () => {
-    const html = await render(1, 1);
+    const html = await render(1, 2);
     expect(html).toContain('aria-current="page"');
     expect(html).not.toContain("«");
-    expect(html).not.toContain("popover");
+  });
+  it("hides the page navigation for a single page", async () => {
+    const html = await render(1, 1);
+    expect(html).not.toContain('aria-current="page"');
+    expect(html).not.toContain("join-item");
   });
   it("stays on one line and compact on mobile", async () => {
     const html = String(await (<Pager countLabel="x" page={2} totalPages={5} pageUrl={(p) => `?page=${p}`} pageSize={10} pageSizeOptions={[10, 25]} />));
