@@ -1448,6 +1448,25 @@ describe("Inspection record detail/edit/delete", () => {
     expect(html).toContain(`${base}/delete`);
   });
 
+  it("returnTo: back link, edit/delete links, form and redirects keep the caller", async () => {
+    const RT = "%2Finventory%2Finspections%3Fpage%3D2";
+    currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory:inspect", "inventory:inspection:delete"]), disabled: false };
+    recordFindFirstResult = rec();
+    itemsFindFirstResult = { name: "Zelt" };
+    const detail = await (await inventoryRoutes.request(`${base}?returnTo=${RT}`)).text();
+    expect(detail).toContain('href="/inventory/inspections?page=2"');
+    expect(detail).toContain("← Zurück<");
+    expect(detail).toContain(`${base}/edit?returnTo=${RT}`);
+    expect(detail).toContain(`${base}/delete?returnTo=${RT}`);
+    const edit = await (await inventoryRoutes.request(`${base}/edit?returnTo=${RT}`)).text();
+    expect(edit).toContain(`href="/inventory/item1/inspections/r1?returnTo=${RT}"`);
+    expect(edit).toContain(`action="/inventory/item1/inspections/r1?returnTo=${RT}"`);
+    const saved = await inventoryRoutes.request(`${base}?returnTo=${RT}`, { method: "POST", body: formBody({ note: "ok" }) });
+    expect(saved.headers.get("location")).toBe(`/inventory/item1/inspections/r1?returnTo=${RT}`);
+    const plain = await (await inventoryRoutes.request(base)).text();
+    expect(plain).toContain("Zurück zur Liste");
+  });
+
   it("hides edit+delete for legacy records and without delete permission", async () => {
     currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory:inspect", "inventory:inspection:delete"]), disabled: false };
     recordFindFirstResult = rec({ result: null, recordedBy: null });

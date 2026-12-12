@@ -161,6 +161,30 @@ describe("GET /:id", () => {
   });
 });
 
+describe("returnTo (Zurück zum Aufrufer)", () => {
+  const RT = "%2Fmembers%3Fstatus%3Drequested%26page%3D2";
+  it("detail: neutral back link and forms carry returnTo; without it the list link stays", async () => {
+    findFirstResult = makeApplication();
+    const html = await (await applicationRoutes.request(`/app1?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/members?status=requested&amp;page=2"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`action="/applications/app1?returnTo=${RT}"`);
+    expect(html).toContain(`action="/applications/app1/approve?returnTo=${RT}"`);
+    const plain = await (await applicationRoutes.request("/app1")).text();
+    expect(plain).toContain("Zurück zur Liste");
+  });
+  it("saving returns to the detail page with returnTo; rejecting returns to the caller", async () => {
+    findFirstResult = makeApplication();
+    const form = { "content-type": "application/x-www-form-urlencoded" };
+    const saved = await applicationRoutes.request(`/app1?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ lastName: "Bauer", firstName: "Anna", message: "x" }) });
+    expect(saved.headers.get("location")).toBe(`/applications/app1?returnTo=${RT}`);
+    const rejected = await applicationRoutes.request(`/app1/reject?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    expect(rejected.headers.get("location")).toBe("/members?status=requested&page=2");
+    const plain = await applicationRoutes.request("/app1/reject", { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    expect(plain.headers.get("location")).toBe("/members");
+  });
+});
+
 describe("POST /:id", () => {
   it("updates the linked person and the application message", async () => {
     findFirstResult = makeApplication();

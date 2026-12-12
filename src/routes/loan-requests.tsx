@@ -18,6 +18,7 @@ import { env } from "../env.js";
 import { sendMail } from "../lib/mail.js";
 import { buildVars } from "../lib/mail-templates.js";
 import { loadOrgConfig } from "../lib/org-config.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
 
 export const loanRequestRoutes = new Hono<{ Variables: Variables }>();
 const guard = requireAuth("lending:manage");
@@ -63,6 +64,7 @@ loanRequestRoutes.get("/", guard, (c) => c.redirect("/inventory/lending?status=r
 // GET /inventory/requests/:id — Detail.
 loanRequestRoutes.get("/:id", guard, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const request = await fetchRequest(c.req.param("id"));
   if (!request) return c.notFound();
   const openOthers = (await fetchRequests()).filter((r) =>
@@ -75,6 +77,7 @@ loanRequestRoutes.get("/:id", guard, async (c) => {
       <PageHeader
         title={<>{request.lendingItem.inventoryItem.name} <span class={STATUS_BADGE_CLASS[request.status]}>{STATUS_LABEL[request.status]}</span></>}
         backHref="/inventory/lending?status=requested"
+        returnTo={returnTo}
       />
       <div class="max-w-2xl">
         <PublicDescription html={request.lendingItem.publicDescription} class="mb-4" />
@@ -93,7 +96,7 @@ loanRequestRoutes.get("/:id", guard, async (c) => {
 
         {request.status === "open" && (
           <div class="flex items-center gap-2">
-            <a href={`/inventory/requests/${request.id}/approve`} class="btn btn-primary">{t("lend.requests.approve")}</a>
+            <a href={withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo)} class="btn btn-primary">{t("lend.requests.approve")}</a>
             <button type="button" class="btn btn-outline btn-error" onclick="document.getElementById('reject-modal').showModal()">{t("lend.requests.reject")}</button>
           </div>
         )}
@@ -105,7 +108,7 @@ loanRequestRoutes.get("/:id", guard, async (c) => {
       <dialog id="reject-modal" class="modal">
         <div class="modal-box">
           <h3 class="font-bold text-lg mb-4">{t("lend.requests.reject")}</h3>
-          <form method="post" action={`/inventory/requests/${request.id}/reject`} class="space-y-4">
+          <form method="post" action={withReturnTo(`/inventory/requests/${request.id}/reject`, returnTo)} class="space-y-4">
             <textarea name="rejectedReason" class="textarea w-full" rows={3} placeholder={t("lend.requests.internalReason")}></textarea>
             <div class="modal-action">
               <button type="button" class="btn" onclick="document.getElementById('reject-modal').close()">{t("common.cancel")}</button>
@@ -121,6 +124,7 @@ loanRequestRoutes.get("/:id", guard, async (c) => {
 // GET /inventory/requests/:id/approve — Bestätigungsschritt mit Personenkandidaten.
 loanRequestRoutes.get("/:id/approve", guard, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const request = await fetchRequest(c.req.param("id"));
   if (!request || request.status !== "open") return c.notFound();
 
@@ -149,8 +153,8 @@ loanRequestRoutes.get("/:id/approve", guard, async (c) => {
 
   return c.html(
     <Layout title={t("lend.requests.approveTitle")} user={user}>
-      <PageHeader title={t("lend.requests.approveTitle")} backHref={`/inventory/requests/${request.id}`} />
-      <form method="post" action={`/inventory/requests/${request.id}/approve`} class="max-w-xl space-y-4">
+      <PageHeader title={t("lend.requests.approveTitle")} backHref={withReturnTo(`/inventory/requests/${request.id}`, returnTo)} />
+      <form method="post" action={withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo)} class="max-w-xl space-y-4">
         <PublicDescription html={request.lendingItem.publicDescription} />
         <p class="text-sm opacity-70">{t("lend.requests.requestedBy", { name: `${request.person.firstName} ${request.person.lastName}` })}</p>
         {candidates.length > 0 ? (
@@ -209,6 +213,7 @@ async function notifyDecision(request: NonNullable<Awaited<ReturnType<typeof fet
 // POST /inventory/requests/:id/approve — Transaktion: Person (falls neu) + lending_loans.
 loanRequestRoutes.post("/:id/approve", guard, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const request = await fetchRequest(c.req.param("id"));
   if (!request || request.status !== "open") return c.notFound();
 
@@ -225,14 +230,14 @@ loanRequestRoutes.post("/:id/approve", guard, async (c) => {
   );
   if (availability.conflict) {
     setFlash(c, t("lending.loans.error.conflict"), "error");
-    return c.redirect(`/inventory/requests/${request.id}`);
+    return c.redirect(withReturnTo(`/inventory/requests/${request.id}`, returnTo));
   }
 
   const money = (k: string) => Number(trimmed(body, k).replace(",", ".")) || 0;
   const payment = hasCash(user.permissions, "lending") ? { rent: money("rent"), deposit: money("deposit") } : null;
   if (payment && (payment.rent < 0 || payment.deposit < 0)) {
     setFlash(c, t("cash.error.invalidAmount"), "error");
-    return c.redirect(`/inventory/requests/${request.id}/approve`);
+    return c.redirect(withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo));
   }
 
   await db.transaction(async (tx) => {
@@ -262,12 +267,13 @@ loanRequestRoutes.post("/:id/approve", guard, async (c) => {
   const { notified, contact } = await notifyDecision(request, true);
   await db.update(loanRequests).set({ notifiedAt: notified ? new Date() : null }).where(eq(loanRequests.id, request.id));
   setFlash(c, notified ? t("lend.requests.flash.approved") : t("lend.requests.flash.approvedNoMail", { contact: contact ?? "" }), notified ? "success" : "error");
-  return c.redirect(`/inventory/requests/${request.id}`);
+  return c.redirect(withReturnTo(`/inventory/requests/${request.id}`, returnTo));
 });
 
 // POST /inventory/requests/:id/reject — kein Verleih, Grund bleibt intern.
 loanRequestRoutes.post("/:id/reject", guard, async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const request = await fetchRequest(c.req.param("id"));
   if (!request || request.status !== "open") return c.notFound();
 
@@ -281,5 +287,5 @@ loanRequestRoutes.post("/:id/reject", guard, async (c) => {
   const { notified, contact } = await notifyDecision(request, false);
   await db.update(loanRequests).set({ notifiedAt: notified ? new Date() : null }).where(eq(loanRequests.id, request.id));
   setFlash(c, notified ? t("lend.requests.flash.rejected") : t("lend.requests.flash.rejectedNoMail", { contact: contact ?? "" }), notified ? "success" : "error");
-  return c.redirect(`/inventory/requests/${request.id}`);
+  return c.redirect(withReturnTo(`/inventory/requests/${request.id}`, returnTo));
 });

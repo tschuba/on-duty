@@ -124,6 +124,35 @@ describe("GET /inventory/requests/:id", () => {
   });
 });
 
+describe("returnTo (Zurück zum Aufrufer)", () => {
+  const RT = "%2Finventory%2Flending%3Fstatus%3Drequested%26page%3D2";
+  const form = { "content-type": "application/x-www-form-urlencoded" };
+  it("detail: neutral back link, approve link and reject form carry returnTo; no returnTo keeps the list link", async () => {
+    requestsFixture = [makeRequest()];
+    const html = await (await loanRequestRoutes.request(`/req-1?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/inventory/lending?status=requested&amp;page=2"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`/inventory/requests/req-1/approve?returnTo=${RT}`);
+    expect(html).toContain(`action="/inventory/requests/req-1/reject?returnTo=${RT}"`);
+    const plain = await (await loanRequestRoutes.request("/req-1")).text();
+    expect(plain).toContain("Zurück zur Liste");
+  });
+  it("approve page and the decisions keep returnTo; a foreign target is dropped", async () => {
+    requestsFixture = [makeRequest()];
+    const page = await (await loanRequestRoutes.request(`/req-1/approve?returnTo=${RT}`)).text();
+    expect(page).toContain(`href="/inventory/requests/req-1?returnTo=${RT}"`);
+    expect(page).toContain(`action="/inventory/requests/req-1/approve?returnTo=${RT}"`);
+    const approved = await loanRequestRoutes.request(`/req-1/approve?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ personId: "" }) });
+    expect(approved.headers.get("location")).toBe(`/inventory/requests/req-1?returnTo=${RT}`);
+    requestsFixture = [makeRequest()];
+    const rejected = await loanRequestRoutes.request(`/req-1/reject?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    expect(rejected.headers.get("location")).toBe(`/inventory/requests/req-1?returnTo=${RT}`);
+    requestsFixture = [makeRequest()];
+    const bad = await loanRequestRoutes.request("/req-1/reject?returnTo=//evil.example", { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    expect(bad.headers.get("location")).toBe("/inventory/requests/req-1");
+  });
+});
+
 describe("POST /inventory/requests/:id/approve", () => {
   it("creates a loan and marks the request approved", async () => {
     requestsFixture = [makeRequest()];

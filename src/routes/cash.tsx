@@ -532,6 +532,7 @@ cashRoutes.post("/open", manage, async (c) => {
 // ── Tags ────────────────────────────────────────────────────────────────────
 
 cashRoutes.post("/tags/:id", manage, async (c) => {
+  const returnTo = returnToOf(c);
   const body = await c.req.parseBody();
   const patch: Parameters<typeof updateTag>[1] = {};
   if (body.name !== undefined) patch.name = String(body.name);
@@ -539,12 +540,13 @@ cashRoutes.post("/tags/:id", manage, async (c) => {
   if (body.direction !== undefined) patch.direction = body.direction === "income" || body.direction === "expense" ? body.direction : null;
   try { await updateTag(c.req.param("id"), patch); setFlash(c, t("cash.tags.saved"), "success"); }
   catch (e) { setFlash(c, errText(e), "error"); }
-  return c.redirect(`/cash/tags/${c.req.param("id")}`);
+  return c.redirect(withReturnTo(`/cash/tags/${c.req.param("id")}`, returnTo));
 });
 
 cashRoutes.get("/tags/:id", read, async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const x = ((await listTags()) as TagRow[]).find((r) => r.id === id);
   if (!x) return c.redirect("/cash?view=tags");
   const canManage = hasCash(user.permissions, "manage");
@@ -552,15 +554,15 @@ cashRoutes.get("/tags/:id", read, async (c) => {
   const editable = canManage && !x.meaning;
   return c.html(
     <Layout title={x.name} user={user}>
-      <PageHeader title={x.name} backHref="/cash?view=tags"
+      <PageHeader title={x.name} backHref="/cash?view=tags" returnTo={returnTo}
         actions={editable ? <>
           <ActionMenu items={[
             { icon: x.active ? "icon-[tabler--ban]" : "icon-[tabler--check]", label: x.active ? t("cash.tags.deactivate") : t("cash.tags.activate"), form: "tag-toggle", class: "btn-outline" },
           ]} />
-          <DetailActions editHref={`/cash/tags/${id}/edit`} />
+          <DetailActions editHref={withReturnTo(`/cash/tags/${id}/edit`, returnTo)} />
         </> : undefined} />
       {editable && <>
-        <form id="tag-toggle" method="post" action={`/cash/tags/${id}`}><input type="hidden" name="active" value={x.active ? "0" : "1"} /></form>
+        <form id="tag-toggle" method="post" action={withReturnTo(`/cash/tags/${id}`, returnTo)}><input type="hidden" name="active" value={x.active ? "0" : "1"} /></form>
       </>}
       {x.meaning && <div class="alert alert-info mb-4 max-w-2xl"><Icon name="icon-[tabler--lock]" class="h-5 w-5 shrink-0" />{t("cash.tags.system")} – {t("cash.tags.systemHint")}</div>}
       <ViewGrid>
@@ -576,12 +578,13 @@ cashRoutes.get("/tags/:id", read, async (c) => {
 
 cashRoutes.get("/tags/:id/edit", manage, async (c) => {
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const x = ((await listTags()) as TagRow[]).find((r) => r.id === id);
-  if (!x || x.meaning) return c.redirect(`/cash/tags/${id}`);
+  if (!x || x.meaning) return c.redirect(withReturnTo(`/cash/tags/${id}`, returnTo));
   return c.html(
     <Layout title={t("cash.tags.rename")} user={c.get("user")}>
-      <PageHeader title={x.name} backHref="/cash?view=tags" actions={<FormActions formId="tag-form" cancelHref={`/cash/tags/${id}`} />} />
-      <form id="tag-form" method="post" action={`/cash/tags/${id}`} class="max-w-md">
+      <PageHeader title={x.name} backHref="/cash?view=tags" returnTo={returnTo} actions={<FormActions formId="tag-form" cancelHref={withReturnTo(`/cash/tags/${id}`, returnTo)} />} />
+      <form id="tag-form" method="post" action={withReturnTo(`/cash/tags/${id}`, returnTo)} class="max-w-md">
         <Field label={t("cash.tags.name")} required><input type="text" name="name" value={x.name} required class="input w-full" /></Field>
         <Field label={t("cash.tags.direction")}>
           <select name="direction" class="select w-full">
@@ -643,7 +646,7 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
                         {year || "—"} <span class="font-normal">· {yearTotal === 0 ? t("cash.events.yearSummary", { count: yearRows.length }) : t("cash.events.yearSummaryResult", { count: yearRows.length, result: signed(yearTotal) })}</span>
                       </td></tr>
                     )}
-                    <tr class={`cursor-pointer hover max-md:border-l-4! ${bar.tr}`} onclick={`location.href='/cash/events/${r.id}'`}>
+                    <tr class={`cursor-pointer hover max-md:border-l-4! ${bar.tr}`} onclick={rowClick(`/cash/events/${r.id}`, true)}>
                       <td class={`w-20 md:border-l-4 ${bar.td}`}>
                         <div class={`rounded-box w-14 py-1 flex flex-col items-center leading-tight ${past || !start ? "bg-base-300" : "bg-primary text-primary-content"}`}>
                           {start ? <>
@@ -654,7 +657,7 @@ function EventsView({ rows, search, status }: { rows: CashEventRow[]; search: st
                         </div>
                       </td>
                       <td>
-                        <a href={`/cash/events/${r.id}`} class="link link-hover font-medium">{r.name}</a>
+                        <a href={`/cash/events/${r.id}`} data-return class="link link-hover font-medium">{r.name}</a>
                         {running && <span class="badge badge-sm badge-primary badge-outline ml-2">{t("cash.events.running")}</span>}
                         {r.eventId && <span class="badge badge-sm badge-ghost ml-2" title={t("cash.events.linked")}><Icon name="icon-[tabler--calendar-event]" class="h-3 w-3" />{t("cash.events.linkedBadge")}</span>}
                         <div class="text-xs opacity-60" data-empty={period(r) ? undefined : ""}>{period(r)}</div>
@@ -724,11 +727,12 @@ cashRoutes.get("/events/new", manage, (c) => c.html(
 cashRoutes.get("/events/:id", read, async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const x = await findEvent(id);
   if (!x) return c.redirect("/cash?view=events");
   const editable = hasCash(user.permissions, "manage") && !x.eventId;
   const remove = editable && x.entries === 0 && (
-    <form id="event-delete" method="post" action={`/cash/events/${id}/delete`} onsubmit={`return confirm(${JSON.stringify(t("cash.events.confirmDelete"))})`}>
+    <form id="event-delete" method="post" action={withReturnTo(`/cash/events/${id}/delete`, returnTo)} onsubmit={`return confirm(${JSON.stringify(t("cash.events.confirmDelete"))})`}>
       <HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} form="event-delete" class="btn-outline btn-error" />
     </form>
   );
@@ -741,13 +745,14 @@ cashRoutes.get("/events/:id", read, async (c) => {
       <PageHeader
         title={<>{x.name}{running && <span class="badge badge-primary badge-outline align-middle ml-2">{t("cash.events.running")}</span>}</>}
         backHref="/cash?view=events"
+        returnTo={returnTo}
         subtitle={<>
           {period(x)}
           {x.eventId && <>{period(x) && " · "}<a class="link" data-return href={`/events/${x.eventId}`} title={t("cash.events.linked")}>{t("cash.events.openEvent")}</a></>}
         </>}
         actions={<>
           {remove}
-          {editable && <HeaderAction icon="icon-[tabler--pencil]" label={t("common.edit")} href={`/cash/events/${id}/edit`} class="btn-outline" />}
+          {editable && <HeaderAction icon="icon-[tabler--pencil]" label={t("common.edit")} href={withReturnTo(`/cash/events/${id}/edit`, returnTo)} class="btn-outline" />}
           {hasCash(user.permissions, "manage") && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("cash.newEntry")} href={`/cash/new?event=${id}`} class="btn-primary" />}
         </>}
       />
@@ -801,12 +806,13 @@ cashRoutes.get("/events/:id", read, async (c) => {
 
 cashRoutes.get("/events/:id/edit", manage, async (c) => {
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const x = await findEvent(id);
-  if (!x || x.eventId) return c.redirect(`/cash/events/${id}`);
+  if (!x || x.eventId) return c.redirect(withReturnTo(`/cash/events/${id}`, returnTo));
   return c.html(
     <Layout title={t("common.edit")} user={c.get("user")}>
-      <PageHeader title={t("cash.events.edit")} subtitle={x.name} backHref="/cash?view=events" actions={<FormActions formId="event-form" cancelHref={`/cash/events/${id}`} />} />
-      <EventForm id="event-form" action={`/cash/events/${id}`} x={draftOf(c.req.query()) ?? x} />
+      <PageHeader title={t("cash.events.edit")} subtitle={x.name} backHref="/cash?view=events" returnTo={returnTo} actions={<FormActions formId="event-form" cancelHref={withReturnTo(`/cash/events/${id}`, returnTo)} />} />
+      <EventForm id="event-form" action={withReturnTo(`/cash/events/${id}`, returnTo)} x={draftOf(c.req.query()) ?? x} />
     </Layout>,
   );
 });
@@ -821,9 +827,10 @@ cashRoutes.post("/events", manage, async (c) => {
 cashRoutes.post("/events/:id", manage, async (c) => {
   const b = await c.req.parseBody();
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   try { await updateCashEvent(id, { name: trimmed(b, "name"), from: trimmed(b, "from"), to: trimmed(b, "to") }); setFlash(c, t("cash.events.saved"), "success"); }
-  catch (e) { setFlash(c, errText(e), "error"); return c.redirect(`/cash/events/${id}/edit?${eventDraft(b)}`); }
-  return c.redirect(`/cash/events/${id}`);
+  catch (e) { setFlash(c, errText(e), "error"); return c.redirect(withReturnTo(`/cash/events/${id}/edit?${eventDraft(b)}`, returnTo)); }
+  return c.redirect(withReturnTo(`/cash/events/${id}`, returnTo));
 });
 
 cashRoutes.post("/events/:id/delete", manage, async (c) => {
@@ -842,8 +849,8 @@ function TagsView({ tags, usage }: { tags: TagRow[]; usage: Awaited<ReturnType<t
           {[...tags].sort((a, b) => Number(b.active) - Number(a.active)).map((x) => {
             const u = usage.get(x.id) ?? { income: 0, expense: 0 };
             return (
-              <tr class={`cursor-pointer hover ${x.active ? "" : "opacity-60"}`} onclick={`location.href='/cash/tags/${x.id}'`}>
-                <td class="whitespace-nowrap">{x.meaning && <span class="mr-1 inline-block align-middle" title={t("cash.tags.system")}><Icon name="icon-[tabler--lock]" class="h-4 w-4" /></span>}<a href={`/cash/tags/${x.id}`} class="link link-hover">{x.name}</a></td>
+              <tr class={`cursor-pointer hover ${x.active ? "" : "opacity-60"}`} onclick={rowClick(`/cash/tags/${x.id}`, true)}>
+                <td class="whitespace-nowrap">{x.meaning && <span class="mr-1 inline-block align-middle" title={t("cash.tags.system")}><Icon name="icon-[tabler--lock]" class="h-4 w-4" /></span>}<a href={`/cash/tags/${x.id}`} data-return class="link link-hover">{x.name}</a></td>
                 <td data-label={t("cash.tags.direction")} data-empty={x.direction ? undefined : ""}>{x.direction && <span class="badge badge-ghost badge-sm">{t(`cash.direction.${x.direction as Direction}`)}</span>}</td>
                 <td data-label={t("cash.tags.usage")} class="text-right tabular-nums" title={`${t("cash.direction.income")}: ${u.income} · ${t("cash.direction.expense")}: ${u.expense}`}>{u.income + u.expense || "–"}</td>
                 <td data-label={t("cash.tags.status")}><span class="inline-flex items-center gap-2"><span class={`status ${x.active ? "status-success" : "status-neutral"}`} aria-hidden="true" />{x.active ? t("cash.tags.active") : t("cash.tags.inactive")}</span></td>

@@ -1,6 +1,6 @@
 import { isOptedOut, saveTopicPrefs, setEventMailsEnabled, topicPrefs } from "../lib/event-mail.js";
 import { Menu } from "../components/menu.js";
-import { RowLink } from "../components/row-link.js";
+import { RowLink, rowClick } from "../components/row-link.js";
 import { TopicPrefs } from "../components/topic-prefs.js";
 import { RowAction } from "../components/row-action.js";
 import type { Context } from "hono";
@@ -331,8 +331,8 @@ export function MembersTable({
           </thead>
           <tbody>
             {page === 1 && requests.map((a) => (
-              <tr key={a.id} class="cursor-pointer hover bg-warning/10! max-md:grid-cols-[1fr_auto] max-md:border-l-4! max-md:border-l-warning!" onclick={`window.location='/applications/${a.id}'`}>
-                <td class="font-medium border-l-4 border-l-warning max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/applications/${a.id}`}>{a.person.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{a.person.firstName}</span></span></td>
+              <tr key={a.id} class="cursor-pointer hover bg-warning/10! max-md:grid-cols-[1fr_auto] max-md:border-l-4! max-md:border-l-warning!" onclick={rowClick(`/applications/${a.id}`, true)}>
+                <td class="font-medium border-l-4 border-l-warning max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/applications/${a.id}`} ret>{a.person.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{a.person.firstName}</span></span></td>
                 <td class="max-md:hidden!">{a.person.firstName}</td>
                 <td data-label={t("members.table.birthDate")} data-empty={!a.person.birthDate || undefined} class="hidden xl:table-cell max-md:col-span-2">{formatDate(a.person.birthDate)}</td>
                 <td class="hidden lg:table-cell"></td>
@@ -344,9 +344,9 @@ export function MembersTable({
               <tr
                 key={m.id}
                 class="cursor-pointer hover max-md:grid-cols-[1fr_auto]"
-                onclick={`window.location='/members/${m.id}'`}
+                onclick={rowClick(`/members/${m.id}`, true)}
               >
-                <td class="font-medium border-l-4 border-l-transparent max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`}>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span></span></td>
+                <td class="font-medium border-l-4 border-l-transparent max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span></span></td>
                 <td class="max-md:hidden!">{m.firstName}</td>
                 <td data-label={t("members.table.birthDate")} data-empty={!m.birthDate || undefined} class="hidden xl:table-cell max-md:col-span-2">{formatDate(m.birthDate)}</td>
                 <td data-label={t("members.table.entryDate")} data-empty={!m.entryDate || undefined} class="hidden lg:table-cell max-md:col-span-2">{formatDate(m.entryDate)}</td>

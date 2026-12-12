@@ -685,6 +685,35 @@ describe("POST /inventory/lending/loans", () => {
 
 // ── POST /loans/:loanId (edit) ───────────────────────────────────────────────
 
+describe("returnTo (Zurück zum Aufrufer)", () => {
+  const RT = "%2Finventory%2Fitem1%3Fpage%3D2";
+  const loan = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", plannedFromTime: null, plannedToTime: null, pickedUpAt: null, returnedAt: null, borrower: { id: "p1", firstName: "Max", lastName: "Muster" } };
+  it("detail and edit: neutral back link, edit/cancel/form carry returnTo; no returnTo keeps the list link", async () => {
+    lendingLoansFindFirstResult = loan;
+    lendingItemsFindFirstResult = makeLendingItem();
+    const detail = await (await lendingRoutes.request(`/loans/loan1?returnTo=${RT}`)).text();
+    expect(detail).toContain('href="/inventory/item1?page=2"');
+    expect(detail).toContain("← Zurück<");
+    expect(detail).toContain(`/inventory/lending/loans/loan1/edit?returnTo=${RT}`);
+    const edit = await (await lendingRoutes.request(`/loans/loan1/edit?returnTo=${RT}`)).text();
+    expect(edit).toContain(`href="/inventory/lending/loans/loan1?returnTo=${RT}"`);
+    expect(edit).toContain(`action="/inventory/lending/loans/loan1?returnTo=${RT}"`);
+    const plain = await (await lendingRoutes.request("/loans/loan1")).text();
+    expect(plain).toContain("Zurück zum Verleih");
+  });
+  it("saving returns to the detail page and keeps returnTo", async () => {
+    lendingLoansFindFirstResult = loan;
+    lendingItemsFindFirstResult = makeLendingItem();
+    lendingLoansFindManyResult = [loan];
+    const res = await lendingRoutes.request(`/loans/loan1?returnTo=${RT}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: formBody({ plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: "2026-01-01" }),
+    });
+    expect(res.headers.get("location")).toBe(`/inventory/lending/loans/loan1?returnTo=${RT}`);
+  });
+});
+
 describe("POST /inventory/lending/loans/:loanId", () => {
   it("404s for an unknown loan", async () => {
     lendingLoansFindFirstResult = undefined;
