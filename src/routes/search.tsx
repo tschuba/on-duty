@@ -26,7 +26,7 @@ const escapeLike = (q: string) => q.replace(/[\\%_]/g, "\\$&");
 searchRoutes.get("/", requireAuth(), async (c) => {
   const user = c.get("user");
   const q = (c.req.query("q") ?? "").trim();
-  const toHit = (l: ReturnType<typeof createLinks>[number]): Hit => ({ title: l.label, href: l.href, icon: "icon-[tabler--plus]" });
+  const toHit = (l: ReturnType<typeof createLinks>[number]): Hit => ({ title: l.label, href: l.href, icon: l.icon });
   const creates = (needle: string) => createLinks(user).filter((l) => l.label.toLowerCase().includes(needle)).map(toHit);
   const createGroup = (hits: Hit[]): Group => ({ label: t("search.group.create"), hits });
   if (q.length === 0) return c.html(renderGroups([createGroup(creates(""))]));
