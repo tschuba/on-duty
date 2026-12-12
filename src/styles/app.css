@@ -190,10 +190,10 @@
 }
 
 /* Saison-Dekoration Schnee (src/lib/seasons.ts, src/browser/snow.ts). Opt-out per <html data-decoration="off"> oder prefers-reduced-motion. */
-:root { --snow: #f3f8ff; --snow-top: #d3e1f2; --snow-flake: #a9c6ea; --snow-flake-glow: 0 0 4px rgb(91 143 208 / 0.5); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow: #eef3fa; --snow-top: #9fb3cc; --snow-flake: #fff; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); } }
-:root[data-theme="dark"] { --snow: #eef3fa; --snow-top: #9fb3cc; --snow-flake: #fff; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); }
-.snow-cover { position: absolute; inset: 100% 0 auto 0; height: 2rem; pointer-events: none; filter: drop-shadow(0 1px 0 rgb(42 82 128 / 0.55)) drop-shadow(0 3px 4px rgb(42 82 128 / 0.35)); }
+:root { --snow: #f3f8ff; --snow-top: #d3e1f2; --snow-flake: #a9c6ea; --snow-flake-glow: 0 0 4px rgb(91 143 208 / 0.5); --snow-edge: rgb(42 82 128 / 0.55); --snow-drop: rgb(42 82 128 / 0.35); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow: #c9d6e6; --snow-top: #8497b0; --snow-flake: #dbe5f2; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); --snow-edge: rgb(0 0 0 / 0.5); --snow-drop: rgb(0 0 0 / 0.35); } }
+:root[data-theme="dark"] { --snow: #c9d6e6; --snow-top: #8497b0; --snow-flake: #dbe5f2; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); --snow-edge: rgb(0 0 0 / 0.5); --snow-drop: rgb(0 0 0 / 0.35); }
+.snow-cover { position: absolute; inset: 100% 0 auto 0; height: 2rem; pointer-events: none; filter: drop-shadow(0 1px 0 var(--snow-edge)) drop-shadow(0 3px 4px var(--snow-drop)); }
 .snow-cover svg { display: block; width: 100%; height: 100%; }
 #snow { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; } /* unter Toasts und Menüs (z-50) */
 .snow-flake { position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--snow-flake); opacity: var(--o); box-shadow: var(--snow-flake-glow); filter: blur(var(--bl, 0)); will-change: transform; animation: snow-fall var(--d) linear var(--dl) infinite, snow-sway var(--sw) ease-in-out var(--dl) infinite alternate; }
