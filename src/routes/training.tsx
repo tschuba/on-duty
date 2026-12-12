@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { RowLink } from "../components/row-link.js";
+import { RowLink, rowClick } from "../components/row-link.js";
 import { and, asc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { members, persons, trainingRecords } from "../db/schema/index.js";
@@ -64,8 +64,8 @@ export function TrainingBox({ memberId, rows, canWrite, canDelete, sort, dir }: 
           <tbody>
             {rows.length === 0 && <tr><td colspan={5} class="text-center opacity-50 py-4">{t("training.empty")}</td></tr>}
             {rows.map((r) => (
-              <tr key={r.id} class="cursor-pointer hover" onclick={`window.location='/training/${r.id}'`}>
-                <td><RowLink href={`/training/${r.id}`}>{r.title}</RowLink> <StatusBadge s={status.get(r.id)} /></td>
+              <tr key={r.id} class="cursor-pointer hover" onclick={rowClick(`/training/${r.id}`, true)}>
+                <td><RowLink href={`/training/${r.id}`} ret>{r.title}</RowLink> <StatusBadge s={status.get(r.id)} /></td>
                 <td data-label={t("training.form.completedAt")}>{r.completedAt ? formatDate(r.completedAt) : "–"}</td>
                 <td data-label={t("training.form.expiresAt")}>{r.expiresAt ? formatDate(r.expiresAt) : "–"}</td>
                 <td data-label={t("training.form.organizer")} data-empty={!r.organizer || undefined}>{r.organizer}</td>
@@ -290,10 +290,10 @@ trainingRoutes.get("/training", read, (c) => {
 type ListRow = { r: Record_; firstName: string; lastName: string };
 function TrainingRow({ x, status, showMember, showTitle = true }: { x: ListRow; status: Map<string, TrainingStatus>; showMember: boolean; showTitle?: boolean }) {
   return (
-    <tr class={`cursor-pointer hover ${status.get(x.r.id) === "replaced" ? "opacity-50" : ""}`} onclick={`window.location='/training/${x.r.id}'`}>
+    <tr class={`cursor-pointer hover ${status.get(x.r.id) === "replaced" ? "opacity-50" : ""}`} onclick={rowClick(`/training/${x.r.id}`, true)}>
       {showMember && <td class="max-md:font-semibold"><a class="link link-hover" data-return onclick="event.stopPropagation()" href={`/members/${x.r.memberId}`}>{x.lastName}, {x.firstName}</a>{!showTitle && <> <StatusBadge s={status.get(x.r.id)} /></>}</td>}
-      {showTitle && <td><RowLink href={`/training/${x.r.id}`}>{x.r.title}</RowLink> <StatusBadge s={status.get(x.r.id)} /></td>}
-      <td data-label={t("training.form.completedAt")} data-empty={!x.r.completedAt || undefined}>{x.r.completedAt ? (showTitle ? formatDate(x.r.completedAt) : <RowLink href={`/training/${x.r.id}`}>{formatDate(x.r.completedAt)}</RowLink>) : "–"}</td>
+      {showTitle && <td><RowLink href={`/training/${x.r.id}`} ret>{x.r.title}</RowLink> <StatusBadge s={status.get(x.r.id)} /></td>}
+      <td data-label={t("training.form.completedAt")} data-empty={!x.r.completedAt || undefined}>{x.r.completedAt ? (showTitle ? formatDate(x.r.completedAt) : <RowLink href={`/training/${x.r.id}`} ret>{formatDate(x.r.completedAt)}</RowLink>) : "–"}</td>
       <td data-label={t("training.form.expiresAt")} data-empty={!x.r.expiresAt || undefined}>{x.r.expiresAt ? formatDate(x.r.expiresAt) : "–"}</td>
       <td data-label={t("training.form.organizer")}>{x.r.organizer}</td>
     </tr>

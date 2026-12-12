@@ -29,7 +29,11 @@ vi.mock("../lib/cash.js", async () => {
     loadEntry: vi.fn(async () => entry),
     listTags: vi.fn(async () => []),
     tagUsage: vi.fn(async () => new Map()),
-    listCashEvents: vi.fn(async () => []),
+    listCashEvents: vi.fn(async () => [{ id: "22222222-2222-4222-8222-222222222222", name: "Fest", from: "2026-05-01", to: null, eventId: null, entries: 0, openCount: 0 }]),
+    updateCashEvent: vi.fn(async () => undefined),
+    cashEventSummary: vi.fn(async () => ({ any: false })),
+    listEntries: vi.fn(async () => ({ rows: [], total: 0 })),
+    updateTag: vi.fn(async () => undefined),
     currentYear: vi.fn(async () => ({ id: "y1" })),
     payEntry: vi.fn(async (...a: any[]) => { calls.pay.push(a); }),
     cancelEntry: vi.fn(async (...a: any[]) => { calls.cancel.push(a); return { kind: "cancelled" }; }),
@@ -105,6 +109,23 @@ describe("Kasse: returnTo (Zurück zum Aufrufer)", () => {
     expect(cancel.headers.get("location")).toBe(`/cash/${ID}?returnTo=${RT}`);
     const plain = await cashRoutes.request(`/${ID}/pay`, { method: "POST", body: formBody({}) });
     expect(plain.headers.get("location")).toBe(`/cash/${ID}`);
+  });
+  it("cash event and tag pages: back to the caller, chain preserved through edit and save", async () => {
+    const evId = "22222222-2222-4222-8222-222222222222";
+    const tagId = "33333333-3333-4333-8333-333333333333";
+    const html = await (await cashRoutes.request(`/events/${evId}?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/cash?status=open&amp;page=2"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`/cash/events/${evId}/edit?returnTo=${RT}`);
+    const edit = await (await cashRoutes.request(`/events/${evId}/edit?returnTo=${RT}`)).text();
+    expect(edit).toContain(`href="/cash/events/${evId}?returnTo=${RT}"`);
+    expect(edit).toContain(`action="/cash/events/${evId}?returnTo=${RT}"`);
+    const save = await cashRoutes.request(`/events/${evId}?returnTo=${RT}`, { method: "POST", body: formBody({ name: "Fest" }) });
+    expect(save.headers.get("location")).toBe(`/cash/events/${evId}?returnTo=${RT}`);
+    const saveTag = await cashRoutes.request(`/tags/${tagId}?returnTo=${RT}`, { method: "POST", body: formBody({ name: "X" }) });
+    expect(saveTag.headers.get("location")).toBe(`/cash/tags/${tagId}?returnTo=${RT}`);
+    const plain = await cashRoutes.request(`/tags/${tagId}`, { method: "POST", body: formBody({ name: "X" }) });
+    expect(plain.headers.get("location")).toBe(`/cash/tags/${tagId}`);
   });
   it("new entry: form, cancel and save redirect use the caller; save & new keeps returnTo", async () => {
     const html = await (await cashRoutes.request(`/new?returnTo=${RT}`)).text();

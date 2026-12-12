@@ -1,4 +1,5 @@
 import { loadOrgConfig } from "../lib/org-config.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { Hono } from "hono";
 import { eq, and, ne, ilike, inArray } from "drizzle-orm";
 import { AddressFields } from "../components/address.js";
@@ -147,6 +148,7 @@ applicationRoutes.get("/", guard, (c) => c.redirect("/members?status=requested",
 
 // GET /applications/:id — detail, duplicate check, edit form
 applicationRoutes.get("/:id", guard, async (c) => {
+  const returnTo = returnToOf(c);
   const user = c.get("user");
   const canEdit = user.permissions.has("applications:record");
   const canReview = user.permissions.has("applications:review");
@@ -181,7 +183,7 @@ applicationRoutes.get("/:id", guard, async (c) => {
 
   return c.html(
     <Layout title={`${app.person.firstName} ${app.person.lastName}`} user={user}>
-      <PageHeader title={<>{app.person.firstName} {app.person.lastName} <span class={STATUS_BADGE_CLASS[app.status]}>{STATUS_LABELS[app.status]}</span></>} backHref="/members?status=requested" subtitle={<>{t("applications.detail.submittedAt", { date: formatDateTime(app.submittedAt) })} · {TYPE_LABELS[app.type]}</>} actions={actions} />
+      <PageHeader title={<>{app.person.firstName} {app.person.lastName} <span class={STATUS_BADGE_CLASS[app.status]}>{STATUS_LABELS[app.status]}</span></>} backHref="/members?status=requested" returnTo={returnTo} subtitle={<>{t("applications.detail.submittedAt", { date: formatDateTime(app.submittedAt) })} · {TYPE_LABELS[app.type]}</>} actions={actions} />
 
       {hasDuplicates && (
         <div class="alert alert-warning mb-4" role="alert">
@@ -213,7 +215,7 @@ applicationRoutes.get("/:id", guard, async (c) => {
         </div>
       )}
 
-      <form id="application-edit-form" method="post" action={`/applications/${app.id}`} class="mb-6">
+      <form id="application-edit-form" method="post" action={withReturnTo(`/applications/${app.id}`, returnTo)} class="mb-6">
         <fieldset disabled={!canEdit} class="border-0 p-0 m-0 min-w-0 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           <section class={`${cardCls} card-body gap-4`}>
             <h2 class="card-title text-base" style="font-family: var(--font-heading)"><Icon name="icon-[tabler--user]" class="h-5 w-5 opacity-60" />{t("applications.detail.person")}</h2>
@@ -282,7 +284,7 @@ applicationRoutes.get("/:id", guard, async (c) => {
 
       {canDecide && (
         <>
-          <form id="application-approve-form" method="post" action={`/applications/${app.id}/approve`} />
+          <form id="application-approve-form" method="post" action={withReturnTo(`/applications/${app.id}/approve`, returnTo)} />
 
           {memberMatch && (
             <dialog id="approve-modal" class="modal">
@@ -313,7 +315,7 @@ applicationRoutes.get("/:id", guard, async (c) => {
           <dialog id="reject-modal" class="modal">
             <div class="modal-box">
               <h3 class="font-bold text-lg">{t("applications.reject.confirm")}</h3>
-              <form id="application-reject-form" method="post" action={`/applications/${app.id}/reject`} class="space-y-3 mt-4">
+              <form id="application-reject-form" method="post" action={withReturnTo(`/applications/${app.id}/reject`, returnTo)} class="space-y-3 mt-4">
                 <Field label={t("applications.reject.reasonLabel")}>
                   <textarea name="rejectedReason" class="textarea w-full" rows={2} placeholder={t("applications.reject.reasonLabel")}></textarea>
                 </Field>
@@ -341,6 +343,7 @@ applicationRoutes.get("/:id", guard, async (c) => {
 
 // POST /applications/:id — edit fields (typo corrections etc.)
 applicationRoutes.post("/:id", recordGuard, async (c) => {
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const app = await fetchApplication(id);
   if (!app) return c.notFound();
@@ -360,7 +363,7 @@ applicationRoutes.post("/:id", recordGuard, async (c) => {
   await db.update(applications).set({ message: (body.message as string) || null }).where(eq(applications.id, id));
 
   setFlash(c, t("applications.flash.saved"), "success");
-  return c.redirect(`/applications/${id}`);
+  return c.redirect(withReturnTo(`/applications/${id}`, returnTo));
 });
 
 // POST /applications/:id/approve — re-validates the age hard-confirm server-side
@@ -370,6 +373,7 @@ applicationRoutes.post("/:id", recordGuard, async (c) => {
 // application's status only flips to "approved" once that form is actually saved
 // (see members.tsx).
 applicationRoutes.post("/:id/approve", reviewGuard, async (c) => {
+  const returnTo = returnToOf(c);
   const user = c.get("user");
   const id = c.req.param("id");
   const app = await fetchApplication(id);
@@ -381,7 +385,7 @@ applicationRoutes.post("/:id/approve", reviewGuard, async (c) => {
 
   if (ageWarning && body.confirmAge !== "on") {
     setFlash(c, t("applications.ageWarning.confirm"), "error");
-    return c.redirect(`/applications/${id}`);
+    return c.redirect(withReturnTo(`/applications/${id}`, returnTo));
   }
 
   const linkMemberId = String(body.linkMemberId ?? "").trim() || undefined;
@@ -403,6 +407,7 @@ applicationRoutes.post("/:id/approve", reviewGuard, async (c) => {
 
 // POST /applications/:id/reject
 applicationRoutes.post("/:id/reject", reviewGuard, async (c) => {
+  const returnTo = returnToOf(c);
   const user = c.get("user");
   const id = c.req.param("id");
   const app = await fetchApplication(id);
@@ -421,7 +426,7 @@ applicationRoutes.post("/:id/reject", reviewGuard, async (c) => {
   }
 
   setFlash(c, t("applications.flash.rejected"), "success");
-  return c.redirect("/members");
+  return c.redirect(returnTo ?? "/members");
 });
 
 // POST /applications/forms/:type — de-/activate a public application form,

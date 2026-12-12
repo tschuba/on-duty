@@ -23,6 +23,8 @@ import { formatDate } from "../lib/format.js";
 import { trimmed } from "../lib/forms.js";
 import { cancelReceivable, hasCash, loanPayment, settleLoan, CashError } from "../lib/cash.js";
 import { getSettings } from "../lib/settings.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
+import { rowClick } from "../components/row-link.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
 import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { checkAvailability as checkSharedAvailability, cleanupRejectedLoanRequests, effectiveRange, rangesOverlap, loanStatus, validateLoanDates, type LoanRange, type LoanStatus } from "../lib/lending.js";
@@ -355,7 +357,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
                       <tr
                         key={`${r.kind}-${r.id}`}
                         class={`max-md:grid-cols-[1fr_auto] max-md:border-l-4! ${clickable ? "cursor-pointer hover" : ""}${r.state === "rejected" ? " opacity-60" : ""} ${r.state === "overdue" ? "max-md:border-l-error!" : r.state === "requested" ? (r.conflict ? "max-md:border-l-warning!" : "max-md:border-l-primary!") : ""}`}
-                        {...(clickable ? { onclick: `window.location='${r.href}'` } : {})}
+                        {...(clickable ? { onclick: rowClick(r.href, true) } : {})}
                       >
                         <td class={`max-md:hidden! whitespace-nowrap text-sm pl-5 border-l-4 ${edge}${border}`}>{formatDate(r.sortDate)}</td>
                         <td class={`max-md:col-start-1 max-md:row-start-1 max-md:font-semibold${border}`}>{r.lendingItem.inventoryItem.name}{r.quantity > 1 && ` × ${r.quantity}`}</td>
@@ -384,7 +386,7 @@ lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
 const eurL = (v: number | string) => `${Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2 })} €`;
 
 // Nur Beträge und Status des eigenen Vorgangs, keine Kasse. Abschluss (bezahlt, Kaution zurück) ab Rücknahme.
-function PaymentSection({ loanId, p, returned }: { loanId: string; p: Awaited<ReturnType<typeof loanPayment>>; returned: boolean }) {
+function PaymentSection({ loanId, p, returned, returnTo }: { loanId: string; p: Awaited<ReturnType<typeof loanPayment>>; returned: boolean; returnTo?: string }) {
   const r = p.receivable;
   return (
     <section class="mb-6 max-w-xl">
@@ -398,14 +400,14 @@ function PaymentSection({ loanId, p, returned }: { loanId: string; p: Awaited<Re
           {p.refunded > 0 && <p class="text-sm">{t("cash.loan.refunded", { amount: eurL(p.refunded) })}</p>}
           {p.retained > 0 && <p class="text-sm">{t("cash.loan.retained", { amount: eurL(p.retained) })}</p>}
           {p.refunded === 0 && returned && r.status !== "cancelled" && (
-            <form method="post" action={`/inventory/lending/loans/${loanId}/payment`} class="flex flex-col gap-3 mt-3">
+            <form method="post" action={withReturnTo(`/inventory/lending/loans/${loanId}/payment`, returnTo)} class="flex flex-col gap-3 mt-3">
               <label class="label cursor-pointer justify-start gap-2 pointer-coarse:min-h-11"><input type="checkbox" name="refund" value="1" class="checkbox checkbox-sm" />{t("cash.loan.refund")}</label>
               <Field label={t("cash.loan.retention")}><input type="text" inputmode="decimal" name="retention" class="input w-full" placeholder={t("cash.loan.retention")} /></Field>
               <div><button type="submit" class="btn btn-primary btn-sm">{t("cash.loan.settle")}</button></div>
             </form>
           )}
           {!returned && r.status === "open" && (
-            <form method="post" action={`/inventory/lending/loans/${loanId}/payment`} class="mt-3"><button type="submit" class="btn btn-outline btn-sm">{t("cash.loan.settle")}</button></form>
+            <form method="post" action={withReturnTo(`/inventory/lending/loans/${loanId}/payment`, returnTo)} class="mt-3"><button type="submit" class="btn btn-outline btn-sm">{t("cash.loan.settle")}</button></form>
           )}
         </>
       )}
@@ -413,16 +415,16 @@ function PaymentSection({ loanId, p, returned }: { loanId: string; p: Awaited<Re
   );
 }
 
-function LoanPage({ loan, item, editing, payment }: { loan: LoanWithBorrower; item: LendingItemWithRelations; editing?: boolean; payment?: Awaited<ReturnType<typeof loanPayment>> }) {
+function LoanPage({ loan, item, editing, payment, returnTo }: { loan: LoanWithBorrower; item: LendingItemWithRelations; editing?: boolean; payment?: Awaited<ReturnType<typeof loanPayment>>; returnTo?: string }) {
   const base = `/inventory/lending/loans/${loan.id}`;
   const today = new Date().toISOString().slice(0, 10);
   const state = loanStatus(loan, today);
   const maxQuantity = Math.max(1, item.inventoryItem.quantity - item.inventoryItem.retiredQuantity);
   return (
     <>
-      <PageHeader title={<a href={`/inventory/${item.inventoryItem.id}`} data-return class="link link-hover">{item.inventoryItem.name}</a>} backHref="/inventory/lending" backLabel={t("lending.loans.backToList")} actions={editing
-        ? <FormActions formId="loan-form" cancelHref={base} />
-        : <DetailActions editHref={`${base}/edit`} remove={<DeleteDialog header id={`loan-${loan.id}`} action={`${base}/delete`} title={t("lending.loans.actions.deleteTitle")} body={t("lending.loans.actions.deleteBody", { borrower: borrowerLabel(loan), name: item.inventoryItem.name })} />} />} />
+      <PageHeader title={<a href={`/inventory/${item.inventoryItem.id}`} data-return class="link link-hover">{item.inventoryItem.name}</a>} backHref="/inventory/lending" returnTo={returnTo} backLabel={t("lending.loans.backToList")} actions={editing
+        ? <FormActions formId="loan-form" cancelHref={withReturnTo(base, returnTo)} />
+        : <DetailActions editHref={withReturnTo(`${base}/edit`, returnTo)} remove={<DeleteDialog header id={`loan-${loan.id}`} action={withReturnTo(`${base}/delete`, returnTo)} title={t("lending.loans.actions.deleteTitle")} body={t("lending.loans.actions.deleteBody", { borrower: borrowerLabel(loan), name: item.inventoryItem.name })} />} />} />
       <PublicDescription html={item.publicDescription} class="mb-4" />
       <div class="mb-4">
         <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
@@ -448,10 +450,10 @@ function LoanPage({ loan, item, editing, payment }: { loan: LoanWithBorrower; it
         </ViewGrid>
       )}
 
-      {!editing && payment && <PaymentSection loanId={loan.id} p={payment} returned={!!loan.returnedAt} />}
+      {!editing && payment && <PaymentSection loanId={loan.id} p={payment} returned={!!loan.returnedAt} returnTo={returnTo} />}
 
       {editing && <div class="space-y-4 max-w-xl">
-        <form id="loan-form" method="post" action={base} class="space-y-4">
+        <form id="loan-form" method="post" action={withReturnTo(base, returnTo)} class="space-y-4">
           {!item.individualTracking && (
             <Field label={t("lending.loans.form.quantity")} class="max-w-32">
               <input type="number" name="quantity" min="1" max={maxQuantity} value={String(loan.quantity)} class="input w-full" placeholder={t("lending.loans.form.quantity")} />
@@ -955,7 +957,7 @@ lendingRoutes.get("/loans/:loanId", requireAuth("lending:manage"), async (c) => 
   const payment = hasCash(c.get("user")!.permissions, "lending") ? await loanPayment(found.loan.id) : undefined;
   return c.html(
     <Layout title={found.item.inventoryItem.name} user={c.get("user")!}>
-      <LoanPage {...found} payment={payment} />
+      <LoanPage {...found} payment={payment} returnTo={returnToOf(c)} />
     </Layout>
   );
 });
@@ -965,7 +967,7 @@ lendingRoutes.get("/loans/:loanId/edit", requireAuth("lending:manage"), async (c
   if (!found) return c.notFound();
   return c.html(
     <Layout title={found.item.inventoryItem.name} user={c.get("user")!}>
-      <LoanPage {...found} editing />
+      <LoanPage {...found} editing returnTo={returnToOf(c)} />
     </Layout>
   );
 });
@@ -1001,12 +1003,12 @@ async function saveLoan(c: Context<{ Variables: Variables }>, loanId: string) {
 
   if (error) {
     setFlash(c, error, "error");
-    return c.redirect(`/inventory/lending/loans/${loan.id}/edit`);
+    return c.redirect(withReturnTo(`/inventory/lending/loans/${loan.id}/edit`, returnToOf(c)));
   }
 
   await db.update(lendingLoans).set(patch).where(eq(lendingLoans.id, loan.id));
   setFlash(c, t("lending.loans.flash.updated"), "success");
-  return c.redirect(`/inventory/lending/loans/${loan.id}`);
+  return c.redirect(withReturnTo(`/inventory/lending/loans/${loan.id}`, returnToOf(c)));
 }
 
 lendingRoutes.post("/loans/:loanId", requireAuth("lending:manage"), (c) => saveLoan(c, c.req.param("loanId")));
@@ -1017,7 +1019,8 @@ lendingRoutes.post("/loans/:loanId/payment", requireAuth("lending:manage"), asyn
   const loanId = c.req.param("loanId");
   const found = await loadLoanWithItem(loanId);
   if (!found) return c.notFound();
-  if (!hasCash(user.permissions, "lending")) return c.redirect(`/inventory/lending/loans/${loanId}`);
+  const returnTo = returnToOf(c);
+  if (!hasCash(user.permissions, "lending")) return c.redirect(withReturnTo(`/inventory/lending/loans/${loanId}`, returnTo));
   const body = await c.req.parseBody();
   const refund = body.refund === "1" && !!found.loan.returnedAt;
   try {
@@ -1027,7 +1030,7 @@ lendingRoutes.post("/loans/:loanId/payment", requireAuth("lending:manage"), asyn
     if (!(e instanceof CashError)) throw e;
     setFlash(c, t(`cash.error.${e.code}` as never, (e.data ?? {}) as never), "error");
   }
-  return c.redirect(`/inventory/lending/loans/${loanId}`);
+  return c.redirect(withReturnTo(`/inventory/lending/loans/${loanId}`, returnTo));
 });
 
 lendingRoutes.post("/loans/:loanId/delete", requireAuth("lending:manage"), async (c) => {

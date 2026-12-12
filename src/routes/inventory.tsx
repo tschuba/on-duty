@@ -1788,7 +1788,7 @@ inventoryRoutes.get("/inspections", requireAuth("inventory:read"), async (c) => 
           {rows.map((r) => (
             <tr key={r.key}>
               <td data-label={t("inventory.inspections.table.date")} class={r.overdue ? "text-error font-semibold" : ""}>
-                {r.record ? <a class="link" href={`/inventory/${r.itemId}/inspections/${r.record.id}`}>{formatDate(r.date)}</a> : formatDate(r.date)}
+                {r.record ? <a class="link" data-return href={`/inventory/${r.itemId}/inspections/${r.record.id}`}>{formatDate(r.date)}</a> : formatDate(r.date)}
               </td>
               <td data-label={t("inventory.inspections.table.item")}><a class="link" data-return href={`/inventory/${r.itemId}`}>{r.itemName}</a></td>
               <td data-label={t("inventory.inspections.table.inspection")}>{r.inspectionName}</td>
@@ -1977,7 +1977,7 @@ function InspectionList({ item, records, canInspect, today }: { item: ItemWithRe
           {history.length === 0 && <tr><td colspan={6} class="text-center opacity-50 py-4">{t("inventory.inspection.historyEmpty")}</td></tr>}
           {history.map((h) => (
             <tr data-history-row={h.inspectionId}>
-              <td data-label={t("inventory.inspection.doneDate")}><a class="link" href={`/inventory/${item.id}/inspections/${h.id}`}>{formatDate(h.inspectedAt)}</a></td>
+              <td data-label={t("inventory.inspection.doneDate")}><a class="link" data-return href={`/inventory/${item.id}/inspections/${h.id}`}>{formatDate(h.inspectedAt)}</a></td>
               <td data-label={t("inventory.form.inspectionName")}>{h.inspection.name}</td>
               <td data-label={t("inventory.inspection.result")}><ResultDot result={h.result} legacy={isLegacyRecord(h)} /></td>
               <td data-label={t("inventory.inspection.inspector")} {...(h.inspector ? {} : { "data-empty": "" })}>{h.inspector ? personName(h.inspector) : "—"}</td>
@@ -2061,18 +2061,19 @@ async function fetchInspectionRecord(itemId: string, recordId: string) {
 inventoryRoutes.get("/:id/inspections/:recordId", requireAuth("inventory:read"), async (c) => {
   const user = c.get("user")!;
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const r = await fetchInspectionRecord(id, c.req.param("recordId"));
   if (!r) return c.notFound();
   const item = await db.query.inventoryItems.findFirst({ where: eq(inventoryItems.id, id), columns: { name: true } });
   const legacy = isLegacyRecord(r);
   const base = `/inventory/${id}/inspections/${r.id}`;
   const remove = !legacy && user.permissions.has("inventory:inspection:delete") && (
-    <DeleteDialog header id={`inspection-record-${r.id}`} action={`${base}/delete`} title={t("inventory.inspection.deleteTitle")} body={t("inventory.inspection.deleteConfirm")} />
+    <DeleteDialog header id={`inspection-record-${r.id}`} action={withReturnTo(`${base}/delete`, returnTo)} title={t("inventory.inspection.deleteTitle")} body={t("inventory.inspection.deleteConfirm")} />
   );
   const title = `${r.inspection.name} · ${formatDate(r.inspectedAt)}`;
   return c.html(
     <Layout title={title} user={user}>
-      <PageHeader title={title} backHref={`/inventory/${id}`} actions={<DetailActions editHref={!legacy && user.permissions.has("inventory:inspect") ? `${base}/edit` : undefined} remove={remove} />} />
+      <PageHeader title={title} backHref={`/inventory/${id}`} returnTo={returnTo} actions={<DetailActions editHref={!legacy && user.permissions.has("inventory:inspect") ? withReturnTo(`${base}/edit`, returnTo) : undefined} remove={remove} />} />
       <ViewGrid>
         <ViewField label={t("inventory.inspections.table.item")} value={item?.name} />
         <ViewField label={t("inventory.form.inspectionName")} value={r.inspection.name} />
@@ -2089,14 +2090,15 @@ inventoryRoutes.get("/:id/inspections/:recordId", requireAuth("inventory:read"),
 // GET /inventory/:id/inspections/:recordId/edit — nur Prüfer und Bemerkung (Datum/Ergebnis bleiben fest).
 inventoryRoutes.get("/:id/inspections/:recordId/edit", requireAuth("inventory:inspect"), async (c) => {
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const r = await fetchInspectionRecord(id, c.req.param("recordId"));
   if (!r || isLegacyRecord(r)) return c.notFound();
   const base = `/inventory/${id}/inspections/${r.id}`;
   const title = t("inventory.inspection.editTitle", { name: r.inspection.name });
   return c.html(
     <Layout title={title} user={c.get("user")!}>
-      <PageHeader title={title} backHref={`/inventory/${id}`} actions={<FormActions formId="inspection-record-form" cancelHref={base} />} />
-      <form id="inspection-record-form" method="post" action={base} class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+      <PageHeader title={title} backHref={`/inventory/${id}`} returnTo={returnTo} actions={<FormActions formId="inspection-record-form" cancelHref={withReturnTo(base, returnTo)} />} />
+      <form id="inspection-record-form" method="post" action={withReturnTo(base, returnTo)} class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
         <ViewField label={t("inventory.inspection.doneDate")} value={formatDate(r.inspectedAt)} />
         <ViewField label={t("inventory.inspection.result")} value={<ResultDot result={r.result} legacy={false} />} />
         <Field label={t("inventory.inspection.inspector")} floating={false}>
@@ -2114,22 +2116,24 @@ inventoryRoutes.get("/:id/inspections/:recordId/edit", requireAuth("inventory:in
 // POST /inventory/:id/inspections/:recordId — Prüfer und Bemerkung speichern.
 inventoryRoutes.post("/:id/inspections/:recordId", requireAuth("inventory:inspect"), async (c) => {
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const r = await fetchInspectionRecord(id, c.req.param("recordId"));
   if (!r || isLegacyRecord(r)) return c.notFound();
   const body = await c.req.parseBody();
   const inspectorPersonId = trimmed(body, "inspectorPersonId") || null;
   if (inspectorPersonId && !(await db.query.persons.findFirst({ where: eq(persons.id, inspectorPersonId), columns: { id: true } }))) {
     setFlash(c, t("inventory.inspection.invalidInspector"), "error");
-    return c.redirect(`/inventory/${id}/inspections/${r.id}/edit`);
+    return c.redirect(withReturnTo(`/inventory/${id}/inspections/${r.id}/edit`, returnTo));
   }
   await db.update(inventoryInspectionRecords).set({ inspectorPersonId, note: trimmed(body, "note").slice(0, 1000) || null }).where(eq(inventoryInspectionRecords.id, r.id));
   setFlash(c, t("inventory.inspection.editFlash"), "success");
-  return c.redirect(`/inventory/${id}/inspections/${r.id}`);
+  return c.redirect(withReturnTo(`/inventory/${id}/inspections/${r.id}`, returnTo));
 });
 
 // POST /inventory/:id/inspections/:recordId/delete — löscht die Zeile, inspectedAt der Prüfart wird neu berechnet (dueDate bleibt).
 inventoryRoutes.post("/:id/inspections/:recordId/delete", requireAuth("inventory:inspection:delete"), async (c) => {
   const id = c.req.param("id");
+  const returnTo = returnToOf(c);
   const r = await fetchInspectionRecord(id, c.req.param("recordId"));
   if (!r || isLegacyRecord(r)) return c.notFound();
   await db.transaction(async (tx) => {
@@ -2138,7 +2142,7 @@ inventoryRoutes.post("/:id/inspections/:recordId/delete", requireAuth("inventory
     await tx.update(inventoryInspections).set({ inspectedAt: latest?.at ?? null }).where(eq(inventoryInspections.id, r.inspectionId));
   });
   setFlash(c, t("inventory.inspection.deleteFlash"), "success");
-  return c.redirect(`/inventory/${id}`);
+  return c.redirect(returnTo ?? `/inventory/${id}`);
 });
 
 const BadgeList = ({ label, values }: { label: string; values: string[] }) => values.length === 0 ? null : (
@@ -2231,7 +2235,7 @@ function LendingCard({ item, lending, today, canManage }: { item: ItemWithRelati
                 <span class={`badge badge-sm ${state === "overdue" ? "badge-error" : state === "active" ? "badge-info" : "badge-ghost"}`}>{t(`lending.overview.status.${state}`)}</span>
                 <span>{personName(l.borrower)}{l.quantity > 1 ? ` (${l.quantity}×)` : ""} · {[l.plannedFrom, l.plannedTo].map((d) => (d ? formatDate(d) : "…")).join(" – ")}</span>
               </>;
-              return <li>{canManage ? <a class={`${row} hover:bg-base-200`} href={`/inventory/lending/loans/${l.id}`}>{inner}</a> : <div class={row}>{inner}</div>}</li>;
+              return <li>{canManage ? <a class={`${row} hover:bg-base-200`} data-return href={`/inventory/lending/loans/${l.id}`}>{inner}</a> : <div class={row}>{inner}</div>}</li>;
             })}
           </ul>
         )}

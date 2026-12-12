@@ -16,7 +16,8 @@ export const searchRoutes = new Hono<{ Variables: Variables }>();
 const LIMIT = 5;
 const MIN_CHARS = 2;
 
-type Hit = { title: string; href: string; icon: IconName; extra?: string; cancelled?: boolean; external?: boolean };
+// `ret`: Detailseite, die den Ausgangspunkt der Suche als Rücksprung merkt (data-return, siehe layout.tsx).
+type Hit = { title: string; href: string; icon: IconName; extra?: string; cancelled?: boolean; external?: boolean; ret?: boolean };
 type Group = { label: string; hits: Hit[] };
 
 // Neue Quelle = eigener Provider mit eigener Rechteprüfung (siehe docs/style-guide.md, Navigation).
@@ -48,18 +49,18 @@ searchRoutes.get("/", requireAuth(), async (c) => {
           .filter((m) => m.status !== "left" && m.status !== "deceased" && inScope(user.memberScope?.read, m.status))
           .sort((a, b) => a.lastName.localeCompare(b.lastName, "de") || a.firstName.localeCompare(b.firstName, "de"))
           .slice(0, LIMIT)
-          .map<Hit>((m) => ({ title: `${m.firstName} ${m.lastName}`, href: `/members/${m.id}`, icon: "icon-[tabler--users]", extra: t(`status.${m.status}` as const) })))
+          .map<Hit>((m) => ({ title: `${m.firstName} ${m.lastName}`, href: `/members/${m.id}`, ret: true, icon: "icon-[tabler--users]", extra: t(`status.${m.status}` as const) })))
       : [],
     has("inventory:read")
       ? db.select({ id: inventoryItems.id, name: inventoryItems.name, quantity: inventoryItems.quantity }).from(inventoryItems)
           .where(and(ilike(inventoryItems.name, like), isNull(inventoryItems.retiredAt))).orderBy(asc(inventoryItems.name)).limit(LIMIT)
-          .then((rows) => rows.map<Hit>((i) => ({ title: i.name, href: `/inventory/${i.id}`, icon: "icon-[tabler--building-warehouse]", extra: i.quantity > 1 ? `${i.quantity}×` : undefined })))
+          .then((rows) => rows.map<Hit>((i) => ({ title: i.name, href: `/inventory/${i.id}`, ret: true, icon: "icon-[tabler--building-warehouse]", extra: i.quantity > 1 ? `${i.quantity}×` : undefined })))
       : [],
     // Kommende zuerst (aufsteigend), danach vergangene (absteigend).
     db.select({ id: events.id, title: events.title, startsAt: events.startsAt, cancelledAt: events.cancelledAt }).from(events)
       .where(and(ilike(events.title, like), gte(events.endsAt, from), visibilityCondition(user)))
       .orderBy(sql`(${events.endsAt} < ${today}) asc`, sql`case when ${events.endsAt} >= ${today} then ${events.startsAt} end asc`, desc(events.startsAt)).limit(LIMIT)
-      .then((rows) => rows.map<Hit>((e) => ({ title: e.title, href: `/events/${e.id}`, icon: "icon-[tabler--calendar]", extra: formatDay(e.startsAt, tz), cancelled: Boolean(e.cancelledAt) }))),
+      .then((rows) => rows.map<Hit>((e) => ({ title: e.title, href: `/events/${e.id}`, ret: true, icon: "icon-[tabler--calendar]", extra: formatDay(e.startsAt, tz), cancelled: Boolean(e.cancelledAt) }))),
   ]);
 
   const created = creates(needle);
@@ -80,7 +81,7 @@ searchRoutes.get("/", requireAuth(), async (c) => {
   return c.html(renderGroups(groups));
 });
 
-function renderGroups(groups: Group[]) {
+export function renderGroups(groups: Group[]) {
   let first = true;
   return (
     <>
@@ -90,7 +91,7 @@ function renderGroups(groups: Group[]) {
           {g.hits.map((h) => {
             const sel = first; first = false;
             return (
-              <a href={h.href} role="option" data-gs-item aria-selected={sel ? "true" : "false"}
+              <a href={h.href} data-return={h.ret ? "" : undefined} role="option" data-gs-item aria-selected={sel ? "true" : "false"}
                 class="flex items-center gap-2 px-3 py-1.5 hover:bg-base-300 aria-selected:bg-base-300"
                 {...(h.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                 <Icon name={h.icon} class="h-5 w-5 shrink-0" />

@@ -62,12 +62,13 @@ Jede Seite wird über `Layout` (`src/components/layout.tsx`) gerendert: `<main c
 
 ### Zurück zum Aufrufer (`returnTo`)
 
-Seiten, die von mehreren Stellen erreichbar sind (Mitglied, Spender, Spende, Veranstaltung, Kassenbuchung, Inventargegenstand, Schulung), führen „Zurück“ zur Seite, von der man kam, nicht pauschal zur Liste. Ein Mechanismus für alle: der Query-Parameter `?returnTo=<Pfad inkl. Query>` (Helper in `src/lib/return-to.ts`).
+Seiten, die von mehreren Stellen erreichbar sind (Mitglied, Spender, Spende, Veranstaltung, Kassenbuchung, Kasse-Event/-Kategorie, Inventargegenstand und -Prüfung, Verleihvorgang und -anfrage, Antrag, Schulung), führen „Zurück“ zur Seite, von der man kam, nicht pauschal zur Liste. Ein Mechanismus für alle: der Query-Parameter `?returnTo=<Pfad inkl. Query>` (Helper in `src/lib/return-to.ts`).
 
 - **Einstiegslink:** `data-return` am Link (`<a data-return …>`, `RowLink ret`, `MemberLink` hat es schon). Ein Klick-Handler in `layout.tsx` hängt dann `returnTo=<aktueller Pfad + Query>` an, samt Listenfiltern und Seite. Klickbare Tabellenzeilen: `onclick={rowClick(href, true)}`, der Zeilenlink bekommt `ret`.
 - **Zielseite:** `const returnTo = returnToOf(c)` (Query, bei POST zusätzlich Formularfeld) und `<PageHeader backHref="/liste" returnTo={returnTo} …>`. Mit `returnTo` heißt der Link „← Zurück“, ohne bleibt „← Zurück zur Liste“ mit `backHref` als Fallback.
 - **Kette weiterreichen:** Bearbeiten-Link, Formular-`action`, Abbrechen und Redirect nach Speichern/Aktionen mit `withReturnTo(url, returnTo)` bauen. Abbrechen und Speichern führen zur Detailseite, deren „Zurück“ zeigt weiter auf den ursprünglichen Aufrufer. Ein Hidden-Feld (`<ReturnToField returnTo>`) ist nur nötig, wenn die Form-`action` das Ziel nicht schon in der URL trägt.
 - **Sicherheit:** `returnToOf`/`safeReturnTo` lassen nur Pfade der eigenen App durch (`/…`, nicht `//…` oder `https://…`); alles andere entfällt still, es gilt der Fallback.
+- **Regel:** Jeder Link auf eine Detailseite bekommt `data-return` (bzw. `ret`/`rowClick(…, true)`), sobald die Seite von mehr als einer Stelle erreichbar ist. Das gilt auch für die Globalsuche (`Hit.ret`). Ausgenommen sind Menü- und „Neu anlegen“-Links.
 - **Nicht** Referer oder `?from=` verwenden. Der Browser-Zurück-Button bleibt der Browser-Verlauf: Nach Speichern mit Redirect liegt das Bearbeiten-Formular noch im Verlauf. Die Links der App sind der verlässliche Weg.
 
 ### Such- und Filterbedienung
