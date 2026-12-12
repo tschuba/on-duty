@@ -12,6 +12,17 @@ describe("PageHeader", () => {
     expect(html).toContain('form="f1"');
     expect(html).toContain('value="save_and_new"');
   });
+  it("returnTo replaces backHref and the label becomes neutral", async () => {
+    const html = await render(<PageHeader title="Titel" backHref="/liste" returnTo="/donations?page=2" />);
+    expect(html).toContain('href="/donations?page=2"');
+    expect(html).not.toContain('href="/liste"');
+    expect(html).toContain("← Zurück<");
+    expect(html).not.toContain("Zurück zur Liste");
+  });
+  it("without returnTo the list fallback stays", async () => {
+    const html = await render(<PageHeader title="Titel" backHref="/liste" />);
+    expect(html).toContain("Zurück zur Liste");
+  });
   it("gives every action aria-label and title; label hides per variant", async () => {
     const sec = await render(<HeaderAction icon="icon-[tabler--x]" label="Weg" href="/x" />);
     const pri = await render(<HeaderAction variant="primary" icon="icon-[tabler--check]" label="Ok" form="f" />);
@@ -38,5 +49,21 @@ describe("ActionMenu (mobile menu)", () => {
     const menu = html.slice(html.indexOf("popover"));
     expect(menu).toContain('type="submit"');
     expect(menu).toContain('form="f1"');
+  });
+});
+
+describe("Einstiegslinks merken den Aufrufer (data-return)", () => {
+  it("MemberLink (Spenden, Spender, …) und RowLink ret tragen data-return; ohne ret nicht", async () => {
+    const { MemberLink } = await import("../components/member-mark.js");
+    const { RowLink, rowClick } = await import("../components/row-link.js");
+    const member = String(await (<MemberLink memberId="m1" canLink>Anna</MemberLink>));
+    expect(member).toContain('href="/members/m1"');
+    expect(member).toContain("data-return");
+    expect(String(await (<MemberLink memberId="m1" canLink={false}>Anna</MemberLink>))).not.toContain("<a");
+    expect(String(await (<RowLink href="/x/1" ret>A</RowLink>))).toContain("data-return");
+    expect(String(await (<RowLink href="/x/1">A</RowLink>))).not.toContain("data-return");
+    expect(rowClick("/x/1", true)).toBe("window.location='/x/1?returnTo='+encodeURIComponent(location.pathname+location.search)");
+    expect(rowClick("/x/1?a=1", true)).toContain("/x/1?a=1&returnTo=");
+    expect(rowClick("/x/1")).toBe("window.location='/x/1'");
   });
 });

@@ -47,6 +47,7 @@ export const de = {
   "common.filter.members": "Mitglieder",
   "common.filter.nonMembers": "Nicht-Mitglieder",
   "common.filter.external": "Extern",
+  "common.back": "← Zurück",
   "common.backToList": "← Zurück zur Liste",
   "common.rowClickHint": "Zeile anklicken zum Öffnen",
   "common.export": "Export",

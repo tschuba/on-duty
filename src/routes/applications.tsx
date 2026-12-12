@@ -189,7 +189,7 @@ applicationRoutes.get("/:id", guard, async (c) => {
           <div>
             {memberMatches.length > 0 && (
               <>
-                <p class="font-bold">{t("applications.duplicate.isMember")}: <a class="link" href={`/members/${memberMatch.id}`}>{memberMatch.firstName} {memberMatch.lastName}</a></p>
+                <p class="font-bold">{t("applications.duplicate.isMember")}: <a class="link" data-return href={`/members/${memberMatch.id}`}>{memberMatch.firstName} {memberMatch.lastName}</a></p>
                 <p class="text-sm">{t(memberMatchIsArchived ? "applications.duplicate.statusArchived" : "applications.duplicate.statusActive")}</p>
               </>
             )}

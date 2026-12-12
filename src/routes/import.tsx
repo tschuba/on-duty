@@ -563,7 +563,7 @@ function ReportPage({ kind, only, report, unmapped, user }: { kind: ImportKind; 
         {report.newRoles.length > 0 && <><h2 class="text-lg font-bold mt-4">{t("import.report.newRoles")}</h2><ul class="list-disc ml-6">{report.newRoles.map((r) => <li>{r}</li>)}</ul></>}
         {report.links.length > 0 && (
           <><h2 class="text-lg font-bold mt-4">{t("import.report.assumed")}</h2>
-            <ul class="list-disc ml-6">{report.links.map((l) => <li><a class="link" href={`/members/${l.id}`}>{l.label}</a></li>)}</ul></>
+            <ul class="list-disc ml-6">{report.links.map((l) => <li><a class="link" data-return href={`/members/${l.id}`}>{l.label}</a></li>)}</ul></>
         )}
         {unmapped.length > 0 && (
           <><h2 class="text-lg font-bold mt-4">{t("import.report.unmapped")}</h2>

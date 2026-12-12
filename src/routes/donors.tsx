@@ -10,6 +10,8 @@ import { recipientName } from "../lib/donations.js";
 import { formatDate } from "../lib/format.js";
 import { Layout } from "../components/layout.js";
 import { MemberMark, MemberLink } from "../components/member-mark.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
+import { rowClick } from "../components/row-link.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { t } from "../i18n/index.js";
@@ -278,6 +280,7 @@ async function fetchDonorWithPerson(id: string) {
 // GET /donors/:id — read-only; everyone who can see the list
 donorRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "donations:issue-receipts"]), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const donor = await fetchDonorWithPerson(c.req.param("id"));
   if (!donor) return c.notFound();
   const canLink = user.permissions.has("members:read") && (await readableMemberIds(user.memberScope?.read));
@@ -286,7 +289,7 @@ donorRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "dona
 
   return c.html(
     <Layout title={recipientName(donor.person)} user={user}>
-      <PageHeader title={<><MemberLink memberId={donor.person.member?.id} canLink={canLink}>{recipientName(donor.person)}</MemberLink><MemberMark memberId={donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations?view=donors" actions={<DetailActions editHref={canRecord ? `/donors/${donor.id}/edit` : undefined} />} />
+      <PageHeader title={<><MemberLink memberId={donor.person.member?.id} canLink={canLink}>{recipientName(donor.person)}</MemberLink><MemberMark memberId={donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations?view=donors" returnTo={returnTo} actions={<DetailActions editHref={canRecord ? withReturnTo(`/donors/${donor.id}/edit`, returnTo) : undefined} />} />
       <ViewGrid>
         <ViewField label={t("donors.table.companyName")} value={donor.person.companyName} />
         <ViewField label={t("donors.form.lastName")} value={donor.person.lastName} />
@@ -301,8 +304,8 @@ donorRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "dona
             {history.length === 0 ? (
               <tr><td colspan={3} class="text-center opacity-50 py-4">{t("donations.table.empty")}</td></tr>
             ) : history.map((d) => (
-              <tr key={d.id} class="cursor-pointer hover" onclick={`window.location='/donations/${d.id}'`}>
-                <td><a href={`/donations/${d.id}`} class="link">{formatDate(d.date)}</a></td>
+              <tr key={d.id} class="cursor-pointer hover" onclick={rowClick(`/donations/${d.id}`, true)}>
+                <td><a href={`/donations/${d.id}`} data-return class="link">{formatDate(d.date)}</a></td>
                 <td class="text-right whitespace-nowrap">{Number(d.amount).toLocaleString("de-DE", { minimumFractionDigits: 2 })} €</td>
                 <td>{d.purpose ?? "—"}</td>
               </tr>
@@ -317,15 +320,16 @@ donorRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "dona
 // GET/POST /donors/:id/edit — name + address only, even if the person is also a member
 donorRoutes.get("/:id/edit", requireAuth(["donations:read", "donations:record", "donations:issue-receipts"]), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const donor = await fetchDonorWithPerson(c.req.param("id"));
   if (!donor) return c.notFound();
-  if (!user.permissions.has("donations:record")) return c.redirect(`/donors/${donor.id}`);
+  if (!user.permissions.has("donations:record")) return c.redirect(withReturnTo(`/donors/${donor.id}`, returnTo));
   const canLink = user.permissions.has("members:read") && (await readableMemberIds(user.memberScope?.read));
 
   return c.html(
     <Layout title={t("donors.editDonor")} user={user}>
-      <PageHeader title={<><MemberLink memberId={donor.person.member?.id} canLink={canLink}>{recipientName(donor.person)}</MemberLink><MemberMark memberId={donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations?view=donors" subtitle={t("common.requiredLegend")} actions={<FormActions formId="donor-form" cancelHref={`/donors/${donor.id}`} />} />
-      <form id="donor-form" method="post" action={`/donors/${donor.id}/edit`} class="space-y-4 max-w-xl">
+      <PageHeader title={<><MemberLink memberId={donor.person.member?.id} canLink={canLink}>{recipientName(donor.person)}</MemberLink><MemberMark memberId={donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations?view=donors" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<FormActions formId="donor-form" cancelHref={withReturnTo(`/donors/${donor.id}`, returnTo)} />} />
+      <form id="donor-form" method="post" action={withReturnTo(`/donors/${donor.id}/edit`, returnTo)} class="space-y-4 max-w-xl">
         <DonorPersonFields values={donor.person} />
       </form>
     </Layout>
@@ -334,6 +338,7 @@ donorRoutes.get("/:id/edit", requireAuth(["donations:read", "donations:record", 
 
 donorRoutes.post("/:id/edit", requireAuth("donations:record"), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const donor = await fetchDonorWithPerson(id);
   if (!donor) return c.notFound();
@@ -345,8 +350,8 @@ donorRoutes.post("/:id/edit", requireAuth("donations:record"), async (c) => {
   if (Object.keys(errors).length > 0) {
     return c.html(
       <Layout title={t("donors.editDonor")} user={user}>
-        <PageHeader title={<><MemberLink memberId={donor.person.member?.id} canLink={canLink}>{recipientName(donor.person)}</MemberLink><MemberMark memberId={donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations?view=donors" subtitle={t("common.requiredLegend")} actions={<FormActions formId="donor-form" cancelHref={`/donors/${donor.id}`} />} />
-        <form id="donor-form" method="post" action={`/donors/${donor.id}/edit`} class="space-y-4 max-w-xl">
+        <PageHeader title={<><MemberLink memberId={donor.person.member?.id} canLink={canLink}>{recipientName(donor.person)}</MemberLink><MemberMark memberId={donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations?view=donors" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<FormActions formId="donor-form" cancelHref={withReturnTo(`/donors/${donor.id}`, returnTo)} />} />
+        <form id="donor-form" method="post" action={withReturnTo(`/donors/${donor.id}/edit`, returnTo)} class="space-y-4 max-w-xl">
           <DonorPersonFields values={values} errors={errors} />
         </form>
       </Layout>,
@@ -356,6 +361,6 @@ donorRoutes.post("/:id/edit", requireAuth("donations:record"), async (c) => {
 
   await db.update(persons).set(values).where(eq(persons.id, donor.personId));
   setFlash(c, t("donors.flash.saved"), "success");
-  return c.redirect(`/donors/${id}`);
+  return c.redirect(withReturnTo(`/donors/${id}`, returnTo));
 });
 

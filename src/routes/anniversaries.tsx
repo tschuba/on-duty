@@ -99,7 +99,7 @@ function EventRow({ event: e, past, divider }: { event: AnniversaryEvent; past: 
         <div class="sm:hidden flex flex-wrap gap-1">{statusBadge}{kindBadge}</div>
       </td>
       <td class={`max-sm:order-1 ${m}${border}`}>
-        <a href={`/members/${e.memberId}`} class="link link-hover font-medium max-sm:font-bold">
+        <a href={`/members/${e.memberId}`} data-return class="link link-hover font-medium max-sm:font-bold">
           {e.lastName}, {e.firstName}
         </a>
       </td>

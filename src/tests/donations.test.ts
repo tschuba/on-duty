@@ -532,6 +532,29 @@ testDetailPageContract({
   ensureRecord: () => { donationsFindFirstResult = makeDonation({ id: "don1" }); },
 });
 
+describe("returnTo (Zurück zum Aufrufer)", () => {
+  const RT = "%2Fdonors%2Fd1";
+  beforeEach(() => { donationsFindFirstResult = makeDonation({ id: "don1" }); });
+  it("detail: neutral back link, edit link carries returnTo; without it the list link stays", async () => {
+    const html = await (await donationRoutes.request(`/don1?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/donors/d1"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`href="/donations/don1/edit?returnTo=${RT}"`);
+    const plain = await (await donationRoutes.request("/don1")).text();
+    expect(plain).toContain('href="/donations"');
+    expect(plain).toContain("Zurück zur Liste");
+  });
+  it("edit: cancel and save keep returnTo on the detail page; foreign targets are dropped", async () => {
+    const html = await (await donationRoutes.request(`/don1/edit?returnTo=${RT}`)).text();
+    expect(html).toContain(`href="/donations/don1?returnTo=${RT}"`);
+    const fields = { amount: "10,00", date: "2026-03-01", type: "", purpose: "" };
+    const res = await donationRoutes.request(`/don1/edit?returnTo=${RT}`, { method: "POST", body: formBody(fields) });
+    expect(res.headers.get("location")).toBe(`/donations/don1?returnTo=${RT}`);
+    const bad = await donationRoutes.request("/don1/edit?returnTo=//evil.example", { method: "POST", body: formBody(fields) });
+    expect(bad.headers.get("location")).toBe("/donations/don1");
+  });
+});
+
 describe("GET / all-time preset", () => {
   it("offers 'Gesamter Zeitraum' and marks it as the default", async () => {
     donationsFindManyResult = [makeDonation()];

@@ -64,18 +64,22 @@ export function ActionMenu({ items, hideLabel = "@max-2xl:hidden" }: { items: (H
 }
 
 // Einheitlicher Seitenkopf: Titel links, Aktionen rechtsbündig (Primär zuletzt), sticky unter Hauptnav/Untermenü.
-export function PageHeader({ title, backHref, backLabel, subtitle, actions }: {
+// `returnTo` (validierter Rücksprungpfad des Aufrufers) ersetzt `backHref`; dann lautet der Link neutral „Zurück“.
+export function PageHeader({ title, backHref, backLabel, returnTo, subtitle, actions }: {
   title: Child;
   backHref?: string;
   backLabel?: string;
+  returnTo?: string;
   subtitle?: Child;
   actions?: Child;
 }) {
+  const href = returnTo ?? backHref;
+  const label = returnTo ? t("common.back") : backLabel ?? t("common.backToList");
   return (
     <header class="page-header @container sticky z-20 bg-base-100 pt-2 pb-4 min-h-16 flex items-center justify-between gap-4">
       <div class="min-w-0">
-        {backHref && <a href={backHref} data-keep-filter class="link link-hover text-sm opacity-70">{backLabel ?? t("common.backToList")}</a>}
-        <h1 class={`text-2xl font-bold truncate [&:has(details)]:overflow-visible ${backHref ? "mt-1" : ""}`} style="font-family: var(--font-heading)">{title}</h1>
+        {href && <a href={href} data-keep-filter class="link link-hover text-sm opacity-70">{label}</a>}
+        <h1 class={`text-2xl font-bold truncate [&:has(details)]:overflow-visible ${href ? "mt-1" : ""}`} style="font-family: var(--font-heading)">{title}</h1>
         {subtitle && <p class="text-sm opacity-60 mt-1">{subtitle}</p>}
       </div>
       {actions && <div class="flex items-center gap-2 shrink-0">{actions}</div>}

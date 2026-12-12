@@ -201,13 +201,13 @@ describe("mail template routes", () => {
     expect(dbAccess).not.toHaveBeenCalled();
   });
 
-  it("back link follows ?from only for internal paths", async () => {
+  it("back link follows ?returnTo only for internal paths", async () => {
     const back = async (q: string) => await (await mailTemplateRoutes.request(`/event-created${q}`)).text();
-    expect(await back("?from=/events")).toContain('href="/events"');
-    expect(await back("?from=//evil.example")).toContain('href="/mail/templates"');
-    expect(await back("?from=https://evil.example")).toContain('href="/mail/templates"');
-    const res = await post("/event-created?from=/events", { subject: "S", body: "{{#recipients}}{{optOutUrl}}{{/recipients}}", updatedAt: "" });
-    expect(res.headers.get("location")).toBe("/mail/templates/event-created?from=%2Fevents");
+    expect(await back("?returnTo=/events")).toContain('href="/events"');
+    expect(await back("?returnTo=//evil.example")).toContain('href="/mail/templates"');
+    expect(await back("?returnTo=https://evil.example")).toContain('href="/mail/templates"');
+    const res = await post("/event-created?returnTo=/events", { subject: "S", body: "{{#recipients}}{{optOutUrl}}{{/recipients}}", updatedAt: "" });
+    expect(res.headers.get("location")).toBe("/mail/templates/event-created?returnTo=%2Fevents");
   });
 
   it("reset deletes the override", async () => {

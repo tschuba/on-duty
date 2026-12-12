@@ -88,6 +88,18 @@ describe("create / update / delete", () => {
     selectResults = [[]];
     expect((await trainingRoutes.request("/members/m1/training/other/edit")).status).toBe(404);
   });
+  it("saving with ?returnTo goes back there; edit page links back to it; invalid returnTo falls back to the member", async () => {
+    selectResults = [[{ id: "t1" }]];
+    const res = await post("/members/m1/training/t1?returnTo=%2Ftraining%2Ft1", { title: "x", completedAt: "2020-01-01" });
+    expect(res.headers.get("location")).toBe("/training/t1");
+    selectResults = [[{ id: "t1" }]];
+    const bad = await post("/members/m1/training/t1?returnTo=https%3A%2F%2Fevil.example", { title: "x", completedAt: "2020-01-01" });
+    expect(bad.headers.get("location")).toBe("/members/m1");
+    selectResults = [[{ id: "t1", title: "Truppmann", completedAt: "2020-01-01" }]];
+    const html = await (await trainingRoutes.request("/members/m1/training/t1/edit?returnTo=%2Ftraining%2Ft1")).text();
+    expect(html).toContain('href="/training/t1"');
+    expect(html).toContain("← Zurück<");
+  });
   it("404 when tid belongs to another member (IDOR)", async () => {
     selectResults = [[]];
     expect((await post("/members/m1/training/other", { title: "x", completedAt: "2020-01-01" })).status).toBe(404);

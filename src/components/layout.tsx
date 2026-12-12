@@ -258,6 +258,13 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           if (!a || a.search || a.origin !== location.origin || a.pathname === location.pathname || e.defaultPrevented) return;
           try { const s = sessionStorage.getItem("filter:" + a.pathname); if (s) a.search = s; } catch(e) {}
         }, true);
+        // Links mit data-return merken die aktuelle Seite (?returnTo=), damit die Zielseite dorthin zurückführen kann
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest && e.target.closest("a[data-return]");
+          if (!a || a.origin !== location.origin || e.defaultPrevented) return;
+          const q = new URLSearchParams(a.search); if (q.has("returnTo")) return;
+          q.set("returnTo", location.pathname + location.search); a.search = q.toString();
+        }, true);
         // Hilfe-Links merken die Ursprungsseite (?from=), damit die Hilfe dorthin zurückführen kann (PWA ohne Browser-Zurück)
         document.addEventListener("click", (e) => {
           const a = e.target.closest && e.target.closest('a[href^="/help/"]');

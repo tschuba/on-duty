@@ -426,6 +426,48 @@ describe("returnTo on POST /", () => {
   });
 });
 
+describe("returnTo (Zurück zum Aufrufer) auf Detail und Bearbeiten", () => {
+  const RT = "%2Finventory%2Flending%3Fstatus%3Dopen";
+  it("detail: neutral back link, edit link carries returnTo", async () => {
+    itemsFindFirstResult = makeItem();
+    currentUser = lendingManager();
+    const html = await (await inventoryRoutes.request(`/item1?returnTo=${RT}`)).text();
+    expect(html).toContain('href="/inventory/lending?status=open"');
+    expect(html).toContain("← Zurück<");
+    expect(html).toContain(`/inventory/item1/edit?returnTo=${RT}`);
+  });
+  it("detail without returnTo keeps the list link", async () => {
+    itemsFindFirstResult = makeItem();
+    currentUser = lendingManager();
+    const html = await (await inventoryRoutes.request("/item1")).text();
+    expect(html).toContain("Zurück zur Liste");
+    expect(html).toContain('href="/inventory/item1/edit"');
+  });
+  it("edit form carries returnTo through cancel and hidden field; saving redirects to the detail page with it", async () => {
+    itemsFindFirstResult = makeItem();
+    currentUser = lendingManager();
+    const html = await (await inventoryRoutes.request(`/item1/edit?returnTo=${RT}`)).text();
+    expect(html).toContain(`href="/inventory/item1?returnTo=${RT}"`);
+    expect(html).toContain('name="returnTo" value="/inventory/lending?status=open"');
+    const res = await post(`/item1?returnTo=${RT}`, { name: "TSF-W", enabledFields: "quantity" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`/inventory/item1?returnTo=${RT}`);
+  });
+  it("hidden form field wins and foreign targets are dropped", async () => {
+    itemsFindFirstResult = makeItem();
+    currentUser = lendingManager();
+    const viaField = await post("/item1", { name: "TSF-W", enabledFields: "quantity", returnTo: "/members" });
+    expect(viaField.headers.get("location")).toBe("/inventory/item1?returnTo=%2Fmembers");
+    const bad = await post("/item1", { name: "TSF-W", enabledFields: "quantity", returnTo: "//evil.com" });
+    expect(bad.headers.get("location")).toBe("/inventory/item1");
+  });
+  it("retire and reactivate keep returnTo", async () => {
+    itemsFindFirstResult = makeItem();
+    expect((await post(`/item1/retire?returnTo=${RT}`, {})).headers.get("location")).toBe(`/inventory/item1?returnTo=${RT}`);
+    expect((await post(`/item1/reactivate?returnTo=${RT}`, {})).headers.get("location")).toBe(`/inventory/item1?returnTo=${RT}`);
+  });
+});
+
 describe("lendable flag on POST /:id", () => {
   const base = { name: "TSF-W", enabledFields: "quantity" };
 

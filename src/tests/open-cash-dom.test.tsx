@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { OpenCashWizard } from "../components/open-cash-wizard.js";
 
 const settings = { mode: "calendar" as const, cutoff: "", basis: "paid" as const };
-const TODAY = "2026-12-11";
+// Der Server belegt das Datum mit "heute" vor; data-today muss dasselbe Datum tragen, sonst gilt es als Zukunft.
+const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: process.env.APP_TIMEZONE ?? "Europe/Berlin" }).format(new Date());
 
 const added: Array<[EventTarget, string, any]> = [];
 const orig = document.addEventListener.bind(document);

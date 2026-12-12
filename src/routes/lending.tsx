@@ -420,7 +420,7 @@ function LoanPage({ loan, item, editing, payment }: { loan: LoanWithBorrower; it
   const maxQuantity = Math.max(1, item.inventoryItem.quantity - item.inventoryItem.retiredQuantity);
   return (
     <>
-      <PageHeader title={<a href={`/inventory/${item.inventoryItem.id}`} class="link link-hover">{item.inventoryItem.name}</a>} backHref="/inventory/lending" backLabel={t("lending.loans.backToList")} actions={editing
+      <PageHeader title={<a href={`/inventory/${item.inventoryItem.id}`} data-return class="link link-hover">{item.inventoryItem.name}</a>} backHref="/inventory/lending" backLabel={t("lending.loans.backToList")} actions={editing
         ? <FormActions formId="loan-form" cancelHref={base} />
         : <DetailActions editHref={`${base}/edit`} remove={<DeleteDialog header id={`loan-${loan.id}`} action={`${base}/delete`} title={t("lending.loans.actions.deleteTitle")} body={t("lending.loans.actions.deleteBody", { borrower: borrowerLabel(loan), name: item.inventoryItem.name })} />} />} />
       <PublicDescription html={item.publicDescription} class="mb-4" />

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { RowLink } from "../components/row-link.js";
+import { RowLink, rowClick } from "../components/row-link.js";
 import { Address } from "../components/address.js";
 import { eq } from "drizzle-orm";
 import { bodyLimit } from "hono/body-limit";
@@ -20,6 +20,7 @@ import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
 import { loadOrgConfig, isOrgConfigCompleteForReceipts, missingReceiptFields, canReadOrgTab, ORG_TABS, type OrgTab } from "../lib/org-config.js";
 import { MemberMark, MemberLink } from "../components/member-mark.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { parseRange, rangeParams, rangePresets, todayStr } from "../lib/quick-range.js";
 import { buildListUrl, parseMulti, parsePagination, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
@@ -56,7 +57,7 @@ function OrgIncompleteAlert({ config, perms }: { config: Record<string, string>;
 }
 
 // Status changes only here (detail area); offers only transitions valid from the current status.
-function ReceiptStatusButtons({ d }: { d: DonationRow }) {
+function ReceiptStatusButtons({ d, returnTo }: { d: DonationRow; returnTo?: string }) {
   const actions: { action: ReceiptAction; icon: IconName; label: string; hint: string; confirm?: string }[] = [
     { action: "markNotRequired", icon: "icon-[tabler--ban]", label: t("donations.receiptStatus.markNotRequired"), hint: t("donations.receiptStatus.markNotRequiredHint") },
     { action: "reopen", icon: "icon-[tabler--arrow-back-up]", label: t("donations.receiptStatus.reopen"), hint: t("donations.receiptStatus.reopenHint") },
@@ -65,7 +66,7 @@ function ReceiptStatusButtons({ d }: { d: DonationRow }) {
   return (
     <>
       {actions.filter((a) => nextReceiptStatus(d.receiptStatus, a.action)).map((a) => (
-        <form method="post" action={`/donations/${d.id}/receipt-status`} onsubmit={a.confirm ? `return confirm(${JSON.stringify(a.confirm)})` : undefined}>
+        <form method="post" action={withReturnTo(`/donations/${d.id}/receipt-status`, returnTo)} onsubmit={a.confirm ? `return confirm(${JSON.stringify(a.confirm)})` : undefined}>
           <input type="hidden" name="action" value={a.action} />
           <button type="submit" class="btn btn-outline btn-sm" title={a.hint} aria-label={a.label}><ActionContent icon={a.icon} label={a.label} /></button>
         </form>
@@ -75,12 +76,12 @@ function ReceiptStatusButtons({ d }: { d: DonationRow }) {
 }
 
 // Standalone variant with its own label (edit page; detail page when no section is shown).
-function ReceiptStatusActions({ d, canIssue }: { d: DonationRow; canIssue: boolean }) {
+function ReceiptStatusActions({ d, canIssue, returnTo }: { d: DonationRow; canIssue: boolean; returnTo?: string }) {
   if (!canIssue || !(["markNotRequired", "reopen", "revoke"] as ReceiptAction[]).some((a) => nextReceiptStatus(d.receiptStatus, a))) return null;
   return (
     <div class="flex flex-wrap items-center gap-2 max-w-xl mb-4">
       <span class="font-semibold">{t("donations.receiptStatus.heading")}:</span>
-      <ReceiptStatusButtons d={d} />
+      <ReceiptStatusButtons d={d} returnTo={returnTo} />
     </div>
   );
 }
@@ -269,7 +270,7 @@ function DonationFormFields({ values, errors, showTodayButton }: { values?: Part
 const fileSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 // Attached file as a card: type icon, name, size/date, "view" and (edit page) "remove".
-function ReceiptFileCard({ d, file, editable }: { d: DonationRow; file: ReceiptFile; editable?: boolean }) {
+function ReceiptFileCard({ d, file, editable, returnTo }: { d: DonationRow; file: ReceiptFile; editable?: boolean; returnTo?: string }) {
   const pdf = file.contentType === "application/pdf";
   return (
     <div class="flex flex-wrap items-center gap-3 rounded-box border border-base-300 p-3">
@@ -280,7 +281,7 @@ function ReceiptFileCard({ d, file, editable }: { d: DonationRow; file: ReceiptF
       </div>
       <a href={`/donations/${d.id}/receipt-file`} target="_blank" class="btn btn-outline btn-sm"><ActionContent icon="icon-[tabler--eye]" label={t("donations.file.download")} /></a>
       {editable && (
-        <form method="post" action={`/donations/${d.id}/receipt-file/delete`} onsubmit={`return confirm(${JSON.stringify(t("donations.file.removeConfirm"))})`}>
+        <form method="post" action={withReturnTo(`/donations/${d.id}/receipt-file/delete`, returnTo)} onsubmit={`return confirm(${JSON.stringify(t("donations.file.removeConfirm"))})`}>
           <button type="submit" class="btn btn-outline btn-error btn-sm"><ActionContent icon="icon-[tabler--trash]" label={t("donations.file.remove")} /></button>
         </form>
       )}
@@ -289,25 +290,25 @@ function ReceiptFileCard({ d, file, editable }: { d: DonationRow; file: ReceiptF
 }
 
 // Detail page: read-only view of the attachment, with a pointer to the edit page when empty.
-function ReceiptFileSection({ d, file, canEdit }: { d: DonationRow; file?: ReceiptFile; canEdit: boolean }) {
+function ReceiptFileSection({ d, file, canEdit, returnTo }: { d: DonationRow; file?: ReceiptFile; canEdit: boolean; returnTo?: string }) {
   return (
     <Section title={t("donations.file.title")} collapsible={false} class="mt-6">
-      {file ? <ReceiptFileCard d={d} file={file} /> : (
-        <p class="opacity-70">{t("donations.file.empty")} {canEdit && <a href={`/donations/${d.id}/edit`} class="link link-primary">{t("donations.file.addLink")}</a>}</p>
+      {file ? <ReceiptFileCard d={d} file={file} returnTo={returnTo} /> : (
+        <p class="opacity-70">{t("donations.file.empty")} {canEdit && <a href={withReturnTo(`/donations/${d.id}/edit`, returnTo)} class="link link-primary">{t("donations.file.addLink")}</a>}</p>
       )}
     </Section>
   );
 }
 
 // Edit page: upload/replace/remove. Own multipart form, saved immediately and independent of the donation form above.
-function ReceiptFileForm({ d, file }: { d: DonationRow; file?: ReceiptFile }) {
+function ReceiptFileForm({ d, file, returnTo }: { d: DonationRow; file?: ReceiptFile; returnTo?: string }) {
   const pick = "var f=this.files[0],l=this.form.querySelector('[data-name]');l.textContent=f?f.name+' ('+Math.max(1,Math.round(f.size/1024))+' KB)':'';this.form.querySelector('button').disabled=!f";
   return (
     <div class="max-w-xl">
       <div class="divider" />
       <h2 class="font-semibold mb-3">{t("donations.file.title")}</h2>
-      {file && <div class="mb-3"><ReceiptFileCard d={d} file={file} editable /></div>}
-      <form method="post" action={`/donations/${d.id}/receipt-file`} enctype="multipart/form-data" class="space-y-2">
+      {file && <div class="mb-3"><ReceiptFileCard d={d} file={file} editable returnTo={returnTo} /></div>}
+      <form method="post" action={withReturnTo(`/donations/${d.id}/receipt-file`, returnTo)} enctype="multipart/form-data" class="space-y-2">
         <label class="relative flex flex-col items-center gap-1 rounded-box border-2 border-dashed border-base-300 p-6 text-center hover:border-primary focus-within:border-primary">
           <Icon name="icon-[tabler--cloud-upload]" class="h-8 w-8 opacity-60" />
           <span class="font-medium">{t("donations.file.drop")}</span>
@@ -325,7 +326,7 @@ function ReceiptFileForm({ d, file }: { d: DonationRow; file?: ReceiptFile }) {
 }
 
 // Receipt preview + XML button for the donation detail page (open/issued only).
-function ReceiptSection({ d, config, perms }: { d: NonNullable<Awaited<ReturnType<typeof fetchDonation>>>; config: Record<string, string>; perms: Set<string> }) {
+function ReceiptSection({ d, config, perms, returnTo }: { d: NonNullable<Awaited<ReturnType<typeof fetchDonation>>>; config: Record<string, string>; perms: Set<string>; returnTo?: string }) {
   const orgComplete = isOrgConfigCompleteForReceipts(config);
   const missingOrg = new Set(Object.values(missingReceiptFields(config)).flat());
   const p = d.donor.person;
@@ -344,8 +345,8 @@ function ReceiptSection({ d, config, perms }: { d: NonNullable<Awaited<ReturnTyp
   return (
     <Section title={t("donations.receipt.title")} collapsible={false} actions={
       <div class="flex flex-wrap justify-end gap-2">
-        <ReceiptStatusButtons d={d} />
-        <form method="post" action={`/donations/${d.id}/mark-issued`}>
+        <ReceiptStatusButtons d={d} returnTo={returnTo} />
+        <form method="post" action={withReturnTo(`/donations/${d.id}/mark-issued`, returnTo)}>
           <button type="submit" class="btn btn-primary btn-sm" disabled={!orgComplete} title={t(issued ? "donations.receipt.downloadHint" : "donations.receipt.generateHint")} aria-label={mainLabel}>
             <ActionContent icon="icon-[tabler--download]" label={mainLabel} variant="primary" />
           </button>
@@ -538,10 +539,10 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
         </thead>
         <tbody>
           {pageDonorRows.map((r) => (
-            <tr key={r.donor.id} class={`cursor-pointer hover${r.count === 0 ? " opacity-60" : ""}`} onclick={`window.location='/donors/${r.donor.id}'`}>
+            <tr key={r.donor.id} class={`cursor-pointer hover${r.count === 0 ? " opacity-60" : ""}`} onclick={rowClick(`/donors/${r.donor.id}`, true)}>
               <td class="max-md:font-semibold"><MemberLink memberId={r.donor.person.member?.id} canLink={canLink}>{recipientName(r.donor.person)}</MemberLink><MemberMark memberId={r.donor.person.member?.id} canLink={canLink} /></td>
               <td data-label={t("donors.table.address")} data-empty={!(r.donor.person.street || r.donor.person.houseNumber || r.donor.person.zip || r.donor.person.city) || undefined} class="hidden md:table-cell"><Address p={r.donor.person} /></td>
-              <td data-label={t("donations.table.count")} class="text-right"><RowLink href={`/donors/${r.donor.id}`}>{r.count}</RowLink></td>
+              <td data-label={t("donations.table.count")} class="text-right"><RowLink href={`/donors/${r.donor.id}`} ret>{r.count}</RowLink></td>
               <td data-label={t("donations.table.amount")} class="text-right whitespace-nowrap">{r.count ? eur(r.cents) : "–"}</td>
               <td data-label={t("donations.table.last")} data-empty={!r.last || undefined} class="hidden sm:table-cell">{r.last ? formatDate(r.last) : "–"}</td>
             </tr>
@@ -562,8 +563,8 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
         </thead>
         <tbody>
           {pageRows.map((d) => (
-            <tr key={d.id} class="cursor-pointer hover max-md:grid-cols-[1fr_auto]" onclick={`window.location='/donations/${d.id}'`}>
-              <td class="max-md:col-start-1 max-md:row-start-2 max-md:text-sm max-md:opacity-60"><RowLink href={`/donations/${d.id}`}>{formatDate(d.date)}</RowLink>{withFile.has(d.id) && <span class="md:hidden ml-2" title={t("donations.file.attached")}><Icon name="icon-[tabler--paperclip]" class="w-4 h-4 align-text-bottom" /></span>}</td>
+            <tr key={d.id} class="cursor-pointer hover max-md:grid-cols-[1fr_auto]" onclick={rowClick(`/donations/${d.id}`, true)}>
+              <td class="max-md:col-start-1 max-md:row-start-2 max-md:text-sm max-md:opacity-60"><RowLink href={`/donations/${d.id}`} ret>{formatDate(d.date)}</RowLink>{withFile.has(d.id) && <span class="md:hidden ml-2" title={t("donations.file.attached")}><Icon name="icon-[tabler--paperclip]" class="w-4 h-4 align-text-bottom" /></span>}</td>
               <td class="max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} /></td>
               <td class="text-right whitespace-nowrap max-md:col-start-2 max-md:row-start-1">{formatAmount(d.amount)}</td>
               <td data-empty={!d.purpose || undefined} class="max-md:col-span-2 max-md:row-start-3 max-md:text-sm">{d.purpose ?? "—"}</td>
@@ -664,6 +665,7 @@ const canDelete = (user: { permissions: Set<string> }, d: { receiptStatus: strin
 // GET /donations/:id — read-only; everyone who can see the list
 donationRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "donations:issue-receipts"]), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const d = await fetchDonation(c.req.param("id"));
   if (!d) return c.notFound();
   const canLink = user.permissions.has("members:read") && (await readableMemberIds(user.memberScope?.read));
@@ -680,9 +682,9 @@ donationRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "d
 
   return c.html(
     <Layout title={t("donations.title")} user={user}>
-      <PageHeader title={<><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations" actions={<>
+      <PageHeader title={<><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations" returnTo={returnTo} actions={<>
         {suggest && <HeaderAction icon="icon-[tabler--wallet]" label={t("cash.donation.book")} class="btn-outline btn-primary" onclick="document.getElementById('cash-book').showModal()" />}
-        <DetailActions editHref={canRecord || canIssue ? `/donations/${d.id}/edit` : undefined} remove={canDelete(user, d) && <form id="donation-delete-form" method="post" action={`/donations/${d.id}/delete`} onsubmit={`return confirm(\'${t("donations.confirmDelete")}\')`}><HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} form="donation-delete-form" class="btn-outline btn-error" /></form>} /></>} />
+        <DetailActions editHref={canRecord || canIssue ? withReturnTo(`/donations/${d.id}/edit`, returnTo) : undefined} remove={canDelete(user, d) && <form id="donation-delete-form" method="post" action={`/donations/${d.id}/delete`} onsubmit={`return confirm(\'${t("donations.confirmDelete")}\')`}><HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} form="donation-delete-form" class="btn-outline btn-error" /></form>} /></>} />
       {cashEntryId && canCashRead && <p class="mb-4"><a href={`/cash?status=booked`} class="badge badge-ghost gap-1"><Icon name="icon-[tabler--wallet]" class="w-3 h-3" />{t("cash.donation.inCash")}</a></p>}
       {suggest && (
         <dialog id="cash-book" class="modal"><div class="modal-box">
@@ -698,7 +700,7 @@ donationRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "d
         </div><form method="dialog" class="modal-backdrop"><button>{t("common.close")}</button></form></dialog>
       )}
       {d.receiptStatus === "issued" && !canIssue && <div class="alert alert-info max-w-xl mb-4">{t("donations.warn.receiptIssued")}</div>}
-      {!showReceipt && <ReceiptStatusActions d={d} canIssue={canIssue} />}
+      {!showReceipt && <ReceiptStatusActions d={d} canIssue={canIssue} returnTo={returnTo} />}
       <ViewGrid>
         <ViewField label={t("donations.form.amount")} value={formatAmount(d.amount)} />
         <ViewField label={t("donations.form.date")} value={formatDate(d.date)} />
@@ -706,8 +708,8 @@ donationRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "d
         <ViewField label={t("donations.form.purpose")} value={d.purpose} />
       </ViewGrid>
       {showReceipt && c.req.query("download") === "1" && <iframe src={`/donations/${d.id}/receipt.xml`} class="hidden" title={t("donations.receipt.title")} />}
-      {showReceipt && <ReceiptSection d={d} config={config} perms={user.permissions} />}
-      {canIssue && <ReceiptFileSection d={d} file={file} canEdit />}
+      {showReceipt && <ReceiptSection d={d} config={config} perms={user.permissions} returnTo={returnTo} />}
+      {canIssue && <ReceiptFileSection d={d} file={file} canEdit returnTo={returnTo} />}
     </Layout>
   );
 });
@@ -715,29 +717,31 @@ donationRoutes.get("/:id", requireAuth(["donations:read", "donations:record", "d
 // GET/POST /donations/:id/edit — donation fields only, donor is fixed once recorded
 donationRoutes.get("/:id/edit", requireAuth(["donations:read", "donations:record", "donations:issue-receipts"]), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const d = await fetchDonation(c.req.param("id"));
   if (!d) return c.notFound();
   const canRecord = user.permissions.has("donations:record");
   const canIssue = user.permissions.has("donations:issue-receipts");
-  if (!canRecord && !canIssue) return c.redirect(`/donations/${d.id}`);
+  if (!canRecord && !canIssue) return c.redirect(withReturnTo(`/donations/${d.id}`, returnTo));
   const file = canIssue ? (await db.select().from(donationReceiptFiles).where(eq(donationReceiptFiles.donationId, d.id)))[0] : undefined;
   const canLink = user.permissions.has("members:read") && (await readableMemberIds(user.memberScope?.read));
 
   return c.html(
     <Layout title={t("donations.title")} user={user}>
-      <PageHeader title={<><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations" subtitle={t("common.requiredLegend")} actions={canRecord ? <FormActions formId="donation-edit-form" cancelHref={`/donations/${d.id}`} /> : <HeaderAction icon="icon-[tabler--arrow-left]" label={t("common.cancel")} href={`/donations/${d.id}`} class="btn-outline" />} />
+      <PageHeader title={<><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={canRecord ? <FormActions formId="donation-edit-form" cancelHref={withReturnTo(`/donations/${d.id}`, returnTo)} /> : <HeaderAction icon="icon-[tabler--arrow-left]" label={t("common.cancel")} href={withReturnTo(`/donations/${d.id}`, returnTo)} class="btn-outline" />} />
       {d.receiptStatus === "issued" && <div class="alert alert-info max-w-xl mb-4">{t("donations.warn.receiptIssued")}</div>}
-      <ReceiptStatusActions d={d} canIssue={canIssue} />
-      {canRecord && <form id="donation-edit-form" method="post" action={`/donations/${d.id}/edit`} class="space-y-4 max-w-xl">
+      <ReceiptStatusActions d={d} canIssue={canIssue} returnTo={returnTo} />
+      {canRecord && <form id="donation-edit-form" method="post" action={withReturnTo(`/donations/${d.id}/edit`, returnTo)} class="space-y-4 max-w-xl">
         <DonationFormFields values={{ amount: Number(d.amount).toFixed(2).replace(".", ","), date: d.date, type: d.type ?? "", purpose: d.purpose ?? "" }} />
       </form>}
-      {canIssue && <ReceiptFileForm d={d} file={file} />}
+      {canIssue && <ReceiptFileForm d={d} file={file} returnTo={returnTo} />}
     </Layout>
   );
 });
 
 donationRoutes.post("/:id/edit", requireAuth("donations:record"), async (c) => {
   const user = c.get("user");
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const d = await fetchDonation(id);
   if (!d) return c.notFound();
@@ -749,8 +753,8 @@ donationRoutes.post("/:id/edit", requireAuth("donations:record"), async (c) => {
   if (Object.keys(errors).length > 0) {
     return c.html(
       <Layout title={t("donations.title")} user={user}>
-        <PageHeader title={<><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations" subtitle={t("common.requiredLegend")} actions={<FormActions formId="donation-edit-form" cancelHref={`/donations/${d.id}`} />} />
-        <form id="donation-edit-form" method="post" action={`/donations/${d.id}/edit`} class="space-y-4 max-w-xl">
+        <PageHeader title={<><MemberLink memberId={d.donor.person.member?.id} canLink={canLink}>{recipientName(d.donor.person)}</MemberLink><MemberMark memberId={d.donor.person.member?.id} canLink={canLink} class="w-6 h-6" /></>} backHref="/donations" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<FormActions formId="donation-edit-form" cancelHref={withReturnTo(`/donations/${d.id}`, returnTo)} />} />
+        <form id="donation-edit-form" method="post" action={withReturnTo(`/donations/${d.id}/edit`, returnTo)} class="space-y-4 max-w-xl">
           <DonationFormFields values={values} errors={errors} />
         </form>
       </Layout>,
@@ -766,7 +770,7 @@ donationRoutes.post("/:id/edit", requireAuth("donations:record"), async (c) => {
   }).where(eq(donations.id, id));
 
   setFlash(c, t("donations.flash.saved"), "success");
-  return c.redirect(`/donations/${id}`);
+  return c.redirect(withReturnTo(`/donations/${id}`, returnTo));
 });
 
 // POST /donations/:id/delete
@@ -777,7 +781,7 @@ donationRoutes.post("/:id/delete", requireAuth("donations:delete"), async (c) =>
   // Issued receipts are tax documents: the donation must stay.
   if (d.receiptStatus === "issued") {
     setFlash(c, t("donations.flash.deleteBlocked"), "error");
-    return c.redirect(`/donations/${id}`);
+    return c.redirect(withReturnTo(`/donations/${id}`, returnToOf(c)));
   }
   await removeReceiptFile(id); // cascade only covers the DB row
   await db.delete(donations).where(eq(donations.id, id));
@@ -809,12 +813,13 @@ donationRoutes.post("/:id/mark-issued", requireAuth("donations:issue-receipts"),
   const d = await fetchDonation(id);
   if (!d) return c.notFound();
   // Same guard as receipt.xml: without complete org data no file can be produced, so don't mark as issued.
-  if (!isOrgConfigCompleteForReceipts(await loadOrgConfig())) return c.redirect(`/donations/${id}`);
+  const returnTo = returnToOf(c);
+  if (!isOrgConfigCompleteForReceipts(await loadOrgConfig())) return c.redirect(withReturnTo(`/donations/${id}`, returnTo));
   if (nextReceiptStatus(d.receiptStatus, "issue")) {
     await db.update(donations).set({ receiptStatus: "issued", receiptIssuedAt: new Date(), issuedBy: user.id }).where(eq(donations.id, id));
   }
   // Page reloads with the new status and starts the download itself (an attachment response would leave the old page standing).
-  return c.redirect(`/donations/${id}?download=1`);
+  return c.redirect(withReturnTo(`/donations/${id}?download=1`, returnTo));
 });
 
 // POST /donations/:id/receipt-status — markNotRequired / reopen / revoke (invalid transitions rejected)
@@ -822,23 +827,24 @@ donationRoutes.post("/:id/receipt-status", requireAuth("donations:issue-receipts
   const id = c.req.param("id");
   const d = await fetchDonation(id);
   if (!d) return c.notFound();
+  const returnTo = returnToOf(c);
   const body = await c.req.parseBody();
   const action = trimmed(body, "action") as ReceiptAction;
   const next = nextReceiptStatus(d.receiptStatus, action);
   if (!next) {
     setFlash(c, t("donations.flash.statusInvalid"), "error");
-    return c.redirect(`/donations/${id}`);
+    return c.redirect(withReturnTo(`/donations/${id}`, returnTo));
   }
   await db.update(donations).set(next === "open" ? { receiptStatus: next, receiptIssuedAt: null, issuedBy: null } : { receiptStatus: next }).where(eq(donations.id, id));
   setFlash(c, t("donations.flash.statusChanged"), "success");
-  return c.redirect(`/donations/${id}`);
+  return c.redirect(withReturnTo(`/donations/${id}`, returnTo));
 });
 
 // ── Receipt file (optional PDF/JPEG/PNG attachment, one per donation) ────────
 
 const fileFail = (c: any, id: string, key: Parameters<typeof t>[0]) => {
   setFlash(c, t(key), "error");
-  return c.redirect(`/donations/${id}/edit`);
+  return c.redirect(withReturnTo(`/donations/${id}/edit`, returnToOf(c)));
 };
 
 donationRoutes.post(
@@ -865,7 +871,7 @@ donationRoutes.post(
       return fileFail(c, id, "donations.file.failed");
     }
     setFlash(c, t("donations.file.saved"), "success");
-    return c.redirect(`/donations/${id}/edit`);
+    return c.redirect(withReturnTo(`/donations/${id}/edit`, returnToOf(c)));
   },
 );
 
@@ -888,5 +894,5 @@ donationRoutes.post("/:id/receipt-file/delete", requireAuth("donations:issue-rec
   await db.delete(donationReceiptFiles).where(eq(donationReceiptFiles.donationId, id));
   await removeReceiptFile(id);
   setFlash(c, t("donations.file.removed"), "success");
-  return c.redirect(`/donations/${id}/edit`);
+  return c.redirect(withReturnTo(`/donations/${id}/edit`, returnToOf(c)));
 });

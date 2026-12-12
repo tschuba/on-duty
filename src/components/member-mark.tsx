@@ -10,5 +10,5 @@ export function MemberMark({ memberId, class: size = "w-4 h-4" }: { memberId: st
 // Name als Link auf die Mitgliederseite, nur mit members:read.
 // stopPropagation: Klick soll nicht die Zeilennavigation (onclick am <tr>) auslösen.
 export function MemberLink({ memberId, canLink, children }: { memberId: string | null | undefined; canLink: boolean | ((id: string | null | undefined) => boolean); children?: any }) {
-  return memberId && (typeof canLink === "function" ? canLink(memberId) : canLink) ? <a href={`/members/${memberId}`} class="link link-hover" onclick="event.stopPropagation()">{children}</a> : <>{children}</>;
+  return memberId && (typeof canLink === "function" ? canLink(memberId) : canLink) ? <a href={`/members/${memberId}`} data-return class="link link-hover" onclick="event.stopPropagation()">{children}</a> : <>{children}</>;
 }

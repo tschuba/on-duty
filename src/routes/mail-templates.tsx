@@ -22,6 +22,7 @@ import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { PERMISSION_LABELS } from "../components/permission-badges.js";
 import type { CustomMeta } from "../db/schema/mail.js";
 import { t } from "../i18n/index.js";
+import { safeReturnTo } from "../lib/return-to.js";
 import { Icon } from "../components/icon.js";
 import { countMails, customRecipients, isSending, startCustomMail } from "../lib/custom-mail.js";
 import { isSmtpConfigured } from "../lib/mail.js";
@@ -54,7 +55,7 @@ async function load(user: Variables["user"], key: string, forSend = false): Prom
   return tpl;
 }
 // ?from nur als interner Pfad ("/x", nicht "//x" oder "/\\x"), sonst Liste.
-const backTo = (from?: string) => (from && /^\/(?![/\\])/.test(from) ? from : "/mail/templates");
+const backTo = (returnTo?: string) => safeReturnTo(returnTo) ?? "/mail/templates";
 const stamp = (u: { updatedAt: Date; updatedBy: string | null }) => ({
   name: u.updatedBy ?? t("mailTemplates.unknownUser" as never), date: formatDay(u.updatedAt, env.APP_TIMEZONE).replace(/^[^,]*,\s*/, ""),
 });
@@ -400,7 +401,7 @@ function Editor({ user, back, tpl, values, errors, expected, conflict, cf }: { u
   );
 }
 
-const fromQs = (back: string) => (back === "/mail/templates" ? "" : `?from=${encodeURIComponent(back)}`);
+const fromQs = (back: string) => (back === "/mail/templates" ? "" : `?returnTo=${encodeURIComponent(back)}`);
 const readForm = async (c: any) => {
   const f = await c.req.parseBody();
   return { subject: String(f.subject ?? "").trim(), body: String(f.body ?? "").replace(/\r\n/g, "\n"), expected: String(f.updatedAt ?? "") };
@@ -451,7 +452,7 @@ async function renderCustom(c: any, tpl: TemplateView, d: CustomFormData | null,
     perms: d?.perms ?? tpl.editPermissions, topics: isNew ? await listTopics() : [], grantable: grantable(user),
   };
   const values = d ?? (isNew ? { ...tpl.system, subject: "[{{org.name}}] " } : { ...tpl.system, subject: `${tpl.prefix ? `${tpl.prefix} ` : ""}${tpl.system.subject}` });
-  return c.html(<Editor user={user} back={backTo(c.req.query("from"))} tpl={tpl} values={values} errors={errors} expected={d?.expected ?? cur?.updatedAt.toISOString() ?? ""} conflict={status === HTTP_STATUS.CONFLICT} cf={form} />, status);
+  return c.html(<Editor user={user} back={backTo(c.req.query("returnTo"))} tpl={tpl} values={values} errors={errors} expected={d?.expected ?? cur?.updatedAt.toISOString() ?? ""} conflict={status === HTTP_STATUS.CONFLICT} cf={form} />, status);
 }
 
 const requireCreate = (user: Variables["user"]) => { if (!mayCreate(user)) forbidden(); };
@@ -467,7 +468,7 @@ mailTemplateRoutes.post("/new", async (c) => {
   if (errors.length) return renderCustom(c, tpl, d, true, errors, HTTP_STATUS.UNPROCESSABLE_ENTITY);
   if ((await createCustom(d.key, toInput(d, tpl, true, d.urgent), user.id)) === "conflict") return renderCustom(c, tpl, d, true, [`form: ${t("mailTemplates.custom.err.keyTaken")}`], HTTP_STATUS.CONFLICT);
   setFlash(c, t("mailTemplates.flash.saved"), "success");
-  return c.redirect(`/mail/templates/${d.key}${fromQs(backTo(c.req.query("from")))}`);
+  return c.redirect(`/mail/templates/${d.key}${fromQs(backTo(c.req.query("returnTo")))}`);
 });
 
 // Nur Beispieldaten: Felder mit Beispieltext, sonst hervorgehobener Platzhalter.
@@ -512,7 +513,7 @@ mailTemplateRoutes.get("/:key", async (c) => {
   const tpl = await load(c.get("user"), c.req.param("key"));
   if (tpl.custom) return renderCustom(c, tpl, null, false);
   const cur = tpl.override ?? tpl.system;
-  return c.html(<Editor user={c.get("user")} back={backTo(c.req.query("from"))} tpl={tpl} values={cur} errors={[]} expected={tpl.override?.updatedAt.toISOString() ?? ""} />);
+  return c.html(<Editor user={c.get("user")} back={backTo(c.req.query("returnTo"))} tpl={tpl} values={cur} errors={[]} expected={tpl.override?.updatedAt.toISOString() ?? ""} />);
 });
 
 mailTemplateRoutes.post("/:key", async (c) => {
@@ -524,16 +525,16 @@ mailTemplateRoutes.post("/:key", async (c) => {
     if (errors.length) return renderCustom(c, tpl, d, false, errors, HTTP_STATUS.UNPROCESSABLE_ENTITY);
     if ((await saveCustom(tpl.key, toInput(d, { ...tpl, topic: tpl.custom.topic }, false, d.urgent), user.id, d.expected)) === "conflict") return renderCustom(c, tpl, d, false, [], HTTP_STATUS.CONFLICT);
     setFlash(c, t("mailTemplates.flash.saved"), "success");
-    return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("from")))}`);
+    return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("returnTo")))}`);
   }
   const { subject, body, expected } = await readForm(c);
   const errors = validateTemplate(tpl.key, { prefix: tpl.prefix, subject, body });
   const again = (errs: string[], conflict = false) =>
-    c.html(<Editor user={c.get("user")} back={backTo(c.req.query("from"))} tpl={tpl} values={{ subject, body }} errors={errs} expected={expected} conflict={conflict} />, conflict ? HTTP_STATUS.CONFLICT : HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    c.html(<Editor user={c.get("user")} back={backTo(c.req.query("returnTo"))} tpl={tpl} values={{ subject, body }} errors={errs} expected={expected} conflict={conflict} />, conflict ? HTTP_STATUS.CONFLICT : HTTP_STATUS.UNPROCESSABLE_ENTITY);
   if (errors.length) return again(errors);
   if ((await saveOverride(tpl, { subject, body }, user.id, expected)) === "conflict") return again([], true);
   setFlash(c, t("mailTemplates.flash.saved"), "success");
-  return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("from")))}`);
+  return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("returnTo")))}`);
 });
 
 // Nur Beispieldaten: kein Versand, keine Speicherung, keine Fachdaten.
@@ -559,10 +560,10 @@ mailTemplateRoutes.post("/:key/preview", async (c) => {
 mailTemplateRoutes.post("/:key/delete", async (c) => {
   const tpl = await load(c.get("user"), c.req.param("key"));
   if (!tpl.custom) return notFound();
-  if (isSending(tpl.key)) { setFlash(c, t("mailTemplates.delete.busy"), "error"); return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("from")))}`); }
+  if (isSending(tpl.key)) { setFlash(c, t("mailTemplates.delete.busy"), "error"); return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("returnTo")))}`); }
   await deleteCustom(tpl.key);
   setFlash(c, t("mailTemplates.flash.deleted"), "success");
-  return c.redirect(backTo(c.req.query("from")));
+  return c.redirect(backTo(c.req.query("returnTo")));
 });
 
 mailTemplateRoutes.post("/:key/reset", async (c) => {
@@ -570,7 +571,7 @@ mailTemplateRoutes.post("/:key/reset", async (c) => {
   if (tpl.custom) return notFound();
   await resetOverride(tpl.key);
   setFlash(c, t("mailTemplates.flash.reset"), "success");
-  return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("from")))}`);
+  return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("returnTo")))}`);
 });
 
 // ---- Manueller Versand (Backlog 156): Recht = editPermissions, alle Felder Pflicht ----------------
@@ -582,7 +583,7 @@ const readSelection = (f: Record<string, unknown>) => asArray(f.status).includes
 
 // Ein Formular: Änderung der Auswahl lädt per GET neu (Zähler, Feldwerte bleiben in der Query), „Versenden“ sendet per POST.
 async function sendForm(c: any, tpl: TemplateView, values: Record<string, string>, sel: ReturnType<typeof readSelection>, errors: string[] = [], status?: number) {
-  const back = backTo(c.req.query("from"));
+  const back = backTo(c.req.query("returnTo"));
   const meta = tpl.custom!.meta;
   const recipients = await customRecipients(tpl.custom!.topic, sel, !!meta.urgent);
   const counts = { ...countRecipients(recipients), ...countMails(recipients) };
@@ -603,7 +604,7 @@ async function sendForm(c: any, tpl: TemplateView, values: Record<string, string
         {errors.length > 0 && <div role="alert" class="alert alert-error mb-4"><ul>{errors.map((e) => <li>{e}</li>)}</ul></div>}
         {!smtp && <div role="alert" class="alert alert-warning mb-4">{t("mailTemplates.send.noSmtp")}</div>}
         <form id="send-form" method="get" action={action} class="space-y-4" onchange="if(event.target.closest('[data-sel]'))this.submit()">
-          {back !== "/mail/templates" && <input type="hidden" name="from" value={back} />}
+          {back !== "/mail/templates" && <input type="hidden" name="returnTo" value={back} />}
           <FieldGroup legend={t("mailTemplates.send.selection")}>
             <p class="text-sm opacity-70">{meta.urgent ? t("mailTemplates.send.urgent") : t("mailTemplates.send.selection.hint")}</p>
             <div class="join flex-wrap" data-sel>
@@ -686,13 +687,13 @@ mailTemplateRoutes.post("/:key/send", async (c) => {
   if (res === "invalid") return fail(t("mailTemplates.send.invalid"), HTTP_STATUS.UNPROCESSABLE_ENTITY);
   if (res === "none") return fail(t("mailTemplates.send.noRecipients"), HTTP_STATUS.UNPROCESSABLE_ENTITY);
   setFlash(c, T("mailTemplates.send.started", { count: res }), "success");
-  return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("from")))}`);
+  return c.redirect(`/mail/templates/${tpl.key}${fromQs(backTo(c.req.query("returnTo")))}`);
 });
 
 // Versandprotokoll der Vorlage: Zähler und die letzten Einträge je Person (mail_log trägt nur den key).
 mailTemplateRoutes.get("/:key/log", async (c) => {
   const tpl = await load(c.get("user"), c.req.param("key"), true);
-  const back = backTo(c.req.query("from"));
+  const back = backTo(c.req.query("returnTo"));
   const where = eq(mailLog.template, tpl.key);
   const [rows, totals] = await Promise.all([
     db.select({ status: mailLog.status, at: mailLog.sentAt, firstName: persons.firstName, lastName: persons.lastName }).from(mailLog)

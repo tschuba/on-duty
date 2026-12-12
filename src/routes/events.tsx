@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
-import { RowLink } from "../components/row-link.js";
+import { RowLink, rowClick } from "../components/row-link.js";
+import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { events, eventRsvps, eventTags, mailLog, members, persons } from "../db/schema/index.js";
@@ -221,7 +222,7 @@ function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: str
         return (
           <div data-date={day} data-month={month} class="scroll-mt-[var(--ev-off,5rem)] mb-6 rounded-box">
             {heading && <h2 class="text-xl font-bold mt-4 mb-3">{new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${day}T12:00:00Z`))}</h2>}
-            <div class={`flex gap-3 sm:gap-4 py-1 ${linked ? "cursor-pointer" : ""}`} onclick={linked ? `location.href='/events/${ev.id}'` : undefined}>
+            <div class={`flex gap-3 sm:gap-4 py-1 ${linked ? "cursor-pointer" : ""}`} onclick={linked ? rowClick(`/events/${ev.id}`, true) : undefined}>
               <div class={`relative rounded-box shrink-0 w-14 sm:w-16 h-16 self-start flex flex-col items-center justify-center leading-tight ${linked && ev.visibility !== "public" ? "border-2 border-primary text-primary" : "bg-primary text-primary-content"}`}>
                 <span class="text-xl sm:text-2xl font-bold">{Number(day.slice(8, 10))}</span>
                 <span class="text-xs uppercase">{MONTH_ABBR[monthIdx]}</span>
@@ -229,7 +230,7 @@ function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: str
               </div>
               <div class="min-w-0 space-y-1 lg:space-y-1.5">
                 {linked && <div class={`text-xs font-bold uppercase tracking-wider ${ev.visibility === "public" ? "text-primary" : "opacity-60"}`}>{t(ev.visibility === "public" ? "events.form.visibility.public" : "events.visibility.internal")}</div>}
-                <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{linked ? <RowLink href={`/events/${ev.id}`}>{ev.title}</RowLink> : ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}</div>
+                <div class="font-medium lg:text-lg"><span class={ev.cancelledAt ? "line-through" : ""}>{linked ? <RowLink href={`/events/${ev.id}`} ret>{ev.title}</RowLink> : ev.title}</span>{ev.cancelledAt && <span class="badge badge-sm badge-error ml-2">{t("events.cancelled")}</span>}{orphanMembers && <span class="badge badge-sm badge-warning ml-2">{t("events.orphanMembers")}</span>}</div>
                 <div class="text-sm opacity-70"><EventTimeLabel ev={ev} tz={tz} card />{(ev.location || ev.latitude != null) && <> · <EventPlace ev={ev} /></>}</div>
                 <RsvpLine ev={ev} />
                 {ev.description && <p class="text-sm opacity-70 line-clamp-3">{ev.description}</p>}
@@ -1057,6 +1058,7 @@ eventRoutes.get("/:id/ics", requireAuth(), async (c) => {
 
 eventRoutes.get("/:id", requireAuth(), async (c) => {
   const user = c.get("user")!;
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const ev = await db.query.events.findFirst({ where: and(eq(events.id, id), visibilityCondition(user)), with: { tags: true, invitees: true } });
   if (!ev) return c.notFound();
@@ -1083,9 +1085,9 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
   return c.html(
     <Layout title={ev.title} user={user}>
       <div class={`max-w-2xl mx-auto${aushang ? " print-page" : ""}`}>
-      {notify && <MailChoiceDialog id="notify-dialog" auto dismiss action={`/events/${ev.id}/notify`} title={t("events.notify.title")} sections={[{ title: t("events.notify.kind.created"), recipients: notify.recipients }]} defaultSend />}
-      {canManage && askMail && <MailChoiceDialog id="cancel-dialog" action={`/events/${ev.id}/${cancelKind}`} title={t(ev.cancelledAt ? "events.notify.uncancelTitle" : "events.notify.cancelTitle", { title: ev.title })} sections={[{ title: t(ev.cancelledAt ? "events.notify.kind.uncancelled" : "events.notify.kind.cancelled"), recipients: cancelRecipients }]} defaultSend={false} />}
-      <PageHeader title={<><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-error ml-2 align-middle">{t("events.cancelled")}</span>}</>} backHref="/events" actions={<DetailActions editHref={canManage ? `/events/${ev.id}/edit` : undefined} remove={<ActionMenu items={[canManage && { icon: "icon-[tabler--mailbox]", label: t("events.mailLog.link"), href: `/events/${ev.id}/mail-log`, class: "btn-outline" }, cancelAction, deleteAction]} hideLabel="@max-3xl:hidden" />} />} />
+      {notify && <MailChoiceDialog id="notify-dialog" auto dismiss action={withReturnTo(`/events/${ev.id}/notify`, returnTo)} title={t("events.notify.title")} sections={[{ title: t("events.notify.kind.created"), recipients: notify.recipients }]} defaultSend />}
+      {canManage && askMail && <MailChoiceDialog id="cancel-dialog" action={withReturnTo(`/events/${ev.id}/${cancelKind}`, returnTo)} title={t(ev.cancelledAt ? "events.notify.uncancelTitle" : "events.notify.cancelTitle", { title: ev.title })} sections={[{ title: t(ev.cancelledAt ? "events.notify.kind.uncancelled" : "events.notify.kind.cancelled"), recipients: cancelRecipients }]} defaultSend={false} />}
+      <PageHeader title={<><span class={ev.cancelledAt ? "line-through" : ""}>{ev.title}</span>{ev.cancelledAt && <span class="badge badge-error ml-2 align-middle">{t("events.cancelled")}</span>}</>} backHref="/events" returnTo={returnTo} actions={<DetailActions editHref={canManage ? withReturnTo(`/events/${ev.id}/edit`, returnTo) : undefined} remove={<ActionMenu items={[canManage && { icon: "icon-[tabler--mailbox]", label: t("events.mailLog.link"), href: withReturnTo(`/events/${ev.id}/mail-log`, returnTo), class: "btn-outline" }, cancelAction, deleteAction]} hideLabel="@max-3xl:hidden" />} />} />
       <div class="mb-4">
         <VisibilityBadge visibility={ev.visibility as Visibility} />
         {ev.visibility === "public" && <p class="text-sm opacity-70 mt-1">{publicEnabled ? <>{t("events.detail.publicHint")} <a href="/events/public" class="link link-primary">{t("events.publicLink")}</a>.</> : t("events.form.visibility.public.warnDisabled")}</p>}
@@ -1121,15 +1123,16 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
 
 eventRoutes.get("/:id/edit", requireAuth(), async (c) => {
   const user = c.get("user")!;
+  const returnTo = returnToOf(c);
   const ev = await fetchEventForEdit(c.req.param("id"));
   if (!ev) return c.notFound();
-  if (!user.permissions.has("events:manage")) return c.redirect(`/events/${ev.id}`);
+  if (!user.permissions.has("events:manage")) return c.redirect(withReturnTo(`/events/${ev.id}`, returnTo));
   const tz = resolveTimezone(c);
   const invitees = await loadMemberNames(ev.invitees.map((x) => x.memberId));
   return c.html(
     <Layout title={t("events.form.editTitle")} user={user}>
       <div class="max-w-2xl mx-auto">
-      <PageHeader title={t("events.form.editTitle")} backHref="/events" actions={<FormActions formId="event-form" cancelHref={`/events/${ev.id}`} />} />
+      <PageHeader title={t("events.form.editTitle")} backHref="/events" returnTo={returnTo} actions={<FormActions formId="event-form" cancelHref={withReturnTo(`/events/${ev.id}`, returnTo)} />} />
       <EventForm values={toEventFormValues(ev, tz)} errors={{}} invitees={invitees} tz={tz} rsvpTable={ev.rsvpEnabled} />
       <TagSuggestions {...user} />
       {ev.rsvpEnabled && <RsvpSection ev={ev} user={user} tz={tz} edit />}
@@ -1140,6 +1143,7 @@ eventRoutes.get("/:id/edit", requireAuth(), async (c) => {
 
 eventRoutes.post("/:id/edit", manage, async (c) => {
   const user = c.get("user")!;
+  const returnTo = returnToOf(c);
   const id = c.req.param("id");
   const existing = await fetchEventForEdit(id);
   if (!existing) return c.notFound();
@@ -1154,7 +1158,7 @@ eventRoutes.post("/:id/edit", manage, async (c) => {
     return c.html(
       <Layout title={t("events.form.editTitle")} user={user}>
         <div class="max-w-2xl mx-auto">
-        <PageHeader title={t("events.form.editTitle")} backHref="/events" actions={<FormActions formId="event-form" cancelHref={`/events/${id}`} />} />
+        <PageHeader title={t("events.form.editTitle")} backHref="/events" returnTo={returnTo} actions={<FormActions formId="event-form" cancelHref={withReturnTo(`/events/${id}`, returnTo)} />} />
         <EventForm values={values} errors={result.errors} invitees={invitees} tz={tz} />
         <TagSuggestions {...user} />
         </div>
@@ -1177,7 +1181,7 @@ eventRoutes.post("/:id/edit", manage, async (c) => {
     if (added.length) sections.push({ title: t("events.notify.kind.invited"), recipients: all.filter((r) => added.includes(r.memberId)) });
     return c.html(
       <Layout title={t("events.form.editTitle")} user={user}>
-        <MailChoiceDialog id="notify-dialog" open action={`/events/${id}/edit`} fields={body} title={t("events.notify.title")} sections={sections} defaultSend={false} backHref={`/events/${id}`} />
+        <MailChoiceDialog id="notify-dialog" open action={withReturnTo(`/events/${id}/edit`, returnTo)} fields={body} title={t("events.notify.title")} sections={sections} defaultSend={false} backHref={withReturnTo(`/events/${id}`, returnTo)} />
       </Layout>,
     );
   }
@@ -1195,7 +1199,7 @@ eventRoutes.post("/:id/edit", manage, async (c) => {
     if (updated) sendChangeMails(updated, { changes, added });
   }
   setFlash(c, t("events.form.saved"), "success");
-  return c.redirect(`/events/${id}`);
+  return c.redirect(withReturnTo(`/events/${id}`, returnTo));
 });
 
 eventRoutes.post("/:id/delete", manage, async (c) => {
@@ -1365,6 +1369,7 @@ async function deliveryByMember(ev: Event) {
 
 // GET /events/:id/mail-log — Versandprotokoll des Termins (alle Vorlagen, neueste zuerst).
 eventRoutes.get("/:id/mail-log", manage, async (c) => {
+  const returnTo = returnToOf(c);
   const ev = await db.query.events.findFirst({ where: eq(events.id, c.req.param("id")) });
   if (!ev) return c.notFound();
   const rows = await db.select({ status: mailLog.status, template: mailLog.template, at: mailLog.sentAt, firstName: persons.firstName, lastName: persons.lastName }).from(mailLog)
@@ -1373,7 +1378,7 @@ eventRoutes.get("/:id/mail-log", manage, async (c) => {
   return c.html(
     <Layout title={ev.title} user={c.get("user")!}>
       <div class="max-w-2xl mx-auto">
-        <PageHeader title={t("events.mailLog.title", { title: ev.title })} backHref={`/events/${ev.id}`} actions={<CatchUpButton ev={ev} header />} />
+        <PageHeader title={t("events.mailLog.title", { title: ev.title })} backHref={withReturnTo(`/events/${ev.id}`, returnTo)} actions={<CatchUpButton ev={ev} header />} />
         {!rows.length ? <p class="opacity-70">{t("events.mailLog.empty")}</p> : (
           <div class="overflow-x-auto"><table class="table table-zebra w-full">
             <thead><tr><th>{t("mailTemplates.log.col.when")}</th><th>{t("mailTemplates.log.col.person")}</th><th>{t("events.mailLog.template")}</th><th class="text-center">{t("mailTemplates.log.col.status")}</th></tr></thead>
@@ -1391,12 +1396,13 @@ eventRoutes.get("/:id/mail-log", manage, async (c) => {
 
 // POST /events/:id/notify — „Neuer Termin“ (Anlegen/Nachholen), Versand im Hintergrund.
 eventRoutes.post("/:id/notify", manage, async (c) => {
+  const returnTo = returnToOf(c);
   const ev = await db.query.events.findFirst({ where: eq(events.id, c.req.param("id")) });
   if (!ev) return c.notFound();
   if (!isSmtpConfigured()) setFlash(c, t("events.notify.noSmtp"), "error");
   else if (await startEventMails(ev)) setFlash(c, t("events.notify.sent"), "success");
   else setFlash(c, t("events.notify.already"), "error");
-  return c.redirect(`/events/${ev.id}`);
+  return c.redirect(withReturnTo(`/events/${ev.id}`, returnTo));
 });
 
 // ── Terminabsage ─────────────────────────────────────────────────────────────
@@ -1404,12 +1410,13 @@ eventRoutes.post("/:id/notify", manage, async (c) => {
 for (const [path, cancelledAt] of [["cancel", () => now()], ["uncancel", () => null]] as const) {
   eventRoutes.post(`/:id/${path}`, manage, async (c) => {
     const id = c.req.param("id");
+    const returnTo = returnToOf(c);
     const { notify } = await c.req.parseBody();
     const [row] = await db.update(events).set({ cancelledAt: cancelledAt() }).where(eq(events.id, id)).returning();
     if (!row) return c.notFound();
     if (notify === "send" && isSmtpConfigured()) sendChangeMails(row, { cancel: path === "cancel" ? "cancelled" : "uncancelled" });
-    if (c.req.header("HX-Request")) { c.header("HX-Redirect", `/events/${id}`); return c.body(null, 204); }
-    return c.redirect(`/events/${id}`);
+    if (c.req.header("HX-Request")) { c.header("HX-Redirect", withReturnTo(`/events/${id}`, returnTo)); return c.body(null, 204); }
+    return c.redirect(withReturnTo(`/events/${id}`, returnTo));
   });
 }
 
