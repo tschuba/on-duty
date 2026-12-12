@@ -189,6 +189,21 @@
   color: var(--color-primary-content);
 }
 
+/* Saison-Dekoration Schnee (src/lib/seasons.ts, src/browser/snow.ts). Opt-out per <html data-decoration="off"> oder prefers-reduced-motion. */
+:root { --snow: #f3f8ff; --snow-top: #d3e1f2; --snow-flake: #a9c6ea; --snow-flake-glow: 0 0 4px rgb(91 143 208 / 0.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow: #eef3fa; --snow-top: #9fb3cc; --snow-flake: #fff; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); } }
+:root[data-theme="dark"] { --snow: #eef3fa; --snow-top: #9fb3cc; --snow-flake: #fff; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); }
+.snow-cover { position: absolute; inset: 100% 0 auto 0; height: 2rem; pointer-events: none; filter: drop-shadow(0 1px 0 rgb(42 82 128 / 0.55)) drop-shadow(0 3px 4px rgb(42 82 128 / 0.35)); }
+.snow-cover svg { display: block; width: 100%; height: 100%; }
+#snow { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; } /* unter Toasts und Menüs (z-50) */
+.snow-flake { position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--snow-flake); opacity: var(--o); box-shadow: var(--snow-flake-glow); filter: blur(var(--bl, 0)); will-change: transform; animation: snow-fall var(--d) linear var(--dl) infinite, snow-sway var(--sw) ease-in-out var(--dl) infinite alternate; }
+@keyframes snow-fall { to { top: calc(100vh + 12px); } }
+@keyframes snow-sway { from { transform: translateX(calc(var(--a) * -1)); } to { transform: translateX(var(--a)); } }
+:root[data-snow-paused] .snow-flake { animation-play-state: paused; }
+:root[data-decoration="off"] .snow-cover, :root[data-decoration="off"] #snow { display: none; }
+@media (prefers-reduced-motion: reduce) { #snow { display: none; } }
+@media print { .snow-cover, #snow { display: none; } }
+
 /* Sticky-Offsets: Hauptnav (daisyUI navbar = 4rem). */
 :root {
   --nav-h: 4rem;

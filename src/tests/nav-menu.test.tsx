@@ -23,6 +23,8 @@ vi.mock("../db/index.js", () => ({
 }));
 
 vi.mock("../lib/inventory.js", () => ({ countOverdueInspections: async () => 0 }));
+// Saison-Dekoration liest die Einstellungen aus der DB; hier geht es nur um die Navigationszähler.
+vi.mock("../lib/decoration.js", () => ({ loadDecoration: async () => null }));
 
 let pendingRsvps = 0;
 vi.mock("../lib/events.js", () => ({ countPendingRsvps: async () => pendingRsvps }));

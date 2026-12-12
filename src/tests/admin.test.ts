@@ -12,6 +12,7 @@ import {
   appRolePermissions,
   userAppRoles,
   orgConfig,
+  appSettings,
 } from "../db/schema/index.js";
 import { t } from "../i18n/index.js";
 import { formBody } from "./test-utils.js";
@@ -844,6 +845,31 @@ describe("GET /config", () => {
     expect(html).toContain('form="config-form"');
   });
 
+  it("renders the decoration setting as a select with both modes, auto preselected", async () => {
+    const html = await (await adminRoutes.request("/config")).text();
+    const select = html.match(/<select[^>]*name="decoration"[^>]*>(.*?)<\/select>/s)![1];
+    expect(select).toContain('value="auto" selected');
+    expect(select).toContain("Automatisch (nach Jahreszeit)");
+    expect(select).toMatch(/value="off"(?! selected)/);
+    expect(select).toContain(">Aus<");
+  });
+});
+
+describe("POST /config — decoration", () => {
+  const post = (body: Record<string, string>) =>
+    adminRoutes.request("/config", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body).toString() });
+  const saved = () => Object.fromEntries(insertCalls.filter((c) => c.table === appSettings).map((c) => [c.values.key, c.values.value]));
+
+  it("stores the chosen mode", async () => {
+    const res = await post({ decoration: "off" });
+    expect(res.status).toBe(302);
+    expect(saved().decoration).toBe("off");
+  });
+
+  it("falls back to auto for an unknown value", async () => {
+    await post({ decoration: "confetti" });
+    expect(saved().decoration).toBe("auto");
+  });
 });
 
 describe("PERMISSION_AREAS", () => {

@@ -4,14 +4,17 @@ import { appSettings, appRoles, appRolePermissions } from "../db/schema/index.js
 
 // Writable runtime settings (/admin/config). Env values stay read-only there.
 // Add a new setting by adding one entry here — the UI and the POST handler are generic.
-export type SettingType = "boolean" | "role" | "number";
+export type SettingType = "boolean" | "role" | "number" | "select";
+export const DECORATION_MODES = ["auto", "off"] as const;
 export const SETTINGS = [
   { key: "registrationEnabled", type: "boolean", default: "false" },
   { key: "registrationAutoApprove", type: "boolean", default: "false" },
   { key: "registrationDefaultRoleId", type: "role", default: "" },
   { key: "eventsPublicEnabled", type: "boolean", default: "false" },
   { key: "loanRequestRetentionDays", type: "number", default: "90" },
-] as const satisfies readonly { key: string; type: SettingType; default: string }[];
+  // Saisonschmuck (src/lib/seasons.ts): "auto" = im Zeitraum der jeweiligen Saison, "off" = nie.
+  { key: "decoration", type: "select", default: "auto", options: DECORATION_MODES },
+] as const satisfies readonly { key: string; type: SettingType; default: string; options?: readonly string[] }[];
 export type SettingKey = (typeof SETTINGS)[number]["key"];
 
 export async function getSettings(): Promise<Record<SettingKey, string>> {
@@ -40,6 +43,7 @@ export async function parseSettingsForm(
   for (const s of SETTINGS) {
     const raw = body[s.key];
     values[s.key] = s.type === "boolean" ? (raw === "1" ? "true" : "false") : String(raw ?? "").trim() || s.default;
+    if (s.type === "select" && !(s.options as readonly string[]).includes(values[s.key])) values[s.key] = s.default;
   }
   if (values.registrationDefaultRoleId) {
     const r = await roleOk(values.registrationDefaultRoleId);
