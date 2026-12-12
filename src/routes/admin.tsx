@@ -1054,7 +1054,7 @@ adminRoutes.get("/config", guard, async (c) => {
   ]);
   const rows = [
     ...ENV_META.map(({ key, value }) => ({ key, writable: false as const, value: value ?? null })),
-    ...SETTINGS.map((s) => ({ key: s.key, writable: true as const, type: s.type, value: settings[s.key] })),
+    ...SETTINGS.map((s) => ({ key: s.key, writable: true as const, type: s.type, value: settings[s.key], options: "options" in s ? (s.options as readonly string[]) : [] })),
   ];
   return c.html(
     <Layout title={t("admin.config.title")} user={user}>
@@ -1096,6 +1096,12 @@ adminRoutes.get("/config", guard, async (c) => {
                       <input type="checkbox" class="toggle" name={r.key} value="1" checked={r.value === "true"} />
                     ) : r.type === "number" ? (
                       <input type="number" min="1" class="input input-sm" name={r.key} value={r.value} />
+                    ) : r.type === "select" ? (
+                      <select name={r.key} class="select select-sm">
+                        {r.options.map((o) => (
+                          <option value={o} selected={o === r.value}>{t(`admin.config.option.${r.key}.${o}` as never)}</option>
+                        ))}
+                      </select>
                     ) : (
                       <select name={r.key} class="select-sm">
                         <option value="">{t("admin.config.noRole")}</option>

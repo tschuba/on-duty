@@ -60,6 +60,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/snow.ts`],
+  outfile: `${root}public/js/snow.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/busy.ts`],
   outfile: `${root}public/js/busy.min.js`,
   bundle: true,

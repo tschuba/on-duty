@@ -41,6 +41,7 @@ export const de = {
   "common.theme.auto": "System",
   "common.theme.light": "Hell",
   "common.theme.dark": "Dunkel",
+  "common.decoration": "Festliche Dekoration",
   "common.required": "Pflichtfeld",
   "common.requiredLegend": "* Pflichtfeld",
   "common.member": "Mitglied",
@@ -1953,6 +1954,9 @@ export const de = {
   "admin.config.desc.registrationDefaultRoleId": "Rolle für automatisch freigegebene Registrierungen (muss mindestens ein Recht haben).",
   "admin.config.desc.eventsPublicEnabled": "Öffentlichen Kalender unter /events/public anzeigen (auch in /events einstellbar).",
   "admin.config.desc.loanRequestRetentionDays": "Tage, nach denen abgelehnte Verleih-Anfragen gelöscht werden.",
+  "admin.config.desc.decoration": "Saisonschmuck (z. B. Schneefall vom 1. Advent bis 6. Januar). Nutzer können ihn im Konto-Menü für sich abschalten.",
+  "admin.config.option.decoration.auto": "Automatisch (nach Jahreszeit)",
+  "admin.config.option.decoration.off": "Aus",
   // ── Import (fwportal) ───────────────────────────────────────────────────────
   "import.assignments.assumedHint": "fwportal liefert keinen Funktionsbeginn. Die Daten mit Badge „angenommen“ sind eine Annahme (Vorbelegung = Importdatum bzw. Eintritt) und sollten geprüft werden.",
   "import.assignments.confirm": "Funktionsbeginn geprüft ({count} angenommene Werte)",

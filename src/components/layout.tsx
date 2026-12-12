@@ -15,6 +15,7 @@ import { SOURCE_REPO_URL } from "../lib/constants.js";
 import { Icon } from "./icon.js";
 import { getContext } from "hono/context-storage";
 import { countCashAttention } from "../lib/cash.js";
+import { loadDecoration } from "../lib/decoration.js";
 import { GlobalSearch, GLOBAL_SEARCH_SCRIPT } from "./global-search.js";
 import { Menu } from "./menu.js";
 import { AdminMenuItems, attentionItems, CountBadge, NavMenu, type NavCounts, NAV_SCRIPT, NAV_STATE_SCRIPT } from "./nav-menu.js";
@@ -70,6 +71,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
 
   const initials = (user?.name ?? "").trim().split(/\s+/).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
   const brand = user ? "on-duty" : (await loadOrgNameSafe()) || "on-duty";
+  const decoration = await loadDecoration();
 
   return (
   <>
@@ -79,7 +81,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title ? `${title} · ${brand}` : brand}</title>
-      <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t${decoration ? `;if(localStorage.getItem("decoration")==="off")document.documentElement.dataset.decoration="off"` : ""}}catch(e){}` }} />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       <link rel="manifest" href="/manifest.webmanifest" />
@@ -91,6 +93,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       <script src="/js/htmx.min.js" />
       <script src="/js/busy.min.js" defer />
       <script src="/js/menu.min.js" defer />
+      {decoration === "snow" && <script src="/js/snow.min.js" defer />}
       {user && readDsn() && <script src="/js/sentry.min.js" />}
     </head>
     <body class="bg-base-100 min-h-dvh flex flex-col" ontouchstart="">
@@ -172,6 +175,14 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                     </div>
                   </div>
                 </li>
+                {decoration && (
+                  <li class="hover:bg-transparent">
+                    <label class="flex min-h-12 w-full cursor-pointer flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
+                      <span>{t("common.decoration")}</span>
+                      <input type="checkbox" class="toggle toggle-sm" data-decoration-toggle checked onchange="try{this.checked?localStorage.removeItem('decoration'):localStorage.setItem('decoration','off')}catch(e){};document.documentElement.dataset.decoration=this.checked?'':'off'" />
+                    </label>
+                  </li>
+                )}
                 {counts && <AdminMenuItems user={user} counts={counts} />}
                 <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
                   <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
@@ -184,7 +195,13 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           </div>
         )}
         <i class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" aria-hidden="true" />
+        {decoration === "snow" && (
+          <div class="snow-cover" aria-hidden="true">
+            <svg preserveAspectRatio="none"><defs><linearGradient id="snow-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="22"><stop offset="0" stop-color="var(--snow-top)" /><stop offset=".55" stop-color="var(--snow)" /></linearGradient></defs><path id="snow-cover-path" fill="url(#snow-grad)" /></svg>
+          </div>
+        )}
       </nav>
+      {decoration === "snow" && <div id="snow" aria-hidden="true" />}
       <div class="relative flex-1 flex flex-col">
         <main id="busy-main" class="container mx-auto px-4 py-6 flex-1 flex flex-col">{children}</main>
         <div id="busy-overlay" hidden data-aborted={t("common.busy.aborted")} data-error={t("common.busy.failed")} data-http-error={t("common.busy.httpError")} class="busy-overlay">
