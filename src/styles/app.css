@@ -190,7 +190,7 @@
 }
 
 /* Saison-Dekoration Schnee (src/lib/seasons.ts, src/browser/snow.ts). Opt-out per <html data-decoration="off"> oder prefers-reduced-motion. */
-:root { --snow: #f3f8ff; --snow-top: #d3e1f2; --snow-flake: #a9c6ea; --snow-flake-glow: 0 0 4px rgb(91 143 208 / 0.5); --snow-edge: rgb(42 82 128 / 0.55); --snow-drop: rgb(42 82 128 / 0.35); }
+:root { --snow: #f8f9fb; --snow-top: #e4e9ef; --snow-flake: #b9cbe3; --snow-flake-glow: 0 0 4px rgb(91 143 208 / 0.35); --snow-edge: rgb(70 85 105 / 0.28); --snow-drop: rgb(70 85 105 / 0.18); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow: #c9d6e6; --snow-top: #8497b0; --snow-flake: #dbe5f2; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); --snow-edge: rgb(0 0 0 / 0.5); --snow-drop: rgb(0 0 0 / 0.35); } }
 :root[data-theme="dark"] { --snow: #c9d6e6; --snow-top: #8497b0; --snow-flake: #dbe5f2; --snow-flake-glow: 0 0 2px rgb(0 0 0 / 0.2); --snow-edge: rgb(0 0 0 / 0.5); --snow-drop: rgb(0 0 0 / 0.35); }
 .snow-cover { position: absolute; inset: 100% 0 auto 0; height: 2rem; pointer-events: none; filter: drop-shadow(0 1px 0 var(--snow-edge)) drop-shadow(0 3px 4px var(--snow-drop)); }
