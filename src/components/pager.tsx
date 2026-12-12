@@ -92,12 +92,11 @@ export function Pager(props: {
           </select>
         </div>
       )}
-      <div class="join">
+      {totalPages > 1 && <div class="join">
         {pageWindow(page, totalPages).map((p, i) => {
           if (p === "…") return <span key={`gap${i}`} class="join-item btn btn-disabled px-2 min-w-0 hidden md:inline-flex" aria-disabled="true">…</span>;
           if (p === page) {
             if (totalPages > WINDOW_ALL) return picker(p, false);
-            if (totalPages === 1) return <span key={p} class="join-item btn btn-primary" aria-current="page">{p}</span>;
             return [
               picker(p, true),
               <span key={p} class="join-item btn btn-primary hidden md:inline-flex" aria-current="page">{p}</span>,
@@ -105,7 +104,7 @@ export function Pager(props: {
           }
           return <a key={p} href={pageUrl(p)} class="join-item btn hidden md:inline-flex">{p}</a>;
         })}
-      </div>
+      </div>}
     </div>
   );
 }
