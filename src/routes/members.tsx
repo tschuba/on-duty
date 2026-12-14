@@ -39,7 +39,7 @@ import { t } from "../i18n/index.js";
 import { formatIban, isValidIban, normalizeIban } from "../lib/iban.js";
 import { sendMail } from "../lib/mail.js";
 import { buildVars } from "../lib/mail-templates.js";
-import { TrainingSection, sortRecords, renderTraining } from "./training.js";
+import { TrainingSection, sortRecords, selectRecords, renderTraining } from "./training.js";
 import { rolesPage } from "./roles.js";
 import { TitleSwitch } from "../components/title-switch.js";
 import { trainingRecords } from "../db/schema/index.js";
@@ -1866,7 +1866,7 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
       )}
       {canReadBank && <BankDataSection m={m} editable={false} />}
       {user.permissions.has("training:read") && (
-        <TrainingSection memberId={m.id} rows={sortRecords(await db.select().from(trainingRecords).where(eq(trainingRecords.memberId, m.id)))} canWrite={user.permissions.has("training:write")} canDelete={user.permissions.has("training:delete")} />
+        <TrainingSection memberId={m.id} rows={sortRecords(await selectRecords().where(eq(trainingRecords.memberId, m.id)))} canWrite={user.permissions.has("training:write")} canDelete={user.permissions.has("training:delete")} />
       )}
     </Layout>
   );

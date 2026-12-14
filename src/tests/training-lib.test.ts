@@ -68,3 +68,26 @@ describe("sortTrainings", () => {
     expect(parseTrainingSort("nope")).toBeUndefined();
   });
 });
+
+describe("catalog matching", async () => {
+  const { titleKey, matchCatalog } = await import("../lib/training.js");
+  const items = [{ title: "Truppmann Teil 1" }, { title: "Truppmann Teil 2" }, { title: "Maschinist" }, { title: "Atemschutz" }];
+  it("titleKey ignores case, spacing, punctuation and accents", () => {
+    expect(titleKey("Truppmann Teil1")).toBe(titleKey("truppmann  teil 1"));
+    expect(titleKey("Gruppenführer")).toBe(titleKey("GRUPPENFUEHRER".replace("UE", "ü")));
+    expect(titleKey("Erste-Hilfe (8 Std.)")).toBe("ersteh" + "ilfe8std");
+    expect(titleKey("  ")).toBe("");
+  });
+  it("ranks same before contains before near", () => {
+    expect(matchCatalog("truppmann teil1", items)[0]).toMatchObject({ kind: "same", item: { title: "Truppmann Teil 1" } });
+    expect(matchCatalog("trupp", items).map((m) => m.kind)).toEqual(["contains", "contains"]);
+    expect(matchCatalog("Atemschtz", items)).toEqual([{ item: items[3], kind: "near" }]);
+  });
+  it("case differences are a plain same-hit", () => {
+    expect(matchCatalog("MASCHINIST", items)).toEqual([{ item: items[2], kind: "same" }]);
+  });
+  it("returns nothing for empty input or unrelated text", () => {
+    expect(matchCatalog("  ", items)).toEqual([]);
+    expect(matchCatalog("Zugführer", items)).toEqual([]);
+  });
+});

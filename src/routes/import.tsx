@@ -3,7 +3,8 @@ import { Hono } from "hono";
 import { asc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { FromMissingBadge } from "./members.js";
-import { inventoryItemNumbers, inventoryItems, inventoryItemSerials, inventoryItemTags, inventoryTemplates, memberRoleAssignments, memberRoleTypes, memberRoles, members, persons, trainingRecords } from "../db/schema/index.js";
+import { ensureTraining } from "./training.js";
+import { inventoryItemNumbers, inventoryItems, inventoryItemSerials, inventoryItemTags, inventoryTemplates, memberRoleAssignments, memberRoleTypes, memberRoles, members, persons, trainingRecords, trainings } from "../db/schema/index.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { t } from "../i18n/index.js";
 import { formatDate } from "../lib/format.js";
@@ -127,7 +128,7 @@ async function loadContext() {
   const people = await db.select({ id: members.id, lastName: persons.lastName, firstName: persons.firstName, birthDate: persons.birthDate }).from(persons).innerJoin(members, eq(members.personId, persons.id)).where(isNotNull(persons.birthDate));
   const existingKeys = new Set(people.map(memberKey));
   const memberIds = new Map(people.map((p) => [memberKey(p), p.id]));
-  const trainingKeys = new Set((await db.select().from(trainingRecords)).map((r) => trainingKey(r.memberId, r)));
+  const trainingKeys = new Set((await db.select({ memberId: trainingRecords.memberId, title: trainings.title, completedAt: trainingRecords.completedAt }).from(trainingRecords).innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId))).map((r) => trainingKey(r.memberId, r)));
   const numbers = new Set((await db.select({ n: inventoryItemNumbers.number }).from(inventoryItemNumbers)).map((r) => r.n));
   return { roles, roleTypes, existingKeys, numbers, training: { memberIds, keys: trainingKeys } };
 }
@@ -577,7 +578,10 @@ function ReportPage({ kind, only, report, unmapped, user }: { kind: ImportKind; 
 }
 
 async function insertTrainings(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], memberId: string, list: { title: string; completedAt: string | null; expiresAt: string | null; exists: boolean }[]) {
-  const todo = list.filter((x) => !x.exists).map(({ title, completedAt, expiresAt }) => ({ memberId, title: title.slice(0, 200), completedAt, expiresAt }));
+  const todo = [];
+  for (const { title, completedAt, expiresAt, exists } of list) {
+    if (!exists) todo.push({ memberId, trainingId: await ensureTraining(tx, title.slice(0, 200)), completedAt, expiresAt });
+  }
   if (todo.length) await tx.insert(trainingRecords).values(todo);
 }
 
