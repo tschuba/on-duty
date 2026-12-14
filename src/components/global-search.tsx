@@ -89,7 +89,7 @@ export function GlobalSearch() {
   );
   return (
     <>
-      <div class="mx-auto hidden w-full min-w-0 max-w-72 items-center gap-2 sm:flex lg:max-w-xl">
+      <div class="mx-auto hidden w-full min-w-0 max-w-72 items-center gap-2 sm:flex md:max-w-xl">
         <div class="group relative min-w-0 flex-1">
           <label class="input input-sm flex w-full items-center gap-2">
             <span data-gs-globalico class="icon-[tabler--search] h-4 w-4 opacity-60" />
