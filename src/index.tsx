@@ -10,6 +10,7 @@ import { getCookie, deleteCookie } from "hono/cookie";
 import { blockAuthPaths } from "./middleware/block-auth-paths.js";
 import { safeReturnTo } from "./lib/return-to.js";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
 import { validateEnv } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { csrfProtection } from "./middleware/csrf.js";
@@ -203,7 +204,7 @@ app.onError(async (err, c) => {
   const user = c.get("user");
   if (!(err instanceof HTTPException && err.status < 500)) {
     const dbDown = isAuthSessionError(err) && (await db.execute(sql`select 1`).then(() => false, () => true));
-    captureServerError(err, { dbDown, requestId: c.get("requestId"), userId: user?.id, route: c.req.routePath });
+    captureServerError(err, { dbDown, requestId: c.get("requestId"), userId: user?.id, route: routePath(c, -1) });
   }
   return serverErrorPage(c, user, c.get("requestId"));
 });
