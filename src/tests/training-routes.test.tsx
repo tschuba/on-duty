@@ -70,11 +70,11 @@ describe("permissions", () => {
 
 describe("create / update / delete", () => {
   it("updates a record and redirects to the member", async () => {
-    selectResults = [[{ id: "t1" }]];
+    selectResults = [[{ id: "t1" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
     const res = await post("/members/m1/training/t1", { title: " Truppmann ", completedAt: "2020-01-01" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/members/m1");
-    expect(updates[0]).toMatchObject({ title: "Truppmann", completedAt: "2020-01-01" });
+    expect(updates[0]).toMatchObject({ trainingId: "cat1", completedAt: "2020-01-01" });
   });
   it("422 on invalid edit, nothing written", async () => {
     selectResults = [[{ id: "t1" }]];
@@ -89,10 +89,10 @@ describe("create / update / delete", () => {
     expect((await trainingRoutes.request("/members/m1/training/other/edit")).status).toBe(404);
   });
   it("saving with ?returnTo goes back there; edit page links back to it; invalid returnTo falls back to the member", async () => {
-    selectResults = [[{ id: "t1" }]];
+    selectResults = [[{ id: "t1" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
     const res = await post("/members/m1/training/t1?returnTo=%2Ftraining%2Ft1", { title: "x", completedAt: "2020-01-01" });
     expect(res.headers.get("location")).toBe("/training/t1");
-    selectResults = [[{ id: "t1" }]];
+    selectResults = [[{ id: "t1" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
     const bad = await post("/members/m1/training/t1?returnTo=https%3A%2F%2Fevil.example", { title: "x", completedAt: "2020-01-01" });
     expect(bad.headers.get("location")).toBe("/members/m1");
     selectResults = [[{ id: "t1", title: "Truppmann", completedAt: "2020-01-01" }]];
@@ -118,14 +118,14 @@ describe("create / update / delete", () => {
 describe("Anlegen auf eigener Seite", () => {
   const MID = "11111111-1111-4111-8111-111111111111";
   it("creates for the selected member and redirects to the list", async () => {
-    selectResults = [[{ f: "A", l: "B" }]];
+    selectResults = [[{ f: "A", l: "B" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
     const res = await post("/training", { memberId: MID, title: "Truppmann", completedAt: "2020-01-01" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/members?view=training");
-    expect(inserts[0]).toMatchObject({ memberId: MID, title: "Truppmann" });
+    expect(inserts[0]).toMatchObject({ memberId: MID, trainingId: "cat1" });
   });
   it("returns to the member when started from the detail page", async () => {
-    selectResults = [[{ f: "A", l: "B" }]];
+    selectResults = [[{ f: "A", l: "B" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
     const res = await post("/training", { memberId: MID, fromMember: "1", title: "x", completedAt: "2020-01-01" });
     expect(res.headers.get("location")).toBe(`/members/${MID}`);
   });

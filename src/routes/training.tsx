@@ -1,8 +1,8 @@
 import { Hono, type Context } from "hono";
 import { RowLink, rowClick } from "../components/row-link.js";
-import { and, asc, eq, ilike, isNull, or } from "drizzle-orm";
+import { and, asc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { members, persons, trainingRecords } from "../db/schema/index.js";
+import { members, persons, trainingRecords, trainings } from "../db/schema/index.js";
 import { requireAuth, type AuthedUser, type Variables } from "../middleware/auth.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { HTTP_STATUS } from "../lib/constants.js";
@@ -12,16 +12,18 @@ import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { parseRange, rangeParams, rangePresets } from "../lib/quick-range.js";
 import { Section } from "../components/section.js";
-import { Field } from "../components/field.js";
+import { Field, ViewField, ViewGrid } from "../components/field.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
+import { setFlash } from "../lib/flash.js";
 import { RowAction } from "../components/row-action.js";
-import { ActionContent, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
+import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Pager } from "../components/pager.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { formatDate } from "../lib/format.js";
 import { resolveTimezone, toLocalDate } from "../lib/datetime.js";
 import { buildListUrl, PAGE_SIZE_OPTIONS, parsePagination } from "../lib/list-query.js";
-import { TRAINING_TITLE_MAX, parseTrainingInput, trainingStatuses, sortTrainings, parseTrainingSort, nextTrainingDir, defaultTrainingDir, type SortDir, type TrainingSortKey, type TrainingStatus } from "../lib/training.js";
+import { TRAINING_TITLE_MAX, matchCatalog, titleKey, parseTrainingInput, trainingStatuses, sortTrainings, parseTrainingSort, nextTrainingDir, defaultTrainingDir, type SortDir, type TrainingSortKey, type TrainingStatus } from "../lib/training.js";
 import { t } from "../i18n/index.js";
 import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { SortIcon, ariaSort, memberViews } from "./members.js";
@@ -32,7 +34,25 @@ const read = requireAuth("training:read");
 const write = requireAuth("training:write");
 const del = requireAuth("training:delete");
 
-type Record_ = typeof trainingRecords.$inferSelect;
+// Nachweis inkl. Titel aus dem Katalog.
+export const recordCols = { id: trainingRecords.id, memberId: trainingRecords.memberId, trainingId: trainingRecords.trainingId, title: trainings.title, completedAt: trainingRecords.completedAt, expiresAt: trainingRecords.expiresAt, organizer: trainingRecords.organizer, notes: trainingRecords.notes };
+export type Record_ = { id: string; memberId: string; trainingId: string; title: string; completedAt: string | null; expiresAt: string | null; organizer: string | null; notes: string | null };
+export const selectRecords = () => db.select(recordCols).from(trainingRecords).innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId));
+
+type Tx = Pick<typeof db, "select" | "insert">;
+/** Katalogeintrag zur Bezeichnung (ohne Groß-/Kleinschreibung) finden oder anlegen. */
+export async function ensureTraining(tx: Tx, title: string): Promise<string> {
+  const [ex] = await tx.select({ id: trainings.id }).from(trainings).where(sql`lower(${trainings.title}) = ${title.trim().toLowerCase()}`);
+  if (ex) return ex.id;
+  // Gleiche Ausbildung in anderer Schreibweise („Truppmann Teil1“ ↔ „Truppmann Teil 1“): vorhandenen Eintrag verwenden.
+  const key = titleKey(title);
+  const same = key ? (await tx.select({ id: trainings.id, title: trainings.title }).from(trainings)).find((x) => titleKey(x.title) === key) : undefined;
+  if (same) return same.id;
+  const [n] = await tx.insert(trainings).values({ title: title.trim() }).onConflictDoNothing().returning({ id: trainings.id });
+  if (n) return n.id;
+  const [again] = await tx.select({ id: trainings.id }).from(trainings).where(sql`lower(${trainings.title}) = ${title.trim().toLowerCase()}`);
+  return again.id;
+}
 const today = () => toLocalDate(new Date(), resolveTimezone());
 
 function StatusBadge({ s }: { s: TrainingStatus | undefined }) {
@@ -45,7 +65,7 @@ const recFields = (r: Record_) => ({ member: null, title: r.title, completedAt: 
 export const sortRecords = (rows: Record_[], sort?: TrainingSortKey, dir?: SortDir) => sortTrainings(rows, recFields, sort, dir);
 
 async function loadRecords(memberId: string, sort?: TrainingSortKey, dir?: SortDir) {
-  return sortRecords(await db.select().from(trainingRecords).where(eq(trainingRecords.memberId, memberId)), sort, dir);
+  return sortRecords(await selectRecords().where(eq(trainingRecords.memberId, memberId)), sort, dir);
 }
 
 const parseDir = (v?: string): SortDir | undefined => (v === "asc" || v === "desc" ? v : undefined);
@@ -96,18 +116,129 @@ export function TrainingSection({ memberId, rows, canWrite, canDelete }: { membe
   );
 }
 
-type FormValues = { title?: string; completedAt?: string | null; expiresAt?: string | null; organizer?: string | null; notes?: string | null };
+type FormValues = { trainingId?: string; title?: string; completedAt?: string | null; expiresAt?: string | null; organizer?: string | null; notes?: string | null };
+
+const TRAINING_FORM_SCRIPT = `
+  if (!window.__trainingFormBound) {
+    window.__trainingFormBound = true;
+    var tf = {
+      root: function() { return document.querySelector('[data-picker-id="training-trainingId"]'); },
+      hint: function() { return document.getElementById('training-hint'); },
+      organizer: function() { return document.querySelector('#training-form [name=organizer]'); },
+      set: function(state, name, extra) {
+        var h = tf.hint(); if (!h) return;
+        var cls = { existing: 'text-success', create: 'text-info', similar: 'text-warning' };
+        h.className = 'mt-1 text-sm flex flex-wrap items-center gap-x-2 ' + (cls[state] || '');
+        h.textContent = '';
+        if (!state) return;
+        var ico = document.createElement('span');
+        ico.className = state === 'existing' ? 'icon-[tabler--circle-check] size-4' : state === 'create' ? 'icon-[tabler--circle-plus] size-4' : 'icon-[tabler--alert-triangle] size-4';
+        ico.setAttribute('aria-hidden', 'true'); h.appendChild(ico);
+        var msg = document.createElement('span');
+        msg.textContent = state === 'existing' ? h.dataset.existing : state === 'create' ? h.dataset.create : h.dataset.similar.replace('{name}', name);
+        h.appendChild(msg);
+        if (extra) h.appendChild(extra);
+        if (state === 'create' && window.__trainingSimilar && window.__trainingSimilar.length) {
+          var s = window.__trainingSimilar[0];
+          tf.set('similar', s.name, (function() {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-xs btn-warning btn-outline'; b.textContent = h.dataset.use;
+            b.addEventListener('click', function() { tf.useExisting(s); }); return b;
+          })());
+        }
+      },
+      useExisting: function(o) {
+        var r = tf.root(); if (!r) return;
+        r.querySelector('input[type=hidden]').value = o.id;
+        document.getElementById('training-title').value = '';
+        var i = r.querySelector('.picker-input'); i.value = o.name; i.readOnly = true; i.setCustomValidity('');
+        r.querySelector('.picker-clear').hidden = false;
+        tf.fill(o.organizer);
+        tf.set('existing');
+      },
+      fill: function(org) {
+        var f = tf.organizer(); if (!f) return;
+        if (org && (!f.value || f.dataset.auto === '1')) { f.value = org; f.dataset.auto = '1'; }
+        else if (!org && f.dataset.auto === '1') { f.value = ''; delete f.dataset.auto; }
+      }
+    };
+    var tfRoot = function(e) { return e.target && e.target.dataset && e.target.dataset.pickerId === 'training-trainingId'; };
+    document.addEventListener('picker:select', function(e) {
+      if (!tfRoot(e)) return;
+      var restore = document.getElementById('training-restore'); restore.value = '';
+      document.getElementById('training-title').value = '';
+      var i = e.target.querySelector('.picker-input'); i.setCustomValidity('');
+      if (e.detail.archived === '1') {
+        // Archivierte Ausbildung: nur nach ausdrücklicher Bestätigung verwenden (stellt sie wieder her).
+        if (!confirm(tf.hint().dataset.restore.replace('{name}', e.detail.name))) { e.target.querySelector('.picker-clear').click(); return; }
+        restore.value = '1';
+      }
+      tf.fill(e.detail.organizer); tf.set('existing');
+    });
+    document.addEventListener('picker:create', function(e) {
+      if (!tfRoot(e)) return;
+      var r = e.target, i = r.querySelector('.picker-input'), txt = i.value.trim();
+      if (!txt) return;
+      document.getElementById('training-title').value = txt;
+      i.readOnly = true; i.setCustomValidity(''); r.querySelector('.picker-clear').hidden = false;
+      tf.fill(null); tf.set('create');
+    });
+    document.addEventListener('picker:clear', function(e) {
+      if (!tfRoot(e)) return;
+      document.getElementById('training-title').value = ''; document.getElementById('training-restore').value = ''; window.__trainingSimilar = [];
+      tf.fill(null); tf.set(null);
+    });
+    // Ähnliche Katalogeinträge (Tippfehler) merken, bevor „Neu anlegen“ die Trefferliste leert.
+    document.body.addEventListener('htmx:afterSwap', function(e) {
+      var ul = e.target.closest && e.target.closest('.picker-list'); if (!ul || !ul.closest('[data-picker-id="training-trainingId"]')) return;
+      window.__trainingSimilar = Array.from(ul.querySelectorAll('[data-kind="near"]')).map(function(o) { return { id: o.dataset.id, name: o.dataset.name, organizer: o.dataset.organizer }; });
+    });
+    document.addEventListener('input', function(e) {
+      if (e.target.matches && e.target.matches('#training-form [name=organizer]')) delete e.target.dataset.auto;
+      if (e.target.matches && e.target.matches('#training-form .picker-input')) e.target.setCustomValidity('');
+    });
+    // Ohne ausdrückliche Wahl gilt der getippte Text als neue Ausbildung; ganz ohne Eingabe Fehlermeldung am Feld.
+    document.addEventListener('submit', function(e) {
+      var f = e.target; if (!f || f.id !== 'training-form') return;
+      var r = tf.root(); if (!r) return;
+      var id = r.querySelector('input[type=hidden]'), title = document.getElementById('training-title'), i = r.querySelector('.picker-input');
+      if (id.value || title.value) return;
+      var txt = i.value.trim();
+      if (txt) { title.value = txt; return; }
+      e.preventDefault(); i.setCustomValidity(f.dataset.requiredMsg); i.reportValidity();
+    });
+  }
+  (function() {
+    var h = document.getElementById('training-hint'), r = document.querySelector('[data-picker-id="training-trainingId"]'); if (!h || !r) return;
+    var id = r.querySelector('input[type=hidden]'), title = document.getElementById('training-title'), i = r.querySelector('.picker-input');
+    if (id.value) { h.className = 'mt-1 text-sm flex flex-wrap items-center gap-x-2 text-success'; h.innerHTML = '<span class="icon-[tabler--circle-check] size-4" aria-hidden="true"></span><span></span>'; h.lastChild.textContent = h.dataset.existing; }
+    else if (title.value) { i.value = title.value; i.readOnly = true; r.querySelector('.picker-clear').hidden = false; h.className = 'mt-1 text-sm flex flex-wrap items-center gap-x-2 text-info'; h.innerHTML = '<span class="icon-[tabler--circle-plus] size-4" aria-hidden="true"></span><span></span>'; h.lastChild.textContent = h.dataset.create; }
+  })();
+`;
+
+function SectionHead({ children }: { children: unknown }) {
+  return <h2 class="text-xs font-semibold uppercase tracking-wide opacity-60 pt-2 border-b border-base-300 pb-1">{children as never}</h2>;
+}
 
 function TrainingFields({ values = {} }: { values?: FormValues }) {
   return (
     <>
-      <Field label={t("training.form.title")} required><input type="text" name="title" class="input w-full" required maxlength={TRAINING_TITLE_MAX} placeholder={t("training.form.title")} value={values.title ?? ""} /></Field>
+      <Field label={t("training.form.training")} required floating={false}>
+        <EntityPicker id="training-trainingId" name="trainingId" searchUrl="/training/search-catalog" suggest selectedId={values.trainingId} selectedName={values.trainingId ? values.title : undefined} placeholder={t("training.form.titlePlaceholder")} />
+        <input type="hidden" id="training-restore" name="restoreTraining" value="" />
+        <input type="hidden" id="training-title" name="title" value={values.trainingId ? "" : (values.title ?? "")} />
+        <div id="training-hint" aria-live="polite" class="mt-1 text-sm" data-existing={t("training.pick.existing")} data-create={t("training.pick.new")} data-similar={t("training.pick.similar", { name: "{name}" })} data-use={t("training.pick.use")} data-restore={t("training.pick.restoreConfirm", { name: "{name}" })} />
+        <a class="link link-hover text-xs opacity-70 inline-flex items-center gap-1 mt-1" data-return href="/training/catalog"><span class="icon-[tabler--list-details] size-4" aria-hidden="true" />{t("training.form.catalogOnly")}</a>
+      </Field>
+      <SectionHead>{t("training.form.section.period")}</SectionHead>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label={t("training.form.completedAt")}><input type="date" name="completedAt" class="input w-full" value={values.completedAt ?? ""} /></Field>
-        <Field label={t("training.form.expiresAt")}><input type="date" name="expiresAt" class="input w-full" value={values.expiresAt ?? ""} /></Field>
+        <Field label={t("training.form.completedAt")} floating={false}><input type="date" name="completedAt" class="input w-full" value={values.completedAt ?? ""} /></Field>
+        <Field label={t("training.form.expiresAt")} floating={false}><input type="date" name="expiresAt" class="input w-full" value={values.expiresAt ?? ""} /></Field>
       </div>
+      <p class="text-xs opacity-70 -mt-2">{t("training.form.periodHint")}</p>
+      <SectionHead>{t("training.form.section.more")}</SectionHead>
       <Field label={t("training.form.organizer")}><input type="text" name="organizer" class="input w-full" placeholder={t("training.form.organizer")} value={values.organizer ?? ""} /></Field>
       <Field label={t("training.form.notes")}><textarea name="notes" rows={3} class="textarea w-full" placeholder={t("training.form.notes")}>{values.notes ?? ""}</textarea></Field>
+      <script dangerouslySetInnerHTML={{ __html: TRAINING_FORM_SCRIPT }} />
     </>
   );
 }
@@ -118,12 +249,14 @@ function TrainingPage({ user, title, action, back, returnTo, values, error, pick
     <Layout title={title} user={user}>
       <div class="max-w-2xl mx-auto">
         <PageHeader title={title} backHref={back} returnTo={returnTo} actions={<FormActions formId="training-form" cancelHref={back} />} />
-        <form id="training-form" method="post" action={action} class="space-y-4">
+        <form id="training-form" method="post" action={action} class="space-y-4" data-required-msg={t("training.pick.required")}>
           {error && <div class="alert alert-error text-sm" role="alert">{error}</div>}
           {picker && (
             <>
               {picker.fromMember && <input type="hidden" name="fromMember" value="1" />}
-              <EntityPicker id="training-memberId" name="memberId" searchUrl="/training/search-members" selectedId={picker.member?.id} selectedName={picker.member?.name} placeholder={t("training.form.member")} required />
+              <Field label={t("training.col.member")} required floating={false}>
+                <EntityPicker id="training-memberId" name="memberId" searchUrl="/training/search-members" selectedId={picker.member?.id} selectedName={picker.member?.name} placeholder={t("training.form.member")} required />
+              </Field>
             </>
           )}
           <TrainingFields values={values} />
@@ -133,13 +266,25 @@ function TrainingPage({ user, title, action, back, returnTo, values, error, pick
   );
 }
 
+// Katalogeintrag zum Formular: gewählte ID, sonst der getippte Titel (normalisiert verglichen). Archivierte Einträge nur mit bestätigter Wiederherstellung (`restoreTraining=1`).
+async function findCatalog(body: Record<string, unknown>): Promise<{ chosen?: { id: string; title: string; archived: boolean }; archivedError?: boolean }> {
+  const id = String(body.trainingId ?? "");
+  const all = await db.select({ id: trainings.id, title: trainings.title, archived: trainings.archived }).from(trainings);
+  const key = titleKey(String(body.title ?? ""));
+  const chosen = UUID.test(id) ? all.find((x) => x.id === id) : key ? all.find((x) => titleKey(x.title) === key) : undefined;
+  return { chosen, archivedError: !!chosen?.archived && body.restoreTraining !== "1" };
+}
+const restoreIfArchived = async (chosen?: { id: string; archived: boolean }) => {
+  if (chosen?.archived) await db.update(trainings).set({ archived: false }).where(eq(trainings.id, chosen.id));
+};
+
 async function memberExists(id: string) {
   const [m] = await db.select({ id: members.id }).from(members).where(eq(members.id, id));
   return !!m;
 }
 
 async function findRecord(id: string, tid: string) {
-  const [r] = await db.select().from(trainingRecords).where(and(eq(trainingRecords.id, tid), eq(trainingRecords.memberId, id)));
+  const [r] = await selectRecords().where(and(eq(trainingRecords.id, tid), eq(trainingRecords.memberId, id)));
   return r;
 }
 
@@ -174,20 +319,23 @@ async function memberName(id: string) {
   return m ? `${m.f} ${m.l}` : undefined;
 }
 
-const formValues = (body: Record<string, unknown>): FormValues => ({ title: String(body.title ?? ""), completedAt: String(body.completedAt ?? ""), expiresAt: String(body.expiresAt ?? ""), organizer: String(body.organizer ?? ""), notes: String(body.notes ?? "") });
+const formValues = (body: Record<string, unknown>): FormValues => ({ trainingId: UUID.test(String(body.trainingId ?? "")) ? String(body.trainingId) : undefined, title: String(body.title ?? ""), completedAt: String(body.completedAt ?? ""), expiresAt: String(body.expiresAt ?? ""), organizer: String(body.organizer ?? ""), notes: String(body.notes ?? "") });
 
 // Bearbeiten (eigene Seite).
 async function save(c: import("hono").Context<{ Variables: Variables }>, tid: string) {
   const id = c.req.param("id")!;
   if (!(await findRecord(id, tid))) return c.notFound();
   const body = await c.req.parseBody();
-  const parsed = parseTrainingInput(body, today());
-  if (!("value" in parsed)) {
+  const { chosen, archivedError } = await findCatalog(body);
+  const parsed = parseTrainingInput(chosen ? { ...body, title: chosen.title } : body, today());
+  if (archivedError || !("value" in parsed)) {
     c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     const { action, back, returnTo } = editTarget(c, id, tid, body);
-    return c.html(<TrainingPage user={c.get("user")} title={t("training.titleEdit")} action={action} back={back} returnTo={returnTo} values={formValues(body)} error={t(`training.error.${parsed.error}`)} />);
+    return c.html(<TrainingPage user={c.get("user")} title={t("training.titleEdit")} action={action} back={back} returnTo={returnTo} values={formValues(body)} error={t(`training.error.${archivedError || !("error" in parsed) ? "archived" : parsed.error}`)} />);
   }
-  await db.update(trainingRecords).set(parsed.value).where(eq(trainingRecords.id, tid));
+  await restoreIfArchived(chosen);
+  const { title, ...rest } = parsed.value;
+  await db.update(trainingRecords).set({ ...rest, trainingId: chosen?.id ?? await ensureTraining(db, title) }).where(eq(trainingRecords.id, tid));
   return c.redirect(editTarget(c, id, tid, body).back);
 }
 
@@ -203,13 +351,16 @@ trainingRoutes.post("/training", write, async (c) => {
   const id = String(body.memberId ?? "");
   const fromMember = body.fromMember === "1";
   const name = await memberName(id);
-  const parsed = parseTrainingInput(body, today());
-  const error = !name ? "member" : "error" in parsed ? parsed.error : undefined;
+  const { chosen, archivedError } = await findCatalog(body);
+  const parsed = parseTrainingInput(chosen ? { ...body, title: chosen.title } : body, today());
+  const error = !name ? "member" : archivedError ? "archived" : "error" in parsed ? parsed.error : undefined;
   if (error || !("value" in parsed)) {
     c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     return c.html(<TrainingPage user={c.get("user")} title={t("training.titleNew")} action="/training" back={fromMember && name ? `/members/${id}` : LIST_URL} values={formValues(body)} error={t(`training.error.${error ?? "title"}`)} picker={{ member: name ? { id, name } : undefined, fromMember }} />);
   }
-  await db.insert(trainingRecords).values({ ...parsed.value, memberId: id });
+  const { title, ...rest } = parsed.value;
+  await restoreIfArchived(chosen);
+  await db.insert(trainingRecords).values({ ...rest, trainingId: chosen?.id ?? await ensureTraining(db, title), memberId: id });
   return c.redirect(fromMember ? `/members/${id}` : LIST_URL);
 });
 
@@ -225,6 +376,22 @@ async function boxWithCount(c: import("hono").Context<{ Variables: Variables }>,
   );
 }
 
+// Katalogauswahl im Formular: Treffer (gleich → enthält → Tippfehler), leer = alle; „Neu anlegen“ nur ohne exakten Treffer.
+trainingRoutes.get("/training/search-catalog", write, async (c) => {
+  const q = (c.req.query("q") ?? "").trim();
+  const all = await db.select({ id: trainings.id, title: trainings.title, organizer: trainings.organizer, archived: trainings.archived, n: sql<number>`(select count(*)::int from training_records r where r.training_id = "trainings"."id")` })
+    .from(trainings).orderBy(asc(trainings.title));
+  // Archivierte Einträge erscheinen nur bei Suchtext (nicht als Vorschlag) und verlangen eine bestätigte Wiederherstellung.
+  const hits = q ? matchCatalog(q, all) : all.filter((x) => !x.archived).slice(0, 8).map((item) => ({ item, kind: "contains" as const }));
+  const exact = hits.some((h) => h.kind === "same");
+  const opt = (h: (typeof hits)[number]) => ({
+    id: h.item.id, name: h.item.title,
+    sub: [h.item.archived ? t("training.pick.archivedHit") : "", h.kind === "same" ? t("training.pick.sameHit") : h.kind === "near" ? t("training.pick.nearHit") : "", h.item.organizer, (h.item.n === 1 ? t("training.pick.record1") : t("training.pick.records", { count: h.item.n }))].filter(Boolean).join(" · "),
+    data: { organizer: h.item.organizer, kind: h.kind, archived: h.item.archived ? "1" : "" },
+  });
+  return c.html(<PickerOptions options={hits.map(opt)} createLabel={q && !exact ? t("training.pick.create", { name: q }) : undefined} empty={q ? undefined : t("training.pick.emptyCatalog")} />);
+});
+
 // Mitgliederauswahl für die Anlegen-Seite (nur aktive Mitglieder).
 trainingRoutes.get("/training/search-members", write, async (c) => {
   const q = (c.req.query("q") ?? "").trim();
@@ -236,12 +403,205 @@ trainingRoutes.get("/training/search-members", write, async (c) => {
     .orderBy(asc(persons.lastName), asc(persons.firstName)).limit(10);
   return c.html(<PickerOptions empty={t("picker.noResults", { query: q })} options={rows.map((r) => ({ id: r.id, name: `${r.firstName} ${r.lastName}` }))} />);
 });
+// ── Katalog (Ausbildungen unabhängig von Mitgliedern) ────────────────────────
+const CATALOG = "/training/catalog";
+const catalogUrl = (id: string, returnTo?: string, suffix = "") => withReturnTo(`${CATALOG}/${id}${suffix}`, returnTo);
+
+type CatalogValues = { id?: string; title?: string; organizer?: string | null; notes?: string | null };
+
+function CatalogForm({ user, action, values, error, title, returnTo }: { user: AuthedUser; action: string; returnTo?: string; values?: CatalogValues; error?: string; title: string }) {
+  const v = values ?? {};
+  const cancel = v.id ? catalogUrl(v.id, returnTo) : withReturnTo(CATALOG, returnTo);
+  return (
+    <Layout title={title} user={user}>
+      <PageHeader title={title} backHref={CATALOG} returnTo={returnTo} actions={<FormActions formId="catalog-form" cancelHref={cancel} />} />
+      {error && <div class="alert alert-error max-w-2xl mb-4" role="alert">{error}</div>}
+      <form id="catalog-form" method="post" action={action} class="flex flex-col gap-4 max-w-2xl">
+        <Field label={t("training.form.title")} required><input type="text" name="title" class="input w-full" required maxlength={TRAINING_TITLE_MAX} placeholder={t("training.form.title")} value={v.title ?? ""} /></Field>
+        <Field label={t("training.form.organizer")}><input type="text" name="organizer" class="input w-full" placeholder={t("training.form.organizer")} value={v.organizer ?? ""} /></Field>
+        <Field label={t("training.form.notes")}><textarea name="notes" rows={3} class="textarea w-full" placeholder={t("training.form.notes")}>{v.notes ?? ""}</textarea></Field>
+      </form>
+    </Layout>
+  );
+}
+
+const catalogInput = (body: Record<string, unknown>) => {
+  const str = (k: string) => (typeof body[k] === "string" ? (body[k] as string).trim() : "");
+  return { title: str("title"), organizer: str("organizer") || null, notes: str("notes") || null };
+};
+const catalogValid = async (v: ReturnType<typeof catalogInput>, selfId?: string) => {
+  if (!v.title || v.title.length > TRAINING_TITLE_MAX) return "title";
+  const [dup] = await db.select({ id: trainings.id }).from(trainings).where(sql`lower(${trainings.title}) = ${v.title.toLowerCase()}`);
+  return dup && dup.id !== selfId ? "duplicate" : undefined;
+};
+const catalogRow = async (id: string) => (UUID.test(id) ? (await db.select().from(trainings).where(eq(trainings.id, id)))[0] : undefined);
+
+// Liste: Suche (Navbar), Filter „Archivierte ausblenden“, Zeile öffnet die Detailseite.
+trainingRoutes.get(CATALOG, read, async (c) => {
+  const user = c.get("user");
+  const returnTo = returnToOf(c);
+  const search = (c.req.query("search") ?? "").trim().toLowerCase();
+  const hideArchived = c.req.query("hideArchived") === "1";
+  const all = await db.select({ id: trainings.id, title: trainings.title, organizer: trainings.organizer, archived: trainings.archived, n: sql<number>`count(${trainingRecords.id})::int` })
+    .from(trainings).leftJoin(trainingRecords, eq(trainingRecords.trainingId, trainings.id)).groupBy(trainings.id).orderBy(asc(trainings.title));
+  const rows = all
+    .filter((x) => !hideArchived || !x.archived)
+    .filter((x) => !search || `${x.title} ${x.organizer ?? ""}`.toLowerCase().includes(search));
+  return c.html(
+    <Layout title={t("training.catalog.title")} user={user}>
+      <PageHeader title={t("training.catalog.title")} backHref={LIST_URL} returnTo={returnTo} actions={user.permissions.has("training:write") && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("training.add")} href={withReturnTo(`${CATALOG}/new`, returnTo)} class="btn-primary" />} />
+      <p class="text-sm opacity-70 max-w-3xl mb-4">{t("training.catalog.hint")}</p>
+      <PageSearch action={CATALOG} label={t("training.catalog.title")} value={search} hidden={hideArchived ? [["hideArchived", "1"]] : []} />
+      <FilterDialog navbar id="training-catalog-filter-dialog" labels={{ ...navFilterLabels(), title: t("training.catalog.filter.title") }}
+        hidden={search ? [["search", search]] : []}
+        sections={[{ type: "toggle", param: "hideArchived", title: t("training.catalog.filter.hideArchived"), selected: hideArchived ? ["1"] : [] }]} />
+      {rows.length === 0 ? (
+        <p class="text-center opacity-50 py-8">{t("training.empty")}</p>
+      ) : (
+        <div class="overflow-x-auto max-w-3xl">
+          <table class="table table-zebra table-cards w-full">
+            <thead><tr><th>{t("training.form.title")}</th><th>{t("training.form.organizer")}</th><th>{t("training.catalog.records")}</th><th>{t("training.catalog.status")}</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr class="cursor-pointer hover" onclick={rowClick(`${CATALOG}/${r.id}`, true)}>
+                  <td class="font-medium"><RowLink href={`${CATALOG}/${r.id}`} ret>{r.title}</RowLink></td>
+                  <td data-label={t("training.form.organizer")} data-empty={!r.organizer || undefined}>{r.organizer}</td>
+                  <td data-label={t("training.catalog.records")}>{r.n}</td>
+                  <td data-empty={!r.archived || undefined}>{r.archived && <span class="badge badge-sm badge-neutral">{t("training.catalog.archived")}</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Layout>,
+  );
+});
+
+trainingRoutes.get(`${CATALOG}/new`, write, (c) => { const returnTo = returnToOf(c); return c.html(<CatalogForm user={c.get("user")} title={t("training.titleNew")} action={withReturnTo(CATALOG, returnTo)} returnTo={returnTo} />); });
+
+trainingRoutes.post(CATALOG, write, async (c) => {
+  const body = await c.req.parseBody();
+  const returnTo = returnToOf(c, body);
+  const v = catalogInput(body);
+  const err = await catalogValid(v);
+  if (err) { c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY); return c.html(<CatalogForm user={c.get("user")} title={t("training.titleNew")} action={withReturnTo(CATALOG, returnTo)} returnTo={returnTo} values={v} error={t(`training.error.${err}`)} />); }
+  const [{ id }] = await db.insert(trainings).values(v).returning({ id: trainings.id });
+  setFlash(c, t("training.catalog.flash.created"), "success");
+  return c.redirect(catalogUrl(id, returnTo));
+});
+
+// Detailseite: Stammdaten, Status und alle Nachweise dieser Ausbildung. Archivieren/Löschen im Kopf.
+trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
+  const r = await catalogRow(c.req.param("id"));
+  if (!r) return c.notFound();
+  const returnTo = returnToOf(c);
+  const user = c.get("user");
+  const canWrite = user.permissions.has("training:write"), canDelete = user.permissions.has("training:delete");
+  const recs = await db.select({ id: trainingRecords.id, memberId: trainingRecords.memberId, completedAt: trainingRecords.completedAt, expiresAt: trainingRecords.expiresAt, firstName: persons.firstName, lastName: persons.lastName })
+    .from(trainingRecords).innerJoin(members, eq(members.id, trainingRecords.memberId)).innerJoin(persons, eq(persons.id, members.personId))
+    .where(eq(trainingRecords.trainingId, r.id)).orderBy(asc(persons.lastName), asc(persons.firstName));
+  const remove = (
+    <>
+      {canWrite && <HeaderAction icon={r.archived ? "icon-[tabler--archive-off]" : "icon-[tabler--archive]"} label={t(r.archived ? "training.catalog.restore" : "training.catalog.archive")} form="catalog-archive" class="btn-outline" attrs={{ title: t("training.catalog.archiveHelp") }} />}
+      {canDelete && recs.length === 0 && <DeleteDialog header id={`catalog-${r.id}`} action={catalogUrl(r.id, returnTo, "/delete")} title={t("training.catalog.deleteTitle")} body={t("training.catalog.deleteConfirm")} />}
+    </>
+  );
+  return c.html(
+    <Layout title={r.title} user={user}>
+      <PageHeader title={r.title} backHref={CATALOG} returnTo={returnTo} actions={<DetailActions editHref={canWrite ? catalogUrl(r.id, returnTo, "/edit") : undefined} remove={remove} />} />
+      {canWrite && <form id="catalog-archive" method="post" action={catalogUrl(r.id, returnTo, r.archived ? "/restore" : "/archive")} />}
+      {r.archived && (
+        <div class="alert alert-warning text-sm max-w-2xl mb-4" role="status">
+          <span class="icon-[tabler--archive] size-5" aria-hidden="true" />
+          <span>{t("training.catalog.archivedBanner")}</span>
+        </div>
+      )}
+      <ViewGrid>
+        <ViewField label={t("training.form.title")} value={r.title} />
+        <ViewField label={t("training.form.organizer")} value={r.organizer} />
+        <ViewField label={t("training.catalog.status")} value={r.archived ? t("training.catalog.archived") : t("training.catalog.active")} />
+        <ViewField label={t("training.catalog.records")} value={String(recs.length)} />
+        <div class="sm:col-span-2"><ViewField label={t("training.form.notes")} value={r.notes ? <span class="whitespace-pre-line">{r.notes}</span> : null} /></div>
+      </ViewGrid>
+      <Section title={t("training.catalog.records")} badge={<span>{recs.length}</span>} collapsible={false} class="mt-8 max-w-3xl">
+        {recs.length === 0 ? (
+          <p class="opacity-50 py-2">{t("training.catalog.noRecords")}</p>
+        ) : (
+          <div class="overflow-x-auto">
+            <table class="table table-zebra table-cards w-full">
+              <thead><tr><th>{t("training.col.member")}</th><th>{t("training.form.completedAt")}</th><th>{t("training.form.expiresAt")}</th></tr></thead>
+              <tbody>
+                {recs.map((x) => (
+                  <tr class="cursor-pointer hover" onclick={rowClick(`/training/${x.id}`, true)}>
+                    <td class="font-medium"><a class="link link-hover" data-return onclick="event.stopPropagation()" href={`/members/${x.memberId}`}>{x.lastName}, {x.firstName}</a></td>
+                    <td data-label={t("training.form.completedAt")} data-empty={!x.completedAt || undefined}>{x.completedAt ? formatDate(x.completedAt) : "–"}</td>
+                    <td data-label={t("training.form.expiresAt")} data-empty={!x.expiresAt || undefined}>{x.expiresAt ? formatDate(x.expiresAt) : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+    </Layout>,
+  );
+});
+
+// Ohne Schreibrecht leitet /:id/edit auf die Detailseite um (Detailseiten-Vertrag).
+trainingRoutes.get(`${CATALOG}/:id/edit`, read, async (c) => {
+  const r = await catalogRow(c.req.param("id"));
+  if (!r) return c.notFound();
+  const returnTo = returnToOf(c);
+  if (!c.get("user").permissions.has("training:write")) return c.redirect(catalogUrl(r.id, returnTo));
+  return c.html(<CatalogForm user={c.get("user")} title={t("training.titleEdit")} action={catalogUrl(r.id, returnTo)} returnTo={returnTo} values={r} />);
+});
+
+trainingRoutes.post(`${CATALOG}/:id`, write, async (c) => {
+  const r = await catalogRow(c.req.param("id"));
+  if (!r) return c.notFound();
+  const body = await c.req.parseBody();
+  const returnTo = returnToOf(c, body);
+  const v = catalogInput(body);
+  const err = await catalogValid(v, r.id);
+  if (err) { c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY); return c.html(<CatalogForm user={c.get("user")} title={t("training.titleEdit")} action={catalogUrl(r.id, returnTo)} returnTo={returnTo} values={{ ...v, id: r.id }} error={t(`training.error.${err}`)} />); }
+  await db.update(trainings).set(v).where(eq(trainings.id, r.id));
+  setFlash(c, t("training.catalog.flash.saved"), "success");
+  return c.redirect(catalogUrl(r.id, returnTo));
+});
+
+// Archivieren: Ausbildung wird bei neuen Nachweisen nicht mehr vorgeschlagen, bestehende Nachweise bleiben unverändert.
+for (const [action, archived] of [["archive", true], ["restore", false]] as const) {
+  trainingRoutes.post(`${CATALOG}/:id/${action}`, write, async (c) => {
+    const r = await catalogRow(c.req.param("id"));
+    if (!r) return c.notFound();
+    await db.update(trainings).set({ archived }).where(eq(trainings.id, r.id));
+    setFlash(c, t(archived ? "training.catalog.flash.archived" : "training.catalog.flash.restored"), "success");
+    return c.redirect(catalogUrl(r.id, returnToOf(c)));
+  });
+}
+
+// Löschen nur ohne Nachweise (FK restrict wäre die zweite Sperre); sonst archivieren.
+trainingRoutes.post(`${CATALOG}/:id/delete`, del, async (c) => {
+  const r = await catalogRow(c.req.param("id"));
+  if (!r) return c.notFound();
+  const returnTo = returnToOf(c);
+  const [used] = await db.select({ id: trainingRecords.id }).from(trainingRecords).where(eq(trainingRecords.trainingId, r.id)).limit(1);
+  if (used) {
+    setFlash(c, t("training.catalog.flash.deleteBlocked"), "error");
+    return c.redirect(catalogUrl(r.id, returnTo));
+  }
+  await db.delete(trainings).where(eq(trainings.id, r.id));
+  setFlash(c, t("training.catalog.flash.deleted"), "success");
+  return c.redirect(returnTo ?? CATALOG);
+});
+
 // Detailseite (nur lesen).
 trainingRoutes.get("/training/:id", read, async (c) => {
   const tid = c.req.param("id");
   const returnTo = returnToOf(c);
-  const [x] = UUID.test(tid) ? await db.select({ r: trainingRecords, firstName: persons.firstName, lastName: persons.lastName }).from(trainingRecords)
-    .innerJoin(members, eq(members.id, trainingRecords.memberId)).innerJoin(persons, eq(persons.id, members.personId)).where(eq(trainingRecords.id, tid)) : [];
+  const [x] = UUID.test(tid) ? await db.select({ r: recordCols, firstName: persons.firstName, lastName: persons.lastName }).from(trainingRecords)
+    .innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId)).innerJoin(members, eq(members.id, trainingRecords.memberId)).innerJoin(persons, eq(persons.id, members.personId)).where(eq(trainingRecords.id, tid)) : [];
   if (!x) return c.notFound();
   const status = trainingStatuses([x.r], today()).get(x.r.id);
   const rows: [string, unknown][] = [
@@ -316,8 +676,9 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
   const ranged = !!(range.start || range.end);
 
   const all = await db
-    .select({ r: trainingRecords, firstName: persons.firstName, lastName: persons.lastName, exitDate: members.exitDate })
+    .select({ r: recordCols, firstName: persons.firstName, lastName: persons.lastName, exitDate: members.exitDate })
     .from(trainingRecords)
+    .innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId))
     .innerJoin(members, eq(members.id, trainingRecords.memberId))
     .innerJoin(persons, eq(persons.id, members.personId))
     .orderBy(asc(persons.lastName), asc(persons.firstName));
@@ -357,6 +718,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
           <HeaderAction icon="icon-[tabler--users]" label={t("training.filter.grouped")} href={buildListUrl("/members", cur, { group: group === "member" ? undefined : "member", page: 1 })} class={`join-item ${group === "member" ? "btn-neutral" : "btn-outline"}`} hideLabel="@max-[1090px]:hidden" />
           <HeaderAction icon="icon-[tabler--certificate]" label={t("training.filter.groupedTitle")} href={buildListUrl("/members", cur, { group: byTitle ? undefined : "title", page: 1 })} class={`join-item ${byTitle ? "btn-neutral" : "btn-outline"}`} hideLabel="@max-[1090px]:hidden" />
         </div>
+        <HeaderAction icon="icon-[tabler--list-details]" label={t("training.catalog.title")} href="/training/catalog" class="btn-outline" hideLabel="@max-[1090px]:hidden" />
         {user.permissions.has("training:write") && <HeaderAction variant="primary" icon="icon-[tabler--plus]" label={t("training.add")} href="/training/new" class="btn-primary" />}
       </>} />
       <StatsBar storageKey="training_statsVisible" summary={<>

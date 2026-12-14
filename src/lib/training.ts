@@ -73,3 +73,32 @@ export function sortTrainings<T>(rows: T[], f: (x: T) => SortFields, sort?: Trai
     return (sort && cmp(a[sort], b[sort], dir ?? defaultTrainingDir(sort))) || base(a, b);
   });
 }
+
+/** Vergleichsschlüssel für Ausbildungstitel: ohne Groß-/Kleinschreibung, Akzente, Leer- und Satzzeichen („Truppmann Teil1“ = „truppmann teil 1“). */
+export const titleKey = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss").replace(/[^\p{L}\p{N}]+/gu, "");
+
+function distance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+export type CatalogMatchKind = "same" | "contains" | "near";
+
+/** Katalogtreffer zur Eingabe: gleich (nach Normalisierung) vor „enthält“ vor Tippfehler (Abstand ≤ 2, ab 4 Zeichen). */
+export function matchCatalog<T extends { title: string }>(q: string, items: T[], limit = 8): { item: T; kind: CatalogMatchKind }[] {
+  const kq = titleKey(q);
+  if (!kq) return [];
+  const order: Record<CatalogMatchKind, number> = { same: 0, contains: 1, near: 2 };
+  const out: { item: T; kind: CatalogMatchKind }[] = [];
+  for (const item of items) {
+    const k = titleKey(item.title);
+    const kind: CatalogMatchKind | null = k === kq ? "same" : k.includes(kq) ? "contains" : kq.length >= 4 && distance(k, kq) <= 2 ? "near" : null;
+    if (kind) out.push({ item, kind });
+  }
+  return out.sort((a, b) => order[a.kind] - order[b.kind] || a.item.title.localeCompare(b.item.title, "de")).slice(0, limit);
+}
