@@ -2344,7 +2344,7 @@ export const de = {
   "training.countGrouped": "{count} Mitglieder",
   "training.countGroupedTitle": "{count} Ausbildungen",
   "training.confirmDelete": "Ausbildung wirklich löschen?",
-  "training.form.title": "Bezeichnung",
+  "training.form.title": "Ausbildung",
   "training.form.member": "Mitglied suchen",
   "training.error.member": "Bitte ein Mitglied auswählen.",
   "training.form.completedAt": "Abgeschlossen am",

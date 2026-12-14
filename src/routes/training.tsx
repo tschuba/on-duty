@@ -652,7 +652,7 @@ function TrainingRow({ x, status, showMember, showTitle = true }: { x: ListRow; 
   return (
     <tr class={`cursor-pointer hover ${status.get(x.r.id) === "replaced" ? "opacity-50" : ""}`} onclick={rowClick(`/training/${x.r.id}`, true)}>
       {showMember && <td class="max-md:font-semibold"><a class="link link-hover" data-return onclick="event.stopPropagation()" href={`/members/${x.r.memberId}`}>{x.lastName}, {x.firstName}</a>{!showTitle && <> <StatusBadge s={status.get(x.r.id)} /></>}</td>}
-      {showTitle && <td><RowLink href={`/training/${x.r.id}`} ret>{x.r.title}</RowLink> <StatusBadge s={status.get(x.r.id)} /></td>}
+      {showTitle && <td><a class="link link-hover" data-return onclick="event.stopPropagation()" href={`${CATALOG}/${x.r.trainingId}`}>{x.r.title}</a> <StatusBadge s={status.get(x.r.id)} /></td>}
       <td data-label={t("training.form.completedAt")} data-empty={!x.r.completedAt || undefined}>{x.r.completedAt ? (showTitle ? formatDate(x.r.completedAt) : <RowLink href={`/training/${x.r.id}`} ret>{formatDate(x.r.completedAt)}</RowLink>) : "–"}</td>
       <td data-label={t("training.form.expiresAt")} data-empty={!x.r.expiresAt || undefined}>{x.r.expiresAt ? formatDate(x.r.expiresAt) : "–"}</td>
       <td data-label={t("training.form.organizer")}>{x.r.organizer}</td>
@@ -760,7 +760,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 bg-base-200/60">
                   {byTitle ? (<>
                     <div class="avatar avatar-placeholder"><div class="bg-primary text-primary-content w-9 rounded-full"><span class="icon-[tabler--certificate] size-5" aria-hidden="true" /></div></div>
-                    <span class="font-bold">{g[0].r.title}</span>
+                    <a class="link link-hover font-bold" data-return href={`${CATALOG}/${g[0].r.trainingId}`}>{g[0].r.title}</a>
                   </>) : (<>
                     <div class="avatar avatar-placeholder"><div class="bg-primary text-primary-content w-9 rounded-full text-sm font-semibold">{g[0].firstName[0]}{g[0].lastName[0]}</div></div>
                     <a class="link link-hover" data-return href={`/members/${g[0].r.memberId}`}><span class="font-bold">{g[0].lastName}</span>, {g[0].firstName}</a>
