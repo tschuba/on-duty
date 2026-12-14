@@ -451,7 +451,7 @@ donationRoutes.get("/", requireAuth(["donations:read", "donations:record", "dona
   const baseRange = parseRange({}, todayStr(), "past", { start: "", end: "" }, undefined, true);
   const { start: from, end: to } = range;
   const donorView = q.view === "donors";
-  const sort: string = ((donorView ? DONOR_SORT_KEYS : SORT_KEYS) as readonly string[]).includes(q.sort) ? q.sort : donorView ? "donor" : "date";
+  const sort: string = ((donorView ? DONOR_SORT_KEYS : SORT_KEYS) as readonly string[]).includes(q.sort ?? "") ? q.sort! : donorView ? "donor" : "date";
   const dir = q.sort_dir === "asc" || q.sort_dir === "desc" ? q.sort_dir : sort === "donor" ? "asc" : "desc";
   const receipt = donorView ? [] : parseMulti(c.req.queries("receipt"), RECEIPT_STATUSES);
 

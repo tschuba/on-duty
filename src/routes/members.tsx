@@ -1060,7 +1060,7 @@ export type ListQuery = {
   pageSize: number;
 };
 
-export function parseListQuery(q: Record<string, string>, statusRaw: string[], roleFilterRaw: string[], ageRaw: string[]): ListQuery {
+export function parseListQuery(q: Record<string, string | undefined>, statusRaw: string[], roleFilterRaw: string[], ageRaw: string[]): ListQuery {
   const search = q.search ?? "";
   const sort = (q.sort as SortKey) || "lastName";
   const dir = (q.sort_dir as "asc" | "desc") || "asc";

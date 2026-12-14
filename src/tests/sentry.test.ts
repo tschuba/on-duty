@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
 
 import { initSentry, captureServerError, closeSentry, isDbUnavailable, isAuthSessionError } from "../lib/sentry.js";
 
@@ -47,7 +48,7 @@ describe("sentry", () => {
     const app = new Hono();
     app.onError((err, c) => {
       if (!(err instanceof HTTPException && err.status < 500)) {
-        captureServerError(err, { requestId: "req-1", userId: "u-1", route: c.req.routePath });
+        captureServerError(err, { requestId: "req-1", userId: "u-1", route: routePath(c, -1) });
       }
       return c.text("err", 500);
     });

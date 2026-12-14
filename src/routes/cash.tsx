@@ -713,7 +713,7 @@ function EventForm({ id, action, x }: { id: string; action: string; x?: Pick<Cas
 
 // Eingaben nach Fehlern über die Query zurückgeben, damit sie nicht verloren gehen.
 const eventDraft = (b: Record<string, unknown>) => new URLSearchParams({ name: trimmed(b, "name") ?? "", from: trimmed(b, "from") ?? "", to: trimmed(b, "to") ?? "" }).toString();
-const draftOf = (q: Record<string, string>) => (q.name !== undefined ? { name: q.name, from: q.from || null, to: q.to || null } : undefined);
+const draftOf = (q: Record<string, string | undefined>) => (q.name !== undefined ? { name: q.name, from: q.from || null, to: q.to || null } : undefined);
 
 const findEvent = async (id: string) => (await listCashEvents()).find((r) => r.id === id);
 
@@ -983,7 +983,7 @@ cashRoutes.get("/", report, async (c) => {
 
   if (reportView && years.length) {
     const cur = await currentYear();
-    const yid = years.some((y) => y.id === q.year) ? q.year : cur!.id;
+    const yid = years.find((y) => y.id === q.year)?.id ?? cur!.id;
     const rep = await yearReport(yid);
     const full = canRead && q.detail === "1";
     const org = await loadOrgConfig();
