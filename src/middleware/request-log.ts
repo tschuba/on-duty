@@ -28,7 +28,7 @@ export function requestLog(base: Logger = logger) {
     // user is set by requireAuth on routes that need it; absent on public routes
     const userId = (c.get as (k: string) => { id?: string } | undefined)("user")?.id;
     if (span && userId) span.setAttribute("user_id", userPseudonym(userId));
-    span?.setAttribute("http.route", routePath(c));
+    span?.setAttribute("http.route", routePath(c, -1));
     log.info({ method: c.req.method, path: c.req.path, status: c.res.status, ms: Date.now() - start, userId }, "request");
   });
 }
