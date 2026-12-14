@@ -343,10 +343,10 @@ export function MembersTable({
             {items.map((m) => (
               <tr
                 key={m.id}
-                class="cursor-pointer hover max-md:grid-cols-[1fr_auto]"
+                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
                 onclick={rowClick(`/members/${m.id}`, true)}
               >
-                <td class="font-medium border-l-4 border-l-transparent max-md:col-start-1 max-md:row-start-1 max-md:font-semibold"><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span></span></td>
+                <td class={`font-medium md:border-l-4 ${m.status === "active" ? "md:border-l-success" : m.status === "youth" ? "md:border-l-secondary" : m.status === "children" ? "md:border-l-info" : "md:border-l-transparent"} max-md:col-start-1 max-md:row-start-1 max-md:font-semibold`}><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span></span></td>
                 <td class="max-md:hidden!">{m.firstName}</td>
                 <td data-label={t("members.table.birthDate")} data-empty={!m.birthDate || undefined} class="hidden xl:table-cell max-md:col-span-2">{formatDate(m.birthDate)}</td>
                 <td data-label={t("members.table.entryDate")} data-empty={!m.entryDate || undefined} class="hidden lg:table-cell max-md:col-span-2">{formatDate(m.entryDate)}</td>
