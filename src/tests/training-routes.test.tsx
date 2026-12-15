@@ -371,4 +371,35 @@ describe("GET /training", () => {
       }
     });
   });
+
+  describe("stat tiles", () => {
+    const tiles = async (qs: string) => {
+      selectResults = [[]];
+      const html = await (await listApp.request(`/training${qs}`)).text();
+      const grid = html.slice(html.indexOf('id="training-stats"'));
+      const tile = (status: string) =>
+        grid.match(new RegExp(`<a href="([^"]*status=${status}[^"]*)"`))?.[1];
+      return {
+        grid,
+        expired: tile("expired"),
+        soon: tile("soon"),
+        anchors: grid.match(/<a /g) ?? [],
+      };
+    };
+
+    it("both tiles stay clickable filters at value 0 (style guide)", async () => {
+      const r = await tiles("");
+      expect(r.expired).toBeDefined();
+      expect(r.soon).toBeDefined();
+    });
+
+    it("the selected tile lifts the filter instead of setting it again", async () => {
+      const r = await tiles("?status=expired");
+      expect(r.grid).toContain('aria-current="true"');
+      // Die gewählte Kachel verlinkt ohne Status, die andere setzt den anderen Status.
+      const lift = r.grid.match(/<a href="([^"]*)"[^>]*aria-current="true"/)?.[1] ?? "";
+      expect(lift).not.toContain("status=");
+      expect(r.soon).toContain("status=soon");
+    });
+  });
 });
