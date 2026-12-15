@@ -1705,7 +1705,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
         {grouped ? (
           <div class="flex flex-col gap-4">
             {unit === 0 && <p class="text-center opacity-50 py-8">{t("training.empty")}</p>}
-            {unit > 0 && (
+            {pageGroups.length > 0 && (
               <div class="group-head">
                 <table class="table table-fixed w-full">
                   <colgroup>
