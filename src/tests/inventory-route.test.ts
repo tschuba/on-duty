@@ -118,7 +118,7 @@ let currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory
 // Spy, damit Routen-Tests prüfen können, welche Argumente die Route an den Store übergibt (die DB-Mocks ignorieren where-Klauseln).
 vi.mock("../lib/inventory-store.js", async (importOriginal) => {
   const m = await importOriginal<typeof import("../lib/inventory-store.js")>();
-  return { ...m, deleteInspectionRecord: vi.fn(m.deleteInspectionRecord) };
+  return { ...m, deleteInspectionRecord: vi.fn(m.deleteInspectionRecord), updateItem: vi.fn(m.updateItem) };
 });
 vi.mock("../lib/org-config.js", async () => ({
   ...(await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js")),
@@ -518,6 +518,24 @@ describe("lendable flag on POST /:id", () => {
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === lendingItems)).toBe(false);
     expect(insertCalls.find((c) => c.table === lendingItems)).toBeUndefined();
+  });
+
+  it("passes no lending data to the store without lending:manage, even when the form sends it", async () => {
+    itemsFindFirstResult = makeItem();
+    lendingItemFindFirstResult = { id: "li1" };
+    await post("/item1", { ...base, lendable: "1", publicRequestable: "1", publicDescription: "<p>x</p>" });
+    const { updateItem } = await import("../lib/inventory-store.js");
+    expect(updateItem).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(updateItem).mock.calls[0][0].lending).toBeUndefined();
+  });
+
+  it("passes the current lending item id and change to the store with lending:manage", async () => {
+    currentUser = lendingManager();
+    itemsFindFirstResult = makeItem();
+    lendingItemFindFirstResult = { id: "li1" };
+    await post("/item1", { ...base, lendable: "1", publicRequestable: "1" });
+    const { updateItem } = await import("../lib/inventory-store.js");
+    expect(vi.mocked(updateItem).mock.calls[0][0].lending).toMatchObject({ existingId: "li1", change: null, publicRequestable: true });
   });
 
   it("saves publicRequestable/maxRequestQuantity/timesRequired for an already-lendable item", async () => {
