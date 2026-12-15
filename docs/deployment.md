@@ -42,6 +42,7 @@ Optional (Defaults in der App):
 | `POSTGRES_USER` | `onduty` | DB-Benutzername |
 | `POSTGRES_DB` | `onduty` | DB-Name |
 | `SESSION_LIFETIME` | `7d` | Session-Gültigkeitsdauer |
+| `DB_STATEMENT_TIMEOUT_MS` | `30000` | Abbruch hängender DB-Abfragen der App nach so vielen Millisekunden (`statement_timeout` am Verbindungspool). Migrationen und Seed laufen mit eigenen Verbindungen und sind nicht betroffen |
 | `ANNIVERSARY_CUTOFF` | `01-06` | Ehrungstermin für Jubiläen (MM-DD) |
 | `TILE_CACHE_DIR` | `./tile-cache` | Verzeichnis für den Kartenkachel-Cache (Compose: Volume `tile-cache`, höchstens 500 MB) |
 | `UPLOAD_PATH` | `./uploads` | Verzeichnis für hochgeladene Dateien (Compose: Volume `uploads`). `pg_dump` enthält sie nicht – das Volume separat sichern |
