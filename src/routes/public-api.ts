@@ -6,6 +6,7 @@ import { slidingWindow } from "../lib/rate-window.js";
 import { clientIp } from "../lib/client-ip.js";
 import { visibilityCondition } from "../lib/events.js";
 import { memberStatus } from "../lib/member-status.js";
+import { loadMembersWithRelations } from "../lib/members-query.js";
 
 const MAX_PER_MINUTE = 60;
 const DEFAULT_LIMIT = 20;
@@ -25,7 +26,7 @@ publicApiRoutes.use("*", async (c, next) => {
 });
 
 publicApiRoutes.get("/stats", async (c) => {
-  const rows = await db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } });
+  const rows = await loadMembersWithRelations();
   const members = { active: 0, youth: 0, children: 0, supporting: 0 };
   for (const { person, ...m } of rows) {
     const status = memberStatus(m, person?.birthDate, m.assignments);

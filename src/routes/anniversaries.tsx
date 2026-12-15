@@ -2,13 +2,13 @@ import { Hono } from "hono";
 import { asc } from "drizzle-orm";
 import * as XLSX from "xlsx";
 import { db } from "../db/index.js";
-import { members, persons, memberRoles, memberRoleAssignments, anniversaryYears } from "../db/schema/index.js";
+import { members, persons, anniversaryYears } from "../db/schema/index.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
 import { FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { setFlash } from "../lib/flash.js";
 import { memberStatus } from "../lib/member-status.js";
-import type { MemberStatus } from "../lib/status.js";
+import { loadMembersWithRelations } from "../lib/members-query.js";
 import { filterByYears, generateEvents, mergeEvents, type AnniversaryEvent } from "../lib/anniversaries.js";
 import { buildListUrl, parseMulti } from "../lib/list-query.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -33,8 +33,6 @@ type MemberRow = typeof members.$inferSelect;
 // birthDate is nullable in `persons` (donor-only persons need none) but every
 // member is guaranteed one at the app layer (members.tsx form validation).
 type Member = Omit<Person, "id" | "birthDate"> & MemberRow & { birthDate: string };
-type Role = typeof memberRoles.$inferSelect;
-type Assignment = typeof memberRoleAssignments.$inferSelect & { role: Role };
 
 function flattenMember({ person, ...m }: { person: Person | null } & MemberRow & Record<string, unknown>): Member {
   return { ...(person as Person), ...m } as Member;
@@ -221,15 +219,15 @@ anniversaryRoutes.get("/", requireAuth(["members:read", "anniversary-years:read"
   const mods = c.req.queries("mod") ?? [];
 
   const [memberRows, ayRows] = await Promise.all([
-    db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } }),
+    loadMembersWithRelations(),
     db.select().from(anniversaryYears).orderBy(asc(anniversaryYears.kind), asc(anniversaryYears.year)),
   ]);
 
   const membersWithStatus = memberRows.map((row) => {
-    const m = flattenMember(row as any);
+    const m = flattenMember(row);
     return {
       ...m,
-      status: memberStatus(m, m.birthDate, row.assignments as Assignment[]),
+      status: memberStatus(m, m.birthDate, row.assignments),
     };
   });
 
@@ -306,15 +304,15 @@ anniversaryRoutes.get("/export", requireAuth("members:read"), async (c) => {
   const mods = c.req.queries("mod") ?? [];
 
   const [memberRows, ayRows] = await Promise.all([
-    db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } }),
+    loadMembersWithRelations(),
     db.select().from(anniversaryYears).orderBy(asc(anniversaryYears.kind), asc(anniversaryYears.year)),
   ]);
 
-  const flatMembers = memberRows.map((row) => flattenMember(row as any));
+  const flatMembers = memberRows.map((row) => flattenMember(row));
 
   const membersWithStatus = flatMembers.map((m, i) => ({
     ...m,
-    status: memberStatus(m, m.birthDate, memberRows[i].assignments as Assignment[]),
+    status: memberStatus(m, m.birthDate, memberRows[i].assignments),
   }));
 
   let events = generateEvents(membersWithStatus.filter((m) => inScope(scope, m.status)), ayRows, env.ANNIVERSARY_CUTOFF, start, end);

@@ -28,8 +28,8 @@ export function parseStatuses(raw: unknown): MemberStatus[] {
 /** Ids of members the user may read; null = no restriction. Status is derived, so filtered in app code. */
 export async function readableMemberIds(scope: StatusScope | undefined): Promise<((id: string | null | undefined) => boolean)> {
   if (!scope || scope === "all") return () => true;
-  const [{ db }, { memberStatus }] = await Promise.all([import("../db/index.js"), import("./member-status.js")]);
-  const rows = await db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } });
+  const [{ loadMembersWithRelations }, { memberStatus }] = await Promise.all([import("./members-query.js"), import("./member-status.js")]);
+  const rows = await loadMembersWithRelations();
   const ids = new Set(
     rows.filter(({ person, assignments, ...m }) =>
       scope.has(memberStatus(m, person?.birthDate, assignments))

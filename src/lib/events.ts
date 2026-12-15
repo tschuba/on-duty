@@ -7,6 +7,7 @@ import { EVENT_TAGS, normalizeEventTags } from "./event-tags.js";
 import { allDayBounds, parseLocal, dayAfter, now } from "./datetime.js";
 import { t } from "../i18n/index.js";
 import { memberStatus } from "./member-status.js";
+import { loadMembersWithRelations } from "./members-query.js";
 
 export type Event = typeof events.$inferSelect;
 export type EventVisibility = Event["visibility"];
@@ -150,7 +151,7 @@ export async function loadMemberNames(ids: string[], lastFirst = false): Promise
 export const AUDIENCE_STATUSES = ["active", "youth", "children", "passive", "supporting"] as const;
 export async function findMembersByStatus(): Promise<Record<(typeof AUDIENCE_STATUSES)[number], { id: string; name: string }[]>> {
   const out = Object.fromEntries(AUDIENCE_STATUSES.map((s) => [s, [] as { id: string; name: string }[]])) as Awaited<ReturnType<typeof findMembersByStatus>>;
-  const rows = await db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } });
+  const rows = await loadMembersWithRelations();
   rows
     .filter(isActiveMember)
     .sort((a, b) => a.person.lastName.localeCompare(b.person.lastName, "de") || a.person.firstName.localeCompare(b.person.firstName, "de"))
