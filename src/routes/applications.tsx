@@ -51,7 +51,7 @@ function formatDateTime(d: Date): string {
 async function fetchApplications(): Promise<ApplicationWithPerson[]> {
   return db.query.applications.findMany({
     with: { person: true, guardians: { with: { person: true } } },
-  }) as unknown as Promise<ApplicationWithPerson[]>;
+  });
 }
 
 // ── Sort helpers (mirrors members.tsx's sortMembers/SortIcon pattern) ──────────
@@ -72,7 +72,7 @@ async function fetchApplication(id: string): Promise<ApplicationWithPerson | und
   return db.query.applications.findFirst({
     where: eq(applications.id, id),
     with: { person: true, guardians: { with: { person: true } } },
-  }) as unknown as Promise<ApplicationWithPerson | undefined>;
+  });
 }
 
 // Exact match, case-insensitive, on last name + first name + birth date — checked

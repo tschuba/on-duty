@@ -48,28 +48,28 @@ type LoanWithBorrower = LoanRow & { borrower: Person };
 async function fetchLendingItems(): Promise<LendingItemWithRelations[]> {
   return db.query.lendingItems.findMany({
     with: { inventoryItem: { with: { tags: true } } },
-  }) as unknown as Promise<LendingItemWithRelations[]>;
+  });
 }
 
 async function fetchLendingItem(id: string): Promise<LendingItemWithRelations | undefined> {
   return db.query.lendingItems.findFirst({
     where: eq(lendingItems.id, id),
     with: { inventoryItem: { with: { tags: true } } },
-  }) as unknown as Promise<LendingItemWithRelations | undefined>;
+  });
 }
 
 async function fetchLoans(lendingItemId: string): Promise<LoanWithBorrower[]> {
   return db.query.lendingLoans.findMany({
     where: eq(lendingLoans.lendingItemId, lendingItemId),
     with: { borrower: { with: { member: true } } },
-  }) as unknown as Promise<LoanWithBorrower[]>;
+  });
 }
 
 async function fetchLoan(id: string): Promise<LoanWithBorrower | undefined> {
   return db.query.lendingLoans.findFirst({
     where: eq(lendingLoans.id, id),
     with: { borrower: { with: { member: true } } },
-  }) as unknown as Promise<LoanWithBorrower | undefined>;
+  });
 }
 
 // ── Vorgangsliste (GET /inventory/lending) ──────────────────────────────────
@@ -101,7 +101,7 @@ async function fetchAllLoans(): Promise<(LoanWithBorrower & { lendingItem: Lendi
       borrower: { with: { member: true } },
       lendingItem: { with: { inventoryItem: { with: { tags: true } } } },
     },
-  }) as unknown as Promise<(LoanWithBorrower & { lendingItem: LendingItemWithRelations })[]>;
+  });
 }
 
 function formatMonth(yyyymm: string): string {
@@ -194,7 +194,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 async function fetchAllRequests(): Promise<RequestRow[]> {
   return db.query.loanRequests.findMany({
     with: { lendingItem: { with: { inventoryItem: { with: { tags: true } } } }, person: { with: { member: true } } },
-  }) as unknown as Promise<RequestRow[]>;
+  });
 }
 
 lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
@@ -741,7 +741,7 @@ async function createLoan(c: Context<{ Variables: Variables }>) {
     item = (await db.query.lendingItems.findFirst({
       where: eq(lendingItems.inventoryItemId, inventoryItemId),
       with: { inventoryItem: { with: { tags: true } } },
-    })) as unknown as LendingItemWithRelations | undefined;
+    }));
   }
   if (item?.inventoryItem.retiredAt) return c.notFound();
 
