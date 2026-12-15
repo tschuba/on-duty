@@ -10,11 +10,13 @@ export function ActionContent({
   label,
   variant = "secondary",
   hide: hideOverride,
+  endIcon,
 }: {
   icon: IconName;
   label: string;
   variant?: "primary" | "secondary";
   hide?: string;
+  endIcon?: IconName; // z. B. „×“ an einem aktiven Umschalter; verschwindet mit dem Label
 }) {
   // Hauptaktion behält ihr Label eine Stufe länger (bis @xl), Nebenfunktionen verlieren es unter @2xl.
   const hide = hideOverride ?? (variant === "primary" ? "@max-xl:hidden" : "@max-2xl:hidden");
@@ -22,6 +24,7 @@ export function ActionContent({
     <>
       <Icon name={icon} class="h-5 w-5 shrink-0" />
       <span class={hide}>{label}</span>
+      {endIcon && <Icon name={endIcon} class={`h-4 w-4 shrink-0 ${hide}`} />}
     </>
   );
 }
@@ -42,7 +45,9 @@ export function HeaderAction({
   attrs,
   disabled,
   hideLabel,
+  endIcon,
 }: {
+  endIcon?: IconName; // zweites Icon hinter dem Label, blendet mit dem Label aus
   hideLabel?: string; // überschreibt die Container-Query-Klasse, die das Label ausblendet (z. B. "hidden" = immer nur Icon)
   variant?: "primary" | "secondary";
   icon: IconName;
@@ -57,7 +62,9 @@ export function HeaderAction({
   attrs?: Record<string, string>; // z. B. hx-get für Modal-Auslöser
   disabled?: string; // Grund: gesetzt → Button deaktiviert, Grund als Tooltip (am Wrapper, da disabled-Buttons keinen zeigen)
 }) {
-  const inner = <ActionContent icon={icon} label={label} variant={variant} hide={hideLabel} />;
+  const inner = (
+    <ActionContent icon={icon} label={label} variant={variant} hide={hideLabel} endIcon={endIcon} />
+  );
   const cls2 = `btn ${cls}`;
   if (disabled)
     return (

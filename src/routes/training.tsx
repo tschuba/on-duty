@@ -1545,7 +1545,11 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
             <div class="join">
               <HeaderAction
                 icon="icon-[tabler--users]"
-                label={t("training.filter.grouped")}
+                label={t(
+                  group === "member" ? "training.filter.groupedOff" : "training.filter.grouped",
+                )}
+                endIcon={group === "member" ? "icon-[tabler--x]" : undefined}
+                attrs={group === "member" ? { "aria-current": "true" } : undefined}
                 href={buildListUrl("/members", cur, {
                   group: group === "member" ? undefined : "member",
                   page: 1,
@@ -1555,7 +1559,11 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
               />
               <HeaderAction
                 icon="icon-[tabler--certificate]"
-                label={t("training.filter.groupedTitle")}
+                label={t(
+                  byTitle ? "training.filter.groupedTitleOff" : "training.filter.groupedTitle",
+                )}
+                endIcon={byTitle ? "icon-[tabler--x]" : undefined}
+                attrs={byTitle ? { "aria-current": "true" } : undefined}
                 href={buildListUrl("/members", cur, {
                   group: byTitle ? undefined : "title",
                   page: 1,

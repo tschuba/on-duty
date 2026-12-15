@@ -2728,6 +2728,8 @@ export const de = {
   "training.filter.quick.action": "Handlungsbedarf",
   "training.filter.grouped": "Nach Mitglied gruppieren",
   "training.filter.groupedTitle": "Nach Ausbildung gruppieren",
+  "training.filter.groupedOff": "Nach Mitglied aufheben",
+  "training.filter.groupedTitleOff": "Nach Ausbildung aufheben",
   "training.filter.former": "Auch ehemalige",
   "training.form.catalogOnly": "Ausbildungskatalog verwalten",
   "training.form.training": "Ausbildung",
