@@ -115,6 +115,11 @@ vi.mock("../db/index.js", () => ({
 
 let currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory:manage", "inventory:inspect"]), disabled: false };
 
+// Spy, damit Routen-Tests prüfen können, welche Argumente die Route an den Store übergibt (die DB-Mocks ignorieren where-Klauseln).
+vi.mock("../lib/inventory-store.js", async (importOriginal) => {
+  const m = await importOriginal<typeof import("../lib/inventory-store.js")>();
+  return { ...m, deleteInspectionRecord: vi.fn(m.deleteInspectionRecord), updateItem: vi.fn(m.updateItem) };
+});
 vi.mock("../lib/org-config.js", async () => ({
   ...(await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js")),
   loadOrgConfig: vi.fn(() => Promise.resolve({})),
@@ -468,6 +473,26 @@ describe("returnTo (Zurück zum Aufrufer) auf Detail und Bearbeiten", () => {
   });
 });
 
+describe("POST /:id passes all child data to the store", () => {
+  it("hands tags, numbers, serials, free fields and assignments to updateItem unchanged", async () => {
+    fieldDefsFindManyResult = [{ id: "d1", name: "Nennweite", type: "text", options: null, archived: false }];
+    itemsFindFirstResult = makeItem({ quantity: 3, enabledFields: ["quantity", "numbers", "serials", "assignments"] });
+    const res = await post("/item1", {
+      name: "Helme", quantity: "3", enabledFields: ["quantity", "numbers", "serials", "assignments"],
+      numbers: ["N-1", "N-2"], serials: ["S-1"], freeFields: "d1", ff_d1: "DN 80",
+      assignments: JSON.stringify([{ memberId: "m1", quantity: 2 }]),
+    });
+    expect(res.status).toBe(302);
+    const { updateItem } = await import("../lib/inventory-store.js");
+    const arg = vi.mocked(updateItem).mock.calls[0][0];
+    expect(arg).toMatchObject({
+      id: "item1", numbers: ["N-1", "N-2"], serials: ["S-1"],
+      free: [{ fieldDefId: "d1", value: "DN 80" }], assignments: [{ memberId: "m1", quantity: 2 }],
+    });
+    expect(arg.values).toMatchObject({ name: "Helme", quantity: 3 });
+  });
+});
+
 describe("lendable flag on POST /:id", () => {
   const base = { name: "TSF-W", enabledFields: "quantity" };
 
@@ -513,6 +538,24 @@ describe("lendable flag on POST /:id", () => {
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === lendingItems)).toBe(false);
     expect(insertCalls.find((c) => c.table === lendingItems)).toBeUndefined();
+  });
+
+  it("passes no lending data to the store without lending:manage, even when the form sends it", async () => {
+    itemsFindFirstResult = makeItem();
+    lendingItemFindFirstResult = { id: "li1" };
+    await post("/item1", { ...base, lendable: "1", publicRequestable: "1", publicDescription: "<p>x</p>" });
+    const { updateItem } = await import("../lib/inventory-store.js");
+    expect(updateItem).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(updateItem).mock.calls[0][0].lending).toBeUndefined();
+  });
+
+  it("passes the current lending item id and change to the store with lending:manage", async () => {
+    currentUser = lendingManager();
+    itemsFindFirstResult = makeItem();
+    lendingItemFindFirstResult = { id: "li1" };
+    await post("/item1", { ...base, lendable: "1", publicRequestable: "1" });
+    const { updateItem } = await import("../lib/inventory-store.js");
+    expect(vi.mocked(updateItem).mock.calls[0][0].lending).toMatchObject({ existingId: "li1", change: null, publicRequestable: true });
   });
 
   it("saves publicRequestable/maxRequestQuantity/timesRequired for an already-lendable item", async () => {
@@ -1506,5 +1549,14 @@ describe("Inspection record detail/edit/delete", () => {
     updateCalls.length = 0;
     await inventoryRoutes.request(`${base}/delete`, { method: "POST" });
     expect(updateCalls.find((u) => u.table === inventoryInspections)!.set).toEqual({ inspectedAt: "2026-03-01" });
+  });
+
+  it("delete recomputes the inspection type of the record, not the record itself", async () => {
+    currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory:inspection:delete"]), disabled: false };
+    recordFindFirstResult = rec();
+    txLatestResult = [{ at: null }];
+    await inventoryRoutes.request(`${base}/delete`, { method: "POST" });
+    const { deleteInspectionRecord } = await import("../lib/inventory-store.js");
+    expect(deleteInspectionRecord).toHaveBeenCalledWith("r1", "p1");
   });
 });

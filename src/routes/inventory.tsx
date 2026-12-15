@@ -3,7 +3,7 @@ import { RowLink, rowClick } from "../components/row-link.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { Field, PublicDescription, RichTextField, ViewField, ViewGrid } from "../components/field.js";
-import { and, asc, eq, gte, ilike, inArray, lte, isNull, max, or } from "drizzle-orm";
+import { and, asc, eq, gte, ilike, inArray, lte, isNull, or } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { inventoryItems, inventoryTemplates, inventoryItemTags, inventoryItemNumbers, inventoryItemSerials, inventoryInspections, inventoryInspectionRecords, inventoryInspectionTemplates, inventoryItemAssignments, lendingItems, lendingLoans, members, persons } from "../db/schema/index.js";
 import { HelpLink } from "../components/help-link.js";
@@ -20,6 +20,7 @@ import { Layout } from "../components/layout.js";
 import { t, tDynamic } from "../i18n/index.js";
 import { sanitizeRichText } from "../lib/sanitize.js";
 import { setFlash } from "../lib/flash.js";
+import { createItem, deleteInspectionRecord, latestInspectionDate, recordInspection, updateItem } from "../lib/inventory-store.js";
 import { formatDate } from "../lib/format.js";
 import { ChipInput } from "../components/chip-input.js";
 import { trimmed, parseTags, parseList } from "../lib/forms.js";
@@ -29,7 +30,7 @@ import { buildListUrl, parseMulti, parsePagination, PAGE_SIZE_OPTIONS } from "..
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { addMonths, parseRange, rangeParams, rangePresets } from "../lib/quick-range.js";
 import { Pager } from "../components/pager.js";
-import { matchesTagFilter, splitByCoordinates, earliestDueStatus, dueText, type DueStatus, dueSoonEnd, generateInspectionDueItems, isIsoDate, isUniqueViolation, isInspectionNameViolation, renamedInspectionIds, nextDueDate, parseInspectionRows, diffInspections, INSPECTION_NAME_MAX, type InspectionFormRow, type InspectionRowError, INVENTORY_FIELDS, type InventoryField, hasField, isFieldEmpty, parseCoordinates, normalizeFieldValue, type FieldDefType } from "../lib/inventory.js";
+import { matchesTagFilter, splitByCoordinates, earliestDueStatus, dueText, type DueStatus, dueSoonEnd, generateInspectionDueItems, isIsoDate, isUniqueViolation, isInspectionNameViolation, nextDueDate, parseInspectionRows, diffInspections, INSPECTION_NAME_MAX, type InspectionFormRow, type InspectionRowError, INVENTORY_FIELDS, type InventoryField, hasField, isFieldEmpty, parseCoordinates, normalizeFieldValue, type FieldDefType } from "../lib/inventory.js";
 import { inventoryFieldDefs, inventoryFieldValues } from "../db/schema/index.js";
 import { availableQuantity, itemStatus, loanStatus } from "../lib/lending.js";
 import { memberStatus } from "../lib/member-status.js";
@@ -716,13 +717,6 @@ async function resolveAssignmentNames(assignments: { memberId: string; quantity:
   return assignments.map((a) => ({ ...a, name: byId.get(a.memberId) ?? "" }));
 }
 
-const inspectionValues = (r: InspectionFormRow) => ({
-  name: r.name,
-  intervalMonths: r.interval ? Number(r.interval) : null,
-  inspectedAt: r.last || null,
-  dueDate: r.due || null,
-});
-
 // Vorschläge fürs Namens-<datalist>: Vorlagen (mit Standardintervall) plus bereits an Posten verwendete Namen.
 async function inspectionSuggestions(): Promise<{ name: string; intervalMonths: number | null }[]> {
   const templates = (await db.query.inventoryInspectionTemplates.findMany()) as (typeof inventoryInspectionTemplates.$inferSelect)[];
@@ -1300,33 +1294,13 @@ inventoryRoutes.post("/", requireAuth("inventory:manage"), async (c) => {
   let newId = "";
   let newLendingItemId: string | undefined;
   try {
-  await db.transaction(async (tx) => {
-    const [item] = await tx.insert(inventoryItems).values(insertValues).returning();
-    newId = item.id;
-    if (tags.length > 0) {
-      await tx.insert(inventoryItemTags).values(tags.map((tag) => ({ inventoryItemId: item.id, tag })));
-    }
-    if (numbers.length > 0) {
-      await tx.insert(inventoryItemNumbers).values(numbers.map((number) => ({ inventoryItemId: item.id, number })));
-    }
-    if (serials.length > 0) {
-      await tx.insert(inventoryItemSerials).values(serials.map((serial) => ({ inventoryItemId: item.id, serial })));
-    }
-    if (inspectionRows.length > 0) {
-      await tx.insert(inventoryInspections).values(inspectionRows.map((r) => ({ inventoryItemId: item.id, ...inspectionValues(r) })));
-    }
-    if (free.rows.length > 0) {
-      await tx.insert(inventoryFieldValues).values(free.rows.map((r) => ({ inventoryItemId: item.id, ...r })));
-    }
-    // Serverseitig erzwungen: ohne lending:manage wird das Flag ignoriert, egal was gesendet wird.
-    // ponytail: Einzel-Tracking aus quantity abgeleitet und danach fix — späteres Erhöhen der Menge ändert den Modus nicht.
-    if (wantsLendable && user.permissions.has("lending:manage")) {
-      [{ id: newLendingItemId }] = await tx.insert(lendingItems).values({ inventoryItemId: item.id, individualTracking: item.quantity <= 1, publicRequestable, publicDescription: publicDescription || null, maxRequestQuantity, timesRequired }).returning({ id: lendingItems.id });
-    }
-    if (assignments.length > 0) {
-      await tx.insert(inventoryItemAssignments).values(assignments.map((a) => ({ inventoryItemId: item.id, memberId: a.memberId, quantity: a.quantity })));
-    }
-  });
+    ({ id: newId, lendingItemId: newLendingItemId } = await createItem({
+      values: insertValues, tags, numbers, serials, inspections: inspectionRows, free: free.rows, assignments,
+      // Serverseitig erzwungen: ohne lending:manage wird das Flag ignoriert, egal was gesendet wird.
+      lending: wantsLendable && user.permissions.has("lending:manage")
+        ? { publicRequestable, publicDescription: publicDescription || null, maxRequestQuantity, timesRequired }
+        : undefined,
+    }));
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
     if (isInspectionNameViolation(err)) errors.inspections = t("inventory.form.inspectionError.duplicate");
@@ -1559,43 +1533,13 @@ inventoryRoutes.post("/:id", requireAuth("inventory:manage"), async (c) => {
   }
 
   try {
-  await db.transaction(async (tx) => {
-    await tx.update(inventoryItems).set(insertValues).where(eq(inventoryItems.id, id));
-    await tx.delete(inventoryItemTags).where(eq(inventoryItemTags.inventoryItemId, id));
-    if (tags.length > 0) {
-      await tx.insert(inventoryItemTags).values(tags.map((tag) => ({ inventoryItemId: id, tag })));
-    }
-    await tx.delete(inventoryItemNumbers).where(eq(inventoryItemNumbers.inventoryItemId, id));
-    if (numbers.length > 0) {
-      await tx.insert(inventoryItemNumbers).values(numbers.map((number) => ({ inventoryItemId: id, number })));
-    }
-    await tx.delete(inventoryItemSerials).where(eq(inventoryItemSerials.inventoryItemId, id));
-    if (serials.length > 0) {
-      await tx.insert(inventoryItemSerials).values(serials.map((serial) => ({ inventoryItemId: id, serial })));
-    }
-    const { insert, update, deleteIds } = diffInspections(existing.inspections.map((r) => r.id), inspectionRows);
-    if (deleteIds.length > 0) await tx.delete(inventoryInspections).where(inArray(inventoryInspections.id, deleteIds));
-    // Namenstausch: betroffene Zeilen erst auf einen freien Zwischennamen, dann auf die Zielnamen (Unique-Index prüft je UPDATE).
-    for (const rid of renamedInspectionIds(existing.inspections, update)) await tx.update(inventoryInspections).set({ name: `__tmp_${rid}` }).where(eq(inventoryInspections.id, rid));
-    for (const r of update) await tx.update(inventoryInspections).set(inspectionValues(r)).where(and(eq(inventoryInspections.id, r.id), eq(inventoryInspections.inventoryItemId, id)));
-    if (insert.length > 0) await tx.insert(inventoryInspections).values(insert.map((r) => ({ inventoryItemId: id, ...inspectionValues(r) })));
-    await tx.delete(inventoryFieldValues).where(eq(inventoryFieldValues.inventoryItemId, id));
-    if (free.rows.length > 0) {
-      await tx.insert(inventoryFieldValues).values(free.rows.map((r) => ({ inventoryItemId: id, ...r })));
-    }
-    await tx.delete(inventoryItemAssignments).where(eq(inventoryItemAssignments.inventoryItemId, id));
-    if (assignments.length > 0) {
-      await tx.insert(inventoryItemAssignments).values(assignments.map((a) => ({ inventoryItemId: id, memberId: a.memberId, quantity: a.quantity })));
-    }
-    if (lendingChange === "enable") {
-      // ponytail: Einzel-Tracking aus quantity abgeleitet und danach fix — späteres Erhöhen der Menge ändert den Modus nicht.
-      await tx.insert(lendingItems).values({ inventoryItemId: id, individualTracking: insertValues.quantity <= 1, publicRequestable, publicDescription: publicDescription || null, maxRequestQuantity, timesRequired });
-    } else if (lendingChange === "disable" && lendingItem) {
-      await tx.delete(lendingItems).where(eq(lendingItems.id, lendingItem.id));
-    } else if (lendingItem) {
-      await tx.update(lendingItems).set({ publicRequestable, publicDescription: publicDescription || null, maxRequestQuantity, timesRequired }).where(eq(lendingItems.id, lendingItem.id));
-    }
-  });
+    await updateItem({
+      id, values: insertValues, tags, numbers, serials, inspections: inspectionRows, free: free.rows, assignments,
+      existingInspections: existing.inspections,
+      lending: canManageLending
+        ? { change: lendingChange, existingId: lendingItem?.id, publicRequestable, publicDescription: publicDescription || null, maxRequestQuantity, timesRequired }
+        : undefined,
+    });
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
     if (isInspectionNameViolation(err)) errors.inspections = t("inventory.form.inspectionError.duplicate");
@@ -2036,15 +1980,11 @@ inventoryRoutes.post("/:id/inspections/:inspectionId/done", requireAuth("invento
     setFlash(c, t("inventory.inspection.invalidDone"), "error");
     return c.redirect(`/inventory/${id}`);
   }
-  const [latest] = await db.select({ at: max(inventoryInspectionRecords.inspectedAt) }).from(inventoryInspectionRecords).where(eq(inventoryInspectionRecords.inspectionId, inspection.id));
+  const latest = await latestInspectionDate(inspection.id);
   // Nachtrag (älter als die jüngste Zeile): nur die Zeile anlegen, der Cache bleibt.
-  const backfill = latest?.at != null && inspectedAt < latest.at;
-  await db.transaction(async (tx) => {
-    await tx.insert(inventoryInspectionRecords).values({ inspectionId: inspection.id, inspectedAt, result, inspectorPersonId, note, recordedBy: user.id });
-    if (backfill) return;
-    const dueDate = result === "failed" ? inspection.dueDate : inspection.intervalMonths ? override || nextDueDate(inspection.dueDate, inspection.intervalMonths, inspectedAt) : null;
-    await tx.update(inventoryInspections).set({ inspectedAt, dueDate }).where(eq(inventoryInspections.id, inspection.id));
-  });
+  const backfill = latest != null && inspectedAt < latest;
+  const dueDate = result === "failed" ? inspection.dueDate : inspection.intervalMonths ? override || nextDueDate(inspection.dueDate, inspection.intervalMonths, inspectedAt) : null;
+  await recordInspection({ inspectionId: inspection.id, inspectedAt, result, inspectorPersonId, note, recordedBy: user.id, cache: backfill ? undefined : { dueDate } });
   setFlash(c, t("inventory.inspection.doneFlash"), "success");
   return c.redirect(`/inventory/${id}`);
 });
@@ -2136,11 +2076,7 @@ inventoryRoutes.post("/:id/inspections/:recordId/delete", requireAuth("inventory
   const returnTo = returnToOf(c);
   const r = await fetchInspectionRecord(id, c.req.param("recordId"));
   if (!r || isLegacyRecord(r)) return c.notFound();
-  await db.transaction(async (tx) => {
-    await tx.delete(inventoryInspectionRecords).where(eq(inventoryInspectionRecords.id, r.id));
-    const [latest] = await tx.select({ at: max(inventoryInspectionRecords.inspectedAt) }).from(inventoryInspectionRecords).where(eq(inventoryInspectionRecords.inspectionId, r.inspectionId));
-    await tx.update(inventoryInspections).set({ inspectedAt: latest?.at ?? null }).where(eq(inventoryInspections.id, r.inspectionId));
-  });
+  await deleteInspectionRecord(r.id, r.inspectionId);
   setFlash(c, t("inventory.inspection.deleteFlash"), "success");
   return c.redirect(returnTo ?? `/inventory/${id}`);
 });
