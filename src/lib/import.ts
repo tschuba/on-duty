@@ -263,7 +263,7 @@ export const memberKey = (m: Pick<ParsedMember, "lastName" | "firstName" | "birt
 
 /** Baut aus Rohdaten + Admin-Eingaben (Formular) den Importplan. `body` leer = Erstvorschau. */
 export function planMembers(
-  parsed: ParsedMember[], roles: RoleOption[], roleTypes: RoleTypeOption[], existingKeys: Set<string>, body: Body, today: string, tctx: TrainingContext | null = null,
+  parsed: ParsedMember[], roles: RoleOption[], roleTypes: RoleTypeOption[], existingKeys: Set<string>, body: Body, _today: string, tctx: TrainingContext | null = null,
 ): MemberPlan {
   const posted = str(body, "_seen") === "1";
   const includedSet = new Set([body.inc].flat().filter((x): x is string => typeof x === "string"));

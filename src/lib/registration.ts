@@ -1,7 +1,6 @@
 import { and, count, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users, userAppRoles, appRolePermissions } from "../db/schema/index.js";
-import { env } from "../env.js";
 import { getSettings } from "./settings.js";
 import { sendMail } from "./mail.js";
 import { buildVars } from "./mail-templates.js";
