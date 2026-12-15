@@ -1864,11 +1864,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
         )}
         <Pager
           countLabel={t(
-            byTitle
-              ? "training.countGroupedTitle"
-              : grouped
-                ? "training.countGrouped"
-                : "training.count",
+            `${byTitle ? "training.countGroupedTitle" : grouped ? "training.countGrouped" : "training.count"}.${unit === 1 ? "one" : "other"}`,
             { count: unit },
           )}
           page={page}
