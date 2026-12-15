@@ -1783,11 +1783,6 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                     )}
                     <span class="badge badge-sm badge-ghost">{g.length}</span>
                     <span class="ml-auto flex flex-wrap gap-1">
-                      {counts.length === 0 && (
-                        <span class="badge badge-sm badge-success badge-soft">
-                          {t("training.status.valid")}
-                        </span>
-                      )}
                       {counts.map(([k, n]) => (
                         <span
                           class={`badge badge-sm ${k === "expired" ? "badge-error" : "badge-warning"}`}
