@@ -7,7 +7,8 @@ import { requireAuth, type Variables } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
 import { FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { setFlash } from "../lib/flash.js";
-import { deriveMemberStatus, type MemberStatus } from "../lib/status.js";
+import { memberStatus } from "../lib/member-status.js";
+import type { MemberStatus } from "../lib/status.js";
 import { filterByYears, generateEvents, mergeEvents, type AnniversaryEvent } from "../lib/anniversaries.js";
 import { buildListUrl, parseMulti } from "../lib/list-query.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -228,7 +229,7 @@ anniversaryRoutes.get("/", requireAuth(["members:read", "anniversary-years:read"
     const m = flattenMember(row as any);
     return {
       ...m,
-      status: deriveMemberStatus(m, row.assignments as Assignment[], env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT),
+      status: memberStatus(m, m.birthDate, row.assignments as Assignment[]),
     };
   });
 
@@ -313,7 +314,7 @@ anniversaryRoutes.get("/export", requireAuth("members:read"), async (c) => {
 
   const membersWithStatus = flatMembers.map((m, i) => ({
     ...m,
-    status: deriveMemberStatus(m, memberRows[i].assignments as Assignment[], env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT),
+    status: memberStatus(m, m.birthDate, memberRows[i].assignments as Assignment[]),
   }));
 
   let events = generateEvents(membersWithStatus.filter((m) => inScope(scope, m.status)), ayRows, env.ANNIVERSARY_CUTOFF, start, end);

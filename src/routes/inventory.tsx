@@ -32,7 +32,7 @@ import { Pager } from "../components/pager.js";
 import { matchesTagFilter, splitByCoordinates, earliestDueStatus, dueText, type DueStatus, dueSoonEnd, generateInspectionDueItems, isIsoDate, isUniqueViolation, isInspectionNameViolation, renamedInspectionIds, nextDueDate, parseInspectionRows, diffInspections, INSPECTION_NAME_MAX, type InspectionFormRow, type InspectionRowError, INVENTORY_FIELDS, type InventoryField, hasField, isFieldEmpty, parseCoordinates, normalizeFieldValue, type FieldDefType } from "../lib/inventory.js";
 import { inventoryFieldDefs, inventoryFieldValues } from "../db/schema/index.js";
 import { availableQuantity, itemStatus, loanStatus } from "../lib/lending.js";
-import { deriveMemberStatus } from "../lib/status.js";
+import { memberStatus } from "../lib/member-status.js";
 import { env } from "../env.js";
 import { ToggleFilter } from "../components/toggle-filter.js";
 import { QrCode } from "../components/qr-code.js";
@@ -1830,7 +1830,7 @@ inventoryRoutes.get("/search-members", requireAuth(["inventory:manage", "lending
       id: m.id,
       firstName: m.person.firstName,
       lastName: m.person.lastName,
-      status: deriveMemberStatus({ ...m.person, ...m }, m.assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT),
+      status: memberStatus(m, m.person.birthDate, m.assignments),
     }))
     .filter((m) => scope === "all" || ASSIGNABLE_MEMBER_STATUSES.has(m.status))
     .sort((a, b) => a.lastName.localeCompare(b.lastName, "de"))

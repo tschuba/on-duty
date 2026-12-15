@@ -24,7 +24,8 @@ import { ActionContent, DetailActions, FormActions, HeaderAction, PageHeader } f
 import { StatusReasonPopover } from "../components/status-reason-popover.js";
 import { RolePopover } from "../components/role-popover.js";
 import { RoleChip, sortRoleItems, type RoleItem } from "../components/role-chip.js";
-import { AGE_GROUPS, ageGroupOf, ageLimitDate, deriveMemberStatus, explainMemberStatus, isFormer, type AgeGroup, type MemberStatus } from "../lib/status.js";
+import { memberStatus, explainMember } from "../lib/member-status.js";
+import { AGE_GROUPS, ageGroupOf, ageLimitDate, isFormer, type AgeGroup, type MemberStatus } from "../lib/status.js";
 import { setFlash } from "../lib/flash.js";
 import { FilterDialog } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
@@ -87,7 +88,7 @@ export async function fetchMembersWithStatus(search?: string): Promise<MemberWit
     return {
       ...member,
       assignments: m.assignments as Assignment[],
-      status: deriveMemberStatus(member, m.assignments as Assignment[], env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT),
+      status: memberStatus(member, member.birthDate, m.assignments as Assignment[]),
     };
   });
 
@@ -107,7 +108,7 @@ async function fetchMember(id: string): Promise<MemberWithStatus | null> {
   return {
     ...member,
     assignments: m.assignments as Assignment[],
-    status: deriveMemberStatus(member, m.assignments as Assignment[], env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT),
+    status: memberStatus(member, member.birthDate, m.assignments as Assignment[]),
   };
 }
 
@@ -708,7 +709,7 @@ memberRoutes.post("/status-preview", requireAuth("members:write"), async (c) => 
   const planned = parseFormAssignments(body, allRoles);
   const member = { exitDate: trimmed(body, "exitDate") || null, deathDate: trimmed(body, "deathDate") || null, birthDate };
   if (!birthDate) return c.html(<></>);
-  const status = deriveMemberStatus(member, planned, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT);
+  const status = memberStatus(member, birthDate, planned);
   const choice = trimmed(body, "startStatus");
   const name = `${trimmed(body, "firstName")} ${trimmed(body, "lastName")}`.trim() || t("members.form.thisMember");
   const conflict = ["active", "passive", "supporting"].includes(choice)
@@ -1409,7 +1410,7 @@ function checkStartStatus(
   planned: Assignment[],
   name: string
 ): { message: string; suggest?: StartStatus } | undefined {
-  const derived = deriveMemberStatus(member, planned, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT);
+  const derived = memberStatus(member, member.birthDate, planned);
   if (isFormer(derived)) return undefined;
   const grenze = String(env.ACTIVE_AGE_LIMIT);
   const datum = new Date(ageLimitDate(member.birthDate, env.ACTIVE_AGE_LIMIT)).toLocaleDateString("de-DE");
@@ -1567,7 +1568,7 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
       const role = allRoles.find((x) => x.id === r);
       return role ? [{ from: assignmentFroms[i] || null, to: assignmentTos[i] || null, role } as Assignment] : [];
     });
-    const resulting = deriveMemberStatus({ exitDate: (body.exitDate as string) || null, deathDate: (body.deathDate as string) || null, birthDate }, planned, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT);
+    const resulting = memberStatus({ exitDate: (body.exitDate as string) || null, deathDate: (body.deathDate as string) || null }, birthDate, planned);
     if (!inScope(user.memberScope.write, resulting)) errors._status = t("members.error.outOfScope");
   }
 
@@ -1836,7 +1837,7 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
   const roleItems = sortRoleItems(openRoles.map((a) => ({ ...toRoleItem(a), label: roleLabel(a.role.title, a.note) + (a.from ? ` ${t("members.view.sinceDate", { date: formatDate(a.from) })}` : "") })));
   return c.html(
     <Layout title={`${m.firstName} ${m.lastName}`} user={user}>
-      <PageHeader title={<>{m.firstName} {m.lastName} <StatusReasonPopover status={m.status} reason={explainMemberStatus(m, m.assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT).reason} /> </>} backHref="/members" returnTo={returnTo} actions={<DetailActions editHref={isEditor || canWriteBank ? withReturnTo(`/members/${m.id}/edit`, returnTo) : undefined} copyHref={isEditor ? `/members/new?copyFrom=${m.id}` : undefined} remove={canDelete && <DeleteMemberButton member={m} blockedBy={blockedBy} assignedItemsCount={assignedItemsCount} />} />} />
+      <PageHeader title={<>{m.firstName} {m.lastName} <StatusReasonPopover status={m.status} reason={explainMember(m, m.birthDate, m.assignments).reason} /> </>} backHref="/members" returnTo={returnTo} actions={<DetailActions editHref={isEditor || canWriteBank ? withReturnTo(`/members/${m.id}/edit`, returnTo) : undefined} copyHref={isEditor ? `/members/new?copyFrom=${m.id}` : undefined} remove={canDelete && <DeleteMemberButton member={m} blockedBy={blockedBy} assignedItemsCount={assignedItemsCount} />} />} />
       <ViewGrid>
         <ViewField label={t("members.form.lastName")} value={m.lastName} />
         <ViewField label={t("members.form.firstName")} value={m.firstName} />
