@@ -4,7 +4,7 @@ import { appSettings, users } from "../db/schema/index.js";
 
 const inserts: { table: unknown; values: any }[] = [];
 let existing: unknown[] = [];
-let acc: unknown[] = [];
+const acc: unknown[] = [];
 let settings = [{ key: "registrationEnabled", value: "true" }];
 const updates: any[] = [];
 vi.mock("../db/index.js", () => {

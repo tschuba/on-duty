@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { logger } from "../lib/logger.js";
-import { cspReportRoutes, parseCspReports, cspReportRateLimited } from "../routes/csp-report.js";
+import { cspReportRoutes, parseCspReports } from "../routes/csp-report.js";
 
 const post = (body: string) => cspReportRoutes.request("/csp-report", { method: "POST", body, headers: { "content-type": "application/csp-report" } });
 

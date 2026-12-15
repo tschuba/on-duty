@@ -1,7 +1,6 @@
 import { Field } from "./field.js";
 import { t } from "../i18n/index.js";
 import { Icon } from "./icon.js";
-import { formatDate } from "../lib/format.js";
 import { REL_UNITS, formatRange, formatRangeCore, rangeLabels, relLabel, refLabel, presetText, todayStr, type ParsedRange, type RangePreset } from "../lib/quick-range.js";
 
 const UNIT_KEY = { D: "filter.quick.unit.D", W: "filter.quick.unit.W", M: "filter.quick.unit.M", Y: "filter.quick.unit.Y" } as const;
@@ -53,7 +52,6 @@ export function QuickRangeFilter({ presets, range, dir, action, hidden = [], nam
   const on = (b: boolean) => (b ? " font-semibold text-primary" : "");
   const Wrap = bare ? "div" : "form";
   const eid = `${uid}-editor`;
-  const initialLabel = label;
   const toggle = (d: "past" | "future") => (
     <label class="flex items-center gap-2 min-h-11 cursor-pointer">
       <input type="checkbox" class="toggle toggle-primary" data-qrf-dir={d} checked={rel.dir === d || rel.dir === "both"} disabled={!showRel} />

@@ -181,16 +181,8 @@ function makeRole(overrides: Record<string, unknown> = {}) {
   return { id: "r1", title: "Vorstand", typeId: "t1", sortOrder: 1, grantsActiveStatus: true, isProtected: false, ...overrides };
 }
 
-function makeRoleRow(overrides: Record<string, unknown> = {}) {
-  return { ...makeRole(), assignmentCount: 0, ...overrides };
-}
-
 function makeAppRole(overrides: Record<string, unknown> = {}) {
   return { id: "ar1", name: "editor", isProtected: false, ...overrides };
-}
-
-function makeYear(overrides: Record<string, unknown> = {}) {
-  return { kind: "service", year: 10, title: "Zehnjähriges", ...overrides };
 }
 
 // ── Routes ───────────────────────────────────────────────────────────────────

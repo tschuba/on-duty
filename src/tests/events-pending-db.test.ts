@@ -34,7 +34,7 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
   afterAll(async () => { await pool.end(); });
 
   // Gegenprobe in JS mit den Definitionen der Liste (rsvpLock, invitedMembers).
-  async function expected(userId: string, memberId: string) {
+  async function expected(_userId: string, memberId: string) {
     const rows = await db.select().from(s.events);
     let c = 0;
     for (const e of rows) {

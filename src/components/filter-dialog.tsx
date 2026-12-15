@@ -127,7 +127,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
     }
     return (
       <div class="flex flex-col gap-5 md:col-span-2">
-        {rows.map((r, i) => (
+        {rows.map((r) => (
           <>
             <div class="flex flex-wrap items-center gap-x-6 gap-y-2">{r.map((s) => (s.type === "chips" ? (s.options.every((o) => o.color) ? cards(s) : chips(s)) : s.type === "toggle" ? toggle(s) : null))}</div>
           </>
