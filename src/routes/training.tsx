@@ -1440,6 +1440,28 @@ const headCols = [
   ["organizer", "training.form.organizer"],
 ] as const;
 
+/** Leerzustand der Liste: ohne Filter der kurze Text, mit Filter ein Hinweis samt Zurücksetzen-Link (der Zeitraum blendet Einträge ohne Ablauf aus). */
+function EmptyList({
+  filtered,
+  ranged,
+  resetHref,
+}: {
+  filtered: boolean;
+  ranged: boolean;
+  resetHref: string;
+}) {
+  if (!filtered) return <p class="text-center opacity-50 py-8">{t("training.empty")}</p>;
+  return (
+    <div class="text-center opacity-50 py-8 flex flex-col items-center gap-2">
+      <p>{t("training.emptyFiltered")}</p>
+      {ranged && <p class="text-sm">{t("training.emptyFilteredRange")}</p>}
+      <a class="link" href={resetHref}>
+        {t("training.filterReset")}
+      </a>
+    </div>
+  );
+}
+
 export async function renderTraining(c: Context<{ Variables: Variables }>) {
   const user = c.get("user")!;
   const q = c.req.query();
@@ -1535,6 +1557,15 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
     dir: sort ? dir : undefined,
   };
   const pageUrl = (p: number) => buildListUrl("/members", cur, { page: p });
+  const filtered = !!search || statusFilter.length > 0 || ranged;
+  // Zurücksetzen entfernt Suche, Status und Zeitraum; Ansicht, Gruppierung, Seitengröße und „Auch ehemalige“ bleiben.
+  const resetHref = buildListUrl("/members", {
+    view: "training",
+    group,
+    former: withFormer ? "1" : "",
+    range: "all",
+    pageSize,
+  });
 
   return c.html(
     <Layout title={t("training.pageTitle")} user={user}>
@@ -1712,7 +1743,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
       <div id="training-results" class="flex flex-1 flex-col">
         {grouped ? (
           <div class="flex flex-col gap-4">
-            {unit === 0 && <p class="text-center opacity-50 py-8">{t("training.empty")}</p>}
+            {unit === 0 && <EmptyList filtered={filtered} ranged={ranged} resetHref={resetHref} />}
             {pageGroups.length > 0 && (
               <div class="group-head">
                 <table class="table table-fixed w-full">
@@ -1827,7 +1858,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
             })}
           </div>
         ) : unit === 0 ? (
-          <p class="text-center opacity-50 py-8">{t("training.empty")}</p>
+          <EmptyList filtered={filtered} ranged={ranged} resetHref={resetHref} />
         ) : (
           <div class="overflow-x-auto">
             <table class="table table-cards table-zebra w-full">

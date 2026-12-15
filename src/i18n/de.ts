@@ -2705,6 +2705,10 @@ export const de = {
   "training.titleView": "Ausbildung",
   "training.titleEdit": "Ausbildung bearbeiten",
   "training.empty": "Keine Ausbildungen vorhanden",
+  "training.emptyFiltered": "Keine Ausbildungen für die gewählten Filter.",
+  "training.emptyFilteredRange":
+    "Ausbildungen ohne Ablaufdatum sind in einem Zeitraum nicht enthalten.",
+  "training.filterReset": "Filter zurücksetzen",
   "training.count.one": "{count} Eintrag",
   "training.count.other": "{count} Einträge",
   "training.countGrouped.one": "{count} Mitglied",
