@@ -690,6 +690,28 @@ function StatusPreview({ saved }: { saved?: MemberStatus }) {
   );
 }
 
+type FormBody = Record<string, unknown>;
+
+/** Kontaktfelder der Person für die DB: leere Eingaben werden zu `null`. */
+function personContactFromBody(body: FormBody) {
+  const text = (key: string) => (body[key] as string) || null;
+  return {
+    street: text("street"), houseNumber: text("houseNumber"), zip: text("zip"), city: text("city"),
+    gender: parseGender(body.gender),
+    phone: text("phone"), mobile: text("mobile"), email: text("email"),
+  };
+}
+
+/** Dieselben Felder unverändert (ohne `|| null`) für das erneute Anzeigen des Formulars nach einem Fehler. */
+function personContactEcho(body: FormBody) {
+  const text = (key: string) => body[key] as string;
+  return {
+    street: text("street"), houseNumber: text("houseNumber"), zip: text("zip"), city: text("city"),
+    gender: parseGender(body.gender),
+    phone: text("phone"), mobile: text("mobile"), email: text("email"),
+  };
+}
+
 function parseFormAssignments(body: Record<string, any>, allRoles: Role[]): (Assignment & { rowIdx?: string })[] {
   const roles = [body["assignment_role[]"]].flat() as string[];
   const froms = [body["assignment_from[]"]].flat() as string[];
@@ -1576,18 +1598,11 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
     const roles = await fetchRoles();
     const m: Partial<Member> = {
       lastName, firstName,
-      street: body.street as string,
-      houseNumber: body.houseNumber as string,
-      zip: body.zip as string,
-      city: body.city as string,
-      gender: parseGender(body.gender),
+      ...personContactEcho(body),
       birthDate,
       entryDate,
       exitDate: (body.exitDate as string) || null,
       deathDate: (body.deathDate as string) || null,
-      phone: body.phone as string,
-      mobile: body.mobile as string,
-      email: body.email as string,
       ...(bank && { ...bank, iban: trimmed(body, "iban") }),
     };
     return c.html(
@@ -1637,15 +1652,8 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
 
   const personFields = {
     lastName, firstName,
-    street: (body.street as string) || null,
-    houseNumber: (body.houseNumber as string) || null,
-    zip: (body.zip as string) || null,
-    city: (body.city as string) || null,
-    gender: parseGender(body.gender),
+    ...personContactFromBody(body),
     birthDate,
-    phone: (body.phone as string) || null,
-    mobile: (body.mobile as string) || null,
-    email: (body.email as string) || null,
   };
 
   const [{ id: newMemberId }] = await db.transaction(async (tx) => {
@@ -1964,10 +1972,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
   if (Object.keys(errors).length > 0) {
     const roles = await fetchRoles();
     const m = { ...existing, lastName, firstName, birthDate, entryDate, firstEntryDate, exitDate, deathDate,
-      street: body.street as string, houseNumber: body.houseNumber as string,
-      zip: body.zip as string, city: body.city as string,
-      gender: parseGender(body.gender),
-      phone: body.phone as string, mobile: body.mobile as string, email: body.email as string,
+      ...personContactEcho(body),
       ...(bank && { ...bank, iban: trimmed(body, "iban") }) };
     return c.html(
       <Layout title={`${firstName} ${lastName}`} user={user}>
@@ -2014,9 +2019,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
         <PageHeader title={<>{firstName} {lastName} <StatusBadgeSlot saved={existing.status} /></>} backHref="/members" returnTo={returnTo} subtitle={t("common.requiredLegend")} actions={<><FormActions formId="member-form" cancelHref={withReturnTo(`/members/${id}`, returnTo)} /></>} />
         <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl"><ReturnToField returnTo={returnTo} />
           <MemberFormFields m={{ ...existing, lastName, firstName, birthDate, entryDate, firstEntryDate, exitDate, deathDate,
-            street: body.street as string, houseNumber: body.houseNumber as string,
-            zip: body.zip as string, city: body.city as string, gender: parseGender(body.gender),
-            phone: body.phone as string, mobile: body.mobile as string, email: body.email as string }} />
+            ...personContactEcho(body) }} />
           <Section title={t("members.form.assignments")} open actions={!(existing.exitDate || existing.deathDate) && <AssignmentAddButton memberId={id} />}>
         <AssignmentsBox rows={existing.assignments.map(toRowData)} memberId={id} readOnly={!!(existing.exitDate || existing.deathDate)} />
           </Section>
@@ -2031,15 +2034,8 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
     // Update person + member fields
     await tx.update(persons).set({
       lastName, firstName,
-      street: (body.street as string) || null,
-      houseNumber: (body.houseNumber as string) || null,
-      zip: (body.zip as string) || null,
-      city: (body.city as string) || null,
-      gender: parseGender(body.gender),
+      ...personContactFromBody(body),
       birthDate,
-      phone: (body.phone as string) || null,
-      mobile: (body.mobile as string) || null,
-      email: (body.email as string) || null,
     }).where(eq(persons.id, existing.personId));
 
     await tx.update(members).set({
