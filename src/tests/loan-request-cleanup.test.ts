@@ -63,7 +63,7 @@ describe("cleanupRejectedLoanRequests", () => {
 
   it("keeps the person when they're still a member", async () => {
     staleFixture = [{ id: "req-1", personId: "person-1" }];
-    memberRows = [{ id: "m1" }];
+    memberRows = [{ id: "person-1" }];
     await cleanupRejectedLoanRequests(90);
     expect(deleteCalls.map((c) => c.table)).toEqual(["loan_requests"]);
   });
@@ -73,9 +73,9 @@ describe("cleanupRejectedLoanRequests", () => {
       deleteCalls.length = 0;
       staleFixture = [{ id: "req-1", personId: "person-1" }];
       memberRows = [];
-      donorRows = fixture === "donorRows" ? [{ id: "x" }] : [];
-      loanRows = fixture === "loanRows" ? [{ id: "x" }] : [];
-      requestRows = fixture === "requestRows" ? [{ id: "x" }] : [];
+      donorRows = fixture === "donorRows" ? [{ id: "person-1" }] : [];
+      loanRows = fixture === "loanRows" ? [{ id: "person-1" }] : [];
+      requestRows = fixture === "requestRows" ? [{ id: "person-1" }] : [];
       await cleanupRejectedLoanRequests(90);
       expect(deleteCalls.map((c) => c.table)).toEqual(["loan_requests"]);
     }
