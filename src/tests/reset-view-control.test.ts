@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Handler = () => void;
 let button: any;
 let control: any;
-let addTo: ReturnType<typeof vi.fn>;
+let addTo: ReturnType<typeof vi.fn<(m: unknown) => void>>;
 const disableClickPropagation = vi.fn();
 
 beforeEach(() => {
   vi.resetModules();
   button = { addEventListener: vi.fn() };
-  addTo = vi.fn();
+  addTo = vi.fn<(m: unknown) => void>();
   disableClickPropagation.mockClear();
   vi.doMock("leaflet", () => {
     const L: any = {
