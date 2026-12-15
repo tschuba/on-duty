@@ -33,6 +33,7 @@ import { matchesTagFilter, splitByCoordinates, earliestDueStatus, dueText, type 
 import { inventoryFieldDefs, inventoryFieldValues } from "../db/schema/index.js";
 import { availableQuantity, itemStatus, loanStatus } from "../lib/lending.js";
 import { memberStatus } from "../lib/member-status.js";
+import { loadMembersWithRelations } from "../lib/members-query.js";
 import { env } from "../env.js";
 import { ToggleFilter } from "../components/toggle-filter.js";
 import { QrCode } from "../components/qr-code.js";
@@ -146,7 +147,7 @@ function parseBatchAssignments(json: string): AssignmentInput[] {
   }
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((r): r is Record<string, unknown> => Boolean(r) && typeof (r as any).memberId === "string" && (r as any).memberId)
+    .filter((r): r is Record<string, unknown> => Boolean(r) && typeof (r as { memberId?: unknown }).memberId === "string" && Boolean((r as { memberId: string }).memberId))
     .map((r) => ({
       memberId: r.memberId as string,
       name: typeof r.name === "string" ? r.name : "",
@@ -225,9 +226,9 @@ async function validateNumbers(numbers: string[], quantity: number, selfId?: str
   if (numbers.some((n) => n.length > NUMBER_MAX_LENGTH || /[\u0000-\u001f\u007f]/.test(n))) return t("inventory.form.numberInvalid");
   if (numbers.length === 0) return undefined;
   const rows = await db.query.inventoryItemNumbers.findMany({ where: inArray(inventoryItemNumbers.number, numbers), with: { item: true } });
-  const taken = rows.find((r: any) => r.inventoryItemId !== selfId);
+  const taken = rows.find((r) => r.inventoryItemId !== selfId);
   if (!taken) return undefined;
-  const item = (taken as any).item;
+  const item = taken.item;
   return t("inventory.form.numberTaken", { number: taken.number, item: item.name, archived: item.retiredAt ? ` ${t("inventory.form.archivedSuffix")}` : "" });
 }
 
@@ -1220,7 +1221,7 @@ inventoryRoutes.get("/new", requireAuth("inventory:manage"), async (c) => {
     const tpl = (await db.query.inventoryTemplates.findFirst({
       where: eq(inventoryTemplates.id, templateId),
       with: { fieldDefs: { with: { fieldDef: true } }, inspections: { with: { inspectionTemplate: true } } },
-    })) as unknown as { name: string; enabledFields: string[]; fieldDefs: { fieldDef: FreeDef }[]; inspections: { inspectionTemplate: { name: string; defaultIntervalMonths: number | null } }[] } | undefined;
+    }));
     if (!tpl) return c.redirect(carry());
     prefill = {
       enabledFieldsList: tpl.enabledFields.filter((f): f is InventoryField => (INVENTORY_FIELDS as readonly string[]).includes(f)),
@@ -1821,7 +1822,7 @@ inventoryRoutes.get("/search-members", requireAuth(["inventory:manage", "lending
   // Status is derived app-side (not stored), so every candidate's assignments are
   // loaded to compute it — same approach as anniversaries.tsx. Member counts stay
   // small enough that this full scan is fine.
-  const all = await db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } });
+  const all = await loadMembersWithRelations();
   const matches = all.filter((m: any) => `${m.person.firstName} ${m.person.lastName}`.toLowerCase().includes(q.toLowerCase()));
 
   const results = matches
