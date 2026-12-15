@@ -86,6 +86,21 @@ describe("GET /lend/:itemId/blocked", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([FUTURE_FROM]);
   });
+
+  it("beginnt „heute“ in der App-Zone (23:30 UTC = nächster Tag in Berlin)", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-06-15T23:30:00Z"));
+      lendingItemFixture = requestableItem();
+      lendingLoansFixture = [
+        { plannedFrom: "2026-06-15", plannedTo: "2026-06-15", pickedUpAt: null, returnedAt: null, plannedFromTime: null, plannedToTime: null, quantity: 1 },
+        { plannedFrom: "2026-06-16", plannedTo: "2026-06-16", pickedUpAt: null, returnedAt: null, plannedFromTime: null, plannedToTime: null, quantity: 1 },
+      ];
+      const days = await (await lendRoutes.request("/item-1/blocked")).json();
+      expect(days).toContain("2026-06-16");
+      expect(days).not.toContain("2026-06-15");
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 describe("GET /lend/:itemId", () => {

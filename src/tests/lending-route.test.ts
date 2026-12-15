@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { lendingLoans, lendingItems } from "../db/schema/index.js";
 import { formBody } from "./test-utils.js";
 
@@ -895,5 +895,26 @@ describe("GET /lending member filter", () => {
 
   it("a single value (old link) checks only that chip", async () => {
     for (const v of ["yes", "no"]) expect(checked(await (await lendingRoutes.request(`/?member=${v}`)).text())).toEqual([v]);
+  });
+});
+
+// ── "heute" in der App-Zone (23:30 UTC = 01:30 des Folgetags in Berlin) ──────
+
+describe("loanStatus nutzt die App-Zone", () => {
+  const loan = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-06-10", plannedTo: "2026-06-15", plannedFromTime: null, plannedToTime: null, pickedUpAt: "2026-06-10", returnedAt: null, borrower: { id: "p1", firstName: "Max", lastName: "Muster" } };
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-06-15T23:30:00Z")); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("Liste: am Folgetag in Berlin ist ein bis gestern geplanter Verleih überfällig", async () => {
+    lendingLoansFindManyResult = [{ ...loan, borrower: person("Grenzfall"), lendingItem: makeLendingItem() }];
+    const html = await (await lendingRoutes.request("/?status=overdue&start=&end=")).text();
+    expect(html).toContain("Grenzfall");
+  });
+
+  it("Detailseite: zeigt den Verleih als überfällig", async () => {
+    lendingLoansFindFirstResult = loan;
+    lendingItemsFindFirstResult = makeLendingItem();
+    const html = await (await lendingRoutes.request("/loans/loan1")).text();
+    expect(html).toContain("badge-error");
   });
 });

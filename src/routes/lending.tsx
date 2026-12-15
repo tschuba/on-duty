@@ -199,7 +199,7 @@ async function fetchAllRequests(): Promise<RequestRow[]> {
 
 lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
   const user = c.get("user")!;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
   const canManage = user.permissions.has("lending:manage");
   const canLink = user.permissions.has("members:read") && (await readableMemberIds(user.memberScope?.read));
   // Anfragen sieht nur, wer verwalten darf. Standard: alles außer „Abgelehnt“.
@@ -417,7 +417,7 @@ function PaymentSection({ loanId, p, returned, returnTo }: { loanId: string; p: 
 
 function LoanPage({ loan, item, editing, payment, returnTo }: { loan: LoanWithBorrower; item: LendingItemWithRelations; editing?: boolean; payment?: Awaited<ReturnType<typeof loanPayment>>; returnTo?: string }) {
   const base = `/inventory/lending/loans/${loan.id}`;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
   const state = loanStatus(loan, today);
   const maxQuantity = Math.max(1, item.inventoryItem.quantity - item.inventoryItem.retiredQuantity);
   return (
