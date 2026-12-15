@@ -116,7 +116,7 @@ pnpm test
 pnpm check
 ```
 
-Biome prüft Lint und Format (`pnpm check`); beides sind Fehler im CI-Job `lint`, einem Pflicht-Check. Formatieren mit `pnpm format`. Der Format-Lauf von #468 steht in `.git-blame-ignore-revs`.
+Biome prüft Lint (`pnpm lint`) und Format (`pnpm format`); `pnpm check` führt beides aus und ist, was der CI-Job `lint` (Pflicht-Check) aufruft. Beide Prüfungen sind Fehler. Zum Korrigieren die Option durchreichen: `pnpm format --write`. Der Format-Lauf von #468 steht in `.git-blame-ignore-revs`.
 
 Geteilte Test-Helper (z. B. Request-Builder) gehören nach `src/tests/test-utils.ts`, geteilte Daten-Fixtures nach `src/tests/fixtures.ts`, nicht pro Testdatei neu definieren.
 
