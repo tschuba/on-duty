@@ -1747,7 +1747,9 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                 .map((k) => [k, g.filter((x) => status.get(x.r.id) === k).length] as const)
                 .filter(([, n]) => n > 0);
               const accent =
-                counts[0]?.[0] === "expired" ? "shadow-[inset_4px_0_0_var(--color-error)]" : "";
+                counts[0]?.[0] === "expired"
+                  ? "relative before:absolute before:inset-y-0 before:left-0 before:z-1 before:w-1 before:bg-error"
+                  : "";
               return (
                 <section
                   class={`group-card rounded-box border border-base-300 ${accent} bg-base-100 overflow-hidden`}
