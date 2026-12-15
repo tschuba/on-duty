@@ -272,4 +272,103 @@ describe("GET /training", () => {
     expect(html).toContain('type="hidden" name="q" value="Atem"');
     expect(html).not.toContain(`class="filter-bar`);
   });
+
+  describe("empty list", () => {
+    const row = (id: string, expiresAt: string | null) => ({
+      r: {
+        id,
+        memberId: "m1",
+        title: "Atemschutz",
+        completedAt: "2000-01-01",
+        expiresAt,
+        organizer: null,
+      },
+      firstName: "Max",
+      lastName: "Muster",
+      exitDate: null,
+    });
+    const empty = async (qs: string, rows: ReturnType<typeof row>[] = []) => {
+      selectResults = [rows];
+      const html = await (await listApp.request(`/training${qs}`)).text();
+      return {
+        html,
+        plain: html.includes("Keine Ausbildungen vorhanden"),
+        filtered: html.includes("Keine Ausbildungen für die gewählten Filter."),
+        note: html.includes(
+          "Ausbildungen ohne Ablaufdatum sind in einem Zeitraum nicht enthalten.",
+        ),
+        // Im HTML steht `&amp;`; für die Auswertung als URL zurück in `&`.
+        reset: html
+          .match(/href="([^"]*)"[^>]*>\s*Filter zurücksetzen/)?.[1]
+          ?.replaceAll("&amp;", "&"),
+      };
+    };
+
+    it("keeps the short text without any filter", async () => {
+      const r = await empty("");
+      expect(r.plain).toBe(true);
+      expect(r.filtered).toBe(false);
+      expect(r.reset).toBeUndefined();
+    });
+
+    it("search that matches nothing says so and offers a reset, without the range note", async () => {
+      const r = await empty("?q=zzz", [row("a", null)]);
+      expect(r.plain).toBe(false);
+      expect(r.filtered).toBe(true);
+      expect(r.note).toBe(false);
+      expect(r.reset).toBeDefined();
+    });
+
+    it("status filter that matches nothing says so, without the range note", async () => {
+      const r = await empty("?status=expired", [row("a", null)]);
+      expect(r.filtered).toBe(true);
+      expect(r.note).toBe(false);
+    });
+
+    it("an expiry range hides entries without an expiry date and says so", async () => {
+      const r = await empty("?range=nextYear", [row("a", null)]);
+      expect(r.filtered).toBe(true);
+      expect(r.note).toBe(true);
+    });
+
+    it("range and status together still show the range note", async () => {
+      const r = await empty("?range=nextYear&status=expired", [row("a", null)]);
+      expect(r.filtered).toBe(true);
+      expect(r.note).toBe(true);
+    });
+
+    it("whole period is no filter: an empty list there keeps the short text", async () => {
+      const r = await empty("?range=all");
+      expect(r.plain).toBe(true);
+      expect(r.filtered).toBe(false);
+    });
+
+    it("reset clears search, status and range but keeps grouping, page size and former", async () => {
+      const r = await empty(
+        "?q=zzz&status=expired&range=nextYear&group=title&pageSize=50&former=1",
+        [row("a", null)],
+      );
+      const url = new URL(r.reset ?? "", "http://x");
+      expect(url.searchParams.get("group")).toBe("title");
+      expect(url.searchParams.get("pageSize")).toBe("50");
+      expect(url.searchParams.get("former")).toBe("1");
+      expect(url.searchParams.get("range")).toBe("all");
+      expect(url.searchParams.has("q")).toBe(false);
+      expect(url.searchParams.has("status")).toBe(false);
+    });
+
+    it("former alone is no filter and keeps the short text", async () => {
+      const r = await empty("?former=1");
+      expect(r.plain).toBe(true);
+      expect(r.filtered).toBe(false);
+    });
+
+    it("grouped views use the same empty state", async () => {
+      for (const g of ["title", "member"]) {
+        const r = await empty(`?group=${g}&q=zzz`, [row("a", null)]);
+        expect(r.filtered).toBe(true);
+        expect(r.reset).toBeDefined();
+      }
+    });
+  });
 });
