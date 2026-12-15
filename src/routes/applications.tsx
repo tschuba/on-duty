@@ -7,25 +7,17 @@ import { EmailField, Field } from "../components/field.js";
 import { db } from "../db/index.js";
 import { persons, members, applications, applicationGuardians } from "../db/schema/index.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
-import { ClickToEditHint, Layout } from "../components/layout.js";
-import { ImpressumHint } from "../components/impressum-hint.js";
+import { Layout } from "../components/layout.js";
 import { Icon } from "../components/icon.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
-import { SortIcon } from "./members.js";
 import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
-import { buildListUrl } from "../lib/list-query.js";
-import { QuickRangeFilter } from "../components/quick-range-filter.js";
-import { parseRange, rangeParams, rangePresets, todayStr } from "../lib/quick-range.js";
 import { env } from "../env.js";
 import { ageInYears } from "../lib/status.js";
 import { sendMail } from "../lib/mail.js";
 import { buildVars } from "../lib/mail-templates.js";
 import {
-  isFormCurrentlyActive,
-  loadApplicationForms,
   saveApplicationForm,
-  type ApplicationForm,
 } from "../lib/application-forms.js";
 
 export const applicationRoutes = new Hono<{ Variables: Variables }>();
@@ -48,25 +40,7 @@ function formatDateTime(d: Date): string {
   return d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-async function fetchApplications(): Promise<ApplicationWithPerson[]> {
-  return db.query.applications.findMany({
-    with: { person: true, guardians: { with: { person: true } } },
-  });
-}
-
 // ── Sort helpers (mirrors members.tsx's sortMembers/SortIcon pattern) ──────────
-
-type SortKey = "lastName" | "firstName" | "submittedAt";
-const DATE_SORT_KEYS: SortKey[] = ["submittedAt"];
-
-function sortApplications(list: ApplicationWithPerson[], sort: SortKey, dir: "asc" | "desc"): ApplicationWithPerson[] {
-  return [...list].sort((a, b) => {
-    const cmp = sort === "submittedAt"
-      ? a.submittedAt.getTime() - b.submittedAt.getTime()
-      : a.person[sort].localeCompare(b.person[sort], "de");
-    return dir === "asc" ? cmp : -cmp;
-  });
-}
 
 async function fetchApplication(id: string): Promise<ApplicationWithPerson | undefined> {
   return db.query.applications.findFirst({
@@ -122,26 +96,8 @@ const STATUS_BADGE_CLASS: Record<ApplicationStatus, string> = {
 // Describes the *configured rule* in plain text (e.g. "Aktiv bis 01.09.2026"),
 // independent of the "active" flag below which reflects whether that rule
 // currently resolves to active — see isFormCurrentlyActive's window semantics.
-function formatFormStatusText(form: ApplicationForm | undefined): { text: string; active: boolean } {
-  const active = isFormCurrentlyActive(form);
-  if (!form) return { text: t("applications.formStatus.inactive"), active };
-  const fmt = (d: string) => new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const { isActive, startDate, endDate } = form;
-  if (!startDate && !endDate) {
-    return { text: t(isActive ? "applications.formStatus.active" : "applications.formStatus.inactive"), active };
-  }
-  if (startDate && !endDate) {
-    return { text: t(isActive ? "applications.formStatus.activeFrom" : "applications.formStatus.inactiveFrom", { date: fmt(startDate) }), active };
-  }
-  if (!startDate && endDate) {
-    return { text: t(isActive ? "applications.formStatus.activeUntil" : "applications.formStatus.inactiveUntil", { date: fmt(endDate) }), active };
-  }
-  return { text: t(isActive ? "applications.formStatus.activeRange" : "applications.formStatus.inactiveRange", { start: fmt(startDate!), end: fmt(endDate!) }), active };
-}
 
 // ── Routes ───────────────────────────────────────────────────────────────────
-
-const ALL_STATUSES: ApplicationStatus[] = ["open", "approved", "rejected"];
 
 // GET /applications — die Liste lebt in /members (offene Anträge dort mit Statusfilter)
 applicationRoutes.get("/", guard, (c) => c.redirect("/members?status=requested", 301));

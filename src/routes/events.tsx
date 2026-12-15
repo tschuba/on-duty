@@ -3,7 +3,7 @@ import { RowLink, rowClick } from "../components/row-link.js";
 import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { events, eventRsvps, eventTags, mailLog, members, persons } from "../db/schema/index.js";
+import { events, mailLog, members, persons } from "../db/schema/index.js";
 import { requireAuth, type Variables, type AuthedUser } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
 import { ActionContent, ActionMenu, DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
@@ -208,7 +208,7 @@ const MONTH_RE = /^\d{4}-\d{2}$/;
 const MONTH_ABBR = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"];
 
 // Terminliste (öffentlich + intern): Monatsüberschrift steckt im Wrapper der ersten Karte des Monats.
-function EventCards({ rows, tz, canManage, linked }: { rows: EventRow[]; tz: string; canManage: boolean; linked: boolean }) {
+function EventCards({ rows, tz, linked }: { rows: EventRow[]; tz: string; canManage: boolean; linked: boolean }) {
   let prev = "";
   return (
     <>
@@ -1492,10 +1492,6 @@ async function RsvpSection({ ev, user, tz, notice, sort = "name", dir = "asc", e
   const reason = lock === "cancelled" ? t("events.rsvp.lock.cancelled")
     : lock === "deadline" ? t("events.rsvp.lock.deadline", { date: formatDateTime(effectiveDeadline(ev), tz) })
     : full && !manager && mine !== "yes" ? t("events.rsvp.lock.full", { yes, max: ev.maxParticipants! }) : null;
-  const counts = [
-    ev.maxParticipants == null ? t("events.rsvp.yesCount", { n: yes }) : t("events.rsvp.free", { n: Math.max(0, ev.maxParticipants - yes), max: ev.maxParticipants }),
-    t("events.rsvp.noCount", { n: no }),
-  ].join(", ");
   const base = `/events/${ev.id}/rsvp`;
   const people: { id: string; name: string; status: RsvpStatus | null }[] = [
     ...open.map((m) => ({ ...m, status: null })),

@@ -853,8 +853,6 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
   const pageUrl = (p: number) => buildListUrl("/inventory", { q: search, tag: tagFilter, inspection: inspectionFilter, due: dueFilter, status: statusFilter, nocoords: noCoordsOnly ? "1" : undefined, pageSize }, { page: p });
 
-  const columnCount = 6 + (canLend ? 1 : 0);
-
   return c.html(
     <Layout title={t("inventory.title")} user={user}>
       <PageHeader title={<span class="flex items-center [&_details]:min-w-0">{inventoryTitle("stock", canConfigure)}<HelpLink href="/help/inventory?from=/inventory#flow" label={t("help.inventory.aria.context")} /></span>} actions={<>

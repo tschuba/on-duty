@@ -632,7 +632,7 @@ helpRoutes.get("/rights", requireAuth(), async (c) => {
         </Section>
 
         <Section id="trouble" class="scroll-mt-48" title={t("help.rights.trouble")} collapsible={false}>
-          <HelpCases prefix="rights" count={cases.length} fixExtra={(n) => isAdmin ? <a class="link" href="/admin/permissions">{t("help.rights.adminLink")}</a> : t("help.rights.askAdmin")} />
+          <HelpCases prefix="rights" count={cases.length} fixExtra={(_n) => isAdmin ? <a class="link" href="/admin/permissions">{t("help.rights.adminLink")}</a> : t("help.rights.askAdmin")} />
         </Section>
 
         <OpenCaseOnHash />

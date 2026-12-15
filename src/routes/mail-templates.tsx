@@ -19,7 +19,6 @@ import { db } from "../db/index.js";
 import { mailLog, memberRoles, members, persons } from "../db/schema/index.js";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
-import { PERMISSION_LABELS } from "../components/permission-badges.js";
 import type { CustomMeta } from "../db/schema/mail.js";
 import { t } from "../i18n/index.js";
 import { safeReturnTo } from "../lib/return-to.js";

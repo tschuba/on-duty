@@ -5,7 +5,7 @@ import { db } from "../db/index.js";
 import { events, users } from "../db/schema/index.js";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
 import { Section } from "../components/section.js";
-import { FormCard, FormSection } from "../components/public-form.js";
+import { FormCard, } from "../components/public-form.js";
 import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -35,7 +35,7 @@ import { rowClick } from "../components/row-link.js";
 import { buildListUrl, parsePagination, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
 import { parseRange, rangePresets, type RangePreset } from "../lib/quick-range.js";
 import {
-  CashError, csvCell, createCashEvent, deleteCashEvent, listCashEvents, updateCashEvent, type CashEventRow, resolveCashEvent, cashDate, todayStr, balanceAt, bookDonation, carryPreview, closeYear, reopenYear, yearLog, yearReport, type YearReport, cancelEntry, cashEventSummary, cashPerms, countUnbookedDonations, createEntry, currentYear, hasCash, listEntries, listTags, listYears,
+  CashError, csvCell, createCashEvent, deleteCashEvent, listCashEvents, updateCashEvent, type CashEventRow, cashDate, todayStr, balanceAt, bookDonation, carryPreview, closeYear, reopenYear, yearLog, yearReport, type YearReport, cancelEntry, cashEventSummary, cashPerms, countUnbookedDonations, createEntry, currentYear, hasCash, listEntries, listTags, listYears,
   loadCashSettings, loadEntry, nextYearLabel, openCash, openReceivablesAt, payEntry, resolveTagChips, saveCashSettings, startWithZero,
   tagUsage, updateOpenEntry, updateTag, validateSettings, yearResult, type CashSettings, type Direction,
   NO_TAG,
@@ -954,7 +954,6 @@ cashRoutes.get("/", report, async (c) => {
   const user = c.get("user");
   const perms = user.permissions;
   const canManage = hasCash(perms, "manage");
-  const canCancel = hasCash(perms, "cancel");
   const q = c.req.query();
   const settings = await loadCashSettings();
   const years = await listYears();
