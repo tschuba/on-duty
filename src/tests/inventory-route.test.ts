@@ -473,6 +473,26 @@ describe("returnTo (Zurück zum Aufrufer) auf Detail und Bearbeiten", () => {
   });
 });
 
+describe("POST /:id passes all child data to the store", () => {
+  it("hands tags, numbers, serials, free fields and assignments to updateItem unchanged", async () => {
+    fieldDefsFindManyResult = [{ id: "d1", name: "Nennweite", type: "text", options: null, archived: false }];
+    itemsFindFirstResult = makeItem({ quantity: 3, enabledFields: ["quantity", "numbers", "serials", "assignments"] });
+    const res = await post("/item1", {
+      name: "Helme", quantity: "3", enabledFields: ["quantity", "numbers", "serials", "assignments"],
+      numbers: ["N-1", "N-2"], serials: ["S-1"], freeFields: "d1", ff_d1: "DN 80",
+      assignments: JSON.stringify([{ memberId: "m1", quantity: 2 }]),
+    });
+    expect(res.status).toBe(302);
+    const { updateItem } = await import("../lib/inventory-store.js");
+    const arg = vi.mocked(updateItem).mock.calls[0][0];
+    expect(arg).toMatchObject({
+      id: "item1", numbers: ["N-1", "N-2"], serials: ["S-1"],
+      free: [{ fieldDefId: "d1", value: "DN 80" }], assignments: [{ memberId: "m1", quantity: 2 }],
+    });
+    expect(arg.values).toMatchObject({ name: "Helme", quantity: 3 });
+  });
+});
+
 describe("lendable flag on POST /:id", () => {
   const base = { name: "TSF-W", enabledFields: "quantity" };
 
