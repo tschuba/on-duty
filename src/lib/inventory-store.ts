@@ -82,15 +82,13 @@ export async function createItem(
         .returning({ id: lendingItems.id });
     }
     if (assignments.length > 0)
-      await tx
-        .insert(inventoryItemAssignments)
-        .values(
-          assignments.map((a) => ({
-            inventoryItemId: item.id,
-            memberId: a.memberId,
-            quantity: a.quantity,
-          })),
-        );
+      await tx.insert(inventoryItemAssignments).values(
+        assignments.map((a) => ({
+          inventoryItemId: item.id,
+          memberId: a.memberId,
+          quantity: a.quantity,
+        })),
+      );
     return { id: item.id, lendingItemId };
   });
 }
@@ -165,26 +163,22 @@ export async function updateItem(input: UpdateItemInput): Promise<void> {
       .delete(inventoryItemAssignments)
       .where(eq(inventoryItemAssignments.inventoryItemId, id));
     if (assignments.length > 0)
-      await tx
-        .insert(inventoryItemAssignments)
-        .values(
-          assignments.map((a) => ({
-            inventoryItemId: id,
-            memberId: a.memberId,
-            quantity: a.quantity,
-          })),
-        );
+      await tx.insert(inventoryItemAssignments).values(
+        assignments.map((a) => ({
+          inventoryItemId: id,
+          memberId: a.memberId,
+          quantity: a.quantity,
+        })),
+      );
     if (!lending) return;
     const { change, existingId, ...lendingValues } = lending;
     if (change === "enable") {
       // ponytail: Einzel-Tracking aus quantity abgeleitet und danach fix — späteres Erhöhen der Menge ändert den Modus nicht.
-      await tx
-        .insert(lendingItems)
-        .values({
-          inventoryItemId: id,
-          individualTracking: (values.quantity ?? 1) <= 1,
-          ...lendingValues,
-        });
+      await tx.insert(lendingItems).values({
+        inventoryItemId: id,
+        individualTracking: (values.quantity ?? 1) <= 1,
+        ...lendingValues,
+      });
     } else if (change === "disable" && existingId) {
       await tx.delete(lendingItems).where(eq(lendingItems.id, existingId));
     } else if (existingId) {

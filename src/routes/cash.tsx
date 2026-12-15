@@ -2427,17 +2427,15 @@ cashRoutes.get("/", report, async (c) => {
 
   // Filter
   const today = todayStr();
-  const fyPresets: RangePreset[] = [...years]
-    .reverse()
-    .map((y, i) => ({
-      id: `fy-${y.id}`,
-      key: "filter.quick.all",
-      label: t("cash.filter.fiscalYear", { label: y.label }),
-      group: i < 3 ? ("fy" as const) : ("fyOld" as const),
-      shortText: y.label,
-      start: y.startDate,
-      end: y.endDate,
-    }));
+  const fyPresets: RangePreset[] = [...years].reverse().map((y, i) => ({
+    id: `fy-${y.id}`,
+    key: "filter.quick.all",
+    label: t("cash.filter.fiscalYear", { label: y.label }),
+    group: i < 3 ? ("fy" as const) : ("fyOld" as const),
+    shortText: y.label,
+    start: y.startDate,
+    end: y.endDate,
+  }));
   const range = parseRange(
     { ...q, start: q.from, end: q.to },
     today,

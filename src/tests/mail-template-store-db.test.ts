@@ -44,15 +44,13 @@ describe.skipIf(!url)("mail-template-store (real DB)", () => {
     s = await import("../db/schema/index.js");
     store = await import("../lib/mail-template-store.js");
     await migrate(db, { migrationsFolder: "./drizzle" });
-    await db
-      .insert(s.users)
-      .values({
-        id: userId,
-        name: "Editor",
-        email: "mail-store@example.test",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+    await db.insert(s.users).values({
+      id: userId,
+      name: "Editor",
+      email: "mail-store@example.test",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     tpl = (await store.listTemplates()).find((t) => !t.custom)!;
   });
   afterAll(async () => {

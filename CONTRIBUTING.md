@@ -116,7 +116,7 @@ pnpm test
 pnpm exec biome lint src scripts
 ```
 
-Biome (Lint und Formatter; Format-Lauf mit `./node_modules/.bin/biome format --write src scripts`, Commit in `.git-blame-ignore-revs`) meldet derzeit Warnungen für ungenutzte Importe, Variablen und Parameter. Warnungen lassen den Lauf nicht fehlschlagen; neue Fehler schon. Der CI-Job `lint` ist noch kein Pflicht-Check. Neuer Code sollte keine neuen Warnungen hinzufügen.
+Biome prüft Lint und Format (`pnpm exec biome lint src scripts` und `pnpm exec biome format src scripts`); beides sind Fehler im CI-Job `lint`, einem Pflicht-Check. Formatieren mit `pnpm exec biome format --write src scripts`. Der Format-Lauf von #468 steht in `.git-blame-ignore-revs`.
 
 Geteilte Test-Helper (z. B. Request-Builder) gehören nach `src/tests/test-utils.ts`, geteilte Daten-Fixtures nach `src/tests/fixtures.ts`, nicht pro Testdatei neu definieren.
 

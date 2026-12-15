@@ -73,15 +73,13 @@ export async function sendSettingsLink(email: string): Promise<void> {
     logger.error({ err }, "[member-settings] send failed");
   }
   try {
-    await db
-      .insert(mailLog)
-      .values(
-        people.map((p) => ({
-          personId: p.personId,
-          template: "member-settings-link",
-          status: sent ? ("sent" as const) : ("failed" as const),
-        })),
-      );
+    await db.insert(mailLog).values(
+      people.map((p) => ({
+        personId: p.personId,
+        template: "member-settings-link",
+        status: sent ? ("sent" as const) : ("failed" as const),
+      })),
+    );
   } catch (err) {
     logger.error({ err }, "[member-settings] mail_log insert failed");
   }

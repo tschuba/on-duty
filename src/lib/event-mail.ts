@@ -303,16 +303,14 @@ export async function sendEventMails(
       logger.error({ err }, "[event-mail] send failed");
     }
     try {
-      await db
-        .insert(mailLog)
-        .values(
-          group.map((r) => ({
-            personId: r.personId,
-            template,
-            eventId: event.id,
-            status: sent ? ("sent" as const) : ("failed" as const),
-          })),
-        );
+      await db.insert(mailLog).values(
+        group.map((r) => ({
+          personId: r.personId,
+          template,
+          eventId: event.id,
+          status: sent ? ("sent" as const) : ("failed" as const),
+        })),
+      );
     } catch (err) {
       logger.error({ err }, "[event-mail] mail_log insert failed");
     }
@@ -397,15 +395,13 @@ async function sendInfoGroups(
       logger.error({ err }, "[event-mail] info send failed");
     }
     try {
-      await db
-        .insert(mailLog)
-        .values(
-          group.map((r) => ({
-            personId: r.personId,
-            template: INFO_TEMPLATE,
-            status: sent ? ("sent" as const) : ("failed" as const),
-          })),
-        );
+      await db.insert(mailLog).values(
+        group.map((r) => ({
+          personId: r.personId,
+          template: INFO_TEMPLATE,
+          status: sent ? ("sent" as const) : ("failed" as const),
+        })),
+      );
     } catch (err) {
       logger.error({ err }, "[event-mail] mail_log insert failed");
     }

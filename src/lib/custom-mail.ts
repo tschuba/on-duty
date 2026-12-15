@@ -158,15 +158,13 @@ async function run(
       logger.error({ err }, "[custom-mail] send failed");
     }
     try {
-      await db
-        .insert(mailLog)
-        .values(
-          group.map((r) => ({
-            personId: r.personId,
-            template: key,
-            status: sent ? ("sent" as const) : ("failed" as const),
-          })),
-        );
+      await db.insert(mailLog).values(
+        group.map((r) => ({
+          personId: r.personId,
+          template: key,
+          status: sent ? ("sent" as const) : ("failed" as const),
+        })),
+      );
     } catch (err) {
       logger.error({ err }, "[custom-mail] mail_log insert failed");
     }

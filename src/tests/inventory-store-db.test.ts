@@ -50,15 +50,13 @@ describe.skipIf(!url)("inventory-store (real DB)", () => {
     store = await import("../lib/inventory-store.js");
     inv = await import("../lib/inventory.js");
     await migrate(db, { migrationsFolder: "./drizzle" });
-    await db
-      .insert(s.users)
-      .values({
-        id: userId,
-        name: "U",
-        email: "inv-store@example.test",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+    await db.insert(s.users).values({
+      id: userId,
+      name: "U",
+      email: "inv-store@example.test",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     const [p] = await db
       .insert(s.persons)
       .values({ lastName: "M", firstName: "M", birthDate: "1990-01-01" })

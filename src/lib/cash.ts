@@ -637,15 +637,13 @@ export function closeYear(
       .update(cashFiscalYears)
       .set({ ...frozen, closedAt: new Date() })
       .where(eq(cashFiscalYears.id, yearId));
-    await x
-      .insert(cashYearLog)
-      .values({
-        yearId,
-        action: "close",
-        by: opts.userId ?? null,
-        carriedCount: carried,
-        ...frozen,
-      });
+    await x.insert(cashYearLog).values({
+      yearId,
+      action: "close",
+      by: opts.userId ?? null,
+      carriedCount: carried,
+      ...frozen,
+    });
     return { endBalance, ...open, carried, openCount: open.income.count + open.expense.count };
   });
 }
