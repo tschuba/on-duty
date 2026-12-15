@@ -22,7 +22,7 @@ type MemberInput = {
   id: string;
   firstName: string;
   lastName: string;
-  birthDate: string;
+  birthDate: string | null;
   entryDate: string;
   firstEntryDate?: string | null;
   status: MemberStatus;
@@ -61,12 +61,16 @@ export function generateEvents(
   for (const m of members) {
     if (isFormer(m.status)) continue;
 
-    // Birthdays: all members who have not left
-    const birthYear = parseInt(m.birthDate.slice(0, 4), 10);
-    for (let y = startYear; y <= endYear; y++) {
-      const date = recurrenceDate(m.birthDate, y - birthYear);
-      if (date >= start && date <= end) {
-        events.push({ date, kind: "birthday", memberId: m.id, firstName: m.firstName, lastName: m.lastName, status: m.status, years: y - birthYear });
+    // Birthdays: all members who have not left. persons.birth_date is nullable, so a
+    // member without one gets no birthday events (instead of crashing the whole list).
+    const birthDate = m.birthDate;
+    if (birthDate) {
+      const birthYear = parseInt(birthDate.slice(0, 4), 10);
+      for (let y = startYear; y <= endYear; y++) {
+        const date = recurrenceDate(birthDate, y - birthYear);
+        if (date >= start && date <= end) {
+          events.push({ date, kind: "birthday", memberId: m.id, firstName: m.firstName, lastName: m.lastName, status: m.status, years: y - birthYear });
+        }
       }
     }
 
