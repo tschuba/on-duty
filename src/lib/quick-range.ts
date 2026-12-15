@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.js";
 import { formatDate } from "./format.js";
+import { todayInAppZone } from "./datetime.js";
 
 type TranslationKey = Parameters<typeof t>[0];
 
@@ -8,7 +9,7 @@ export type RangePreset = { id: string; key: TranslationKey; label?: string; // 
   start: string; end: string; group?: "this" | "next" | "fy" | "fyOld"; short?: TranslationKey; shortText?: string };
 
 export function todayStr(): string {
-  return fmt(new Date());
+  return todayInAppZone();
 }
 
 function fmt(d: Date): string {

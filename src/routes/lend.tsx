@@ -13,6 +13,7 @@ import { checkRateLimit, recordFailedAttempt } from "../lib/ratelimit.js";
 import { loadOrgConfig, notificationRecipient } from "../lib/org-config.js";
 import { verifyCap } from "../lib/cap.js";
 import { env } from "../env.js";
+import { todayInAppZone } from "../lib/datetime.js";
 import { sendMail } from "../lib/mail.js";
 import { buildVars } from "../lib/mail-templates.js";
 import { parseRequestValues, validateRequest, type RequestValues } from "../lib/loan-request.js";
@@ -397,10 +398,9 @@ lendRoutes.get("/:itemId/blocked", async (c) => {
   const stock = item.inventoryItem.quantity - item.inventoryItem.retiredQuantity;
 
   const loans = await db.query.lendingLoans.findMany({ where: eq(lendingLoans.lendingItemId, item.id) });
-  const today = new Date();
-  const from = today.toISOString().slice(0, 10);
-  const limit = new Date(today);
-  limit.setFullYear(limit.getFullYear() + 1);
+  const from = todayInAppZone();
+  const limit = new Date(`${from}T00:00:00Z`);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 1);
   const to = limit.toISOString().slice(0, 10);
 
   const days = blockedDays({ individualTracking: item.individualTracking, stock }, loans, quantity, from, to);

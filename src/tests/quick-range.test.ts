@@ -121,3 +121,15 @@ describe("rangePresets with ceremony years", () => {
     expect(rangePresets("2026-10-14", "future").some((x) => x.group)).toBe(false);
   });
 });
+
+describe("todayStr", () => {
+  it("nutzt die App-Zone, nicht UTC oder Prozess-Zone (23:30 UTC = nächster Tag in Berlin)", async () => {
+    const { vi } = await import("vitest");
+    const { todayStr } = await import("../lib/quick-range.js");
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-06-15T23:30:00Z"));
+      expect(todayStr()).toBe("2026-06-16");
+    } finally { vi.useRealTimers(); }
+  });
+});
