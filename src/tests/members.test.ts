@@ -235,6 +235,12 @@ describe("sortMembers", () => {
     expect(sorted.map((m) => m.id)).toEqual(["3", "2", "1"]);
   });
 
+  it("puts members without birthDate first in both directions (so they get completed)", () => {
+    const noBirthDate = withStatus(memberWithAssignments({ id: "4", lastName: "Zorn", firstName: "Zoe", birthDate: null as any, entryDate: "2015-01-01" }));
+    expect(sortMembers([a, noBirthDate, b], "birthDate", "asc").map((m) => m.id)).toEqual(["4", "2", "1"]);
+    expect(sortMembers([a, noBirthDate, b], "birthDate", "desc").map((m) => m.id)).toEqual(["4", "1", "2"]);
+  });
+
   it("treats a missing birthDate as sorting first", () => {
     const noBirthDate = withStatus(memberWithAssignments({ id: "4", lastName: "Zorn", firstName: "Zoe", birthDate: null as any, entryDate: "2015-01-01" }));
     const sorted = sortMembers([a, noBirthDate], "birthDate", "asc");
@@ -490,6 +496,61 @@ describe("SortIcon", () => {
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 
+describe("GET / missing birth date band", () => {
+  const noBirth = (id: string, over: Record<string, unknown> = {}) => memberWithAssignments({ id, lastName: `Luecke${id}`, birthDate: null, ...over }, []);
+  const band = t("members.birthDate.band.show");
+
+  it("shows the count with a link to the age=unknown filter", async () => {
+    findManyResult = [memberWithAssignments(), noBirth("a"), noBirth("b")];
+    const html = await (await memberRoutes.request("/")).text();
+    expect(html).toContain(t("members.birthDate.band.many", { count: 2 }));
+    expect(html).toContain('href="/members?age=unknown"');
+  });
+
+  it("uses the singular for one member", async () => {
+    findManyResult = [memberWithAssignments(), noBirth("a")];
+    expect(await (await memberRoutes.request("/")).text()).toContain(t("members.birthDate.band.one", { count: 1 }));
+  });
+
+  it("is absent when nobody lacks a birth date", async () => {
+    findManyResult = [memberWithAssignments()];
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+
+  it("does not count former members", async () => {
+    findManyResult = [memberWithAssignments(), noBirth("a", { exitDate: "2020-01-01" })];
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+
+  it("counts regardless of search and status filter, so it does not vanish while filtering", async () => {
+    findManyResult = [memberWithAssignments({ id: "m1", lastName: "Bauer" }), noBirth("a")];
+    const html = await (await memberRoutes.request("/?search=bauer&status=passive")).text();
+    expect(html).toContain(t("members.birthDate.band.one", { count: 1 }));
+  });
+
+  it("is hidden without members:write (nothing to add for a read-only user)", async () => {
+    findManyResult = [noBirth("a")];
+    currentUser = { ...currentUser, permissions: new Set(["members:read"]) };
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+
+  it("is hidden while the age=unknown filter is already active", async () => {
+    findManyResult = [noBirth("a")];
+    expect(await (await memberRoutes.request("/?age=unknown")).text()).not.toContain(band);
+  });
+
+  it("is not part of the HTMX table fragment", async () => {
+    findManyResult = [noBirth("a")];
+    expect(await (await memberRoutes.request("/", { headers: { "HX-Request": "true" } })).text()).not.toContain(band);
+  });
+
+  it("ignores members outside the read scope", async () => {
+    findManyResult = [noBirth("a")];
+    currentUser = { ...currentUser, memberScope: { read: new Set(["passive"]), write: "all", delete: "all" } } as typeof currentUser;
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+});
+
 describe("GET /", () => {
   it("renders the full page with stats and table for a normal request", async () => {
     findManyResult = [memberWithAssignments()];
@@ -707,6 +768,38 @@ describe("assignment without from-date", () => {
     expect(html).toContain("Datum fehlt");
     findFirstResult = memberWithAssignments({}, [makeAssignment({ from: "2010-01-01" })]);
     expect(await (await memberRoutes.request("/m1")).text()).not.toContain("Datum fehlt");
+  });
+});
+
+describe("POST /new without birth date", () => {
+  const base = { lastName: "Bauer", firstName: "Anna", entryDate: "2020-01-01" };
+
+  it("is accepted and stores null, not an empty string", async () => {
+    const res = await memberRoutes.request("/new", { method: "POST", body: formBody({ ...base, birthDate: "" }) });
+    expect(res.status).toBe(302);
+    const person = insertCalls.find((c) => c.table === persons);
+    expect(person?.values).toEqual(expect.objectContaining({ lastName: "Bauer", birthDate: null }));
+  });
+
+  it("still enforces the write scope on the derived status (no bypass without a date)", async () => {
+    currentUser = { ...currentUser, memberScope: { read: "all", write: new Set(["passive"]), delete: "all" } } as typeof currentUser;
+    rolesFixture = [roleAktiv];
+    const res = await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ ...base, birthDate: "", "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "" }),
+    });
+    expect(res.status).toBe(422);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects the start status passive (cannot be checked without a date)", async () => {
+    rolesFixture = [roleAktiv];
+    const res = await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ ...base, birthDate: "", startStatus: "passive", "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "" }),
+    });
+    expect(res.status).toBe(422);
+    expect(insert).not.toHaveBeenCalled();
   });
 });
 
@@ -1244,6 +1337,18 @@ describe("POST /:id/delete", () => {
     expect(res.headers.get("set-cookie")).toMatch(/flash=/);
     expect(deleteCalls.some((c) => c.table === members)).toBe(true);
     expect(deleteCalls.some((c) => c.table === persons)).toBe(true);
+  });
+});
+
+describe("POST /:id without birth date", () => {
+  it("can clear the birth date: saved as null", async () => {
+    findFirstResult = memberWithAssignments();
+    const res = await memberRoutes.request("/m1", {
+      method: "POST",
+      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "", entryDate: "2010-01-01" }),
+    });
+    expect(res.status).toBe(302);
+    expect(updateCalls.find((c) => c.table === persons)?.set).toEqual(expect.objectContaining({ birthDate: null }));
   });
 });
 

@@ -525,6 +525,7 @@ helpRoutes.get("/members", requireAuth(), (c) => {
           </div>
           <p class="mt-4">{t("help.members.roles")}</p>
           <div role="alert" class="alert alert-warning mt-4"><Icon name="icon-[tabler--alert-triangle]" class="h-5 w-5" /><span>{t("help.members.endRole")}</span></div>
+          <div role="alert" class="alert alert-info mt-4"><Icon name="icon-[tabler--info-circle]" class="h-5 w-5" /><span>{t("help.members.noBirthDate")}</span></div>
         </Section>
 
         <Section id="roles" class="scroll-mt-48" title={t("help.members.chips.title")} collapsible={false}>

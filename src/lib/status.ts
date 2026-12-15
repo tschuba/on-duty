@@ -1,10 +1,9 @@
 import type { members, memberRoleAssignments, memberRoles } from "../db/schema/index.js";
 
-// birthDate is nullable in `persons` (donor-only persons need none) but every
-// `members` row's owning person is required to have one at the app layer
-// (members.tsx form validation) — so it's re-asserted non-null here rather
-// than inherited as `string | null` from the schema type.
-type Member = typeof members.$inferSelect & { birthDate: string };
+// birthDate is nullable in `persons`: donor-only persons need none, and for a member it is
+// optional too (sometimes unknown). Without one the age-based rules cannot apply, see
+// explainMemberStatus; such members are flagged in the UI so the date gets added.
+type Member = typeof members.$inferSelect & { birthDate: string | null };
 type Assignment = typeof memberRoleAssignments.$inferSelect & {
   role: typeof memberRoles.$inferSelect;
 };
@@ -37,17 +36,18 @@ export function ageLimitDate(birthDate: string, limit: number): string {
   return `${Number(y) + limit}-${m}-${d}`;
 }
 
-export type AgeGroup = "children" | "youth" | "adult" | "senior";
-export const AGE_GROUPS: AgeGroup[] = ["children", "youth", "adult", "senior"];
+export type AgeGroup = "children" | "youth" | "adult" | "senior" | "unknown";
+export const AGE_GROUPS: AgeGroup[] = ["children", "youth", "adult", "senior", "unknown"];
 
-/** Pure age group as of today, independent of status/function. */
+/** Pure age group as of today, independent of status/function. "unknown" = no birth date. */
 export function ageGroupOf(
-  birthDate: string,
+  birthDate: string | null | undefined,
   childrenAgeLimit: number,
   youthAgeLimit: number,
   activeAgeLimit: number,
   today = new Date()
 ): AgeGroup {
+  if (!birthDate) return "unknown";
   const age = ageInYears(birthDate, today);
   if (age < childrenAgeLimit) return "children";
   if (age < youthAgeLimit) return "youth";
@@ -60,6 +60,7 @@ export type StatusReason =
   | { kind: "deceased"; date: string }
   | { kind: "left"; date: string }
   | { kind: "runningRole"; roleTitle: string; age: number }
+  | { kind: "runningRoleNoBirthDate"; roleTitle: string }
   | { kind: "passiveAtCutoff"; roleTitle: string; age: number; cutoff: string; limit: number }
   | { kind: "noOpenRole" }
   | { kind: "openRoleNotActive"; roleTitle: string }
@@ -77,11 +78,18 @@ export function explainMemberStatus(
   if (member.deathDate) return { status: "deceased", reason: { kind: "deceased", date: member.deathDate } };
   if (member.exitDate) return { status: "left", reason: { kind: "left", date: member.exitDate } };
 
-  const age = ageInYears(member.birthDate, today);
   const running = assignments.find((a) => a.role.grantsActiveStatus && !a.to);
+  const birthDate = member.birthDate;
+  if (!birthDate) {
+    // Alter unbekannt: wie ein Erwachsener unter der Altersgrenze (nie Kinder/Jugend, nie altersbedingt passiv).
+    if (running) return { status: "active", reason: { kind: "runningRoleNoBirthDate", roleTitle: running.role.title } };
+    const open = assignments.find((a) => !a.to);
+    return { status: "supporting", reason: open ? { kind: "openRoleNotActive", roleTitle: open.role.title } : { kind: "noOpenRole" } };
+  }
+  const age = ageInYears(birthDate, today);
   if (age < activeAgeLimit) {
     if (running) {
-      const group = ageGroupOf(member.birthDate, childrenAgeLimit, youthAgeLimit, activeAgeLimit, today);
+      const group = ageGroupOf(birthDate, childrenAgeLimit, youthAgeLimit, activeAgeLimit, today);
       const status = group === "children" ? "children" : group === "youth" ? "youth" : "active";
       return { status, reason: { kind: "runningRole", roleTitle: running.role.title, age } };
     }
@@ -89,7 +97,7 @@ export function explainMemberStatus(
     return { status: "supporting", reason: open ? { kind: "openRoleNotActive", roleTitle: open.role.title } : { kind: "noOpenRole" } };
   }
 
-  const cutoff = ageLimitDate(member.birthDate, activeAgeLimit);
+  const cutoff = ageLimitDate(birthDate, activeAgeLimit);
   const atCutoff = assignments.find(
     (a) => a.role.grantsActiveStatus && (a.from == null || a.from <= cutoff) && (!a.to || a.to >= cutoff)
   );

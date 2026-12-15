@@ -16,6 +16,16 @@ Definiert in `src/styles/app.css`. daisyUI liest die Farbtokens aus `:root`, dah
 
 Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `info`, `warning`, `neutral`), keine Hex-Werte oder Arbitrary-Values im Markup.
 
+**Hervorgehobene Listenzeilen:** Die Farbe sagt, was zu tun ist, deshalb nie dieselbe Farbe für verschiedene Bedeutungen.
+
+| Farbe | Bedeutung | Beispiel |
+|---|---|---|
+| Gelb (`warning`) | Offene Aufgabe, über die jemand entscheiden muss | „Antrag offen“ in `/members` (Zeile `bg-warning/10`, linker Rand, Badge `badge-warning badge-outline`) |
+| Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `row-missing` = `accent` 10 %, im Dark-Theme 26 %, weil sie sonst untergeht; Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
+| Rot (`error`) | Fehler, Überfälliges, Destruktives | siehe oben |
+
+Fehlt eine Info, die die Liste bei kleinem Fenster nicht als Spalte zeigt, steht zusätzlich ein Hinweisband über der Liste (`MissingBirthDateBand`: `rounded-box border border-accent/60 bg-accent/10`, Icon, Zähler, Link auf den Filter), nur für Nutzer, die es nachtragen können. Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.
+
 ## Typografie
 
 - `--font-heading`: **Oswald** (700) für `<h1>`.

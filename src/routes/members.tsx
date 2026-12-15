@@ -57,9 +57,9 @@ export const memberRoutes = new Hono<{ Variables: Variables }>();
 
 type Person = typeof persons.$inferSelect;
 type MemberRow = typeof members.$inferSelect;
-// birthDate is nullable in `persons` (donor-only persons need none) but this route's
-// own form validation always requires it for a member — re-asserted non-null here.
-type Member = Omit<Person, "id" | "birthDate"> & MemberRow & { birthDate: string };
+// birthDate is nullable in `persons` and optional for a member too (sometimes unknown); such
+// members are flagged in the list and detail view (BirthDateMissingBadge).
+type Member = Omit<Person, "id" | "birthDate"> & MemberRow & { birthDate: string | null };
 type Role = typeof memberRoles.$inferSelect & { typeName?: string };
 
 // Sorted by (type.sort_order, role.sort_order); typeName feeds tabs and filter groups.
@@ -151,6 +151,8 @@ const DATE_SORT_KEYS: SortKey[] = ["birthDate", "entryDate"];
 
 export function sortMembers(list: MemberWithStatus[], sort: SortKey, dir: "asc" | "desc"): MemberWithStatus[] {
   return [...list].sort((a, b) => {
+    // Ohne Geburtsdatum immer zuerst (sichtbar markiert), damit es nachgetragen wird.
+    if (sort === "birthDate" && !a.birthDate !== !b.birthDate) return a.birthDate ? 1 : -1;
     let cmp = 0;
     if (sort === "lastName") {
       cmp = a.lastName.localeCompare(b.lastName, "de");
@@ -345,10 +347,10 @@ export function MembersTable({
             {items.map((m) => (
               <tr
                 key={m.id}
-                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
+                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.birthDate ? "" : "row-missing max-md:border-accent!"} ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
                 onclick={rowClick(`/members/${m.id}`, true)}
               >
-                <td class={`font-medium md:border-l-4 ${m.status === "active" ? "md:border-l-success" : m.status === "youth" ? "md:border-l-secondary" : m.status === "children" ? "md:border-l-info" : "md:border-l-transparent"} max-md:col-start-1 max-md:row-start-1 max-md:font-semibold`}><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span></span></td>
+                <td class={`font-medium md:border-l-4 ${m.status === "active" ? "md:border-l-success" : m.status === "youth" ? "md:border-l-secondary" : m.status === "children" ? "md:border-l-info" : "md:border-l-transparent"} max-md:col-start-1 max-md:row-start-1 max-md:font-semibold`}><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span>{!m.birthDate && <span class="ml-2 max-md:ml-0"><BirthDateMissingBadge /></span>}</span></td>
                 <td class="max-md:hidden!">{m.firstName}</td>
                 <td data-label={t("members.table.birthDate")} data-empty={!m.birthDate || undefined} class="hidden xl:table-cell max-md:col-span-2">{formatDate(m.birthDate)}</td>
                 <td data-label={t("members.table.entryDate")} data-empty={!m.entryDate || undefined} class="hidden lg:table-cell max-md:col-span-2">{formatDate(m.entryDate)}</td>
@@ -407,6 +409,29 @@ const toRowData = (a: Assignment): AssignmentRowData => ({ id: a.id, roleId: a.m
 const sortRows = (rows: AssignmentRowData[]) => [...rows].sort((a, b) => (a.to ? 1 : 0) - (b.to ? 1 : 0) || (b.from ?? "").localeCompare(a.from ?? ""));
 
 const ADD_CLICK = "if(event.detail.successful){var d=document.getElementById('assignment-modal');d.showModal();if(matchMedia('(pointer:coarse)').matches&&document.activeElement)document.activeElement.blur();setTimeout(function(){var f=d.querySelector('.role-picker-search');if(f&&!matchMedia('(pointer:coarse)').matches)f.focus()},50)}";
+
+// Hinweisband über der Liste: die Spalte "Geburtsdatum" gibt es erst ab xl, die Lücke muss aber bei jeder Breite auffindbar sein.
+export function MissingBirthDateBand({ count }: { count: number }) {
+  return (
+    <div class="mb-3 flex items-center gap-2 rounded-box border border-accent/60 bg-accent/10 px-3 py-2 text-sm" role="status">
+      <Icon name="icon-[tabler--alert-triangle]" class="h-4 w-4 shrink-0 text-accent" />
+      <span class="min-w-0">
+        <b class="font-semibold">{t(count === 1 ? "members.birthDate.band.one" : "members.birthDate.band.many", { count })}</b>
+        <span class="max-md:hidden"> {t("members.birthDate.band.hint")}</span>
+      </span>
+      <a href="/members?age=unknown" class="link link-primary ml-auto whitespace-nowrap">{t("members.birthDate.band.show")}</a>
+    </div>
+  );
+}
+
+export function BirthDateMissingBadge() {
+  // Türkis (accent) = fehlende Pflicht-Info in einer Liste; Gelb (warning) bleibt offenen Aufgaben (z. B. Antrag offen) vorbehalten.
+  return (
+    <span class="badge badge-accent badge-sm whitespace-nowrap gap-1" title={t("members.birthDate.missingHint")}>
+      <Icon name="icon-[tabler--alert-triangle]" class="h-3 w-3 shrink-0" />{t("members.birthDate.missing")}
+    </span>
+  );
+}
 
 export function FromMissingBadge() {
   return <span class="badge badge-warning badge-sm" title={t("members.assignment.fromMissingHint")}>{t("members.assignment.fromMissing")}</span>;
@@ -729,25 +754,24 @@ memberRoutes.post("/status-preview", requireAuth("members:write"), async (c) => 
   const birthDate = trimmed(body, "birthDate");
   const allRoles = await db.select().from(memberRoles);
   const planned = parseFormAssignments(body, allRoles);
-  const member = { exitDate: trimmed(body, "exitDate") || null, deathDate: trimmed(body, "deathDate") || null, birthDate };
-  if (!birthDate) return c.html(<></>);
-  const status = memberStatus(member, birthDate, planned);
+  const member = { exitDate: trimmed(body, "exitDate") || null, deathDate: trimmed(body, "deathDate") || null, birthDate: birthDate || null };
+  const status = memberStatus(member, member.birthDate, planned);
   const choice = trimmed(body, "startStatus");
   const name = `${trimmed(body, "firstName")} ${trimmed(body, "lastName")}`.trim() || t("members.form.thisMember");
   const conflict = ["active", "passive", "supporting"].includes(choice)
     ? checkStartStatus(choice as StartStatus, member, planned, name)
     : undefined;
   const saved = trimmed(body, "savedStatus") as MemberStatus;
-  const cutoff = ageLimitDate(birthDate, env.ACTIVE_AGE_LIMIT);
+  const cutoff = birthDate ? ageLimitDate(birthDate, env.ACTIVE_AGE_LIMIT) : "";
   const hintKey = new Date().toISOString().slice(0, 10) >= cutoff ? "members.form.roleAgeLimitHint.past" : "members.form.roleAgeLimitHint.future";
   // Nur anzeigen, wenn die Altersgrenze erreicht ist oder innerhalb des nächsten Jahres erreicht wird.
   const horizon = new Date();
   horizon.setFullYear(horizon.getFullYear() + 1);
-  const nearLimit = cutoff <= horizon.toISOString().slice(0, 10);
+  const nearLimit = !!cutoff && cutoff <= horizon.toISOString().slice(0, 10);
   const hinted = new Set(
     !nearLimit ? [] : planned.filter((a) => a.role.grantsActiveStatus && (!a.to || a.to >= cutoff)).map((a) => a.rowIdx)
   );
-  const datum = new Date(cutoff).toLocaleDateString("de-DE");
+  const datum = cutoff ? new Date(cutoff).toLocaleDateString("de-DE") : "";
   // Alle Zeilen schicken, damit nicht mehr zutreffende Hinweise wieder verschwinden.
   const allIdx = [body["assignment_idx[]"]].flat().filter(Boolean) as string[];
   return c.html(
@@ -827,7 +851,7 @@ function MemberFormFields({
         </Field>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {field("birthDate", t("members.form.birthDate"), "date", true)}
+        {field("birthDate", t("members.form.birthDate"), "date")}
         {field("deathDate", t("members.form.deathDate"), "date")}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1019,7 +1043,7 @@ const STATUS_ORDER: MemberStatus[] = ["active", "passive", "supporting", "left",
 const DEFAULT_STATUS: MemberStatus[] = ["active", "passive", "supporting"];
 // Farben wie die Status-Badges (STATUS_BADGE_CLASS); Erwachsene/Senioren bleiben neutral.
 const STATUS_TONE: Record<MemberStatus, string | undefined> = { active: "btn-success", passive: "btn-neutral", supporting: "btn-primary", children: "btn-info", youth: "btn-secondary", left: undefined, deceased: undefined };
-const AGE_TONE: Partial<Record<AgeGroup, string>> = { children: "btn-info", youth: "btn-secondary" };
+const AGE_TONE: Partial<Record<AgeGroup, string>> = { children: "btn-info", youth: "btn-secondary", unknown: "btn-warning" };
 const QUICK_FILTERS: { key: string; status: MemberStatus[]; age: AgeGroup[] }[] = [
   { key: "current", status: DEFAULT_STATUS, age: [] },
   { key: "activeAll", status: ["active"], age: [] },
@@ -1043,6 +1067,7 @@ function MembersFilter({ roles, activeRoleIds, statusFilter, roleFilter, ageFilt
     youth: t("members.filter.age.youth", { from: c, to: y - 1 }),
     adult: t("members.filter.age.adult", { from: y, to: a - 1 }),
     senior: t("members.filter.age.senior", { limit: a }),
+    unknown: t("members.filter.age.unknown"),
   };
   return (
     <FilterDialog
@@ -1059,7 +1084,7 @@ function MembersFilter({ roles, activeRoleIds, statusFilter, roleFilter, ageFilt
       ]}
       sections={[
         { type: "chips", param: "status", title: t("members.table.status"), help: { href: "/help/members#status", label: t("help.members.aria.context") }, options: [...(canReview ? [{ value: "requested", label: t("members.status.requested"), icon: undefined, tone: "btn-warning" }] : []), ...STATUS_ORDER.filter((s) => s !== "active" ? inScope(scope, s) : (["active", "children", "youth"] as MemberStatus[]).some((x) => inScope(scope, x))).map((s) => ({ value: s as string, label: STATUS_LABELS[s], icon: s === "deceased" ? ("icon-[tabler--cross]" as const) : undefined, tone: STATUS_TONE[s] }))], selected: statusFilter, defaults: canReview ? [...DEFAULT_STATUS, "requested"] : DEFAULT_STATUS },
-        { type: "chips", param: "age", title: t("members.filter.age"), options: AGE_GROUPS.filter((g) => inScope(scope, g === "adult" || g === "senior" ? "active" : g)).map((g) => ({ value: g, label: ageLabels[g], tone: AGE_TONE[g] })), selected: ageFilter },
+        { type: "chips", param: "age", title: t("members.filter.age"), options: AGE_GROUPS.filter((g) => g === "unknown" ? inScope(scope, "active") || inScope(scope, "supporting") : inScope(scope, g === "adult" || g === "senior" ? "active" : g)).map((g) => ({ value: g, label: ageLabels[g], tone: AGE_TONE[g] })), selected: ageFilter },
         {
           type: "list", param: "role", title: t("members.table.roles"),
           options: roles.map((r) => ({ value: r.id, label: r.title, group: r.typeName, dim: !activeRoleIds.has(r.id), unused: !activeRoleIds.has(r.id), hint: activeRoleIds.has(r.id) ? undefined : "(0)" })),
@@ -1180,6 +1205,12 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
   const isEditor = user.permissions.has("members:write");
   const isHtmx = c.req.header("HX-Request") === "true";
 
+  // Hinweisband: Mitglieder ohne Geburtsdatum, unabhängig von Suche/Filter (nur wer es nachtragen kann; Ausgeschiedene zählen nicht).
+  const missingBirthDate = !isHtmx && isEditor && canMembers
+    ? (search ? (await fetchMembersWithStatus()).filter((m) => inScope(user.memberScope?.read, m.status)) : all)
+        .filter((m) => !m.birthDate && !isFormer(m.status)).length
+    : 0;
+
   const tableEl = (
     <MembersTable
       items={pageItems}
@@ -1223,6 +1254,8 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
         hidden={[["sort", sort], ["sort_dir", dir], ["pageSize", String(pageSize)], ...shownStatus.map((v) => ["status", v] as [string, string]), ...roleFilter.map((v) => ["role", v] as [string, string]), ...ageFilter.map((v) => ["age", v] as [string, string])]} />
       <MembersFilter scope={user.memberScope?.read} canReview={canReview} roles={allRoles} activeRoleIds={activeRoleIds} statusFilter={shownStatus} roleFilter={roleFilter} ageFilter={ageFilter}
         hidden={[["sort", sort], ["sort_dir", dir], ["pageSize", String(pageSize)], ...(search ? [["search", search] as [string, string]] : [])]} />
+
+      {missingBirthDate > 0 && !ageFilter.includes("unknown") && <MissingBirthDateBand count={missingBirthDate} />}
 
       {tableEl}
 
@@ -1427,14 +1460,18 @@ function StartStatusSelect({ value }: { value: StartStatus | "" }) {
 // Vergleicht die gewählte Anlage-Auswahl mit dem abgeleiteten Status. Kinder/Jugend zählen als aktiv.
 function checkStartStatus(
   choice: StartStatus,
-  member: { exitDate: string | null; deathDate: string | null; birthDate: string },
+  member: { exitDate: string | null; deathDate: string | null; birthDate: string | null },
   planned: Assignment[],
   name: string
 ): { message: string; suggest?: StartStatus } | undefined {
   const derived = memberStatus(member, member.birthDate, planned);
   if (isFormer(derived)) return undefined;
   const grenze = String(env.ACTIVE_AGE_LIMIT);
-  const datum = new Date(ageLimitDate(member.birthDate, env.ACTIVE_AGE_LIMIT)).toLocaleDateString("de-DE");
+  // Ohne Geburtsdatum gibt es keinen Altersstichtag: "passiv" lässt sich nicht prüfen.
+  if (!member.birthDate && choice === "passive") {
+    return { message: t("members.error.status.passiveNoBirthDate", { grenze, name }), suggest: derived === "active" ? "active" : "supporting" };
+  }
+  const datum = member.birthDate ? new Date(ageLimitDate(member.birthDate, env.ACTIVE_AGE_LIMIT)).toLocaleDateString("de-DE") : "";
   const runningActive = planned.find((a) => a.role.grantsActiveStatus && !a.to);
   const anyActive = planned.find((a) => a.role.grantsActiveStatus);
   const isActiveFamily = derived === "active" || derived === "children" || derived === "youth";
@@ -1547,7 +1584,6 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
 
   if (!lastName) errors.lastName = t("common.required");
   if (!firstName) errors.firstName = t("common.required");
-  if (!birthDate) errors.birthDate = t("common.required");
   if (!entryDate) errors.entryDate = t("common.required");
   if (firstEntryDate && entryDate && firstEntryDate > entryDate) errors.firstEntryDate = t("members.form.firstEntryDateAfterEntry");
 
@@ -1578,18 +1614,18 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
     });
     const exitDate = (body.exitDate as string) || null;
     const deathDate = (body.deathDate as string) || null;
-    statusConflict = checkStartStatus(startStatus, { exitDate, deathDate, birthDate }, planned, `${firstName} ${lastName}`);
+    statusConflict = checkStartStatus(startStatus, { exitDate, deathDate, birthDate: birthDate || null }, planned, `${firstName} ${lastName}`);
     if (statusConflict) errors._status = statusConflict.message;
   }
 
   // Ergebnisstatus muss im Schreibbereich liegen (Entscheidung 5).
-  if (Object.keys(errors).length === 0 && birthDate && user.memberScope && user.memberScope.write !== "all") {
+  if (Object.keys(errors).length === 0 && user.memberScope && user.memberScope.write !== "all") {
     const allRoles = await db.select().from(memberRoles);
     const planned = assignmentRoles.flatMap((r, i) => {
       const role = allRoles.find((x) => x.id === r);
       return role ? [{ from: assignmentFroms[i] || null, to: assignmentTos[i] || null, role } as Assignment] : [];
     });
-    const resulting = memberStatus({ exitDate: (body.exitDate as string) || null, deathDate: (body.deathDate as string) || null }, birthDate, planned);
+    const resulting = memberStatus({ exitDate: (body.exitDate as string) || null, deathDate: (body.deathDate as string) || null }, birthDate || null, planned);
     if (!inScope(user.memberScope.write, resulting)) errors._status = t("members.error.outOfScope");
   }
 
@@ -1651,7 +1687,7 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
   const personFields = {
     lastName, firstName,
     ...personContactFromBody(body),
-    birthDate,
+    birthDate: birthDate || null,
   };
 
   const { id: newMemberId } = await createMember({
@@ -1812,7 +1848,7 @@ memberRoutes.get("/:id", requireAuth("members:read"), async (c) => {
       <ViewGrid>
         <ViewField label={t("members.form.lastName")} value={m.lastName} />
         <ViewField label={t("members.form.firstName")} value={m.firstName} />
-        <ViewField label={t("members.form.birthDate")} value={formatDate(m.birthDate)} />
+        <ViewField label={t("members.form.birthDate")} value={m.birthDate ? formatDate(m.birthDate) : <BirthDateMissingBadge />} />
         {m.firstEntryDate && <ViewField label={t("members.form.firstEntryDate")} value={formatDate(m.firstEntryDate)} />}
         <ViewField label={t("members.form.entryDate")} value={formatDate(m.entryDate)} />
         <ViewField label={t("members.form.gender")} value={m.gender === "male" ? t("members.form.genderMale") : m.gender === "female" ? t("members.form.genderFemale") : t("members.form.genderNone")} />
@@ -1928,7 +1964,6 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
 
   if (!lastName) errors.lastName = t("common.required");
   if (!firstName) errors.firstName = t("common.required");
-  if (!birthDate) errors.birthDate = t("common.required");
   if (!entryDate) errors.entryDate = t("common.required");
   if (firstEntryDate && entryDate && firstEntryDate > entryDate) errors.firstEntryDate = t("members.form.firstEntryDateAfterEntry");
 
@@ -1994,7 +2029,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
   await updateMember({
     memberId: id,
     personId: existing.personId,
-    person: { lastName, firstName, ...personContactFromBody(body), birthDate },
+    person: { lastName, firstName, ...personContactFromBody(body), birthDate: birthDate || null },
     dates: { entryDate, firstEntryDate, exitDate: exitDate || null, deathDate: deathDate || null },
     bank,
     wasArchived: !!(existing.exitDate || existing.deathDate),
