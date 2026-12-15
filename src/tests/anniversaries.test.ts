@@ -135,6 +135,16 @@ describe("generateEvents scope filtering", () => {
   });
 });
 
+describe("generateEvents without birth date", () => {
+  it("skips birthdays but keeps anniversaries instead of throwing", () => {
+    const m = { id: "x", firstName: "A", lastName: "B", birthDate: null, entryDate: "2000-06-15", status: "active" as const };
+    const ays = [{ kind: "membership" as const, year: 25, title: null }];
+    const evs = generateEvents([m], ays, CUTOFF, "2025-01-01", "2026-12-31");
+    expect(evs.filter((e) => e.kind === "birthday")).toHaveLength(0);
+    expect(evs.filter((e) => e.kind === "anniversary")).toHaveLength(1);
+  });
+});
+
 describe("generateEvents ceremony date", () => {
   const ay = [{ kind: "service" as const, year: 25, title: null }];
   const mk = (entryDate: string) => ({ id: "x", firstName: "A", lastName: "B", birthDate: "1950-03-03", entryDate, status: "active" as const });
