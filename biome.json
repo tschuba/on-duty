@@ -11,16 +11,16 @@
 		"rules": {
 			"preset": "none",
 			"correctness": {
-				"noUnusedImports": "warn",
-				"noUnusedVariables": "warn",
-				"noUnusedFunctionParameters": "warn",
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error",
+				"noUnusedFunctionParameters": "error",
 				"noConstAssign": "error",
 				"noUnreachable": "error",
 				"noInvalidConstructorSuper": "error",
 				"noSelfAssign": "error",
 				"noSwitchDeclarations": "error"
 			},
-			"style": { "useConst": "warn" },
+			"style": { "useConst": "error" },
 			"suspicious": {
 				"noDuplicateObjectKeys": "error",
 				"noDuplicateCase": "error",
