@@ -29,9 +29,8 @@ export const anniversaryRoutes = new Hono<{ Variables: Variables }>();
 
 type Person = typeof persons.$inferSelect;
 type MemberRow = typeof members.$inferSelect;
-// birthDate is nullable in `persons` (donor-only persons need none) but every
-// member is guaranteed one at the app layer (members.tsx form validation).
-type Member = Omit<Person, "id" | "birthDate"> & MemberRow & { birthDate: string };
+// birthDate is nullable in `persons` and optional for a member too (sometimes unknown).
+type Member = Omit<Person, "id" | "birthDate"> & MemberRow & { birthDate: string | null };
 
 function flattenMember({ person, ...m }: { person: Person | null } & MemberRow & Record<string, unknown>): Member {
   return { ...(person as Person), ...m } as Member;

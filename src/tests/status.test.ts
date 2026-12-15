@@ -29,7 +29,7 @@ function assignment(role: typeof activeRole, to: string | null = null) {
   };
 }
 
-function member(overrides: Partial<{ exitDate: string | null; deathDate: string | null; birthDate: string }> = {}) {
+function member(overrides: Partial<{ exitDate: string | null; deathDate: string | null; birthDate: string | null }> = {}) {
   return {
     exitDate: null,
     deathDate: null,
@@ -116,6 +116,30 @@ describe("age boundaries stay in sync (deriveMemberStatus vs ageGroupOf)", () =>
   ] as const)("age %i → group %s, status %s", (years, group, status) => {
     expect(ageGroupOf(born(years), 12, 18, 65, today)).toBe(group);
     expect(deriveMemberStatus(member({ birthDate: born(years) }), role, 12, 18, 65, today)).toBe(status);
+  });
+});
+
+describe("without birth date", () => {
+  const noBirth = () => member({ birthDate: null });
+  const far = new Date(2100, 0, 1); // weit jenseits jeder Altersgrenze: darf nichts altersbedingt kippen oder werfen
+
+  it("ageGroupOf is unknown", () => {
+    expect(ageGroupOf(null, 12, 18, 65)).toBe("unknown");
+    expect(ageGroupOf(undefined, 12, 18, 65)).toBe("unknown");
+  });
+  it("running active role -> active (adult below the age limit), never children/youth/passive", () => {
+    for (const today of [new Date(), far]) {
+      expect(explainMemberStatus(noBirth(), [assignment(activeRole)], CHILDREN_LIMIT, YOUTH_LIMIT, 65, today))
+        .toEqual({ status: "active", reason: { kind: "runningRoleNoBirthDate", roleTitle: "Aktives Mitglied" } });
+    }
+  });
+  it("no running active role -> supporting, with the usual reasons", () => {
+    expect(explainMemberStatus(noBirth(), [], CHILDREN_LIMIT, YOUTH_LIMIT, 65, far)).toEqual({ status: "supporting", reason: { kind: "noOpenRole" } });
+    expect(explainMemberStatus(noBirth(), [assignment(passiveRole)], CHILDREN_LIMIT, YOUTH_LIMIT, 65, far).reason).toEqual({ kind: "openRoleNotActive", roleTitle: "Passives Mitglied" });
+  });
+  it("exit and death still win", () => {
+    expect(deriveMemberStatus(member({ birthDate: null, exitDate: "2023-01-01" }), [assignment(activeRole)], CHILDREN_LIMIT, YOUTH_LIMIT, 65)).toBe("left");
+    expect(deriveMemberStatus(member({ birthDate: null, deathDate: "2023-01-01" }), [], CHILDREN_LIMIT, YOUTH_LIMIT, 65)).toBe("deceased");
   });
 });
 

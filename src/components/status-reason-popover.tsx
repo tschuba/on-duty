@@ -6,7 +6,7 @@ import type { MemberStatus, StatusReason } from "../lib/status.js";
 
 // Hilfeanker je Grund (/help/members); case-1..3 sind die Fehlerfälle "Erwartet Aktiv, ist Fördernd" / "Passiv".
 const HELP_HREF: Record<StatusReason["kind"], string> = {
-  deceased: "#status", left: "#status", runningRole: "#status", passiveAtCutoff: "#status",
+  deceased: "#status", left: "#status", runningRole: "#status", runningRoleNoBirthDate: "#status", passiveAtCutoff: "#status",
   noOpenRole: "#case-1", openRoleNotActive: "#case-2", noRoleAtCutoff: "#case-3",
 };
 
@@ -18,6 +18,7 @@ export function statusReasonText(status: MemberStatus, r: StatusReason): string 
       return status === "active"
         ? t("members.statusReason.active", { titel: r.roleTitle })
         : t("members.statusReason.ageGroup", { status: STATUS_LABELS[status], titel: r.roleTitle, alter: r.age });
+    case "runningRoleNoBirthDate": return t("members.statusReason.runningRoleNoBirthDate", { titel: r.roleTitle });
     case "passiveAtCutoff": return t("members.statusReason.passive", { alter: r.age, titel: r.roleTitle, datum: formatDate(r.cutoff), grenze: r.limit });
     case "noOpenRole": return t("members.statusReason.noOpenRole");
     case "openRoleNotActive": return t("members.statusReason.openRoleNotActive", { titel: r.roleTitle });
