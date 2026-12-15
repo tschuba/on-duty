@@ -99,15 +99,13 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
 
   it("is 0 for exited members and users without member", async () => {
     const gone = await user("2020-01-01");
-    await db
-      .insert(s.users)
-      .values({
-        id: "nomember",
-        name: "n",
-        email: "n@x.de",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+    await db.insert(s.users).values({
+      id: "nomember",
+      name: "n",
+      email: "n@x.de",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     expect(await ev.countPendingRsvps(gone.id)).toBe(0);
     expect(await ev.countPendingRsvps("nomember")).toBe(0);
   });

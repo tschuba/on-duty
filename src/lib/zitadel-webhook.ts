@@ -66,27 +66,23 @@ export async function handleZitadelEvent(
     const now = new Date();
     const id = crypto.randomUUID();
     await db.transaction(async (tx) => {
-      await tx
-        .insert(users)
-        .values({
-          id,
-          name,
-          email,
-          emailVerified: false,
-          disabled: false,
-          createdAt: now,
-          updatedAt: now,
-        });
-      await tx
-        .insert(accounts)
-        .values({
-          id: crypto.randomUUID(),
-          accountId: zitadelId,
-          providerId: PROVIDER_ID,
-          userId: id,
-          createdAt: now,
-          updatedAt: now,
-        });
+      await tx.insert(users).values({
+        id,
+        name,
+        email,
+        emailVerified: false,
+        disabled: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await tx.insert(accounts).values({
+        id: crypto.randomUUID(),
+        accountId: zitadelId,
+        providerId: PROVIDER_ID,
+        userId: id,
+        createdAt: now,
+        updatedAt: now,
+      });
     });
     await onUserRegistered({ id, name, email });
     return "created";

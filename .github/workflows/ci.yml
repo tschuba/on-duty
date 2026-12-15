@@ -32,13 +32,14 @@ jobs:
       - run: for s in fonts htmx calendar trix leaflet cap; do node scripts/copy-$s.mjs; done
       - run: pnpm build
 
-  # Biome, lint only (formatter off). Warnings are reported but do not fail the job; not a required check yet.
+  # Biome lint and format check. Required check.
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm exec biome lint src scripts
+      - run: pnpm exec biome format src scripts
 
   # Reports known advisories in production dependencies. Not a required check: a new advisory must not block unrelated PRs.
   audit:
