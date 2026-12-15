@@ -112,4 +112,27 @@ describe.skipIf(!url)("members-store (real DB)", () => {
     await store.updateMember({ ...base, bank: { iban: null, bic: null, accountHolder: null } });
     expect((await db.select().from(s.members).where(eq(s.members.id, id)))[0].iban).toBeNull();
   });
+
+  it("persists all dates on create", async () => {
+    const { id } = await store.createMember({
+      person, bank: null, assignments: [],
+      dates: { entryDate: "2020-01-01", firstEntryDate: "2015-02-02", exitDate: "2022-03-03", deathDate: "2022-04-04" },
+    });
+    const [m] = await db.select().from(s.members).where(eq(s.members.id, id));
+    expect(m).toMatchObject({ entryDate: "2020-01-01", firstEntryDate: "2015-02-02", exitDate: "2022-03-03", deathDate: "2022-04-04" });
+  });
+
+  it("closes assignments with deathDate when there is no exitDate", async () => {
+    const { id } = await store.createMember({ person, dates, bank: null, assignments: [{ memberRoleId: roleId, from: null, to: null, note: null }] });
+    const [m] = await db.select().from(s.members).where(eq(s.members.id, id));
+    await store.updateMember({ memberId: id, personId: m.personId, person, bank: null, dates: { ...dates, deathDate: "2024-06-06" }, wasArchived: false, reopenAutoClosed: false });
+    expect((await assignmentsOf(id))[0]).toMatchObject({ to: "2024-06-06", autoClosed: true });
+  });
+
+  it("does not re-close assignments of an already archived member", async () => {
+    const { id } = await store.createMember({ person, dates, bank: null, assignments: [{ memberRoleId: roleId, from: null, to: "2021-01-01", note: null }] });
+    const [m] = await db.select().from(s.members).where(eq(s.members.id, id));
+    await store.updateMember({ memberId: id, personId: m.personId, person, bank: null, dates: { ...dates, exitDate: "2024-01-01" }, wasArchived: true, reopenAutoClosed: false });
+    expect((await assignmentsOf(id))[0]).toMatchObject({ to: "2021-01-01", autoClosed: false });
+  });
 });

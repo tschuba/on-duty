@@ -72,7 +72,7 @@ export type UpdateMemberInput = {
   dates: MemberDates;
   /** Bank data; `null` leaves the bank columns untouched. */
   bank: BankFields;
-  /** Member was not archived before this save. */
+  /** Member already had an exit or death date before this save (assignments are then not re-closed). */
   wasArchived: boolean;
   /** Reopen assignments that were auto-closed on archiving. */
   reopenAutoClosed: boolean;
