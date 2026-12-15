@@ -115,6 +115,11 @@ vi.mock("../db/index.js", () => ({
 
 let currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory:manage", "inventory:inspect"]), disabled: false };
 
+// Spy, damit Routen-Tests prüfen können, welche Argumente die Route an den Store übergibt (die DB-Mocks ignorieren where-Klauseln).
+vi.mock("../lib/inventory-store.js", async (importOriginal) => {
+  const m = await importOriginal<typeof import("../lib/inventory-store.js")>();
+  return { ...m, deleteInspectionRecord: vi.fn(m.deleteInspectionRecord) };
+});
 vi.mock("../lib/org-config.js", async () => ({
   ...(await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js")),
   loadOrgConfig: vi.fn(() => Promise.resolve({})),
@@ -1506,5 +1511,14 @@ describe("Inspection record detail/edit/delete", () => {
     updateCalls.length = 0;
     await inventoryRoutes.request(`${base}/delete`, { method: "POST" });
     expect(updateCalls.find((u) => u.table === inventoryInspections)!.set).toEqual({ inspectedAt: "2026-03-01" });
+  });
+
+  it("delete recomputes the inspection type of the record, not the record itself", async () => {
+    currentUser = { id: "u1", permissions: new Set(["inventory:read", "inventory:inspection:delete"]), disabled: false };
+    recordFindFirstResult = rec();
+    txLatestResult = [{ at: null }];
+    await inventoryRoutes.request(`${base}/delete`, { method: "POST" });
+    const { deleteInspectionRecord } = await import("../lib/inventory-store.js");
+    expect(deleteInspectionRecord).toHaveBeenCalledWith("r1", "p1");
   });
 });
