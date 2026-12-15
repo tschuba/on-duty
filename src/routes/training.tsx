@@ -70,7 +70,7 @@ async function loadRecords(memberId: string, sort?: TrainingSortKey, dir?: SortD
 
 const parseDir = (v?: string): SortDir | undefined => (v === "asc" || v === "desc" ? v : undefined);
 
-export function TrainingBox({ memberId, rows, canWrite, canDelete, sort, dir }: { memberId: string; rows: Record_[]; canWrite: boolean; canDelete: boolean; sort?: TrainingSortKey; dir?: SortDir }) {
+export function TrainingBox({ memberId, rows, canDelete, sort, dir }: { memberId: string; rows: Record_[]; canWrite: boolean; canDelete: boolean; sort?: TrainingSortKey; dir?: SortDir }) {
   const d = dir ?? (sort ? defaultTrainingDir(sort) : "desc");
   const th = (col: TrainingSortKey, label: string) => (
     <th aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? d : "desc")}><a href="#" role="button" class="link link-hover" hx-get={`/members/${memberId}/training?sort=${col}&dir=${nextTrainingDir(col, sort, d)}`} hx-target="#training-box" hx-swap="outerHTML">{label} <SortIcon col={col} active={sort ?? "expiresAt"} dir={sort ? d : "desc"} /></a></th>

@@ -45,12 +45,6 @@ type LoanWithBorrower = LoanRow & { borrower: Person };
 
 // ── Data access ──────────────────────────────────────────────────────────────
 
-async function fetchLendingItems(): Promise<LendingItemWithRelations[]> {
-  return db.query.lendingItems.findMany({
-    with: { inventoryItem: { with: { tags: true } } },
-  });
-}
-
 async function fetchLendingItem(id: string): Promise<LendingItemWithRelations | undefined> {
   return db.query.lendingItems.findFirst({
     where: eq(lendingItems.id, id),

@@ -177,10 +177,6 @@ function makeType(overrides: Record<string, unknown> = {}) {
   return { id: "t1", name: "Dienstgrad", allowsActiveStatus: true, sortOrder: 1, isProtected: false, ...overrides };
 }
 
-function makeRole(overrides: Record<string, unknown> = {}) {
-  return { id: "r1", title: "Vorstand", typeId: "t1", sortOrder: 1, grantsActiveStatus: true, isProtected: false, ...overrides };
-}
-
 function makeAppRole(overrides: Record<string, unknown> = {}) {
   return { id: "ar1", name: "editor", isProtected: false, ...overrides };
 }
