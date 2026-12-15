@@ -17,7 +17,7 @@ import { DetailActions, FormActions, HeaderAction, PageHeader } from "../compone
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
-import { t } from "../i18n/index.js";
+import { t, tDynamic } from "../i18n/index.js";
 import { sanitizeRichText } from "../lib/sanitize.js";
 import { setFlash } from "../lib/flash.js";
 import { formatDate } from "../lib/format.js";
@@ -515,7 +515,7 @@ function FieldConfigurator({ formId, values, canConfigure }: { formId: string; v
         <h3 class="font-bold mb-2">{t("inventory.form.configureFields")}</h3>
         <div class="max-sm:max-h-none max-h-[60dvh] overflow-y-auto">
           {INVENTORY_FIELDS.map((f) => row(f, "enabledFields", f, t(`inventory.field.${f}`), t(`inventory.field.desc.${f}`), hasField(values?.enabledFieldsList, f)))}
-          {(values?.freeDefs ?? []).map((d) => row(d.id, "freeFields", d.id, `${d.name}${d.archived ? ` (${t("inventory.fields.archived")})` : ""}`, t(`inventory.fields.type.${d.type}` as any), values?.freeRaw?.[d.id] !== undefined, true))}
+          {(values?.freeDefs ?? []).map((d) => row(d.id, "freeFields", d.id, `${d.name}${d.archived ? ` (${t("inventory.fields.archived")})` : ""}`, tDynamic("inventory.fields.type", d.type), values?.freeRaw?.[d.id] !== undefined, true))}
         </div>
         {canConfigure && (
           <div class="mt-2 flex flex-col">
@@ -696,14 +696,14 @@ async function fetchItems(): Promise<ItemWithRelations[]> {
   return db.query.inventoryItems.findMany({
     with: { tags: true, numbers: true, serials: true, inspections: true, fieldValues: { with: { fieldDef: true } }, assignments: { with: { member: { with: { person: true } } } } },
     orderBy: (items, { asc }) => [asc(items.name)],
-  }) as unknown as Promise<ItemWithRelations[]>;
+  });
 }
 
 async function fetchItem(id: string): Promise<ItemWithRelations | undefined> {
   return db.query.inventoryItems.findFirst({
     where: eq(inventoryItems.id, id),
     with: { tags: true, numbers: true, serials: true, inspections: true, fieldValues: { with: { fieldDef: true } }, assignments: { with: { member: { with: { person: true } } } } },
-  }) as unknown as Promise<ItemWithRelations | undefined>;
+  });
 }
 
 // Resolves a submitted assignment list (memberId/quantity only) back to display
@@ -785,7 +785,7 @@ async function fieldLocks(item: ItemWithRelations): Promise<Record<string, strin
   for (const f of INVENTORY_FIELDS) {
     if (!hasField(item.enabledFields, f) || isFieldEmpty(f, state)) continue;
     const n = f === "inspection" ? counts.inspection : counts[f as keyof typeof counts];
-    locks[f] = t(`inventory.lock.${f === "quantity" && item.quantity <= 1 ? "quantityBusy" : f}` as any, { n: n ?? 0 });
+    locks[f] = tDynamic("inventory.lock", f === "quantity" && item.quantity <= 1 ? "quantityBusy" : f, { n: n ?? 0 });
   }
   for (const fv of (item.fieldValues ?? []) as { fieldDefId: string; value: string | null }[]) if (fv.value != null) locks[fv.fieldDefId] = t("inventory.lock.free");
   return locks;
@@ -901,7 +901,7 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
           ...tagFilter.map((v): [string, string] => [`${t("inventory.table.tags")}: ${v}`, without("tag", v)]),
           ...inspectionFilter.map((v): [string, string] => [`${t("inventory.filter.inspection")}: ${v}`, without("inspection", v)]),
           ...dueFilter.map((v): [string, string] => [dueLabel(v), without("due", v)]),
-          ...statusFilter.map((v): [string, string] => [t(`inventory.status.${v}` as any), without("status", v)]),
+          ...statusFilter.map((v): [string, string] => [tDynamic("inventory.status", v), without("status", v)]),
         ];
         return chips.length > 0 && (
           <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -1175,10 +1175,9 @@ inventoryRoutes.get("/new", requireAuth("inventory:manage"), async (c) => {
     return `/inventory/new${q.size ? `?${q}` : ""}`;
   };
   if (!templateId) {
-    type PickerTemplate = { id: string; name: string; description: string | null; enabledFields: string[]; fieldDefs: { fieldDef: { archived: boolean } }[]; inspections: unknown[] };
-    const templates = ((await db.query.inventoryTemplates.findMany({
+    const templates = (await db.query.inventoryTemplates.findMany({
       with: { fieldDefs: { with: { fieldDef: true } }, inspections: true },
-    })) as unknown as PickerTemplate[]).sort((a, b) => a.name.localeCompare(b.name, "de"));
+    })).sort((a, b) => a.name.localeCompare(b.name, "de"));
     if (templates.length === 0) return c.redirect(carry("none"));
     const plural = (n: number, key: "fieldCount" | "inspectionCount") => t(`inventory.new.${key}.${n === 1 ? "one" : "other"}`, { count: n });
     const card = "card card-border bg-base-100 border-base-300 hover:border-primary h-full sm:min-h-28 focus-visible:outline-2 focus-visible:outline-primary";
