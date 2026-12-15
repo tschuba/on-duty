@@ -6,8 +6,7 @@ import { parseCoordinates } from "./coordinates.js";
 import { EVENT_TAGS, normalizeEventTags } from "./event-tags.js";
 import { allDayBounds, parseLocal, dayAfter, now } from "./datetime.js";
 import { t } from "../i18n/index.js";
-import { deriveMemberStatus } from "./status.js";
-import { env } from "../env.js";
+import { memberStatus } from "./member-status.js";
 
 export type Event = typeof events.$inferSelect;
 export type EventVisibility = Event["visibility"];
@@ -156,7 +155,7 @@ export async function findMembersByStatus(): Promise<Record<(typeof AUDIENCE_STA
     .filter(isActiveMember)
     .sort((a, b) => a.person.lastName.localeCompare(b.person.lastName, "de") || a.person.firstName.localeCompare(b.person.firstName, "de"))
     .forEach((m) => {
-      const st = deriveMemberStatus({ ...m, birthDate: m.person.birthDate! }, m.assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT);
+      const st = memberStatus(m, m.person.birthDate, m.assignments);
       if (st in out) out[st as keyof typeof out].push({ id: m.id, name: `${m.person.firstName} ${m.person.lastName}` });
     });
   return out;

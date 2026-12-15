@@ -2,12 +2,10 @@ import { Hono } from "hono";
 import { and, asc, gte } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { events } from "../db/schema/index.js";
-import { env } from "../env.js";
 import { slidingWindow } from "../lib/rate-window.js";
 import { clientIp } from "../lib/client-ip.js";
 import { visibilityCondition } from "../lib/events.js";
-import { deriveMemberStatus } from "../lib/status.js";
-type Args = Parameters<typeof deriveMemberStatus>;
+import { memberStatus } from "../lib/member-status.js";
 
 const MAX_PER_MINUTE = 60;
 const DEFAULT_LIMIT = 20;
@@ -30,8 +28,7 @@ publicApiRoutes.get("/stats", async (c) => {
   const rows = await db.query.members.findMany({ with: { person: true, assignments: { with: { role: true } } } });
   const members = { active: 0, youth: 0, children: 0, supporting: 0 };
   for (const { person, ...m } of rows) {
-    const member = { ...person, ...m } as unknown as Args[0];
-    const status = deriveMemberStatus(member, m.assignments as unknown as Args[1], env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT);
+    const status = memberStatus(m, person?.birthDate, m.assignments);
     if (status === "active" || status === "youth" || status === "children" || status === "supporting") members[status]++;
   }
   return c.json({ members });
