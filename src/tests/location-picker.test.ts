@@ -5,6 +5,7 @@ let handlers: Record<string, Handler>;
 let apply: any, input: any, status: any, picker: any, form: any;
 let map: any, marker: any, circle: any, lastControl: any;
 let mapEl: any, resize: Handler;
+let resetView: () => void;
 let geo: { getCurrentPosition: ReturnType<typeof vi.fn> } | undefined;
 
 async function setup(value = "") {
@@ -41,6 +42,9 @@ async function setup(value = "") {
     getLatLng: () => ({ lat: 1, lng: 2 }),
   };
   circle = { remove: vi.fn(), addTo: vi.fn(() => circle) };
+  vi.doMock("../browser/reset-view-control.js", () => ({
+    addResetViewControl: (_m: unknown, _l: string, fn: () => void) => (resetView = fn),
+  }));
   vi.doMock("leaflet", () => {
     const L: any = {
       map: vi.fn(() => map),
@@ -176,6 +180,16 @@ describe("browser location picker", () => {
     expect(map.setView).toHaveBeenLastCalledWith([51.1657, 10.4515], 6);
     geo!.getCurrentPosition.mock.calls[0][1]();
     expect(status.textContent).toBe("");
+  });
+
+  it("reset view only moves the map: current marker at zoom 17, else Germany", async () => {
+    await setup("");
+    resetView();
+    expect(map.setView).toHaveBeenLastCalledWith([51.1657, 10.4515], 6);
+    await setup("48.1, 11.5");
+    resetView();
+    expect(map.setView).toHaveBeenLastCalledWith({ lat: 1, lng: 2 }, 17);
+    expect(input.dispatchEvent).not.toHaveBeenCalled();
   });
 
   it("form reset clears the status and re-reads the field", async () => {

@@ -1817,6 +1817,7 @@ export const de = {
   "inventory.table.count": "{count} Einträge",
   "inventory.map.title": "Inventarkarte",
   "inventory.map.aria": "Karte der Inventarposten mit Standort",
+  "map.resetView": "Zur Ausgangsansicht",
   "inventory.map.toMap": "Karte",
   "inventory.map.toList": "Liste",
   "inventory.map.attribution":

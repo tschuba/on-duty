@@ -1,5 +1,6 @@
 // Kartenseite /inventory/map: liest data-markers vom Kartenelement (Server rendert Popup-HTML und Icon-SVG mit).
 import L from "leaflet";
+import { addResetViewControl } from "./reset-view-control.js";
 import { MarkerClusterGroup } from "leaflet.markercluster";
 import { COLOR, pin, type Status } from "./pin.js";
 
@@ -67,11 +68,17 @@ map.addLayer(cluster as unknown as L.Layer);
 
 const focus = new URLSearchParams(location.search).get("focus");
 const target = focus ? byId.get(focus) : undefined;
+// Ausgangsansicht (Laden und Reset): fokussierter Marker, sonst alle Marker.
+function initialView() {
+  if (target) map.setView(target.getLatLng(), 17);
+  else if (markers.length === 1) map.setView([markers[0].lat, markers[0].lng], 17);
+  else if (markers.length > 1)
+    map.fitBounds(L.latLngBounds(markers.map((m) => [m.lat, m.lng] as [number, number])), {
+      padding: [30, 30],
+    });
+}
 if (target) {
   map.setView(target.getLatLng(), 17);
   cluster.zoomToShowLayer(target, () => target.openPopup());
-} else if (markers.length === 1) map.setView([markers[0].lat, markers[0].lng], 17);
-else if (markers.length > 1)
-  map.fitBounds(L.latLngBounds(markers.map((m) => [m.lat, m.lng] as [number, number])), {
-    padding: [30, 30],
-  });
+} else initialView();
+addResetViewControl(map, el.dataset.resetLabel ?? "", initialView);

@@ -1433,6 +1433,7 @@ async function EventForm({
           hint: t("inventory.form.coordinatesHint"),
           geoError: t("inventory.form.geoError"),
           useLocation: t("inventory.form.useLocation"),
+          resetView: t("map.resetView"),
           attribution: t("inventory.map.attribution"),
           mapAria: t("inventory.form.mapAria"),
           apply: t("inventory.form.applyCoordinates"),
@@ -2039,6 +2040,7 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
                 data-lat={ev.latitude}
                 data-lng={ev.longitude}
                 data-status="none"
+                data-reset-label={t("map.resetView")}
                 data-icon={(<Icon name="icon-[tabler--calendar]" />).toString()}
                 data-attribution={t("inventory.map.attribution")}
                 class="h-56 rounded-box border border-base-300 z-0"

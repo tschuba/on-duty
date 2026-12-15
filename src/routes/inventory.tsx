@@ -1098,6 +1098,7 @@ export function InventoryFormFields({
               hint: t("inventory.form.coordinatesHint"),
               geoError: t("inventory.form.geoError"),
               useLocation: t("inventory.form.useLocation"),
+              resetView: t("map.resetView"),
               attribution: t("inventory.map.attribution"),
               mapAria: t("inventory.form.mapAria"),
               apply: t("inventory.form.applyCoordinates"),
@@ -2943,6 +2944,7 @@ inventoryRoutes.get("/map", requireAuth("inventory:read"), async (c) => {
         role="region"
         aria-label={t("inventory.map.aria")}
         data-markers={JSON.stringify(markers)}
+        data-reset-label={t("map.resetView")}
         data-attribution={t("inventory.map.attribution")}
         class="flex-1 min-h-[24rem] rounded-box border border-base-300 z-0"
       />
@@ -3811,6 +3813,7 @@ function LocationCard({ item, today }: { item: ItemWithRelations; today: string 
               data-lng={item.longitude}
               data-status={dueStatus}
               data-icon={pinIcon}
+              data-reset-label={t("map.resetView")}
               data-attribution={t("inventory.map.attribution")}
               class="h-56 rounded-box border border-base-300 z-0"
             />
