@@ -87,8 +87,8 @@ export async function fetchMembersWithStatus(search?: string): Promise<MemberWit
     const member = { ...(person as Person), ...m } as Member;
     return {
       ...member,
-      assignments: m.assignments as Assignment[],
-      status: memberStatus(member, member.birthDate, m.assignments as Assignment[]),
+      assignments: m.assignments,
+      status: memberStatus(member, member.birthDate, m.assignments),
     };
   });
 
@@ -107,8 +107,8 @@ async function fetchMember(id: string): Promise<MemberWithStatus | null> {
   const member = { ...(person as Person), ...m } as Member;
   return {
     ...member,
-    assignments: m.assignments as Assignment[],
-    status: memberStatus(member, member.birthDate, m.assignments as Assignment[]),
+    assignments: m.assignments,
+    status: memberStatus(member, member.birthDate, m.assignments),
   };
 }
 
