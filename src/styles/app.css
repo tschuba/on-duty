@@ -99,6 +99,11 @@
 /* Etikett: immer die hellen Markenfarben (Papier ist weiß), auch im Dark-Theme; Werte wie in :root oben. */
 .label-light { --color-primary: #2a5280; --color-accent: #2a8c94; }
 
+/* Listenzeile mit fehlender Pflicht-Info (Türkis, siehe Style-Guide). Im Dunkeln stärker getönt, sonst geht sie auf dem dunklen Grund unter. */
+tr.row-missing { background: color-mix(in oklab, var(--color-accent) 10%, transparent) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) tr.row-missing { background: color-mix(in oklab, var(--color-accent) 26%, transparent) !important; } }
+:root[data-theme="dark"] tr.row-missing { background: color-mix(in oklab, var(--color-accent) 26%, transparent) !important; }
+
 /* Busy-Overlay + Balken (Ticket 184). Abdunkelung α: Hell 0,60 / Dunkel 0,35 */
 :root { --busy-scrim: rgb(12 16 21 / 0.6); --busy-light: #5b8fd0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --busy-scrim: rgb(12 16 21 / 0.35); } }

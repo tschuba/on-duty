@@ -21,7 +21,7 @@ Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `inf
 | Farbe | Bedeutung | Beispiel |
 |---|---|---|
 | Gelb (`warning`) | Offene Aufgabe, über die jemand entscheiden muss | „Antrag offen“ in `/members` (Zeile `bg-warning/10`, linker Rand, Badge `badge-warning badge-outline`) |
-| Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `bg-accent/10`, Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
+| Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `row-missing` = `accent` 10 %, im Dark-Theme 26 %, weil sie sonst untergeht; Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
 | Rot (`error`) | Fehler, Überfälliges, Destruktives | siehe oben |
 
 Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.

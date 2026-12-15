@@ -347,7 +347,7 @@ export function MembersTable({
             {items.map((m) => (
               <tr
                 key={m.id}
-                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.birthDate ? "" : "bg-accent/10! max-md:border-accent!"} ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
+                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.birthDate ? "" : "row-missing max-md:border-accent!"} ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
                 onclick={rowClick(`/members/${m.id}`, true)}
               >
                 <td class={`font-medium md:border-l-4 ${m.status === "active" ? "md:border-l-success" : m.status === "youth" ? "md:border-l-secondary" : m.status === "children" ? "md:border-l-info" : "md:border-l-transparent"} max-md:col-start-1 max-md:row-start-1 max-md:font-semibold`}><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span>{!m.birthDate && <span class="ml-2 max-md:ml-0"><BirthDateMissingBadge /></span>}</span></td>
