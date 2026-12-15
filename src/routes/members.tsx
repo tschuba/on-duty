@@ -347,7 +347,7 @@ export function MembersTable({
             {items.map((m) => (
               <tr
                 key={m.id}
-                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.birthDate ? "" : "bg-warning/10!"} ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
+                class={`cursor-pointer hover max-md:grid-cols-[1fr_auto] ${m.birthDate ? "" : "bg-accent/10! max-md:border-accent!"} ${m.status === "active" ? "max-md:border-l-4! max-md:border-l-success!" : m.status === "youth" ? "max-md:border-l-4! max-md:border-l-secondary!" : m.status === "children" ? "max-md:border-l-4! max-md:border-l-info!" : ""}`}
                 onclick={rowClick(`/members/${m.id}`, true)}
               >
                 <td class={`font-medium md:border-l-4 ${m.status === "active" ? "md:border-l-success" : m.status === "youth" ? "md:border-l-secondary" : m.status === "children" ? "md:border-l-info" : "md:border-l-transparent"} max-md:col-start-1 max-md:row-start-1 max-md:font-semibold`}><span class="max-md:flex max-md:flex-wrap max-md:gap-x-1.5 max-md:min-w-0"><RowLink href={`/members/${m.id}`} ret>{m.lastName}</RowLink><span class="md:hidden font-normal opacity-70">{m.firstName}</span>{!m.birthDate && <span class="ml-2 max-md:ml-0"><BirthDateMissingBadge /></span>}</span></td>
@@ -411,7 +411,12 @@ const sortRows = (rows: AssignmentRowData[]) => [...rows].sort((a, b) => (a.to ?
 const ADD_CLICK = "if(event.detail.successful){var d=document.getElementById('assignment-modal');d.showModal();if(matchMedia('(pointer:coarse)').matches&&document.activeElement)document.activeElement.blur();setTimeout(function(){var f=d.querySelector('.role-picker-search');if(f&&!matchMedia('(pointer:coarse)').matches)f.focus()},50)}";
 
 export function BirthDateMissingBadge() {
-  return <span class="badge badge-warning badge-sm whitespace-nowrap" title={t("members.birthDate.missingHint")}>{t("members.birthDate.missing")}</span>;
+  // Türkis (accent) = fehlende Pflicht-Info in einer Liste; Gelb (warning) bleibt offenen Aufgaben (z. B. Antrag offen) vorbehalten.
+  return (
+    <span class="badge badge-accent badge-sm whitespace-nowrap gap-1" title={t("members.birthDate.missingHint")}>
+      <Icon name="icon-[tabler--alert-triangle]" class="h-3 w-3 shrink-0" />{t("members.birthDate.missing")}
+    </span>
+  );
 }
 
 export function FromMissingBadge() {
