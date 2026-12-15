@@ -8,7 +8,6 @@ import { applications, applicationGuardians } from "./applications";
 import { inventoryItems, inventoryItemTags, inventoryItemNumbers, inventoryItemSerials, inventoryItemAssignments, inventoryFieldDefs, inventoryFieldValues, inventoryInspections, inventoryInspectionRecords, inventoryInspectionTemplates, inventoryTemplates, inventoryTemplateFieldDefs, inventoryTemplateInspections } from "./inventory";
 import { lendingItems, lendingLoans, loanRequests } from "./lending";
 import { events, eventTags, eventInvitees, eventRsvps } from "./events";
-import { appRoles } from "./permissions";
 import { trainingRecords } from "./training";
 
 /* v8 ignore start -- relation declarations, no branching logic to unit-test */
