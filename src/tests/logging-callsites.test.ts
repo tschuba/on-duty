@@ -5,8 +5,14 @@ import { validateEnv } from "../env.js";
 import { sendMail } from "../lib/mail.js";
 
 const BASE = {
-  DATABASE_URL: "x", ORG_NAME: "x", ADMIN_PASSWORD: "a-long-enough-password", BETTER_AUTH_SECRET: "x",
-  OIDC_PROVIDER: "x", OIDC_CLIENT_ID: "x", OIDC_CLIENT_SECRET: "x", OIDC_APP_URL: "x",
+  DATABASE_URL: "x",
+  ORG_NAME: "x",
+  ADMIN_PASSWORD: "a-long-enough-password",
+  BETTER_AUTH_SECRET: "x",
+  OIDC_PROVIDER: "x",
+  OIDC_CLIENT_ID: "x",
+  OIDC_CLIENT_SECRET: "x",
+  OIDC_APP_URL: "x",
 };
 
 describe("validateEnv logging", () => {
@@ -14,7 +20,10 @@ describe("validateEnv logging", () => {
     for (const [k, v] of Object.entries(BASE)) vi.stubEnv(k, v);
     vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
   });
-  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
   it("logs fatal and exits on missing vars", () => {
     vi.stubEnv("DATABASE_URL", "");
@@ -64,7 +73,6 @@ describe("validateEnv logging", () => {
     expect(fatal).toHaveBeenCalledWith({ orgName: "FF [Alten|hammer]" }, expect.any(String));
     expect(process.exit).toHaveBeenCalledWith(1);
   });
-
 });
 
 describe("sendMail logging", () => {
@@ -72,7 +80,25 @@ describe("sendMail logging", () => {
 
   it("warns without logging the recipient when SMTP is not configured", async () => {
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
-    expect(await sendMail({ key: "x", to: "a@b.de", vars: {}, template: { key: "x", locale: "de", category: "lend", audience: "staff", topic: null, prefix: "", subject: "Betreff", body: "x", headersMode: "fixed", extraHeaders: null } })).toEqual({ sent: false });
+    expect(
+      await sendMail({
+        key: "x",
+        to: "a@b.de",
+        vars: {},
+        template: {
+          key: "x",
+          locale: "de",
+          category: "lend",
+          audience: "staff",
+          topic: null,
+          prefix: "",
+          subject: "Betreff",
+          body: "x",
+          headersMode: "fixed",
+          extraHeaders: null,
+        },
+      }),
+    ).toEqual({ sent: false });
     expect(JSON.stringify(warn.mock.calls)).not.toContain("a@b.de");
   });
 });

@@ -25,6 +25,9 @@ export function withReturnTo(href: string, returnTo?: string): string {
 }
 
 // Rücksprungziel aus Query (?returnTo=) bzw. Formularfeld; ungültige Werte entfallen.
-export function returnToOf(c: { req: { query(k: string): string | undefined } }, body?: Record<string, unknown>): string | undefined {
+export function returnToOf(
+  c: { req: { query(k: string): string | undefined } },
+  body?: Record<string, unknown>,
+): string | undefined {
   return safeReturnTo(body?.returnTo) ?? safeReturnTo(c.req.query("returnTo"));
 }

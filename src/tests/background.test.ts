@@ -17,7 +17,11 @@ describe("background registry", () => {
 
   it("drain waits for tasks and reports the rest after the timeout", async () => {
     let done!: () => void;
-    track(new Promise<void>((r) => { done = r; }));
+    track(
+      new Promise<void>((r) => {
+        done = r;
+      }),
+    );
     expect(await drainBackground(20)).toBe(1);
     done();
     expect(await drainBackground(1000)).toBe(0);

@@ -13,7 +13,8 @@ const calls = { pay: [] as any[], update: [] as any[], cancel: [] as any[] };
 
 const chain = (rows: unknown): any => {
   const c: any = Object.assign(Promise.resolve(rows), {});
-  for (const k of ["from", "where", "orderBy", "limit", "innerJoin", "leftJoin"]) c[k] = vi.fn(() => c);
+  for (const k of ["from", "where", "orderBy", "limit", "innerJoin", "leftJoin"])
+    c[k] = vi.fn(() => c);
   return c;
 };
 vi.mock("../db/index.js", () => ({
@@ -29,16 +30,33 @@ vi.mock("../lib/cash.js", async () => {
     loadEntry: vi.fn(async () => entry),
     listTags: vi.fn(async () => []),
     tagUsage: vi.fn(async () => new Map()),
-    listCashEvents: vi.fn(async () => [{ id: "22222222-2222-4222-8222-222222222222", name: "Fest", from: "2026-05-01", to: null, eventId: null, entries: 0, openCount: 0 }]),
+    listCashEvents: vi.fn(async () => [
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        name: "Fest",
+        from: "2026-05-01",
+        to: null,
+        eventId: null,
+        entries: 0,
+        openCount: 0,
+      },
+    ]),
     updateCashEvent: vi.fn(async () => undefined),
     cashEventSummary: vi.fn(async () => ({ any: false })),
     listEntries: vi.fn(async () => ({ rows: [], total: 0 })),
     updateTag: vi.fn(async () => undefined),
     currentYear: vi.fn(async () => ({ id: "y1" })),
-    payEntry: vi.fn(async (...a: any[]) => { calls.pay.push(a); }),
-    cancelEntry: vi.fn(async (...a: any[]) => { calls.cancel.push(a); return { kind: "cancelled" }; }),
+    payEntry: vi.fn(async (...a: any[]) => {
+      calls.pay.push(a);
+    }),
+    cancelEntry: vi.fn(async (...a: any[]) => {
+      calls.cancel.push(a);
+      return { kind: "cancelled" };
+    }),
     createEntry: vi.fn(async () => ({ id: "new" })),
-    updateOpenEntry: vi.fn(async (...a: any[]) => { calls.update.push(a); }),
+    updateOpenEntry: vi.fn(async (...a: any[]) => {
+      calls.update.push(a);
+    }),
   };
 });
 vi.mock("../middleware/auth.js", async () => {
@@ -46,7 +64,12 @@ vi.mock("../middleware/auth.js", async () => {
   return {
     ...actual,
     requireAuth: () => async (c: any, next: any) => {
-      c.set("user", { id: "u1", name: "T", permissions: new Set(["cash:read", "cash:manage", "cash:cancel", "cash:report"]), disabled: false });
+      c.set("user", {
+        id: "u1",
+        name: "T",
+        permissions: new Set(["cash:read", "cash:manage", "cash:cancel", "cash:report"]),
+        disabled: false,
+      });
       await next();
     },
   };
@@ -55,13 +78,33 @@ vi.mock("../middleware/auth.js", async () => {
 const { cashRoutes } = await import("../routes/cash.js");
 
 const RT = "%2Fcash%3Fstatus%3Dopen%26page%3D2";
-const form = { bookingDate: "2026-03-01", description: "x", paid: "0", amount_0: "10", tags_0: "t1" };
+const form = {
+  bookingDate: "2026-03-01",
+  description: "x",
+  paid: "0",
+  amount_0: "10",
+  tags_0: "t1",
+};
 
 beforeEach(() => {
-  calls.pay.length = 0; calls.update.length = 0; calls.cancel.length = 0;
+  calls.pay.length = 0;
+  calls.update.length = 0;
+  calls.cancel.length = 0;
   entry = {
-    id: ID, status: "open", bookingDate: "2026-03-01", description: "Material", receiptRef: null, paidDate: null, originalBookingDate: null,
-    donationId: null, cashEventId: null, reversesEntryId: null, createdBy: null, cancelledBy: null, createdAt: new Date(), total: 10,
+    id: ID,
+    status: "open",
+    bookingDate: "2026-03-01",
+    description: "Material",
+    receiptRef: null,
+    paidDate: null,
+    originalBookingDate: null,
+    donationId: null,
+    cashEventId: null,
+    reversesEntryId: null,
+    createdBy: null,
+    cancelledBy: null,
+    createdAt: new Date(),
+    total: 10,
     items: [{ id: "i1", amount: "10", description: null, tagIds: [] }],
   };
 });
@@ -82,7 +125,9 @@ describe("Kasse: returnTo (Zurück zum Aufrufer)", () => {
     expect(html).toContain(`action="/cash/${ID}/pay"`);
   });
   it("detail ignores a foreign returnTo", async () => {
-    const html = await (await cashRoutes.request(`/${ID}?returnTo=https%3A%2F%2Fevil.example`)).text();
+    const html = await (
+      await cashRoutes.request(`/${ID}?returnTo=https%3A%2F%2Fevil.example`)
+    ).text();
     expect(html).not.toContain("evil.example");
     expect(html).toContain("Zurück zur Liste");
   });
@@ -92,19 +137,31 @@ describe("Kasse: returnTo (Zurück zum Aufrufer)", () => {
     expect(html).toContain(`action="/cash/${ID}/edit?returnTo=${RT}"`);
   });
   it("saving an entry redirects to the caller, else to the list", async () => {
-    const withRt = await cashRoutes.request(`/${ID}/edit?returnTo=${RT}`, { method: "POST", body: formBody(form) });
+    const withRt = await cashRoutes.request(`/${ID}/edit?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody(form),
+    });
     expect(withRt.status).toBe(302);
     expect(withRt.headers.get("location")).toBe("/cash?status=open&page=2");
     const plain = await cashRoutes.request(`/${ID}/edit`, { method: "POST", body: formBody(form) });
     expect(plain.headers.get("location")).toBe("/cash");
-    const bad = await cashRoutes.request(`/${ID}/edit?returnTo=//evil.example`, { method: "POST", body: formBody(form) });
+    const bad = await cashRoutes.request(`/${ID}/edit?returnTo=//evil.example`, {
+      method: "POST",
+      body: formBody(form),
+    });
     expect(bad.headers.get("location")).toBe("/cash");
   });
   it("paying and cancelling return to the detail page and keep returnTo", async () => {
-    const pay = await cashRoutes.request(`/${ID}/pay?returnTo=${RT}`, { method: "POST", body: formBody({ paidDate: "2026-03-02" }) });
+    const pay = await cashRoutes.request(`/${ID}/pay?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody({ paidDate: "2026-03-02" }),
+    });
     expect(calls.pay).toHaveLength(1);
     expect(pay.headers.get("location")).toBe(`/cash/${ID}?returnTo=${RT}`);
-    const cancel = await cashRoutes.request(`/${ID}/cancel?returnTo=${RT}`, { method: "POST", body: formBody({}) });
+    const cancel = await cashRoutes.request(`/${ID}/cancel?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody({}),
+    });
     expect(calls.cancel).toHaveLength(1);
     expect(cancel.headers.get("location")).toBe(`/cash/${ID}?returnTo=${RT}`);
     const plain = await cashRoutes.request(`/${ID}/pay`, { method: "POST", body: formBody({}) });
@@ -120,20 +177,35 @@ describe("Kasse: returnTo (Zurück zum Aufrufer)", () => {
     const edit = await (await cashRoutes.request(`/events/${evId}/edit?returnTo=${RT}`)).text();
     expect(edit).toContain(`href="/cash/events/${evId}?returnTo=${RT}"`);
     expect(edit).toContain(`action="/cash/events/${evId}?returnTo=${RT}"`);
-    const save = await cashRoutes.request(`/events/${evId}?returnTo=${RT}`, { method: "POST", body: formBody({ name: "Fest" }) });
+    const save = await cashRoutes.request(`/events/${evId}?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody({ name: "Fest" }),
+    });
     expect(save.headers.get("location")).toBe(`/cash/events/${evId}?returnTo=${RT}`);
-    const saveTag = await cashRoutes.request(`/tags/${tagId}?returnTo=${RT}`, { method: "POST", body: formBody({ name: "X" }) });
+    const saveTag = await cashRoutes.request(`/tags/${tagId}?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody({ name: "X" }),
+    });
     expect(saveTag.headers.get("location")).toBe(`/cash/tags/${tagId}?returnTo=${RT}`);
-    const plain = await cashRoutes.request(`/tags/${tagId}`, { method: "POST", body: formBody({ name: "X" }) });
+    const plain = await cashRoutes.request(`/tags/${tagId}`, {
+      method: "POST",
+      body: formBody({ name: "X" }),
+    });
     expect(plain.headers.get("location")).toBe(`/cash/tags/${tagId}`);
   });
   it("new entry: form, cancel and save redirect use the caller; save & new keeps returnTo", async () => {
     const html = await (await cashRoutes.request(`/new?returnTo=${RT}`)).text();
     expect(html).toContain('href="/cash?status=open&amp;page=2"');
     expect(html).toContain(`action="/cash/new?returnTo=${RT}"`);
-    const saved = await cashRoutes.request(`/new?returnTo=${RT}`, { method: "POST", body: formBody(form) });
+    const saved = await cashRoutes.request(`/new?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody(form),
+    });
     expect(saved.headers.get("location")).toBe("/cash?status=open&page=2");
-    const again = await cashRoutes.request(`/new?returnTo=${RT}`, { method: "POST", body: formBody({ ...form, _action: "save_and_new" }) });
+    const again = await cashRoutes.request(`/new?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody({ ...form, _action: "save_and_new" }),
+    });
     expect(again.headers.get("location")).toBe(`/cash/new?date=2026-03-01&returnTo=${RT}`);
     const plain = await cashRoutes.request("/new", { method: "POST", body: formBody(form) });
     expect(plain.headers.get("location")).toBe("/cash");

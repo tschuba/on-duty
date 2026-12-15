@@ -11,15 +11,22 @@ export const EVENT_TAGS = [
 
 export type EventTagDef = (typeof EVENT_TAGS)[number];
 
-export const eventTagDef = (tag: string): EventTagDef | undefined => EVENT_TAGS.find((d) => d.key === tag);
+export const eventTagDef = (tag: string): EventTagDef | undefined =>
+  EVENT_TAGS.find((d) => d.key === tag);
 
-export const eventTagLabel = (tag: string): string => (eventTagDef(tag) ? tDynamic("events.tag", tag) : tag);
+export const eventTagLabel = (tag: string): string =>
+  eventTagDef(tag) ? tDynamic("events.tag", tag) : tag;
 
 const norm = (s: string) => s.trim().toLowerCase();
 
 // Label oder Schlüssel (ohne Groß-/Kleinschreibung) -> Schlüssel; Duplikate entfernt.
 export function normalizeEventTags(tags: string[]): string[] {
-  const out = tags.map((tag) => EVENT_TAGS.find((d) => d.key === norm(tag) || norm(tDynamic("events.tag", d.key)) === norm(tag))?.key ?? tag);
+  const out = tags.map(
+    (tag) =>
+      EVENT_TAGS.find(
+        (d) => d.key === norm(tag) || norm(tDynamic("events.tag", d.key)) === norm(tag),
+      )?.key ?? tag,
+  );
   return [...new Set(out)];
 }
 
@@ -29,4 +36,5 @@ export function sortEventTags(tags: string[]): string[] {
   return [...tags].sort((a, b) => (idx(a) < 0 ? 99 : idx(a)) - (idx(b) < 0 ? 99 : idx(b)));
 }
 
-export const firstEventTagDef = (tags: string[]): EventTagDef | undefined => EVENT_TAGS.find((d) => tags.includes(d.key));
+export const firstEventTagDef = (tags: string[]): EventTagDef | undefined =>
+  EVENT_TAGS.find((d) => tags.includes(d.key));

@@ -8,7 +8,8 @@ type Assignment = typeof memberRoleAssignments.$inferSelect & {
   role: typeof memberRoles.$inferSelect;
 };
 
-export type MemberStatus = "left" | "deceased" | "children" | "youth" | "active" | "passive" | "supporting";
+export type MemberStatus =
+  "left" | "deceased" | "children" | "youth" | "active" | "passive" | "supporting";
 
 /** Ausgeschieden = ausgetreten oder verstorben. */
 export function isFormer(status: MemberStatus): status is "left" | "deceased" {
@@ -45,7 +46,7 @@ export function ageGroupOf(
   childrenAgeLimit: number,
   youthAgeLimit: number,
   activeAgeLimit: number,
-  today = new Date()
+  today = new Date(),
 ): AgeGroup {
   if (!birthDate) return "unknown";
   const age = ageInYears(birthDate, today);
@@ -73,18 +74,28 @@ export function explainMemberStatus(
   childrenAgeLimit: number,
   youthAgeLimit: number,
   activeAgeLimit = DEFAULT_ACTIVE_AGE_LIMIT,
-  today = new Date()
+  today = new Date(),
 ): { status: MemberStatus; reason: StatusReason } {
-  if (member.deathDate) return { status: "deceased", reason: { kind: "deceased", date: member.deathDate } };
+  if (member.deathDate)
+    return { status: "deceased", reason: { kind: "deceased", date: member.deathDate } };
   if (member.exitDate) return { status: "left", reason: { kind: "left", date: member.exitDate } };
 
   const running = assignments.find((a) => a.role.grantsActiveStatus && !a.to);
   const birthDate = member.birthDate;
   if (!birthDate) {
     // Alter unbekannt: wie ein Erwachsener unter der Altersgrenze (nie Kinder/Jugend, nie altersbedingt passiv).
-    if (running) return { status: "active", reason: { kind: "runningRoleNoBirthDate", roleTitle: running.role.title } };
+    if (running)
+      return {
+        status: "active",
+        reason: { kind: "runningRoleNoBirthDate", roleTitle: running.role.title },
+      };
     const open = assignments.find((a) => !a.to);
-    return { status: "supporting", reason: open ? { kind: "openRoleNotActive", roleTitle: open.role.title } : { kind: "noOpenRole" } };
+    return {
+      status: "supporting",
+      reason: open
+        ? { kind: "openRoleNotActive", roleTitle: open.role.title }
+        : { kind: "noOpenRole" },
+    };
   }
   const age = ageInYears(birthDate, today);
   if (age < activeAgeLimit) {
@@ -94,15 +105,32 @@ export function explainMemberStatus(
       return { status, reason: { kind: "runningRole", roleTitle: running.role.title, age } };
     }
     const open = assignments.find((a) => !a.to);
-    return { status: "supporting", reason: open ? { kind: "openRoleNotActive", roleTitle: open.role.title } : { kind: "noOpenRole" } };
+    return {
+      status: "supporting",
+      reason: open
+        ? { kind: "openRoleNotActive", roleTitle: open.role.title }
+        : { kind: "noOpenRole" },
+    };
   }
 
   const cutoff = ageLimitDate(birthDate, activeAgeLimit);
   const atCutoff = assignments.find(
-    (a) => a.role.grantsActiveStatus && (a.from == null || a.from <= cutoff) && (!a.to || a.to >= cutoff)
+    (a) =>
+      a.role.grantsActiveStatus &&
+      (a.from == null || a.from <= cutoff) &&
+      (!a.to || a.to >= cutoff),
   );
   return atCutoff
-    ? { status: "passive", reason: { kind: "passiveAtCutoff", roleTitle: atCutoff.role.title, age, cutoff, limit: activeAgeLimit } }
+    ? {
+        status: "passive",
+        reason: {
+          kind: "passiveAtCutoff",
+          roleTitle: atCutoff.role.title,
+          age,
+          cutoff,
+          limit: activeAgeLimit,
+        },
+      }
     : { status: "supporting", reason: { kind: "noRoleAtCutoff", cutoff, limit: activeAgeLimit } };
 }
 

@@ -40,7 +40,10 @@ describe("request log", () => {
 describe("redaction", () => {
   it("removes sensitive fields", () => {
     const { lines, log } = capture();
-    log.info({ email: "a@b.de", iban: "DE00", authorization: "Bearer x", user: { email: "c@d.de" } }, "m");
+    log.info(
+      { email: "a@b.de", iban: "DE00", authorization: "Bearer x", user: { email: "c@d.de" } },
+      "m",
+    );
     expect(lines[0]).not.toMatch(/a@b\.de|DE00|Bearer|c@d\.de/);
   });
 
@@ -76,7 +79,10 @@ describe("request log tracing", () => {
   it("sets span attributes and logs trace_id of the active span", async () => {
     const { trace } = await import("@opentelemetry/api");
     const setAttribute = vi.fn();
-    vi.spyOn(trace, "getActiveSpan").mockReturnValue({ setAttribute, spanContext: () => ({ traceId: "t".repeat(32) }) } as never);
+    vi.spyOn(trace, "getActiveSpan").mockReturnValue({
+      setAttribute,
+      spanContext: () => ({ traceId: "t".repeat(32) }),
+    } as never);
     process.env.BETTER_AUTH_SECRET = "s";
     const { lines, log } = capture();
     const app = new Hono<{ Variables: LogVariables }>();

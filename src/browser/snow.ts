@@ -10,7 +10,11 @@ const path = document.getElementById("snow-cover-path");
 const field = document.getElementById("snow");
 const toggle = document.querySelector<HTMLInputElement>("[data-decoration-toggle]");
 
-try { if (toggle) toggle.checked = localStorage.getItem("decoration") !== "off"; } catch { /* Speicher gesperrt */ }
+try {
+  if (toggle) toggle.checked = localStorage.getItem("decoration") !== "off";
+} catch {
+  /* Speicher gesperrt */
+}
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -47,18 +51,21 @@ function buildCover() {
   let x = -10;
   let d = `M-10 0V${y}`;
   let drift = rnd() < 0.5;
-  while (x < W + 80) { // über den Rand hinaus, der Viewport schneidet ab
+  while (x < W + 80) {
+    // über den Rand hinaus, der Viewport schneidet ab
     if (drift) {
       const n = Math.round(R(4, 8));
       for (let i = 0; i < n; i++) {
         const w = R(30, 50);
         const ny = i % 2 === 0 ? R(y + 8, y + 19) : R(y + 1, y + 8);
         d += `C${x + w * 0.42} ${py} ${x + w * 0.58} ${ny} ${x + w} ${ny}`;
-        py = ny; x += w;
+        py = ny;
+        x += w;
       }
       const w = R(22, 50);
       d += `C${x + w * R(0.35, 0.5)} ${py} ${x + w * R(0.5, 0.65)} ${y} ${x + w} ${y}`;
-      x += w; py = y;
+      x += w;
+      py = y;
     } else {
       const n = Math.round(R(3, 7));
       for (let i = 0; i < n; i++) {

@@ -65,7 +65,12 @@ function makeDelete() {
   return vi.fn((table: any) => {
     const entry: { table: any; where?: any } = { table };
     deleteCalls.push(entry);
-    return { where: vi.fn((w: any) => { entry.where = w; return Promise.resolve(undefined); }) };
+    return {
+      where: vi.fn((w: any) => {
+        entry.where = w;
+        return Promise.resolve(undefined);
+      }),
+    };
   });
 }
 
@@ -90,7 +95,11 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-let currentUser = { id: "u1", permissions: new Set(["donations:record", "donations:issue-receipts"]), disabled: false };
+let currentUser = {
+  id: "u1",
+  permissions: new Set(["donations:record", "donations:issue-receipts"]),
+  disabled: false,
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -99,7 +108,9 @@ vi.mock("../middleware/auth.js", () => ({
   },
 }));
 
-const { donorRoutes, parseDonorPersonFields, getOrCreateDonor } = await import("../routes/donors.js");
+const { donorRoutes, parseDonorPersonFields, getOrCreateDonor } = await import(
+  "../routes/donors.js"
+);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -111,7 +122,11 @@ beforeEach(() => {
   donorsFindManyResult = [];
   donorsFindFirstResult = undefined;
   donorLookupResult = [];
-  currentUser = { id: "u1", permissions: new Set(["donations:record", "donations:issue-receipts"]), disabled: false };
+  currentUser = {
+    id: "u1",
+    permissions: new Set(["donations:record", "donations:issue-receipts"]),
+    disabled: false,
+  };
 });
 
 // ── Pure functions ───────────────────────────────────────────────────────────
@@ -119,12 +134,24 @@ beforeEach(() => {
 describe("parseDonorPersonFields", () => {
   it("requires all six fields", () => {
     const { errors } = parseDonorPersonFields({});
-    expect(Object.keys(errors).sort()).toEqual(["city", "firstName", "houseNumber", "lastName", "street", "zip"]);
+    expect(Object.keys(errors).sort()).toEqual([
+      "city",
+      "firstName",
+      "houseNumber",
+      "lastName",
+      "street",
+      "zip",
+    ]);
   });
 
   it("trims and accepts a fully filled form", () => {
     const { values, errors } = parseDonorPersonFields({
-      firstName: " Anna ", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt",
+      firstName: " Anna ",
+      lastName: "Bauer",
+      street: "Musterweg",
+      houseNumber: "5",
+      zip: "12345",
+      city: "Musterstadt",
     });
     expect(errors).toEqual({});
     expect(values.firstName).toBe("Anna");
@@ -134,7 +161,11 @@ describe("parseDonorPersonFields", () => {
 describe("getOrCreateDonor", () => {
   it("reuses an existing donor row for the person", async () => {
     const existing = { id: "d1", personId: "p1" };
-    const tx: any = { select: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve([existing])) })) })) };
+    const tx: any = {
+      select: vi.fn(() => ({
+        from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve([existing])) })),
+      })),
+    };
     const result = await getOrCreateDonor(tx, "p1");
     expect(result).toBe(existing);
   });
@@ -143,7 +174,9 @@ describe("getOrCreateDonor", () => {
     const created = { id: "d2", personId: "p2" };
     const tx: any = {
       select: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve([])) })) })),
-      insert: vi.fn(() => ({ values: vi.fn(() => ({ returning: vi.fn(() => Promise.resolve([created])) })) })),
+      insert: vi.fn(() => ({
+        values: vi.fn(() => ({ returning: vi.fn(() => Promise.resolve([created])) })),
+      })),
     };
     const result = await getOrCreateDonor(tx, "p2");
     expect(result).toBe(created);
@@ -164,7 +197,16 @@ describe("GET /search-persons", () => {
     await donorRoutes.request("/search-persons?q=an");
     // first select = outer query; the exists() subqueries come after
     const cols = selectCalls.find((c) => "firstName" in c)!;
-    expect(Object.keys(cols).sort()).toEqual(["city", "companyName", "firstName", "houseNumber", "id", "lastName", "street", "zip"]);
+    expect(Object.keys(cols).sort()).toEqual([
+      "city",
+      "companyName",
+      "firstName",
+      "houseNumber",
+      "id",
+      "lastName",
+      "street",
+      "zip",
+    ]);
   });
 
   it("shows a create-new prompt when nothing matches", async () => {
@@ -195,14 +237,24 @@ describe("GET /", () => {
 
 describe("POST /new", () => {
   it("returns 422 with field errors when required fields are missing", async () => {
-    const res = await donorRoutes.request("/new", { method: "POST", body: formBody({ firstName: "" }) });
+    const res = await donorRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ firstName: "" }),
+    });
     expect(res.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("warns instead of creating when a member/donor with the same name exists", async () => {
     personsFixture = [{ id: "p9" }];
-    const fields = { firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt" };
+    const fields = {
+      firstName: "Anna",
+      lastName: "Bauer",
+      street: "Musterweg",
+      houseNumber: "5",
+      zip: "12345",
+      city: "Musterstadt",
+    };
     const res = await donorRoutes.request("/new", { method: "POST", body: formBody(fields) });
     expect(res.status).toBe(422);
     expect(await res.text()).toContain(t("donations.form.duplicateWarning"));
@@ -212,7 +264,15 @@ describe("POST /new", () => {
   it("creates anyway once the duplicate is confirmed", async () => {
     personsFixture = [{ id: "p9" }];
     donorLookupResult = [];
-    const fields = { firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt", confirmDuplicate: "1" };
+    const fields = {
+      firstName: "Anna",
+      lastName: "Bauer",
+      street: "Musterweg",
+      houseNumber: "5",
+      zip: "12345",
+      city: "Musterstadt",
+      confirmDuplicate: "1",
+    };
     const res = await donorRoutes.request("/new", { method: "POST", body: formBody(fields) });
     expect(res.status).toBe(302);
     expect(insertCalls.some((c) => c.table === persons)).toBe(true);
@@ -222,7 +282,14 @@ describe("POST /new", () => {
     donorLookupResult = [];
     const res = await donorRoutes.request("/new", {
       method: "POST",
-      body: formBody({ firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt" }),
+      body: formBody({
+        firstName: "Anna",
+        lastName: "Bauer",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+      }),
     });
     expect(res.status).toBe(302);
     expect(insertCalls.some((c) => c.table === persons)).toBe(true);
@@ -233,7 +300,15 @@ describe("POST /new", () => {
     donorLookupResult = [{ id: "d1", personId: "p1" }];
     const res = await donorRoutes.request("/new", {
       method: "POST",
-      body: formBody({ personId: "p1", firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt" }),
+      body: formBody({
+        personId: "p1",
+        firstName: "Anna",
+        lastName: "Bauer",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+      }),
     });
     expect(res.status).toBe(302);
     expect(updateCalls.some((c) => c.table === persons)).toBe(true);
@@ -241,10 +316,11 @@ describe("POST /new", () => {
   });
 });
 
-
 describe("returnTo (Zurück zum Aufrufer)", () => {
   const RT = "%2Fdonations%3Fview%3Ddonors%26page%3D2";
-  beforeEach(() => { donorsFindFirstResult = { id: "d1", personId: "p1", person: makePerson({ id: "p1" }) }; });
+  beforeEach(() => {
+    donorsFindFirstResult = { id: "d1", personId: "p1", person: makePerson({ id: "p1" }) };
+  });
   it("detail: neutral back link, edit link carries returnTo; without it the list link stays", async () => {
     const html = await (await donorRoutes.request(`/d1?returnTo=${RT}`)).text();
     expect(html).toContain('href="/donations?view=donors&amp;page=2"');
@@ -257,11 +333,24 @@ describe("returnTo (Zurück zum Aufrufer)", () => {
   it("edit: cancel and save go back to the detail page keeping returnTo", async () => {
     const html = await (await donorRoutes.request(`/d1/edit?returnTo=${RT}`)).text();
     expect(html).toContain(`href="/donors/d1?returnTo=${RT}"`);
-    const fields = { firstName: "Anna", lastName: "Bauer", street: "A", houseNumber: "1", zip: "12345", city: "X" };
-    const res = await donorRoutes.request(`/d1/edit?returnTo=${RT}`, { method: "POST", body: formBody(fields) });
+    const fields = {
+      firstName: "Anna",
+      lastName: "Bauer",
+      street: "A",
+      houseNumber: "1",
+      zip: "12345",
+      city: "X",
+    };
+    const res = await donorRoutes.request(`/d1/edit?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody(fields),
+    });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`/donors/d1?returnTo=${RT}`);
-    const bad = await donorRoutes.request("/d1/edit?returnTo=https%3A%2F%2Fevil.example", { method: "POST", body: formBody(fields) });
+    const bad = await donorRoutes.request("/d1/edit?returnTo=https%3A%2F%2Fevil.example", {
+      method: "POST",
+      body: formBody(fields),
+    });
     expect(bad.headers.get("location")).toBe("/donors/d1");
   });
 });
@@ -272,7 +361,9 @@ describe("parseDonorPersonFields with company", () => {
     expect(parseDonorPersonFields({ companyName: "Müller GmbH", ...addr }).errors).toEqual({});
   });
   it("still requires the address", () => {
-    expect(Object.keys(parseDonorPersonFields({ companyName: "Müller GmbH" }).errors).sort()).toEqual(["city", "houseNumber", "street", "zip"]);
+    expect(
+      Object.keys(parseDonorPersonFields({ companyName: "Müller GmbH" }).errors).sort(),
+    ).toEqual(["city", "houseNumber", "street", "zip"]);
   });
 });
 
@@ -283,8 +374,12 @@ testDetailPageContract({
   editPath: "/d1/edit",
   editHref: "/donors/d1/edit",
   redirectLocation: "/donors/d1",
-  setPermissions: (perms) => { currentUser = { ...currentUser, permissions: new Set(perms) }; },
+  setPermissions: (perms) => {
+    currentUser = { ...currentUser, permissions: new Set(perms) };
+  },
   readPermissions: ["donations:read"],
   writePermissions: ["donations:read", "donations:record"],
-  ensureRecord: () => { donorsFindFirstResult = { id: "d1", personId: "p1", person: makePerson({ id: "p1" }) }; },
+  ensureRecord: () => {
+    donorsFindFirstResult = { id: "d1", personId: "p1", person: makePerson({ id: "p1" }) };
+  },
 });

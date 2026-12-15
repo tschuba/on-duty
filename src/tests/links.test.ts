@@ -13,14 +13,18 @@ describe("link tokens", () => {
   });
   it("rejects tampered payload or signature", () => {
     const [body, sig] = signLinkToken({ p: "mail.optout", m: "m1", t: "events" }).split(".");
-    const forged = Buffer.from(JSON.stringify({ v: 1, p: "mail.optout", m: "m2", t: "events" })).toString("base64url");
+    const forged = Buffer.from(
+      JSON.stringify({ v: 1, p: "mail.optout", m: "m2", t: "events" }),
+    ).toString("base64url");
     expect(verifyLinkToken(`${forged}.${sig}`)).toBeNull();
     expect(verifyLinkToken(`${body}.x${sig}`)).toBeNull();
     expect(verifyLinkToken("garbage")).toBeNull();
   });
   it("member.settings requires exp", () => {
     expect(verifyLinkToken(signLinkToken({ p: "member.settings", m: "m1" }))).toBeNull();
-    expect(verifyLinkToken(signLinkToken({ p: "member.settings", m: "m1", exp: Date.now() + 1000 }))).not.toBeNull();
+    expect(
+      verifyLinkToken(signLinkToken({ p: "member.settings", m: "m1", exp: Date.now() + 1000 })),
+    ).not.toBeNull();
   });
   it("rejects unknown purpose and missing required fields", () => {
     expect(verifyLinkToken(signLinkToken({ p: "nope", m: "m1" }))).toBeNull();

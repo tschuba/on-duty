@@ -14,16 +14,29 @@ vi.mock("../middleware/auth.js", async () => {
   const actual = await vi.importActual<any>("../middleware/auth.js");
   return {
     ...actual,
-    requireAuth: () => async (c: any, next: any) => { c.set("user", { id: "tc-u", name: "T", permissions: PERMS, disabled: false }); await next(); },
+    requireAuth: () => async (c: any, next: any) => {
+      c.set("user", { id: "tc-u", name: "T", permissions: PERMS, disabled: false });
+      await next();
+    },
   };
 });
 
 describe.skipIf(!url)("training catalog (real DB)", () => {
   let app: any, db: any, pool: any, s: any, ensureTraining: any;
   const post = (path: string, form: Record<string, string>) =>
-    app.request(path, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) });
+    app.request(path, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(form),
+    });
   const wipe = () => db.execute(sql`truncate training_records, trainings cascade`);
-  const byTitle = async (title: string) => (await db.select().from(s.trainings).where(sql`lower(${s.trainings.title}) = ${title.toLowerCase()}`))[0];
+  const byTitle = async (title: string) =>
+    (
+      await db
+        .select()
+        .from(s.trainings)
+        .where(sql`lower(${s.trainings.title}) = ${title.toLowerCase()}`)
+    )[0];
 
   beforeAll(async () => {
     ({ db, pool } = await import("../db/index.js"));
@@ -34,7 +47,10 @@ describe.skipIf(!url)("training catalog (real DB)", () => {
     await migrate(db, { migrationsFolder: "./drizzle" });
     await wipe();
   });
-  afterAll(async () => { await wipe(); await pool.end(); });
+  afterAll(async () => {
+    await wipe();
+    await pool.end();
+  });
 
   it("ensureTraining reuses entries case-insensitively", async () => {
     const a = await ensureTraining(db, "Maschinist");
@@ -43,7 +59,9 @@ describe.skipIf(!url)("training catalog (real DB)", () => {
   });
 
   it("creates a catalog entry without members and rejects duplicates", async () => {
-    expect((await post("/training/catalog", { title: "Gruppenführer", organizer: "LFS" })).status).toBe(302);
+    expect(
+      (await post("/training/catalog", { title: "Gruppenführer", organizer: "LFS" })).status,
+    ).toBe(302);
     expect((await byTitle("Gruppenführer")).organizer).toBe("LFS");
     expect((await post("/training/catalog", { title: "gruppenführer" })).status).toBe(422);
     expect((await post("/training/catalog", { title: "  " })).status).toBe(422);
@@ -83,27 +101,46 @@ describe.skipIf(!url)("training catalog (real DB)", () => {
     const hit = await (await app.request("/training/search-catalog?q=zugf")).text();
     expect(hit).toContain("Zugführer");
     expect(hit).toContain('data-archived="1"');
-    const [p] = await db.insert(s.persons).values({ firstName: "Arno", lastName: "Archiv" }).returning();
-    const [m] = await db.insert(s.members).values({ personId: p.id, entryDate: "2015-01-01" }).returning();
+    const [p] = await db
+      .insert(s.persons)
+      .values({ firstName: "Arno", lastName: "Archiv" })
+      .returning();
+    const [m] = await db
+      .insert(s.members)
+      .values({ personId: p.id, entryDate: "2015-01-01" })
+      .returning();
     const form = { memberId: m.id, trainingId: e.id, completedAt: "2020-01-01" };
     // ohne Bestätigung: abgelehnt, nichts geschrieben, Eintrag bleibt archiviert
     expect((await post("/training", form)).status).toBe(422);
     expect((await byTitle("Zugführer")).archived).toBe(true);
     // auch über den getippten Titel
-    expect((await post("/training", { memberId: m.id, title: "zugführer", completedAt: "2020-01-01" })).status).toBe(422);
+    expect(
+      (await post("/training", { memberId: m.id, title: "zugführer", completedAt: "2020-01-01" }))
+        .status,
+    ).toBe(422);
     // mit Bestätigung: Nachweis wird angelegt und der Eintrag wiederhergestellt
     expect((await post("/training", { ...form, restoreTraining: "1" })).status).toBe(302);
     expect((await byTitle("Zugführer")).archived).toBe(false);
-    expect(await db.select().from(s.trainingRecords).where(sql`member_id = ${m.id}`)).toHaveLength(1);
+    expect(await db.select().from(s.trainingRecords).where(sql`member_id = ${m.id}`)).toHaveLength(
+      1,
+    );
     await db.delete(s.members).where(sql`id = ${m.id}`);
     await db.delete(s.persons).where(sql`id = ${p.id}`);
   });
 
   it("deletes only entries without records", async () => {
-    const [p] = await db.insert(s.persons).values({ firstName: "Tina", lastName: "Catalog" }).returning();
-    const [m] = await db.insert(s.members).values({ personId: p.id, entryDate: "2015-01-01" }).returning();
+    const [p] = await db
+      .insert(s.persons)
+      .values({ firstName: "Tina", lastName: "Catalog" })
+      .returning();
+    const [m] = await db
+      .insert(s.members)
+      .values({ personId: p.id, entryDate: "2015-01-01" })
+      .returning();
     const used = await byTitle("Maschinist");
-    await db.insert(s.trainingRecords).values({ memberId: m.id, trainingId: used.id, completedAt: "2020-01-01" });
+    await db
+      .insert(s.trainingRecords)
+      .values({ memberId: m.id, trainingId: used.id, completedAt: "2020-01-01" });
     await post(`/training/catalog/${used.id}/delete`, {});
     expect(await byTitle("Maschinist")).toBeTruthy();
     const free = await byTitle("Atemschutz");

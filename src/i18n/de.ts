@@ -56,11 +56,12 @@ export const de = {
   "common.exportEmpty": "Keine Einträge zum Exportieren",
   "common.apply": "Anwenden",
   "common.reset": "Zurücksetzen",
-"common.today": "Heute",
+  "common.today": "Heute",
   "common.show": "Anzeigen",
   "common.searchPlaceholder": "Suchen…",
   "common.emailInvalid": "Bitte eine gültige E-Mail-Adresse eingeben",
-  "common.phoneInvalid": "Bitte eine gültige Telefonnummer eingeben (Ziffern, + ( ) / - Leerzeichen)",
+  "common.phoneInvalid":
+    "Bitte eine gültige Telefonnummer eingeben (Ziffern, + ( ) / - Leerzeichen)",
   "common.excelExport": "Excel-Export",
   "common.saveAndNew": "Speichern & Neu",
   "common.nav.members": "Mitglieder",
@@ -103,11 +104,14 @@ export const de = {
   "common.nav.events": "Termine",
   "organisation.tabs.master": "Stammdaten",
   "privacy.maps": "Karten",
-  "privacy.mapsText": "Kartenkacheln werden über unseren Server von OpenStreetMap geladen. An OpenStreetMap gehen nur die Kachelkoordinaten, weder Ihre IP-Adresse noch andere Nutzerdaten. Die Standortbestimmung des Geräts läuft nur auf Klick, Koordinaten werden nicht ohne Speichern übertragen.",
+  "privacy.mapsText":
+    "Kartenkacheln werden über unseren Server von OpenStreetMap geladen. An OpenStreetMap gehen nur die Kachelkoordinaten, weder Ihre IP-Adresse noch andere Nutzerdaten. Die Standortbestimmung des Geräts läuft nur auf Klick, Koordinaten werden nicht ohne Speichern übertragen.",
   "privacy.mails": "Termin-Mails",
-  "privacy.mailsText": "Mitglieder mit hinterlegter E-Mail-Adresse erhalten Mails zu Terminen des Vereins (neu, geändert, abgesagt). Jede Mail enthält einen Link zum Abbestellen; Zu- und Absagen sind per Link ohne Anmeldung möglich. Gespeichert werden die Abbestellung und ein Versandprotokoll (Termin, Zeitpunkt, Erfolg).",
+  "privacy.mailsText":
+    "Mitglieder mit hinterlegter E-Mail-Adresse erhalten Mails zu Terminen des Vereins (neu, geändert, abgesagt). Jede Mail enthält einen Link zum Abbestellen; Zu- und Absagen sind per Link ohne Anmeldung möglich. Gespeichert werden die Abbestellung und ein Versandprotokoll (Termin, Zeitpunkt, Erfolg).",
   "privacy.monitoring": "Leistungs- und Fehleranalyse",
-  "privacy.monitoringText": "Zur Sicherung des Betriebs werden technische Daten zu jeder Anfrage erfasst: aufgerufene Seite, Antwortzeit, Statuscode, Dauer der Datenbankabfragen (ohne Suchwerte und Inhalte) und eine Anfrage-Kennung. Angemeldeten Nutzern wird dabei ein Pseudonym zugeordnet, das nur mit Zugriff auf das System einer Person zugeordnet werden kann. Die Daten dienen allein der Fehlersuche und Leistungsüberwachung und werden nach 60 Tagen gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am stabilen und sicheren Betrieb).",
+  "privacy.monitoringText":
+    "Zur Sicherung des Betriebs werden technische Daten zu jeder Anfrage erfasst: aufgerufene Seite, Antwortzeit, Statuscode, Dauer der Datenbankabfragen (ohne Suchwerte und Inhalte) und eine Anfrage-Kennung. Angemeldeten Nutzern wird dabei ein Pseudonym zugeordnet, das nur mit Zugriff auf das System einer Person zugeordnet werden kann. Die Daten dienen allein der Fehlersuche und Leistungsüberwachung und werden nach 60 Tagen gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am stabilen und sicheren Betrieb).",
   "organisation.tabs.privacy": "Datenschutzerklärung",
   "organisation.tabs.tax": "Steuerdaten",
   "organisation.receiptRequired": "Pflichtangabe für Zuwendungsbestätigungen",
@@ -120,7 +124,8 @@ export const de = {
   // ── Status ───────────────────────────────────────────────────────────────────
   "members.error.outOfScope": "Mitglied liegt außerhalb deiner Zuständigkeit",
   "admin.permissions.scope.legend": "Einschränken auf Mitglieder mit Status",
-  "admin.permissions.scope.hint": "Die Mitglieder-Rechte gelten nur für Personen mit den gewählten Status. Ohne Auswahl gelten sie uneingeschränkt.",
+  "admin.permissions.scope.hint":
+    "Die Mitglieder-Rechte gelten nur für Personen mit den gewählten Status. Ohne Auswahl gelten sie uneingeschränkt.",
   "admin.permissions.scope.badge": "Nur: {statuses}",
   "status.active": "Aktiv",
   "status.passive": "Passiv",
@@ -186,7 +191,8 @@ export const de = {
   "members.form.birthDate": "Geburtsdatum",
   "members.form.entryDate": "Eintrittsdatum",
   "members.form.firstEntryDate": "Erstes Eintrittsdatum (Feuerwehr)",
-  "members.form.firstEntryDateHint": "Nur ausfüllen, wenn das Mitglied schon früher einer Feuerwehr beigetreten ist. Zählt für das Dienstjubiläum.",
+  "members.form.firstEntryDateHint":
+    "Nur ausfüllen, wenn das Mitglied schon früher einer Feuerwehr beigetreten ist. Zählt für das Dienstjubiläum.",
   "members.form.firstEntryDateAfterEntry": "Darf nicht nach dem Eintrittsdatum liegen.",
   "members.form.exitDate": "Austrittsdatum",
   "members.form.deathDate": "Sterbedatum",
@@ -209,7 +215,8 @@ export const de = {
   "members.view.activeFunctions": "Aktive Funktionen",
   "members.view.sinceDate": "(seit {date})",
   "members.reactivation.title": "Automatisch geschlossene Funktionszuweisungen wieder öffnen?",
-  "members.reactivation.body": "Dieses Mitglied wird reaktiviert. Es existieren Funktionszuweisungen, die beim Archivieren automatisch geschlossen wurden.",
+  "members.reactivation.body":
+    "Dieses Mitglied wird reaktiviert. Es existieren Funktionszuweisungen, die beim Archivieren automatisch geschlossen wurden.",
   "members.export.subtitle": "Nachname und Vorname sind immer enthalten.",
   "members.export.address": "Adressdaten",
   "members.export.addressHint": "(Straße, Hausnummer, PLZ, Ort)",
@@ -236,55 +243,81 @@ export const de = {
   "members.form.startStatus": "Status beim Anlegen",
   "members.form.startStatusRequired": "Bitte wähle einen Status aus.",
   "members.form.statusBecomes": "wird",
-  "members.form.startStatus.active": "Leistet aktiven Dienst in der Feuerwehr, z. B. als Feuerwehr-Anwärter.",
-  "members.form.startStatus.passive": "Altersbedingt aus dem aktiven Dienst ausgeschieden, z. B. als Ehrenkommandant.",
-  "members.form.startStatus.supporting": "Unterstützt die Feuerwehr durch Mitgliedsbeitrag. Kein aktiver Dienst.",
-  "members.form.startStatusPassiveHint": "Passiv ist, wer bis zum {grenze}. Geburtstag im aktiven Dienst war. Dafür braucht es eine Funktion im aktiven Dienst, die offen bleibt oder frühestens an diesem Geburtstag endet.",
+  "members.form.startStatus.active":
+    "Leistet aktiven Dienst in der Feuerwehr, z. B. als Feuerwehr-Anwärter.",
+  "members.form.startStatus.passive":
+    "Altersbedingt aus dem aktiven Dienst ausgeschieden, z. B. als Ehrenkommandant.",
+  "members.form.startStatus.supporting":
+    "Unterstützt die Feuerwehr durch Mitgliedsbeitrag. Kein aktiver Dienst.",
+  "members.form.startStatusPassiveHint":
+    "Passiv ist, wer bis zum {grenze}. Geburtstag im aktiven Dienst war. Dafür braucht es eine Funktion im aktiven Dienst, die offen bleibt oder frühestens an diesem Geburtstag endet.",
   "members.form.thisMember": "das Mitglied",
   "members.form.createAs": "Als {status} anlegen",
-  "members.error.status.activeAgeLimit": "Mit {grenze} Jahren (erreicht am {datum}) ist {name} nicht mehr im aktiven Dienst, sondern passiv.",
-  "members.error.status.activeNoRole": "„Aktiv“ braucht eine laufende Funktion im aktiven Dienst, also ohne Enddatum. Trag sie ein, oder lege {name} als fördernd an.",
-  "members.error.status.passiveNoRole": "„Passiv“ braucht eine Funktion im aktiven Dienst, die offen ist oder frühestens am {datum} ({grenze}. Geburtstag) endet. Trag sie ein, oder lege {name} als fördernd an.",
-  "members.error.status.passiveNoBirthDate": "„Passiv“ richtet sich nach dem {grenze}. Geburtstag und lässt sich ohne Geburtsdatum nicht prüfen. Trag das Geburtsdatum ein, oder wähle einen anderen Status für {name}.",
-  "members.error.status.passiveRunning": "Vor dem {datum} ({grenze}. Geburtstag) zählt die laufende Funktion „{titel}“ als aktiver Dienst. {name} ist damit aktiv, nicht passiv.",
-  "members.error.status.supportingHasRole": "Die Funktion „{titel}“ zählt als aktiver Dienst, daher ist {name} {status}. Entferne die Funktion, oder lege {name} als {status} an.",
+  "members.error.status.activeAgeLimit":
+    "Mit {grenze} Jahren (erreicht am {datum}) ist {name} nicht mehr im aktiven Dienst, sondern passiv.",
+  "members.error.status.activeNoRole":
+    "„Aktiv“ braucht eine laufende Funktion im aktiven Dienst, also ohne Enddatum. Trag sie ein, oder lege {name} als fördernd an.",
+  "members.error.status.passiveNoRole":
+    "„Passiv“ braucht eine Funktion im aktiven Dienst, die offen ist oder frühestens am {datum} ({grenze}. Geburtstag) endet. Trag sie ein, oder lege {name} als fördernd an.",
+  "members.error.status.passiveNoBirthDate":
+    "„Passiv“ richtet sich nach dem {grenze}. Geburtstag und lässt sich ohne Geburtsdatum nicht prüfen. Trag das Geburtsdatum ein, oder wähle einen anderen Status für {name}.",
+  "members.error.status.passiveRunning":
+    "Vor dem {datum} ({grenze}. Geburtstag) zählt die laufende Funktion „{titel}“ als aktiver Dienst. {name} ist damit aktiv, nicht passiv.",
+  "members.error.status.supportingHasRole":
+    "Die Funktion „{titel}“ zählt als aktiver Dienst, daher ist {name} {status}. Entferne die Funktion, oder lege {name} als {status} an.",
   "members.statusReason.aria": "Warum dieser Status?",
   "members.statusReason.more": "Mehr dazu",
   "members.statusReason.deceased": "Verstorben, weil ein Sterbedatum ({datum}) eingetragen ist.",
   "members.statusReason.left": "Ausgetreten, weil ein Austrittsdatum ({datum}) eingetragen ist.",
-  "members.statusReason.active": "Aktiv, weil die laufende Funktion „{titel}“ als aktiver Dienst zählt.",
-  "members.statusReason.runningRoleNoBirthDate": "Aktiv, weil „{titel}“ als aktiver Dienst zählt. Das Geburtsdatum fehlt, deshalb gilt das Mitglied als Erwachsener unter der Altersgrenze.",
-  "members.statusReason.ageGroup": "{status}, weil „{titel}“ als aktiver Dienst zählt und das Mitglied {alter} Jahre alt ist.",
-  "members.statusReason.passive": "Passiv, weil das Mitglied {alter} Jahre alt ist und „{titel}“ am {datum} ({grenze}. Geburtstag) im aktiven Dienst war.",
-  "members.statusReason.noOpenRole": "Fördernd, weil keine laufende Funktion im aktiven Dienst eingetragen ist.",
-  "members.statusReason.openRoleNotActive": "Fördernd, weil „{titel}“ nicht als aktiver Dienst zählt.",
-  "members.statusReason.noRoleAtCutoff": "Fördernd, weil am {datum} ({grenze}. Geburtstag) keine Funktion im aktiven Dienst offen war.",
-  "members.form.roleAgeLimitHint.future": "Ab dem {datum} zählt diese Funktion nicht mehr als aktiver Dienst.",
-  "members.form.roleAgeLimitHint.past": "Seit dem {datum} zählt diese Funktion nicht mehr als aktiver Dienst.",
+  "members.statusReason.active":
+    "Aktiv, weil die laufende Funktion „{titel}“ als aktiver Dienst zählt.",
+  "members.statusReason.runningRoleNoBirthDate":
+    "Aktiv, weil „{titel}“ als aktiver Dienst zählt. Das Geburtsdatum fehlt, deshalb gilt das Mitglied als Erwachsener unter der Altersgrenze.",
+  "members.statusReason.ageGroup":
+    "{status}, weil „{titel}“ als aktiver Dienst zählt und das Mitglied {alter} Jahre alt ist.",
+  "members.statusReason.passive":
+    "Passiv, weil das Mitglied {alter} Jahre alt ist und „{titel}“ am {datum} ({grenze}. Geburtstag) im aktiven Dienst war.",
+  "members.statusReason.noOpenRole":
+    "Fördernd, weil keine laufende Funktion im aktiven Dienst eingetragen ist.",
+  "members.statusReason.openRoleNotActive":
+    "Fördernd, weil „{titel}“ nicht als aktiver Dienst zählt.",
+  "members.statusReason.noRoleAtCutoff":
+    "Fördernd, weil am {datum} ({grenze}. Geburtstag) keine Funktion im aktiven Dienst offen war.",
+  "members.form.roleAgeLimitHint.future":
+    "Ab dem {datum} zählt diese Funktion nicht mehr als aktiver Dienst.",
+  "members.form.roleAgeLimitHint.past":
+    "Seit dem {datum} zählt diese Funktion nicht mehr als aktiver Dienst.",
   "common.nav.help": "Hilfe",
   "help.title": "Hilfe",
   "help.backToOrigin": "← Zurück",
   "help.intro": "So funktioniert’s: Erklärungen zu den einzelnen Funktionen.",
   "help.members.title": "Mitglieder: Status und Statistik",
-  "help.members.card": "Wie entsteht der Status eines Mitglieds, was zählt in welcher Statistik-Kachel, und was tun, wenn etwas nicht stimmt?",
-  "help.members.hero": "Der Status eines Mitglieds wird nie gespeichert. Er wird bei jedem Aufruf aus Daten und Funktionen berechnet. Du musst ihn nirgends pflegen.",
+  "help.members.card":
+    "Wie entsteht der Status eines Mitglieds, was zählt in welcher Statistik-Kachel, und was tun, wenn etwas nicht stimmt?",
+  "help.members.hero":
+    "Der Status eines Mitglieds wird nie gespeichert. Er wird bei jedem Aufruf aus Daten und Funktionen berechnet. Du musst ihn nirgends pflegen.",
   "help.members.aria.context": "Hilfe zum Status",
   "help.members.steps": "So wird der Status berechnet",
-  "help.members.stepsHint": "Die Regeln werden von oben nach unten geprüft. Die erste, die zutrifft, gilt.",
+  "help.members.stepsHint":
+    "Die Regeln werden von oben nach unten geprüft. Die erste, die zutrifft, gilt.",
   "help.members.step.deceased": "Es ist ein Sterbedatum eingetragen.",
   "help.members.step.left": "Es ist ein Austrittsdatum eingetragen.",
-  "help.members.step.running": "Das Mitglied ist jünger als {aktiv} Jahre und hat eine laufende Funktion (ohne Enddatum), die als aktiver Dienst zählt. Dann entscheidet das Alter: unter {kinder} Kinder, unter {jugend} Jugend, sonst Aktiv.",
-  "help.members.step.passive": "Am {aktiv}. Geburtstag war eine Funktion im aktiven Dienst offen oder endete erst danach.",
+  "help.members.step.running":
+    "Das Mitglied ist jünger als {aktiv} Jahre und hat eine laufende Funktion (ohne Enddatum), die als aktiver Dienst zählt. Dann entscheidet das Alter: unter {kinder} Kinder, unter {jugend} Jugend, sonst Aktiv.",
+  "help.members.step.passive":
+    "Am {aktiv}. Geburtstag war eine Funktion im aktiven Dienst offen oder endete erst danach.",
   "help.members.step.supporting": "In allen anderen Fällen.",
   "help.members.relation": "Status, Alter und Funktion",
-  "help.members.timeline": "Der Status wechselt automatisch am Geburtstag, zum Beispiel von Kinder zu Jugend, zu Aktiv und zu Passiv.",
+  "help.members.timeline":
+    "Der Status wechselt automatisch am Geburtstag, zum Beispiel von Kinder zu Jugend, zu Aktiv und zu Passiv.",
   "help.members.matrix.age": "Alter",
   "help.members.matrix.with": "Mit laufender Funktion im aktiven Dienst",
   "help.members.matrix.without": "Ohne",
   "help.members.matrix.row": "ab {von} Jahren",
   "help.members.matrix.rowFirst": "unter {bis} Jahren",
   "help.members.stats.title": "Die Statistik-Kacheln",
-  "help.members.stats.intro": "Jedes Mitglied zählt in genau einer Kachel. Die drei Gruppen der Aktiven überschneiden sich nicht.",
+  "help.members.stats.intro":
+    "Jedes Mitglied zählt in genau einer Kachel. Die drei Gruppen der Aktiven überschneiden sich nicht.",
   "help.members.stats.range.active": "ab {jugend} J.",
   "help.members.stats.range.youth": "{kinder}–{bis} J.",
   "help.members.stats.range.children": "unter {kinder} J.",
@@ -293,9 +326,12 @@ export const de = {
   "help.members.stats.children": "Aktive unter {kinder} Jahren.",
   "help.members.stats.total": "Ein Klick auf „Aktive gesamt“ zeigt alle drei Gruppen in der Liste.",
   "help.members.stats.others": "Passiv, Fördernd und Ausgeschieden zählen nicht zu den Aktiven.",
-  "help.members.roles": "Eine Funktion zählt nur dann als aktiver Dienst, wenn ihr Funktionstyp aktiven Dienst erlaubt und die Funktion selbst als aktiver Dienst gilt. Beides muss zusammenkommen.",
-  "help.members.noBirthDate": "Ist das Geburtsdatum unbekannt, gilt das Mitglied als Erwachsener unter der Altersgrenze: Mit laufender Funktion im aktiven Dienst ist es Aktiv, sonst Fördernd. Es wird nie automatisch Kind, Jugend oder Passiv. Solche Mitglieder stehen in der Liste oben und sind markiert, bitte das Datum nachtragen.",
-  "help.members.endRole": "Achtung: Ein Enddatum an der letzten Funktion kann den Status ändern, zum Beispiel von Aktiv zu Fördernd.",
+  "help.members.roles":
+    "Eine Funktion zählt nur dann als aktiver Dienst, wenn ihr Funktionstyp aktiven Dienst erlaubt und die Funktion selbst als aktiver Dienst gilt. Beides muss zusammenkommen.",
+  "help.members.noBirthDate":
+    "Ist das Geburtsdatum unbekannt, gilt das Mitglied als Erwachsener unter der Altersgrenze: Mit laufender Funktion im aktiven Dienst ist es Aktiv, sonst Fördernd. Es wird nie automatisch Kind, Jugend oder Passiv. Solche Mitglieder stehen in der Liste oben und sind markiert, bitte das Datum nachtragen.",
+  "help.members.endRole":
+    "Achtung: Ein Enddatum an der letzten Funktion kann den Status ändern, zum Beispiel von Aktiv zu Fördernd.",
   "help.members.trouble": "Mein Mitglied hat nicht den erwarteten Status",
   "help.common.cause": "Ursache",
   "help.common.fix": "Lösung",
@@ -304,35 +340,53 @@ export const de = {
   "help.members.case.or": "oder",
   "help.members.case.1.title": "Keine laufende Funktion",
   "help.members.case.2.title": "Funktion zählt nicht als aktiver Dienst",
-  "help.members.case.2.cause": "Der Funktionstyp erlaubt keinen aktiven Dienst, oder die Funktion selbst gilt nicht als aktiver Dienst. Nur beides zusammen zählt.",
-  "help.members.case.2.fix": "Prüfe Funktion und Funktionstyp unter „Funktionen“ (Recht „Funktionen ansehen“).",
+  "help.members.case.2.cause":
+    "Der Funktionstyp erlaubt keinen aktiven Dienst, oder die Funktion selbst gilt nicht als aktiver Dienst. Nur beides zusammen zählt.",
+  "help.members.case.2.fix":
+    "Prüfe Funktion und Funktionstyp unter „Funktionen“ (Recht „Funktionen ansehen“).",
   "help.members.case.3.title": "Zum {aktiv}. Geburtstag keine passende Funktion",
-  "help.members.case.3.cause": "Am {aktiv}. Geburtstag war keine Funktion im aktiven Dienst offen. Sie wurde zu früh beendet oder begann erst danach.",
-  "help.members.case.3.fix": "Passe die Funktion an, sodass sie frühestens am {aktiv}. Geburtstag endet.",
+  "help.members.case.3.cause":
+    "Am {aktiv}. Geburtstag war keine Funktion im aktiven Dienst offen. Sie wurde zu früh beendet oder begann erst danach.",
+  "help.members.case.3.fix":
+    "Passe die Funktion an, sodass sie frühestens am {aktiv}. Geburtstag endet.",
   "help.members.case.4.title": "Noch unter {aktiv} Jahren",
-  "help.members.case.4.cause": "Das Mitglied ist jünger als {aktiv} Jahre, die laufende Funktion zählt noch als aktiver Dienst.",
-  "help.members.case.4.fix": "Kein Fehler. Der Status wechselt am {aktiv}. Geburtstag automatisch auf {passive}.",
+  "help.members.case.4.cause":
+    "Das Mitglied ist jünger als {aktiv} Jahre, die laufende Funktion zählt noch als aktiver Dienst.",
+  "help.members.case.4.fix":
+    "Kein Fehler. Der Status wechselt am {aktiv}. Geburtstag automatisch auf {passive}.",
   "help.members.case.5.title": "Status passt nicht zum Alter",
   "help.members.case.5.cause": "Das Geburtsdatum ist falsch erfasst.",
   "help.members.case.5.fix": "Korrigiere das Geburtsdatum.",
   "help.members.case.6.title": "Austritts- oder Sterbedatum eingetragen",
-  "help.members.case.6.cause": "Ein Austritts- oder Sterbedatum ist eingetragen, vielleicht versehentlich.",
+  "help.members.case.6.cause":
+    "Ein Austritts- oder Sterbedatum ist eingetragen, vielleicht versehentlich.",
   "help.members.case.6.fix": "Prüfe das Datum und entferne es, falls es nicht stimmt.",
   "help.members.case.7.title": "Der Status stimmt nach dem Anlegen nicht",
-  "help.members.case.7.cause": "Beim Anlegen wird der gewählte Startstatus gegen die Funktionen geprüft.",
-  "help.members.case.7.fix": "Die Fehlermeldung nennt die fehlende oder störende Funktion. Trag sie ein oder entferne sie.",
+  "help.members.case.7.cause":
+    "Beim Anlegen wird der gewählte Startstatus gegen die Funktionen geprüft.",
+  "help.members.case.7.fix":
+    "Die Fehlermeldung nennt die fehlende oder störende Funktion. Trag sie ein oder entferne sie.",
   "help.members.chips.title": "Funktionen in der Detailansicht",
-  "help.members.chips.intro": "Unter „Aktive Funktionen“ siehst du die offenen Funktionen eines Mitglieds. Das Von-Datum ist das Datum, ab dem eine Funktion gilt. Du trägst es beim Bearbeiten des Mitglieds ein.",
+  "help.members.chips.intro":
+    "Unter „Aktive Funktionen“ siehst du die offenen Funktionen eines Mitglieds. Das Von-Datum ist das Datum, ab dem eine Funktion gilt. Du trägst es beim Bearbeiten des Mitglieds ein.",
   "help.members.chips.exampleActive": "Feuerwehrmann/-frau",
   "help.members.chips.exampleOther": "Ehrenkommandant",
-  "help.members.chips.active": "Haken und kräftiger Rand: Die Funktion gilt als aktiver Dienst. Wer sie innehat, ist {active} (später {passive}) statt {supporting}.",
-  "help.members.chips.other": "Grau und ohne Haken: Die Funktion gilt nicht als aktiver Dienst und ändert den Status nicht.",
-  "help.members.chips.fromMissing": "Steht hinter einer aktiv machenden Funktion das Warnzeichen {warn}, fehlt das Von-Datum. Die Funktion gilt dann als seit jeher bestehend. Das kann den Status verfälschen, zum Beispiel wenn sie erst später begann. Trag das Datum bei Gelegenheit nach.",
-  "help.members.chips.order": "Aktiv machende Funktionen stehen zuerst, danach die übrigen. Funktionen ohne Von-Datum stehen jeweils am Ende.",
-  "help.members.chips.rights": "Das Warnzeichen sehen nur Personen, die Mitglieder bearbeiten dürfen. Es erscheint nur bei Funktionen, die aktiv machen. Bei den anderen ändert das Von-Datum den Status nicht.",
-  "help.members.case.8.title": "Der Status stimmt nicht, obwohl die Funktion passt: Von-Datum fehlt",
-  "help.members.case.8.cause": "Eine aktiv machende Funktion hat kein Von-Datum und gilt deshalb als seit jeher bestehend. Das passiert oft nach einem Import mit angenommenem Datum.",
-  "help.members.case.8.fix": "Öffne das Mitglied unter „Bearbeiten“ und trag das Von-Datum der Funktion nach.",
+  "help.members.chips.active":
+    "Haken und kräftiger Rand: Die Funktion gilt als aktiver Dienst. Wer sie innehat, ist {active} (später {passive}) statt {supporting}.",
+  "help.members.chips.other":
+    "Grau und ohne Haken: Die Funktion gilt nicht als aktiver Dienst und ändert den Status nicht.",
+  "help.members.chips.fromMissing":
+    "Steht hinter einer aktiv machenden Funktion das Warnzeichen {warn}, fehlt das Von-Datum. Die Funktion gilt dann als seit jeher bestehend. Das kann den Status verfälschen, zum Beispiel wenn sie erst später begann. Trag das Datum bei Gelegenheit nach.",
+  "help.members.chips.order":
+    "Aktiv machende Funktionen stehen zuerst, danach die übrigen. Funktionen ohne Von-Datum stehen jeweils am Ende.",
+  "help.members.chips.rights":
+    "Das Warnzeichen sehen nur Personen, die Mitglieder bearbeiten dürfen. Es erscheint nur bei Funktionen, die aktiv machen. Bei den anderen ändert das Von-Datum den Status nicht.",
+  "help.members.case.8.title":
+    "Der Status stimmt nicht, obwohl die Funktion passt: Von-Datum fehlt",
+  "help.members.case.8.cause":
+    "Eine aktiv machende Funktion hat kein Von-Datum und gilt deshalb als seit jeher bestehend. Das passiert oft nach einem Import mit angenommenem Datum.",
+  "help.members.case.8.fix":
+    "Öffne das Mitglied unter „Bearbeiten“ und trag das Von-Datum der Funktion nach.",
   "help.members.tips": "Tipps zu Mitgliedern",
   "help.tips.title": "Wusstest du schon?",
   "help.rights.title": "Rollen und Rechte",
@@ -341,45 +395,56 @@ export const de = {
   "help.rights.aria.context": "Hilfe zu Rollen und Rechten",
   "help.rights.terms": "Begriffe",
   "help.rights.term.right.title": "Recht",
-  "help.rights.term.right.text": "Ein einzelnes Recht erlaubt eine Sache, etwa Mitglieder ansehen oder Spenden erfassen.",
+  "help.rights.term.right.text":
+    "Ein einzelnes Recht erlaubt eine Sache, etwa Mitglieder ansehen oder Spenden erfassen.",
   "help.rights.term.role.title": "Rolle",
-  "help.rights.term.role.text": "Eine Rolle bündelt Rechte und wird einem Benutzerkonto zugewiesen. Die Rollen verwaltet ein Administrator.",
+  "help.rights.term.role.text":
+    "Eine Rolle bündelt Rechte und wird einem Benutzerkonto zugewiesen. Die Rollen verwaltet ein Administrator.",
   "help.rights.term.function.title": "Funktion",
-  "help.rights.term.function.text": "Eine Funktion gehört zu einem Mitglied, zum Beispiel Gruppenführer. Sie gibt keine Rechte in der App.",
+  "help.rights.term.function.text":
+    "Eine Funktion gehört zu einem Mitglied, zum Beispiel Gruppenführer. Sie gibt keine Rechte in der App.",
   "help.rights.term.scope.title": "Mitglieder-Eingrenzung",
-  "help.rights.term.scope.text": "Eine Rolle kann Mitgliederrechte auf bestimmte Status beschränken, etwa nur Aktive. Mitglieder mit anderem Status sind dann nicht sichtbar.",
+  "help.rights.term.scope.text":
+    "Eine Rolle kann Mitgliederrechte auf bestimmte Status beschränken, etwa nur Aktive. Mitglieder mit anderem Status sind dann nicht sichtbar.",
   "help.rights.mine": "Meine Rollen und Rechte",
   "help.rights.myRoles": "Rollen",
   "help.rights.noRoles": "Dir ist keine Rolle zugewiesen.",
   "help.rights.myRights": "Rechte",
   "help.rights.noRights": "Deine Rollen enthalten keine Rechte.",
-  "help.rights.impliedHint": "Gezeigt werden die direkt vergebenen Rechte. „Kasse verwalten“ schließt weitere Kassenrechte ein.",
+  "help.rights.impliedHint":
+    "Gezeigt werden die direkt vergebenen Rechte. „Kasse verwalten“ schließt weitere Kassenrechte ein.",
   "help.rights.myScope": "Mitglieder-Eingrenzung",
   "help.rights.scope.read": "Ansehen",
   "help.rights.scope.write": "Bearbeiten",
   "help.rights.scope.delete": "Löschen",
   "help.rights.scope.all": "Alle Mitglieder",
-  "help.rights.scopeHint": "Mitglieder außerhalb dieser Status erscheinen weder in Listen noch lassen sie sich öffnen („Seite nicht gefunden“). Der Status ändert sich mit Alter und Funktionen.",
+  "help.rights.scopeHint":
+    "Mitglieder außerhalb dieser Status erscheinen weder in Listen noch lassen sie sich öffnen („Seite nicht gefunden“). Der Status ändert sich mit Alter und Funktionen.",
   "help.rights.trouble": "Typische Fragen",
   "help.rights.askAdmin": "Wende dich an einen Administrator.",
   "help.rights.adminLink": "Rechte der Rollen verwalten",
   "help.rights.case.1.title": "Ein Mitglied fehlt in der Liste oder lässt sich nicht öffnen",
-  "help.rights.case.1.cause": "Deine Rolle ist auf bestimmte Status eingegrenzt, das Mitglied hat einen anderen Status.",
+  "help.rights.case.1.cause":
+    "Deine Rolle ist auf bestimmte Status eingegrenzt, das Mitglied hat einen anderen Status.",
   "help.rights.case.1.fix": "Prüfe oben deine Mitglieder-Eingrenzung.",
   "help.rights.case.2.title": "Der Knopf „Bearbeiten“ oder „Löschen“ fehlt",
-  "help.rights.case.2.cause": "Dir fehlt das Recht zum Bearbeiten bzw. Löschen von Mitgliedern, oder das Mitglied liegt außerhalb deiner Eingrenzung.",
+  "help.rights.case.2.cause":
+    "Dir fehlt das Recht zum Bearbeiten bzw. Löschen von Mitgliedern, oder das Mitglied liegt außerhalb deiner Eingrenzung.",
   "help.rights.case.2.fix": "Vergleiche mit deinen Rechten oben.",
   "help.rights.case.3.title": "Bankdaten sind nicht sichtbar",
-  "help.rights.case.3.cause": "Bankdaten haben eigene Rechte, die in Mitgliederrechten nicht enthalten sind.",
+  "help.rights.case.3.cause":
+    "Bankdaten haben eigene Rechte, die in Mitgliederrechten nicht enthalten sind.",
   "help.rights.case.3.fix": "Du brauchst „Bankdaten ansehen“ bzw. „Bankdaten bearbeiten“.",
   "help.rights.case.4.title": "Ein Menüpunkt fehlt (Spenden, Kasse, Inventar, Verleih, Anträge …)",
   "help.rights.case.4.cause": "Der Bereich erscheint nur mit dem passenden Leserecht.",
   "help.rights.case.4.fix": "Du brauchst das Recht zum Ansehen des Bereichs.",
   "help.rights.case.5.title": "Als Administrator sehe ich keine Mitglieder",
-  "help.rights.case.5.cause": "Systemverwaltung ist kein Mitgliederrecht. Mitglieder braucht eine eigene Rolle.",
+  "help.rights.case.5.cause":
+    "Systemverwaltung ist kein Mitgliederrecht. Mitglieder braucht eine eigene Rolle.",
   "help.rights.case.5.fix": "Lass dir eine Rolle mit Mitgliederrechten zusätzlich zuweisen.",
   "help.rights.case.6.title": "Ich bin Wehrführer oder Kassier, habe aber keine Rechte",
-  "help.rights.case.6.cause": "Eine Funktion eines Mitglieds ist keine Rolle des Benutzerkontos und gibt keine Rechte.",
+  "help.rights.case.6.cause":
+    "Eine Funktion eines Mitglieds ist keine Rolle des Benutzerkontos und gibt keine Rechte.",
   "help.rights.case.6.fix": "Rechte entstehen nur durch zugewiesene Rollen.",
   "help.rights.case.7.title": "Ich bekomme „403 – Zugriff verweigert“",
   "help.rights.case.7.cause": "Die Seite verlangt ein Recht, das deine Rollen nicht enthalten.",
@@ -389,70 +454,100 @@ export const de = {
   "help.tips.all": "Alle Tipps ansehen",
   "help.group.explained": "Funktionen erklärt",
   "help.group.discover": "Entdecken",
-  "help.tips.hero": "Abkürzungen und versteckte Funktionen, die dir Arbeit sparen. Eine Anleitung findest du in den Hilfe-Themen. Du siehst nur, was du auch öffnen darfst.",
+  "help.tips.hero":
+    "Abkürzungen und versteckte Funktionen, die dir Arbeit sparen. Eine Anleitung findest du in den Hilfe-Themen. Du siehst nur, was du auch öffnen darfst.",
   "help.tips.example": "Beispiel",
   "help.tips.open": "Öffnen",
   "help.tips.empty": "Für dich gibt es noch keine Tipps.",
   "help.tips.members.export.title": "Mitgliederliste filtern und exportieren",
   "help.tips.members.export.text": "Filter eingrenzen, dann als Excel-Datei herunterladen.",
-  "help.tips.members.export.example": "Du suchst alle Jugendlichen mit laufender Funktion? Filtern, exportieren, fertig.",
+  "help.tips.members.export.example":
+    "Du suchst alle Jugendlichen mit laufender Funktion? Filtern, exportieren, fertig.",
   "help.tips.members.roles.title": "Funktionen mit Zeitraum",
-  "help.tips.members.roles.text": "Jede Funktion hat ein Von- und Bis-Datum. Das Formular zeigt dir, ab wann sie nicht mehr als aktiver Dienst zählt.",
+  "help.tips.members.roles.text":
+    "Jede Funktion hat ein Von- und Bis-Datum. Das Formular zeigt dir, ab wann sie nicht mehr als aktiver Dienst zählt.",
   "help.tips.members.roles.example": "Funktion „Gruppenführer“ von 2015 bis 2024.",
   "help.tips.mail.placeholders.title": "Platzhalter in Mail-Vorlagen",
-  "help.tips.mail.placeholders.text": "Mit Platzhaltern wird jede Mail persönlich: Anrede, Termin, Links.",
-  "help.tips.mail.placeholders.example": "Im Editor erscheint die Liste der verfügbaren Platzhalter, etwa den Namen des Mitglieds.",
+  "help.tips.mail.placeholders.text":
+    "Mit Platzhaltern wird jede Mail persönlich: Anrede, Termin, Links.",
+  "help.tips.mail.placeholders.example":
+    "Im Editor erscheint die Liste der verfügbaren Platzhalter, etwa den Namen des Mitglieds.",
   "help.tips.mail.optional.title": "Text nur wenn vorhanden",
-  "help.tips.mail.optional.text": "Ein Block erscheint nur, wenn der Wert angegeben ist, z. B. der Ort eines Termins. Auch für Listen mit einer Zeile je Mitglied.",
-  "help.tips.mail.optional.example": "Die Zeile mit dem Ort entfällt, wenn der Termin keinen Ort hat.",
+  "help.tips.mail.optional.text":
+    "Ein Block erscheint nur, wenn der Wert angegeben ist, z. B. der Ort eines Termins. Auch für Listen mit einer Zeile je Mitglied.",
+  "help.tips.mail.optional.example":
+    "Die Zeile mit dem Ort entfällt, wenn der Termin keinen Ort hat.",
   "help.tips.mail.required.title": "Pflichtplatzhalter",
-  "help.tips.mail.required.text": "Manche Vorlagen müssen einen Abmelde- oder Einstellungs-Link enthalten. Der Editor zeigt, ob er fehlt.",
-  "help.tips.mail.required.example": "Eine Checkliste zeigt, ob der Abmelde-Link schon enthalten ist.",
+  "help.tips.mail.required.text":
+    "Manche Vorlagen müssen einen Abmelde- oder Einstellungs-Link enthalten. Der Editor zeigt, ob er fehlt.",
+  "help.tips.mail.required.example":
+    "Eine Checkliste zeigt, ob der Abmelde-Link schon enthalten ist.",
   "help.tips.mail.send.title": "Mails an Mitglieder versenden",
-  "help.tips.mail.send.text": "Wähle Personen, Gruppen oder Funktionen als Empfänger. Eine Vorschau zeigt vorab die Zahl der Mails, jeder bekommt sie nur einmal.",
-  "help.tips.mail.send.example": "Eine Einladung an alle Gruppenführer, ohne Adressen von Hand zu sammeln.",
+  "help.tips.mail.send.text":
+    "Wähle Personen, Gruppen oder Funktionen als Empfänger. Eine Vorschau zeigt vorab die Zahl der Mails, jeder bekommt sie nur einmal.",
+  "help.tips.mail.send.example":
+    "Eine Einladung an alle Gruppenführer, ohne Adressen von Hand zu sammeln.",
   "help.tips.anniversaries.title": "Jubiläen und Geburtstage",
-  "help.tips.anniversaries.text": "Zeigt, wer demnächst Jubiläum oder Geburtstag hat, auch als Export.",
+  "help.tips.anniversaries.text":
+    "Zeigt, wer demnächst Jubiläum oder Geburtstag hat, auch als Export.",
   "help.tips.anniversaries.example": "Wer feiert im nächsten Quartal?",
   "help.tips.search.title": "Alles schnell finden",
-  "help.tips.search.text": "Die Suche oben findet Menüpunkte, Mitglieder, Inventar und Termine, soweit du sie sehen darfst. Mit Strg/Cmd+K oder / öffnest du sie sofort.",
+  "help.tips.search.text":
+    "Die Suche oben findet Menüpunkte, Mitglieder, Inventar und Termine, soweit du sie sehen darfst. Mit Strg/Cmd+K oder / öffnest du sie sofort.",
   "help.tips.search.example": "Tippe einen Nachnamen und spring direkt zum Mitglied.",
   "help.cash.title": "Kasse",
   "help.cash.card": "Rechte, Jahresabschluss, Storno und Auswertung der Kasse.",
-  "help.cash.hero": "So arbeitet die Kasse: wer was darf, wie ein Geschäftsjahr abläuft und was bei Fehlermeldungen zu tun ist.",
+  "help.cash.hero":
+    "So arbeitet die Kasse: wer was darf, wie ein Geschäftsjahr abläuft und was bei Fehlermeldungen zu tun ist.",
   "help.cash.aria.context": "Hilfe zur Kasse",
   "help.cash.rights": "Wer darf was?",
   "help.cash.right.own": "Du hast dieses Recht",
-  "help.cash.rights.intro": "Höhere Rechte schließen niedrigere ein. Du siehst nur die Knöpfe, die du auch benutzen darfst.",
+  "help.cash.rights.intro":
+    "Höhere Rechte schließen niedrigere ein. Du siehst nur die Knöpfe, die du auch benutzen darfst.",
   "help.cash.right.report": "Jahresabschluss ansehen und drucken, ohne Einzelbuchungen.",
-  "help.cash.right.read": "Zusätzlich alle Buchungen, Kategorien und Veranstaltungen ansehen sowie den CSV-Export. Schließt „Jahresabschluss“ ein.",
-  "help.cash.right.manage": "Zusätzlich Buchungen anlegen und bearbeiten, bezahlen, Kasse eröffnen, Jahr abschließen, Einstellungen ändern. Schließt Lesen, Stornieren und Verleih ein.",
+  "help.cash.right.read":
+    "Zusätzlich alle Buchungen, Kategorien und Veranstaltungen ansehen sowie den CSV-Export. Schließt „Jahresabschluss“ ein.",
+  "help.cash.right.manage":
+    "Zusätzlich Buchungen anlegen und bearbeiten, bezahlen, Kasse eröffnen, Jahr abschließen, Einstellungen ändern. Schließt Lesen, Stornieren und Verleih ein.",
   "help.cash.right.cancel": "Gebuchte Einträge stornieren.",
   "help.cash.right.lending": "Zahlungen zu Verleih-Vorgängen festlegen und buchen.",
-  "help.cash.right.reopen": "Abgeschlossenes Jahr wiedereröffnen, mit Begründung. Bewusst nicht in „Verwalten“ enthalten, damit nicht dieselbe Person abschließt und wieder öffnet.",
+  "help.cash.right.reopen":
+    "Abgeschlossenes Jahr wiedereröffnen, mit Begründung. Bewusst nicht in „Verwalten“ enthalten, damit nicht dieselbe Person abschließt und wieder öffnet.",
   "help.cash.flow": "Ablauf eines Geschäftsjahres",
-  "help.cash.flow.1": "Kasse eröffnen: in drei Schritten Geschäftsjahr und Basis wählen, dann Startdatum und Anfangsbestand eintragen. Der Anfangsbestand muss bewusst eingegeben werden; mit 0 entsteht nur das erste Geschäftsjahr, ohne Eröffnungsbuchung. Das geht nur einmal.",
-  "help.cash.flow.2": "Buchungen erfassen: Einnahme oder Ausgabe, mindestens eine Position mit Betrag über 0 und je Position mindestens eine Kategorie. Eine Buchung kann „Bezahlt“ oder „Offen“ sein.",
-  "help.cash.flow.3": "Bezahlt buchen: Offene Forderungen später abschließen. Eine nie gezahlte offene Buchung lässt sich direkt stornieren.",
-  "help.cash.flow.4": "Jahr abschließen: erst am Tag nach Jahresende möglich, Endbestand und offene Forderungen werden eingefroren. Offene Einträge werden dabei ins Folgejahr übernommen.",
+  "help.cash.flow.1":
+    "Kasse eröffnen: in drei Schritten Geschäftsjahr und Basis wählen, dann Startdatum und Anfangsbestand eintragen. Der Anfangsbestand muss bewusst eingegeben werden; mit 0 entsteht nur das erste Geschäftsjahr, ohne Eröffnungsbuchung. Das geht nur einmal.",
+  "help.cash.flow.2":
+    "Buchungen erfassen: Einnahme oder Ausgabe, mindestens eine Position mit Betrag über 0 und je Position mindestens eine Kategorie. Eine Buchung kann „Bezahlt“ oder „Offen“ sein.",
+  "help.cash.flow.3":
+    "Bezahlt buchen: Offene Forderungen später abschließen. Eine nie gezahlte offene Buchung lässt sich direkt stornieren.",
+  "help.cash.flow.4":
+    "Jahr abschließen: erst am Tag nach Jahresende möglich, Endbestand und offene Forderungen werden eingefroren. Offene Einträge werden dabei ins Folgejahr übernommen.",
   "help.cash.entries": "Buchungen, Storno, Spenden, Verleih",
-  "help.cash.entries.storno": "Gebuchte Einträge werden nie gelöscht. „Stornieren“ legt eine Gegenbuchung an, beide bleiben sichtbar. Korrekturen laufen genauso.",
-  "help.cash.entries.tags": "[Kategorien] tragen die Auswertung. Eine Kategorie gilt für Einnahme, Ausgabe oder beides. Systemkategorien (automatische Buchungen) lassen sich nicht ändern.",
-  "help.cash.entries.events": "Buchungen lassen sich einer [Veranstaltung] zuordnen. Termine aus dem Kalender erscheinen automatisch, eigene Veranstaltungen ohne Termin legst du in der Kasse an. Die Veranstaltungsansicht zeigt je Veranstaltung Einnahmen, Ausgaben und das Ergebnis; offene Buchungen sind darin nicht enthalten und werden separat als „Offen“ ausgewiesen.",
-  "help.cash.entries.donation": "Eine [Spende] buchst du auf ihrer Detailseite mit „In Kasse buchen“ in die Kasse. Spätere Änderungen an der Spende zieht die Kasse nicht nach.",
-  "help.cash.entries.lending": "[Verleih-Zahlungen] (Miete, Kaution) entstehen am Verleih-Vorgang und brauchen das Recht „Verleih“. Die Kaution zählt als durchlaufender Posten.",
+  "help.cash.entries.storno":
+    "Gebuchte Einträge werden nie gelöscht. „Stornieren“ legt eine Gegenbuchung an, beide bleiben sichtbar. Korrekturen laufen genauso.",
+  "help.cash.entries.tags":
+    "[Kategorien] tragen die Auswertung. Eine Kategorie gilt für Einnahme, Ausgabe oder beides. Systemkategorien (automatische Buchungen) lassen sich nicht ändern.",
+  "help.cash.entries.events":
+    "Buchungen lassen sich einer [Veranstaltung] zuordnen. Termine aus dem Kalender erscheinen automatisch, eigene Veranstaltungen ohne Termin legst du in der Kasse an. Die Veranstaltungsansicht zeigt je Veranstaltung Einnahmen, Ausgaben und das Ergebnis; offene Buchungen sind darin nicht enthalten und werden separat als „Offen“ ausgewiesen.",
+  "help.cash.entries.donation":
+    "Eine [Spende] buchst du auf ihrer Detailseite mit „In Kasse buchen“ in die Kasse. Spätere Änderungen an der Spende zieht die Kasse nicht nach.",
+  "help.cash.entries.lending":
+    "[Verleih-Zahlungen] (Miete, Kaution) entstehen am Verleih-Vorgang und brauchen das Recht „Verleih“. Die Kaution zählt als durchlaufender Posten.",
   "help.cash.report": "Jahresabschluss und Export",
   "help.cash.report.summary.title": "Jahresabschluss",
-  "help.cash.report.summary": "Zeigt Anfangsbestand, Einnahmen, Ausgaben, Ergebnis, Endbestand und die Summe je Kategorie. Die Kategorien überschneiden sich bewusst, wenn eine Buchung mehrere hat.",
+  "help.cash.report.summary":
+    "Zeigt Anfangsbestand, Einnahmen, Ausgaben, Ergebnis, Endbestand und die Summe je Kategorie. Die Kategorien überschneiden sich bewusst, wenn eine Buchung mehrere hat.",
   "help.cash.report.detail.title": "Einzelbuchungen und CSV",
-  "help.cash.report.detail": "„Mit Einzelbuchungen“ listet jede Buchung auf, auch im Druck. Das und der CSV-Export brauchen das Recht „Lesen“.",
+  "help.cash.report.detail":
+    "„Mit Einzelbuchungen“ listet jede Buchung auf, auch im Druck. Das und der CSV-Export brauchen das Recht „Lesen“.",
   "help.cash.report.csv": "Die CSV enthält je Buchung des gewählten Jahres:",
   "help.cash.report.csv.cols": "Datum,Richtung,Betrag,Beschreibung,Beleg,Kategorien,Status,Hinweis",
   "help.cash.report.provisional": "Ein offenes Jahr ist „vorläufig“, der Stand gilt nur für heute.",
   "help.cash.settings": "Einstellungen",
   "help.cash.settings.need": "Ändern braucht das Recht",
   "help.cash.settings.mode.title": "Geschäftsjahr",
-  "help.cash.settings.mode": "Wann das Jahr beginnt. Bei „Eigener Stichtag“ wählst du den ersten Tag im Kalender; das Jahr endet am Vortag. Der 29.02. ist nicht wählbar, ein Jahr ab 1. März endet am letzten Februartag.",
+  "help.cash.settings.mode":
+    "Wann das Jahr beginnt. Bei „Eigener Stichtag“ wählst du den ersten Tag im Kalender; das Jahr endet am Vortag. Der 29.02. ist nicht wählbar, ein Jahr ab 1. März endet am letzten Februartag.",
   "help.cash.settings.mode.1": "Kalenderjahr",
   "help.cash.settings.mode.2": "Jubiläums-Stichtag",
   "help.cash.settings.mode.3": "Eigener Stichtag (Beginn im Kalender wählen)",
@@ -462,154 +557,227 @@ export const de = {
   "help.cash.settings.basis.1.text": "im Jahr der Zahlung",
   "help.cash.settings.basis.2": "Alle gebuchten",
   "help.cash.settings.basis.2.text": "im Jahr der Buchung, auch offene Forderungen",
-  "help.cash.settings.apply": "Änderungen gelten erst ab dem nächsten Geschäftsjahr. Beim Wechsel von „Nur bezahlte“ auf „Alle gebuchten“ musst du bestätigen, dass offene Einträge ins neue Jahr übernommen werden.",
+  "help.cash.settings.apply":
+    "Änderungen gelten erst ab dem nächsten Geschäftsjahr. Beim Wechsel von „Nur bezahlte“ auf „Alle gebuchten“ musst du bestätigen, dass offene Einträge ins neue Jahr übernommen werden.",
   "help.cash.trouble": "Meine Buchung oder der Abschluss funktioniert nicht",
   "help.cash.case.1.title": "„Die Kasse ist noch nicht eröffnet“",
   "help.cash.case.1.cause": "Es gibt noch kein Geschäftsjahr.",
-  "help.cash.case.1.fix": "Mit dem Recht „Verwalten“ die Kasse eröffnen (Geschäftsjahr, Basis, Startdatum, Anfangsbestand).",
-  "help.cash.case.2.title": "„… ist abgeschlossen“ oder „Das Datum liegt vor dem ersten Geschäftsjahr“",
-  "help.cash.case.2.cause": "Das Datum der Buchung liegt in einem abgeschlossenen Jahr oder vor dem Start der Kasse. Gebucht wird nur in nicht abgeschlossenen Jahren.",
-  "help.cash.case.2.fix": "Datum prüfen. Muss es wirklich in das alte Jahr, wiedereröffnet jemand mit dem Recht „Wiedereröffnen“ es mit Begründung. Sonst als Korrektur im laufenden Jahr buchen.",
+  "help.cash.case.1.fix":
+    "Mit dem Recht „Verwalten“ die Kasse eröffnen (Geschäftsjahr, Basis, Startdatum, Anfangsbestand).",
+  "help.cash.case.2.title":
+    "„… ist abgeschlossen“ oder „Das Datum liegt vor dem ersten Geschäftsjahr“",
+  "help.cash.case.2.cause":
+    "Das Datum der Buchung liegt in einem abgeschlossenen Jahr oder vor dem Start der Kasse. Gebucht wird nur in nicht abgeschlossenen Jahren.",
+  "help.cash.case.2.fix":
+    "Datum prüfen. Muss es wirklich in das alte Jahr, wiedereröffnet jemand mit dem Recht „Wiedereröffnen“ es mit Begründung. Sonst als Korrektur im laufenden Jahr buchen.",
   "help.cash.case.3.title": "„… offene Einträge müssen ins Folgejahr übernommen werden“",
-  "help.cash.case.3.cause": "Das Jahr rechnet nach „Alle gebuchten Beträge“, und es gibt noch offene Forderungen. Bei „Nur bezahlte Beträge“ kommt die Meldung nicht.",
-  "help.cash.case.3.fix": "Im Abschlussdialog das Häkchen zur Übernahme ins Folgejahr setzen, oder die Einträge vorher bezahlen oder stornieren.",
-  "help.cash.case.4.title": "„Abschluss frühestens am Tag nach Jahresende“ oder „Zuerst … abschließen“",
-  "help.cash.case.4.cause": "Das Jahr ist noch nicht zu Ende, oder ein früheres Jahr ist noch offen.",
-  "help.cash.case.4.fix": "Warten bis nach dem Stichtag, früheres Jahr zuerst abschließen. Den Stichtag stellst du in den Einstellungen.",
-  "help.cash.case.5.title": "Kategorie wird abgelehnt (deaktiviert, falsche Richtung, nicht kombinierbar)",
-  "help.cash.case.5.cause": "Die Kategorie ist deaktiviert, gilt nur für die andere Richtung, oder sie ist eine Einzelkategorie (z. B. Eröffnung, Kaution), die nicht mit weiteren kombiniert werden darf.",
-  "help.cash.case.5.fix": "Eine andere Kategorie wählen. Bei deaktivierten oder falsch gerichteten Kategorien geht auch „Kategorien“ → Aktivieren bzw. „Auf Beides erweitern“. Einzelkategorien stehen allein.",
-  "help.cash.case.6.title": "„Diese Buchung lässt sich nicht stornieren“ oder fehlender Stornieren-Knopf",
-  "help.cash.case.6.cause": "Die Buchung ist schon storniert oder selbst eine Stornobuchung. Oder dir fehlt ein Recht: gebuchte Einträge stornieren braucht „Stornieren“, offene braucht „Verwalten“.",
-  "help.cash.case.6.fix": "Eine Korrektur als neue Buchung anlegen oder das Recht bei der Verwaltung anfragen.",
+  "help.cash.case.3.cause":
+    "Das Jahr rechnet nach „Alle gebuchten Beträge“, und es gibt noch offene Forderungen. Bei „Nur bezahlte Beträge“ kommt die Meldung nicht.",
+  "help.cash.case.3.fix":
+    "Im Abschlussdialog das Häkchen zur Übernahme ins Folgejahr setzen, oder die Einträge vorher bezahlen oder stornieren.",
+  "help.cash.case.4.title":
+    "„Abschluss frühestens am Tag nach Jahresende“ oder „Zuerst … abschließen“",
+  "help.cash.case.4.cause":
+    "Das Jahr ist noch nicht zu Ende, oder ein früheres Jahr ist noch offen.",
+  "help.cash.case.4.fix":
+    "Warten bis nach dem Stichtag, früheres Jahr zuerst abschließen. Den Stichtag stellst du in den Einstellungen.",
+  "help.cash.case.5.title":
+    "Kategorie wird abgelehnt (deaktiviert, falsche Richtung, nicht kombinierbar)",
+  "help.cash.case.5.cause":
+    "Die Kategorie ist deaktiviert, gilt nur für die andere Richtung, oder sie ist eine Einzelkategorie (z. B. Eröffnung, Kaution), die nicht mit weiteren kombiniert werden darf.",
+  "help.cash.case.5.fix":
+    "Eine andere Kategorie wählen. Bei deaktivierten oder falsch gerichteten Kategorien geht auch „Kategorien“ → Aktivieren bzw. „Auf Beides erweitern“. Einzelkategorien stehen allein.",
+  "help.cash.case.6.title":
+    "„Diese Buchung lässt sich nicht stornieren“ oder fehlender Stornieren-Knopf",
+  "help.cash.case.6.cause":
+    "Die Buchung ist schon storniert oder selbst eine Stornobuchung. Oder dir fehlt ein Recht: gebuchte Einträge stornieren braucht „Stornieren“, offene braucht „Verwalten“.",
+  "help.cash.case.6.fix":
+    "Eine Korrektur als neue Buchung anlegen oder das Recht bei der Verwaltung anfragen.",
   "help.inventory.title": "Inventar: Gegenstände, Prüfungen, Ausmustern",
-  "help.inventory.card": "Gegenstände anlegen, Prüffristen im Blick behalten, Prüfungen erfassen und ausmustern.",
-  "help.inventory.hero": "Das Inventar kennt jeden Gegenstand mit Menge, Ort und Prüffristen. Fällige Prüfungen siehst du am Zähler im Menü.",
+  "help.inventory.card":
+    "Gegenstände anlegen, Prüffristen im Blick behalten, Prüfungen erfassen und ausmustern.",
+  "help.inventory.hero":
+    "Das Inventar kennt jeden Gegenstand mit Menge, Ort und Prüffristen. Fällige Prüfungen siehst du am Zähler im Menü.",
   "help.inventory.aria.context": "Hilfe zum Inventar",
   "help.inventory.rights": "Wer darf was?",
-  "help.inventory.rights.intro": "Rechte gelten einzeln: Wer verwalten darf, braucht für die Ansicht trotzdem „Inventar ansehen“. Du siehst nur, was du darfst.",
+  "help.inventory.rights.intro":
+    "Rechte gelten einzeln: Wer verwalten darf, braucht für die Ansicht trotzdem „Inventar ansehen“. Du siehst nur, was du darfst.",
   "help.inventory.right.read": "Gegenstände, Karte und Prüfungen ansehen.",
-  "help.inventory.right.manage": "Gegenstände anlegen, bearbeiten, ausmustern und wieder aktivieren.",
+  "help.inventory.right.manage":
+    "Gegenstände anlegen, bearbeiten, ausmustern und wieder aktivieren.",
   "help.inventory.right.configure": "Felder, Gegenstandsvorlagen und Prüfartvorlagen festlegen.",
   "help.inventory.right.inspect": "Prüfungen erfassen und eigene Einträge bearbeiten.",
   "help.inventory.right.inspectionDelete": "Erfasste Prüfungen endgültig löschen.",
   "help.inventory.flow": "So arbeitest du mit dem Inventar",
-  "help.inventory.flow.1": "Gegenstand anlegen: Wähle eine Vorlage, trage Name, Menge und Ort ein. Vorlagen bringen passende Felder und Prüfarten mit.",
-  "help.inventory.flow.2": "Prüfarten festlegen: Jede Prüfart hat ein Intervall in Monaten, daraus ergibt sich die Fälligkeit.",
-  "help.inventory.flow.3": "Prüfung erfassen: Datum, Ergebnis und Prüfer eintragen. Bei „Bestanden“ rückt die Fälligkeit um das Intervall weiter.",
-  "help.inventory.flow.4": "Ausmustern: Defekte oder abgegebene Gegenstände bleiben mit allen Daten erhalten, verschwinden aber aus den aktiven Listen und Prüfungen.",
+  "help.inventory.flow.1":
+    "Gegenstand anlegen: Wähle eine Vorlage, trage Name, Menge und Ort ein. Vorlagen bringen passende Felder und Prüfarten mit.",
+  "help.inventory.flow.2":
+    "Prüfarten festlegen: Jede Prüfart hat ein Intervall in Monaten, daraus ergibt sich die Fälligkeit.",
+  "help.inventory.flow.3":
+    "Prüfung erfassen: Datum, Ergebnis und Prüfer eintragen. Bei „Bestanden“ rückt die Fälligkeit um das Intervall weiter.",
+  "help.inventory.flow.4":
+    "Ausmustern: Defekte oder abgegebene Gegenstände bleiben mit allen Daten erhalten, verschwinden aber aus den aktiven Listen und Prüfungen.",
   "help.inventory.status": "Status und Fristen",
   "help.inventory.status.intro": "Diese Markierungen siehst du in Listen und auf der Karte.",
   "help.inventory.status.active": "Der Gegenstand ist im Bestand und wird geprüft.",
   "help.inventory.status.lendable": "Wie aktiv, zusätzlich im Verleih freigegeben.",
-  "help.inventory.status.retired": "Ausgemustert, wird nicht mehr geprüft und nicht verliehen. Rückgängig machbar.",
+  "help.inventory.status.retired":
+    "Ausgemustert, wird nicht mehr geprüft und nicht verliehen. Rückgängig machbar.",
   "help.inventory.due.ok": "Fälligkeit liegt mehr als 30 Tage entfernt.",
   "help.inventory.due.soon": "Fällig innerhalb der nächsten 30 Tage.",
   "help.inventory.due.overdue": "Die Frist ist abgelaufen. Zählt im Menü mit.",
   "help.inventory.due.none": "Keine Prüfart mit Frist.",
   "help.inventory.trouble": "Das Inventar verhält sich anders als erwartet",
   "help.inventory.case.1.title": "Ein Gegenstand fehlt in der Liste",
-  "help.inventory.case.1.cause": "Ausgemusterte Gegenstände sind ausgeblendet, oder ein Filter (Tag, Prüfart, Fälligkeit) ist noch aktiv.",
-  "help.inventory.case.1.fix": "Im Filter „Ausgemustert“ einschalten und übrige Filter zurücksetzen.",
+  "help.inventory.case.1.cause":
+    "Ausgemusterte Gegenstände sind ausgeblendet, oder ein Filter (Tag, Prüfart, Fälligkeit) ist noch aktiv.",
+  "help.inventory.case.1.fix":
+    "Im Filter „Ausgemustert“ einschalten und übrige Filter zurücksetzen.",
   "help.inventory.case.2.title": "Eine Prüfart lässt sich nicht entfernen",
-  "help.inventory.case.2.cause": "Zur Prüfart sind schon Prüfungen erfasst. Die Historie bleibt erhalten.",
-  "help.inventory.case.2.fix": "Prüfart behalten oder den Gegenstand ausmustern. Einzelne Prüfungen löscht nur, wer das Recht dazu hat.",
+  "help.inventory.case.2.cause":
+    "Zur Prüfart sind schon Prüfungen erfasst. Die Historie bleibt erhalten.",
+  "help.inventory.case.2.fix":
+    "Prüfart behalten oder den Gegenstand ausmustern. Einzelne Prüfungen löscht nur, wer das Recht dazu hat.",
   "help.inventory.case.3.title": "Ein Feld oder Prüftermine lassen sich nicht abschalten",
   "help.inventory.case.3.cause": "Es gibt noch Daten dazu, etwa Prüftermine oder Zuweisungen.",
-  "help.inventory.case.3.fix": "Erst die Daten an den Gegenständen entfernen, dann das Feld abschalten. Der Hinweis nennt die Anzahl.",
+  "help.inventory.case.3.fix":
+    "Erst die Daten an den Gegenständen entfernen, dann das Feld abschalten. Der Hinweis nennt die Anzahl.",
   "help.inventory.case.4.title": "Nach „Nicht bestanden“ ändert sich die Fälligkeit nicht",
-  "help.inventory.case.4.cause": "Das ist gewollt: Die Prüfung gilt als offen, bis sie bestanden ist.",
-  "help.inventory.case.4.fix": "Nach der Reparatur die Prüfung erneut erfassen, dann rückt die Frist weiter.",
+  "help.inventory.case.4.cause":
+    "Das ist gewollt: Die Prüfung gilt als offen, bis sie bestanden ist.",
+  "help.inventory.case.4.fix":
+    "Nach der Reparatur die Prüfung erneut erfassen, dann rückt die Frist weiter.",
   "help.inventory.case.5.title": "Der Schalter „Zum Verleih freigeben“ ist gesperrt",
-  "help.inventory.case.5.cause": "Es gibt Verleihvorgänge zu dem Gegenstand, er ist ausgemustert, oder dir fehlt das Recht „Verleih verwalten“.",
-  "help.inventory.case.5.fix": "Vorgänge abschließen oder löschen, bzw. das Recht bei der Verwaltung anfragen.",
+  "help.inventory.case.5.cause":
+    "Es gibt Verleihvorgänge zu dem Gegenstand, er ist ausgemustert, oder dir fehlt das Recht „Verleih verwalten“.",
+  "help.inventory.case.5.fix":
+    "Vorgänge abschließen oder löschen, bzw. das Recht bei der Verwaltung anfragen.",
   "help.inventory.case.6.title": "Ich muss nur einen Teil der Stückzahl ausmustern",
-  "help.inventory.case.6.cause": "Bei mehreren Stück gibt es eine Menge zum Ausmustern. Zugeteilte Stücke zählen nicht als frei.",
-  "help.inventory.case.6.fix": "Beim Ausmustern die Anzahl angeben. Der Rest bleibt aktiv und verleihbar.",
+  "help.inventory.case.6.cause":
+    "Bei mehreren Stück gibt es eine Menge zum Ausmustern. Zugeteilte Stücke zählen nicht als frei.",
+  "help.inventory.case.6.fix":
+    "Beim Ausmustern die Anzahl angeben. Der Rest bleibt aktiv und verleihbar.",
   "help.donations.title": "Spenden und Zuwendungsbestätigungen",
   "help.donations.card": "Spenden erfassen, Bestätigung erzeugen und als Nachweis ablegen.",
-  "help.donations.hero": "Eine Spende wird erfasst, die Zuwendungsbestätigung im amtlichen Formular erstellt und das Ergebnis optional an der Spende abgelegt.",
+  "help.donations.hero":
+    "Eine Spende wird erfasst, die Zuwendungsbestätigung im amtlichen Formular erstellt und das Ergebnis optional an der Spende abgelegt.",
   "help.donations.aria.context": "Hilfe zu Spenden",
   "help.donations.rights": "Wer darf was?",
-  "help.donations.right.read": "Spenden und Spender ansehen. In der Liste zeigt eine Büroklammer, dass eine Bestätigung angehängt ist.",
+  "help.donations.right.read":
+    "Spenden und Spender ansehen. In der Liste zeigt eine Büroklammer, dass eine Bestätigung angehängt ist.",
   "help.donations.right.record": "Spenden und Spender erfassen und bearbeiten.",
-  "help.donations.right.issue-receipts": "Bestätigung erzeugen, Status ändern sowie die Datei anhängen, ansehen und entfernen.",
-  "help.donations.right.delete": "Spenden löschen. Spenden mit ausgestellter Bestätigung bleiben erhalten.",
+  "help.donations.right.issue-receipts":
+    "Bestätigung erzeugen, Status ändern sowie die Datei anhängen, ansehen und entfernen.",
+  "help.donations.right.delete":
+    "Spenden löschen. Spenden mit ausgestellter Bestätigung bleiben erhalten.",
   "help.donations.flow": "Von der Spende zum Nachweis",
-  "help.donations.flow.1": "Erfassen: Spende mit Betrag, Datum und Spender anlegen. Die Adresse des Spenders muss vollständig sein.",
-  "help.donations.flow.2": "Daten erzeugen: Auf der Spende „XML erzeugen und als ausgestellt markieren“ wählen. Das lädt eine XML-Datei herunter und setzt den Status auf „Ausgestellt“.",
-  "help.donations.flow.3": "Bestätigung erstellen: Die XML-Datei im amtlichen Formular (Muster 034122) importieren, prüfen und ausdrucken oder als PDF speichern.",
-  "help.donations.flow.4": "Ablegen: Das fertige PDF, JPEG oder PNG (höchstens 5 MB) auf der Bearbeiten-Seite der Spende hochladen. Ein neuer Upload ersetzt die Datei, „Entfernen“ löscht sie. Der Anhang ist freiwillig.",
+  "help.donations.flow.1":
+    "Erfassen: Spende mit Betrag, Datum und Spender anlegen. Die Adresse des Spenders muss vollständig sein.",
+  "help.donations.flow.2":
+    "Daten erzeugen: Auf der Spende „XML erzeugen und als ausgestellt markieren“ wählen. Das lädt eine XML-Datei herunter und setzt den Status auf „Ausgestellt“.",
+  "help.donations.flow.3":
+    "Bestätigung erstellen: Die XML-Datei im amtlichen Formular (Muster 034122) importieren, prüfen und ausdrucken oder als PDF speichern.",
+  "help.donations.flow.4":
+    "Ablegen: Das fertige PDF, JPEG oder PNG (höchstens 5 MB) auf der Bearbeiten-Seite der Spende hochladen. Ein neuer Upload ersetzt die Datei, „Entfernen“ löscht sie. Der Anhang ist freiwillig.",
   "help.donations.status": "Status der Bestätigung",
   "help.donations.status.open": "Noch keine Bestätigung erzeugt.",
-  "help.donations.status.issued": "Daten für die Bestätigung wurden erzeugt. Die Spende lässt sich nicht mehr löschen.",
+  "help.donations.status.issued":
+    "Daten für die Bestätigung wurden erzeugt. Die Spende lässt sich nicht mehr löschen.",
   "help.donations.status.not_required": "Der Spender braucht keine Bestätigung.",
   "help.donations.trouble": "Wenn etwas nicht klappt",
   "help.donations.case.1.title": "„XML erzeugen und als ausgestellt markieren“ ist gesperrt",
-  "help.donations.case.1.cause": "Die Organisationsdaten sind unvollständig, etwa Finanzamt, Steuernummer oder Datum des Freistellungsbescheids.",
-  "help.donations.case.1.fix": "Die fehlenden Angaben unter „Organisation“ ergänzen. Die Meldung auf der Spende nennt sie.",
+  "help.donations.case.1.cause":
+    "Die Organisationsdaten sind unvollständig, etwa Finanzamt, Steuernummer oder Datum des Freistellungsbescheids.",
+  "help.donations.case.1.fix":
+    "Die fehlenden Angaben unter „Organisation“ ergänzen. Die Meldung auf der Spende nennt sie.",
   "help.donations.case.2.title": "Eine Spende lässt sich nicht löschen",
   "help.donations.case.2.cause": "Für die Spende wurde eine Bestätigung ausgestellt.",
-  "help.donations.case.2.fix": "Den Status mit „Auf ‚offen‘ zurücksetzen“ zurückholen, dann ist das Löschen wieder möglich. Eine angehängte Datei wird mitgelöscht.",
+  "help.donations.case.2.fix":
+    "Den Status mit „Auf ‚offen‘ zurücksetzen“ zurückholen, dann ist das Löschen wieder möglich. Eine angehängte Datei wird mitgelöscht.",
   "help.donations.case.3.title": "Der Upload wird abgelehnt",
-  "help.donations.case.3.cause": "Erlaubt sind nur echte PDF-, JPEG- und PNG-Dateien bis 5 MB. Die Endung allein genügt nicht, geprüft wird der Inhalt.",
+  "help.donations.case.3.cause":
+    "Erlaubt sind nur echte PDF-, JPEG- und PNG-Dateien bis 5 MB. Die Endung allein genügt nicht, geprüft wird der Inhalt.",
   "help.donations.case.3.fix": "Die Datei als PDF oder Bild neu speichern und verkleinern.",
   "help.donations.case.4.title": "Die Datei lässt sich nicht öffnen",
-  "help.donations.case.4.cause": "Die Datei liegt nicht mehr im Speicher des Servers, obwohl die Spende einen Anhang anzeigt.",
-  "help.donations.case.4.fix": "Die Datei erneut hochladen und bei der Verwaltung den Speicher (Volume „uploads“) prüfen lassen.",
+  "help.donations.case.4.cause":
+    "Die Datei liegt nicht mehr im Speicher des Servers, obwohl die Spende einen Anhang anzeigt.",
+  "help.donations.case.4.fix":
+    "Die Datei erneut hochladen und bei der Verwaltung den Speicher (Volume „uploads“) prüfen lassen.",
   "help.lending.title": "Verleih: Anfragen, Vorgänge, Rückgabe",
-  "help.lending.card": "Anfragen prüfen, Gegenstände ausgeben und zurücknehmen, Fristen im Blick behalten.",
-  "help.lending.hero": "Im Verleih planst du, wer wann was bekommt. Offene Anfragen und überfällige Rückgaben zeigt dir der Zähler im Menü.",
+  "help.lending.card":
+    "Anfragen prüfen, Gegenstände ausgeben und zurücknehmen, Fristen im Blick behalten.",
+  "help.lending.hero":
+    "Im Verleih planst du, wer wann was bekommt. Offene Anfragen und überfällige Rückgaben zeigt dir der Zähler im Menü.",
   "help.lending.aria.context": "Hilfe zum Verleih",
   "help.lending.rights": "Wer darf was?",
-  "help.lending.rights.intro": "Ohne „Verleih ansehen“ siehst du den Bereich nicht. Zahlungen hängen zusätzlich am Kassenrecht „Verleih“.",
+  "help.lending.rights.intro":
+    "Ohne „Verleih ansehen“ siehst du den Bereich nicht. Zahlungen hängen zusätzlich am Kassenrecht „Verleih“.",
   "help.lending.right.read": "Übersicht und Statistik der Verleihvorgänge ansehen.",
-  "help.lending.right.manage": "Vorgänge anlegen, ausgeben, zurücknehmen, Anfragen genehmigen oder ablehnen.",
+  "help.lending.right.manage":
+    "Vorgänge anlegen, ausgeben, zurücknehmen, Anfragen genehmigen oder ablehnen.",
   "help.lending.flow": "Vom Antrag zur Rückgabe",
-  "help.lending.flow.1": "Freigeben: Beim Gegenstand „Zum Verleih freigeben“ einschalten. Optional Anfragen ohne Login erlauben, dann gibt es einen Link zum Formular.",
-  "help.lending.flow.2": "Anfrage prüfen: Anfragen erscheinen im Verleih mit Status „Angefragt“. Genehmigen legt den Vorgang an, Ablehnen schließt sie mit internem Grund.",
-  "help.lending.flow.3": "Ausgabe: Am Vorgang „Ausgabe“ mit Datum wählen, sobald der Gegenstand übergeben wird.",
+  "help.lending.flow.1":
+    "Freigeben: Beim Gegenstand „Zum Verleih freigeben“ einschalten. Optional Anfragen ohne Login erlauben, dann gibt es einen Link zum Formular.",
+  "help.lending.flow.2":
+    "Anfrage prüfen: Anfragen erscheinen im Verleih mit Status „Angefragt“. Genehmigen legt den Vorgang an, Ablehnen schließt sie mit internem Grund.",
+  "help.lending.flow.3":
+    "Ausgabe: Am Vorgang „Ausgabe“ mit Datum wählen, sobald der Gegenstand übergeben wird.",
   "help.lending.flow.4": "Rücknahme: „Rücknahme“ erfassen. Danach ist der Gegenstand wieder frei.",
   "help.lending.status": "Status eines Vorgangs",
-  "help.lending.status.requested": "Online angefragt, noch nicht entschieden. Das ist noch keine Zusage.",
+  "help.lending.status.requested":
+    "Online angefragt, noch nicht entschieden. Das ist noch keine Zusage.",
   "help.lending.status.planned": "Zeitraum vereinbart, noch nicht ausgegeben.",
   "help.lending.status.active": "Ausgegeben und im vereinbarten Zeitraum.",
   "help.lending.status.overdue": "Das geplante Ende ist vorbei, der Gegenstand ist nicht zurück.",
   "help.lending.status.returned": "Zurückgenommen, der Vorgang ist abgeschlossen.",
   "help.lending.status.rejected": "Anfrage abgelehnt. Der Grund bleibt intern.",
   "help.lending.public": "Anfragen von außen",
-  "help.lending.public.1": "Anfragende brauchen kein Konto. Sie wählen Zeitraum und Menge, nur freie Zeiten sind möglich.",
-  "help.lending.public.2": "Sie bekommen einen persönlichen Statuslink und, wenn eine E-Mail angegeben ist, eine Nachricht zur Entscheidung.",
-  "help.lending.public.3": "Beim Genehmigen prüfst du, ob die Person schon bekannt ist, und kannst Miete und Kaution festlegen.",
-  "help.lending.public.where": "Den Link zum Formular findest du beim Gegenstand unter dem Verleih-Schalter.",
+  "help.lending.public.1":
+    "Anfragende brauchen kein Konto. Sie wählen Zeitraum und Menge, nur freie Zeiten sind möglich.",
+  "help.lending.public.2":
+    "Sie bekommen einen persönlichen Statuslink und, wenn eine E-Mail angegeben ist, eine Nachricht zur Entscheidung.",
+  "help.lending.public.3":
+    "Beim Genehmigen prüfst du, ob die Person schon bekannt ist, und kannst Miete und Kaution festlegen.",
+  "help.lending.public.where":
+    "Den Link zum Formular findest du beim Gegenstand unter dem Verleih-Schalter.",
   "help.lending.trouble": "Der Verleih verhält sich anders als erwartet",
   "help.lending.case.1.title": "„Im gewählten Zeitraum nicht verfügbar“",
-  "help.lending.case.1.cause": "Der Gegenstand ist im Zeitraum schon verplant oder ausgegeben. Bei mehreren Stück zählt die Summe aller Vorgänge.",
-  "help.lending.case.1.fix": "Anderen Zeitraum wählen oder eine geringere Menge. Die Fehlermeldung nennt, ab wann er frei ist.",
+  "help.lending.case.1.cause":
+    "Der Gegenstand ist im Zeitraum schon verplant oder ausgegeben. Bei mehreren Stück zählt die Summe aller Vorgänge.",
+  "help.lending.case.1.fix":
+    "Anderen Zeitraum wählen oder eine geringere Menge. Die Fehlermeldung nennt, ab wann er frei ist.",
   "help.lending.case.2.title": "Ein Gegenstand lässt sich nicht verleihen",
   "help.lending.case.2.cause": "Er ist ausgemustert oder nicht zum Verleih freigegeben.",
-  "help.lending.case.2.fix": "Ausmusterung rückgängig machen. Beim Anlegen eines Vorgangs wird ein Gegenstand sonst automatisch freigegeben.",
+  "help.lending.case.2.fix":
+    "Ausmusterung rückgängig machen. Beim Anlegen eines Vorgangs wird ein Gegenstand sonst automatisch freigegeben.",
   "help.lending.case.3.title": "Der Antragsteller wurde nicht benachrichtigt",
   "help.lending.case.3.cause": "Er hat nur eine Telefonnummer angegeben oder keine E-Mail.",
-  "help.lending.case.3.fix": "Per Telefon Bescheid geben. Der Hinweis nach der Entscheidung nennt den Kontakt. Der Statuslink zeigt den Stand trotzdem.",
+  "help.lending.case.3.fix":
+    "Per Telefon Bescheid geben. Der Hinweis nach der Entscheidung nennt den Kontakt. Der Statuslink zeigt den Stand trotzdem.",
   "help.lending.case.4.title": "Beim Genehmigen fehlen die Felder für Miete und Kaution",
   "help.lending.case.4.cause": "Zahlungen brauchen das Kassenrecht „Verleih“.",
-  "help.lending.case.4.fix": "Das Recht bei der Verwaltung anfragen. Danach legst du die Beträge am Vorgang fest.",
+  "help.lending.case.4.fix":
+    "Das Recht bei der Verwaltung anfragen. Danach legst du die Beträge am Vorgang fest.",
   "help.lending.case.5.title": "Das öffentliche Formular ist nicht erreichbar",
-  "help.lending.case.5.cause": "„Anfragen ohne Login erlauben“ ist am Gegenstand aus, oder er ist ausgemustert.",
+  "help.lending.case.5.cause":
+    "„Anfragen ohne Login erlauben“ ist am Gegenstand aus, oder er ist ausgemustert.",
   "help.lending.case.5.fix": "Beim Gegenstand die Option einschalten und den Link dort kopieren.",
   "help.lending.case.6.title": "Ein Vorgang ist überfällig, obwohl der Gegenstand zurück ist",
-  "help.lending.case.6.cause": "Die Rücknahme wurde nicht erfasst. Überfällig heißt nur: geplantes Ende vorbei, keine Rücknahme.",
+  "help.lending.case.6.cause":
+    "Die Rücknahme wurde nicht erfasst. Überfällig heißt nur: geplantes Ende vorbei, keine Rücknahme.",
   "help.lending.case.6.fix": "Am Vorgang „Rücknahme“ mit dem tatsächlichen Datum erfassen.",
   "help.cash.tips": "Tipps zur Kasse",
   "help.tips.cash.storno.title": "Storno statt Löschen",
-  "help.tips.cash.storno.text": "Gebuchte Einträge bleiben immer erhalten. „Stornieren“ legt eine Gegenbuchung an, so bleibt die Kasse prüfbar.",
+  "help.tips.cash.storno.text":
+    "Gebuchte Einträge bleiben immer erhalten. „Stornieren“ legt eine Gegenbuchung an, so bleibt die Kasse prüfbar.",
   "help.tips.cash.storno.example": "Falscher Betrag gebucht? Stornieren und neu buchen.",
   "help.tips.cash.csv.title": "Kassenjahr als CSV",
-  "help.tips.cash.csv.text": "Im Jahresabschluss exportierst du alle Buchungen eines Jahres für Excel oder den Kassenprüfer.",
+  "help.tips.cash.csv.text":
+    "Im Jahresabschluss exportierst du alle Buchungen eines Jahres für Excel oder den Kassenprüfer.",
   "help.tips.cash.csv.example": "Kassenprüfung steht an? Jahr wählen, CSV laden.",
   "help.tips.cash.print.title": "Jahresabschluss drucken",
-  "help.tips.cash.print.text": "Zusammenfassung oder mit Einzelbuchungen, mit Feldern für die Unterschriften von Kassier und Kassenprüfern.",
+  "help.tips.cash.print.text":
+    "Zusammenfassung oder mit Einzelbuchungen, mit Feldern für die Unterschriften von Kassier und Kassenprüfern.",
   "help.tips.cash.print.example": "Vor der Jahresversammlung ausdrucken und unterschreiben lassen.",
   "admin.permissions.key.membersBankDataRead": "Bankdaten ansehen",
   "admin.permissions.key.membersBankDataWrite": "Bankdaten bearbeiten",
@@ -628,16 +796,23 @@ export const de = {
   "members.birthDate.band.many": "{count} Mitglieder ohne Geburtsdatum.",
   "members.birthDate.band.hint": "Bitte nachtragen.",
   "members.birthDate.band.show": "Anzeigen",
-  "members.birthDate.missingHint": "Ohne Geburtsdatum lassen sich Alter, Altersgruppe und Geburtstage nicht ermitteln. Bitte nachtragen.",
+  "members.birthDate.missingHint":
+    "Ohne Geburtsdatum lassen sich Alter, Altersgruppe und Geburtstage nicht ermitteln. Bitte nachtragen.",
   "members.assignment.fromMissing": "Datum fehlt",
-  "members.assignment.fromMissingHint": "Ohne Von-Datum gilt die Zuweisung als seit jeher bestehend",
+  "members.assignment.fromMissingHint":
+    "Ohne Von-Datum gilt die Zuweisung als seit jeher bestehend",
   "members.error.duplicateRole": "Funktion „{role}“ ist mehrfach offen zugewiesen.",
   "members.delete.confirmTitle": "Mitglied endgültig löschen?",
-  "members.delete.confirmBody": "{name} wird inklusive aller Personendaten (Name, Adresse, Kontaktdaten) unwiderruflich gelöscht. Funktionszuweisungen werden mitgelöscht.",
-  "members.delete.blockedDonor": "Person hat noch ein Spenderprofil — dieses muss zuerst separat behandelt werden.",
-  "members.delete.blockedLoan": "Person hat noch Verleihvorgänge — diese müssen zuerst gelöscht werden.",
-  "members.delete.blockedApplication": "Person ist noch mit einem Antrag verknüpft — dieser muss zuerst separat behandelt werden.",
-  "members.delete.hintInventory": "{count} zugeordnete(s) PSA-Gegenstand/Gegenstände werden dabei automatisch freigegeben.",
+  "members.delete.confirmBody":
+    "{name} wird inklusive aller Personendaten (Name, Adresse, Kontaktdaten) unwiderruflich gelöscht. Funktionszuweisungen werden mitgelöscht.",
+  "members.delete.blockedDonor":
+    "Person hat noch ein Spenderprofil — dieses muss zuerst separat behandelt werden.",
+  "members.delete.blockedLoan":
+    "Person hat noch Verleihvorgänge — diese müssen zuerst gelöscht werden.",
+  "members.delete.blockedApplication":
+    "Person ist noch mit einem Antrag verknüpft — dieser muss zuerst separat behandelt werden.",
+  "members.delete.hintInventory":
+    "{count} zugeordnete(s) PSA-Gegenstand/Gegenstände werden dabei automatisch freigegeben.",
 
   // ── Donations ────────────────────────────────────────────────────────────────
   "donations.title": "Spenden",
@@ -667,12 +842,15 @@ export const de = {
   "donations.table.receiptNotRequired": "Nicht erforderlich",
   "donations.receiptStatus.heading": "Zuwendungsbestätigung",
   "donations.receiptStatus.markNotRequired": "Als nicht erforderlich markieren",
-  "donations.receiptStatus.markNotRequiredHint": "Für diese Spende wird keine Bestätigung ausgestellt.",
-  "donations.receiptStatus.reopenHint": "Die Spende gilt wieder als offen und kann bestätigt werden.",
+  "donations.receiptStatus.markNotRequiredHint":
+    "Für diese Spende wird keine Bestätigung ausgestellt.",
+  "donations.receiptStatus.reopenHint":
+    "Die Spende gilt wieder als offen und kann bestätigt werden.",
   "donations.receiptStatus.revokeHint": "Setzt den Status von „ausgestellt“ zurück auf „offen“.",
   "donations.receiptStatus.reopen": "Wieder auf offen setzen",
   "donations.receiptStatus.revoke": "Auf „offen“ zurücksetzen",
-  "donations.receiptStatus.revokeConfirm": "Bereits ausgegebene Bestätigungen werden dadurch nicht ungültig.",
+  "donations.receiptStatus.revokeConfirm":
+    "Bereits ausgegebene Bestätigungen werden dadurch nicht ungültig.",
   "donations.flash.statusChanged": "Status der Bestätigung geändert.",
   "donations.flash.statusInvalid": "Dieser Statuswechsel ist nicht möglich.",
   "donations.receipt.previewTitle": "Folgende Angaben werden aufgedruckt",
@@ -687,8 +865,10 @@ export const de = {
   "donations.receipt.addressMissing": "Die Adresse des Spenders ist unvollständig.",
   "donations.receipt.addressMissingLink": "Person bearbeiten →",
   "donations.receipt.generate": "XML erzeugen und als ausgestellt markieren",
-  "donations.receipt.generateHint": "Lädt die XML-Datei herunter und setzt die Spende auf „ausgestellt“.",
-  "donations.receipt.downloadHint": "Lädt die XML-Datei erneut herunter. Der Status bleibt unverändert.",
+  "donations.receipt.generateHint":
+    "Lädt die XML-Datei herunter und setzt die Spende auf „ausgestellt“.",
+  "donations.receipt.downloadHint":
+    "Lädt die XML-Datei erneut herunter. Der Status bleibt unverändert.",
   "donations.form.amount": "Betrag (€)",
   "donations.form.date": "Datum",
   "donations.form.type": "Spendenart",
@@ -697,18 +877,21 @@ export const de = {
   "donations.form.typeNone": "Keine Angabe",
   "donations.form.purpose": "Verwendungszweck / Notiz",
   "donations.form.donor": "Spender suchen",
-  "donations.form.duplicateWarning": "Ein Mitglied oder Spender mit diesem Namen existiert bereits. Bitte oben über die Suche auswählen.",
+  "donations.form.duplicateWarning":
+    "Ein Mitglied oder Spender mit diesem Namen existiert bereits. Bitte oben über die Suche auswählen.",
   "donations.form.duplicateConfirm": "Trotzdem als neue Person anlegen",
   "donations.form.donorSearchPlaceholder": "Name eingeben, um bestehende Person zu suchen …",
   "donations.form.donorNoMatch": "Keine Übereinstimmung? Neue Person anlegen",
-  "donations.form.donorSelectedHint": "Adressdaten werden bei Bedarf ergänzt oder korrigiert und beim Spender gespeichert.",
+  "donations.form.donorSelectedHint":
+    "Adressdaten werden bei Bedarf ergänzt oder korrigiert und beim Spender gespeichert.",
   "donations.error.donorRequired": "Bitte einen Spender auswählen oder neu anlegen.",
   "donations.file.title": "Anhang",
   "donations.file.hint": "PDF, JPEG oder PNG · höchstens 5 MB",
   "donations.file.info": "Angehängt: {size}, hochgeladen am {date}",
   "donations.file.name": "Zuwendungsbestätigung",
   "donations.file.drop": "Datei hierher ziehen oder auswählen",
-  "donations.file.immediate": "Wird sofort gespeichert, unabhängig vom Speichern der Spende. Ein neuer Upload ersetzt die vorhandene Datei.",
+  "donations.file.immediate":
+    "Wird sofort gespeichert, unabhängig vom Speichern der Spende. Ein neuer Upload ersetzt die vorhandene Datei.",
   "donations.file.empty": "Noch keine Datei angehängt.",
   "donations.file.addLink": "Datei hinzufügen",
   "donations.file.upload": "Hochladen",
@@ -725,7 +908,8 @@ export const de = {
   "donations.file.failed": "Die Datei konnte nicht gespeichert werden.",
   "donations.flash.created": "Spende erfasst.",
   "donations.flash.saved": "Spende gespeichert.",
-  "donations.flash.deleteBlocked": "Für diese Spende wurde eine Bestätigung ausgestellt und sie kann nicht gelöscht werden.",
+  "donations.flash.deleteBlocked":
+    "Für diese Spende wurde eine Bestätigung ausgestellt und sie kann nicht gelöscht werden.",
   "donations.flash.deleted": "Spende gelöscht.",
   "donations.warn.receiptIssued": "Für diese Spende wurde bereits eine Bestätigung ausgestellt.",
   "donations.receipt.issuedBy": "(ausgestellt von {name} am {date})",
@@ -734,13 +918,15 @@ export const de = {
   "donations.receipt.title": "Zuwendungsbestätigung",
   "donations.receipt.download": "XML erneut herunterladen",
   "donations.receipt.blockedTitle": "Organisationsdaten unvollständig",
-  "donations.receipt.blockedBody": "Bitte ergänzen Sie die Organisationsdaten, um Zuwendungsbestätigungen ausstellen zu können.",
+  "donations.receipt.blockedBody":
+    "Bitte ergänzen Sie die Organisationsdaten, um Zuwendungsbestätigungen ausstellen zu können.",
   "donations.receipt.blockedMissing": "Es fehlen:",
   "donations.receipt.blockedContactAdmin": "Bitte an die Organisationsverwaltung wenden.",
   "donations.receipt.summaryDonor": "Spender",
   "donations.receipt.summaryAmount": "Betrag",
   "donations.receipt.summaryDate": "Datum",
-  "donations.receipt.explanation": "Diese XML-Datei enthält die Daten der Spende nach dem Schema der Bundesfinanzverwaltung. Importieren Sie sie im amtlichen Formular (Muster 034122), um die unterschriftsreife Zuwendungsbestätigung zu erhalten.",
+  "donations.receipt.explanation":
+    "Diese XML-Datei enthält die Daten der Spende nach dem Schema der Bundesfinanzverwaltung. Importieren Sie sie im amtlichen Formular (Muster 034122), um die unterschriftsreife Zuwendungsbestätigung zu erhalten.",
   "donations.receipt.officialFormLink": "Amtliches Formular öffnen (Bundesfinanzverwaltung) →",
 
   // ── Donors ───────────────────────────────────────────────────────────────────
@@ -750,7 +936,8 @@ export const de = {
   "donors.table.firstName": "Vorname",
   "donors.table.address": "Adresse",
   "donors.table.companyName": "Firma",
-  "donors.form.nameHint": "Vor- und Nachname sind Pflicht, außer eine Firma ist angegeben (dann Ansprechpartner, optional).",
+  "donors.form.nameHint":
+    "Vor- und Nachname sind Pflicht, außer eine Firma ist angegeben (dann Ansprechpartner, optional).",
   "donors.form.companyName": "Firma (optional)",
   "donors.table.empty": "Keine Spender gefunden.",
   "donors.table.count": "{count} Spender",
@@ -789,7 +976,8 @@ export const de = {
   "admin.users.confirmDelete.title": "Benutzer löschen?",
   "admin.users.confirmDelete.body": "{name} ({email}) wird unwiderruflich gelöscht.",
   "admin.users.confirmDeactivate.title": "Benutzer deaktivieren?",
-  "admin.users.confirmDeactivate.body": "{name} wird deaktiviert. Aktive Sitzungen werden sofort beendet.",
+  "admin.users.confirmDeactivate.body":
+    "{name} wird deaktiviert. Aktive Sitzungen werden sofort beendet.",
   "admin.users.cannotDeactivateSelf": "Du kannst deinen eigenen Account nicht deaktivieren",
   "admin.users.modal.roleSearchPlaceholder": "Rolle suchen …",
   "admin.users.modal.roleDetails": "Details",
@@ -799,11 +987,13 @@ export const de = {
   "admin.users.modal.nameLabel": "Name",
   "admin.users.modal.emailLabel": "E-Mail",
   "admin.users.modal.personLabel": "Person",
-  "admin.users.modal.personHint": "Optional: verknüpft den Login mit einer Person (z. B. für Vorbelegungen).",
+  "admin.users.modal.personHint":
+    "Optional: verknüpft den Login mit einer Person (z. B. für Vorbelegungen).",
   "admin.users.modal.personSearchPlaceholder": "Person suchen …",
   "admin.users.modal.personSuggestions": "Vorschläge",
   "admin.users.modal.roleLabel": "Rollen",
-  "admin.users.modal.emailOidcLocked": "Die E-Mail stammt aus der OIDC-Anmeldung und kann nicht geändert werden.",
+  "admin.users.modal.emailOidcLocked":
+    "Die E-Mail stammt aus der OIDC-Anmeldung und kann nicht geändert werden.",
   "admin.users.modal.effectivePermissions": "Effektive Berechtigungen",
   "admin.users.flash.created": "Benutzer „{name}“ angelegt.",
   "admin.users.flash.saved": "Benutzer gespeichert.",
@@ -828,7 +1018,8 @@ export const de = {
   "admin.permissions.modal.edit": "Rolle bearbeiten",
   "admin.permissions.modal.nameLabel": "Anzeigename",
   "admin.permissions.readOnlyHint": "nicht änderbar",
-  "admin.permissions.modal.nameLocked": "Anzeigename kann nicht mehr geändert werden, da bereits Zuweisungen existieren.",
+  "admin.permissions.modal.nameLocked":
+    "Anzeigename kann nicht mehr geändert werden, da bereits Zuweisungen existieren.",
   "admin.permissions.modal.permissionsLabel": "Berechtigungen",
   "admin.permissions.modal.descriptionLabel": "Beschreibung",
   "admin.permissions.modal.selectAllInGroup": "Alle",
@@ -837,7 +1028,8 @@ export const de = {
   "admin.permissions.flash.deleted": "Rolle „{name}“ gelöscht.",
   "admin.permissions.flash.requiredName": "Anzeigename ist Pflichtfeld.",
   "admin.permissions.flash.protected": "Systemrollen können nicht gelöscht werden.",
-  "admin.permissions.flash.hasAssignments": "Rolle hat bestehende Zuweisungen und kann nicht gelöscht werden.",
+  "admin.permissions.flash.hasAssignments":
+    "Rolle hat bestehende Zuweisungen und kann nicht gelöscht werden.",
   "admin.permissions.key.membersRead": "Mitglieder ansehen",
   "admin.permissions.key.membersWrite": "Mitglieder anlegen und bearbeiten",
   "admin.permissions.key.membersDelete": "Mitglieder endgültig löschen",
@@ -901,7 +1093,8 @@ export const de = {
   "admin.permissions.modal.selectNoneInGroup": "Keine",
   "admin.permissions.table.people": "Personen",
   "admin.permissions.view.people": "Personen mit dieser Rolle",
-  "admin.permissions.view.scopeHint": "Mitgliederrechte gelten nur für Mitglieder mit Status: {statuses}.",
+  "admin.permissions.view.scopeHint":
+    "Mitgliederrechte gelten nur für Mitglieder mit Status: {statuses}.",
   "admin.permissions.noResults": "Keine Rolle gefunden.",
   "admin.permissions.resource.import": "Import",
   "admin.permissions.resource.mail": "E-Mail",
@@ -929,7 +1122,8 @@ export const de = {
   "admin.roles.modal.create": "Neue Funktion",
   "admin.roles.modal.edit": "Funktion bearbeiten",
   "admin.roles.modal.nameLabel": "Anzeigename",
-  "admin.roles.modal.nameLocked": "Anzeigename kann nicht mehr geändert werden, da bereits Zuweisungen existieren.",
+  "admin.roles.modal.nameLocked":
+    "Anzeigename kann nicht mehr geändert werden, da bereits Zuweisungen existieren.",
   "admin.roles.modal.grantsActive": "Verleiht aktiven Status",
   "admin.roles.flash.created": "Funktion „{title}“ angelegt.",
   "admin.roles.flash.saved": "Funktion gespeichert.",
@@ -940,7 +1134,8 @@ export const de = {
   "admin.roles.flash.flagNotAllowed": "Der Typ „{type}“ erlaubt keine aktiv machenden Funktionen.",
   "admin.roles.type.label": "Typ",
   "admin.roles.type.flagNotAllowed": "Dieser Typ erlaubt keinen aktiven Status.",
-  "admin.roles.modal.affected": "Betrifft {count} Mitglied(er) mit offener Zuordnung: der Status ändert sich sofort.",
+  "admin.roles.modal.affected":
+    "Betrifft {count} Mitglied(er) mit offener Zuordnung: der Status ändert sich sofort.",
   "admin.roles.moveUp": "Nach oben",
   "admin.roles.moveDown": "Nach unten",
   "admin.roleTypes.title": "Funktionstypen",
@@ -950,7 +1145,8 @@ export const de = {
   "admin.roleTypes.table.description": "Beschreibung",
   "admin.roleTypes.table.allowsActive": "Aktiv erlaubt",
   "admin.roleTypes.table.allowsActiveLong": "Erlaubt aktiven Status",
-  "admin.roleTypes.lockedHint": "Nicht abschaltbar: {count} Funktion(en) machen aktiv. Entferne dort zuerst „aktiv machend“.",
+  "admin.roleTypes.lockedHint":
+    "Nicht abschaltbar: {count} Funktion(en) machen aktiv. Entferne dort zuerst „aktiv machend“.",
   "admin.roleTypes.confirmDelete.title": "Funktionstyp löschen?",
   "admin.roleTypes.confirmDelete.body": "{name} wird dauerhaft gelöscht.",
   "admin.roleTypes.cannotDelete.protected": "Systemtyp, kann nicht gelöscht werden",
@@ -962,7 +1158,8 @@ export const de = {
   "admin.roleTypes.flash.flaggedRolesTitle": "Erlaubnis kann nicht entfernt werden",
   "admin.roleTypes.flash.notEmpty": "Verschiebe oder lösche zuerst diese Funktionen:",
   "admin.roleTypes.flash.notEmptyTitle": "Funktionstyp kann nicht gelöscht werden",
-  "admin.roles.flash.hasAssignments": "Funktion hat bestehende Zuweisungen und kann nicht gelöscht werden.",
+  "admin.roles.flash.hasAssignments":
+    "Funktion hat bestehende Zuweisungen und kann nicht gelöscht werden.",
 
   // ── Admin – Anniversaries ────────────────────────────────────────────────────
   "admin.anniversaries.title": "Jubiläen",
@@ -992,26 +1189,34 @@ export const de = {
   "admin.config.table.variable": "Variable",
   "admin.config.table.value": "Wert",
   "admin.config.desc.ORG_NAME": "Name der Organisation, wird in der App angezeigt.",
-  "admin.config.desc.CHILDREN_AGE_LIMIT": "Altersgrenze in Jahren für die Kinderfeuerwehr-Zuordnung (muss < YOUTH_AGE_LIMIT).",
-  "admin.config.desc.ACTIVE_AGE_LIMIT": "Altersgrenze in Jahren, ab der ein Mitglied nicht mehr aktiv, sondern passiv bzw. fördernd ist.",
+  "admin.config.desc.CHILDREN_AGE_LIMIT":
+    "Altersgrenze in Jahren für die Kinderfeuerwehr-Zuordnung (muss < YOUTH_AGE_LIMIT).",
+  "admin.config.desc.ACTIVE_AGE_LIMIT":
+    "Altersgrenze in Jahren, ab der ein Mitglied nicht mehr aktiv, sondern passiv bzw. fördernd ist.",
   "admin.config.desc.YOUTH_AGE_LIMIT": "Altersgrenze in Jahren für die Jugend-Zuordnung.",
   "admin.config.desc.ANNIVERSARY_CUTOFF": "Stichtag (MM-TT) für die Jubiläumsberechnung.",
   "admin.config.desc.APP_TIMEZONE": "Feste Zeitzone (IANA-Name) für Termine.",
-  "admin.config.desc.EVENTS_PUBLIC_INDEXING": "Öffentliche Terminseite darf von Suchmaschinen indexiert werden.",
+  "admin.config.desc.EVENTS_PUBLIC_INDEXING":
+    "Öffentliche Terminseite darf von Suchmaschinen indexiert werden.",
   "admin.config.desc.SESSION_LIFETIME": "Gültigkeitsdauer einer Anmeldung (z.B. 7d, 24h).",
   "admin.config.desc.ADMIN_PASSWORD_MIN_LENGTH": "Mindestlänge für Admin-Passwörter.",
-  "admin.config.desc.CAP_API_ENDPOINT": "Cap-Endpunkt inkl. Site-Key für den Bot-Schutz öffentlicher Formulare (leer = Bot-Schutz: aus).",
-  "admin.config.desc.CAP_SECRET": "Secret des Cap-Servers für die serverseitige Prüfung (maskiert).",
-  "admin.config.desc.SMTP_HOST": "SMTP-Server für E-Mail-Benachrichtigungen (leer = Versand deaktiviert).",
+  "admin.config.desc.CAP_API_ENDPOINT":
+    "Cap-Endpunkt inkl. Site-Key für den Bot-Schutz öffentlicher Formulare (leer = Bot-Schutz: aus).",
+  "admin.config.desc.CAP_SECRET":
+    "Secret des Cap-Servers für die serverseitige Prüfung (maskiert).",
+  "admin.config.desc.SMTP_HOST":
+    "SMTP-Server für E-Mail-Benachrichtigungen (leer = Versand deaktiviert).",
   "admin.config.desc.SMTP_FROM": "Absenderadresse für E-Mail-Benachrichtigungen.",
-  "admin.config.desc.ERROR_TRACKER_URL": "Link zu den Fehlerberichten (leer = keine Fehlerberichte eingerichtet).",
+  "admin.config.desc.ERROR_TRACKER_URL":
+    "Link zu den Fehlerberichten (leer = keine Fehlerberichte eingerichtet).",
 
   // ── Admin – Org-Config ───────────────────────────────────────────────────────
   "admin.orgConfig.title": "Organisation",
   "admin.orgConfig.section.address": "Adresse",
   "admin.orgConfig.section.tax": "Steuerdaten",
   "admin.orgConfig.field.orgName": "Rechtsname",
-  "admin.orgConfig.field.orgName.desc": "Rechtsname des Vereins für Dokumente (z. B. mit „e.V.“ Suffix).",
+  "admin.orgConfig.field.orgName.desc":
+    "Rechtsname des Vereins für Dokumente (z. B. mit „e.V.“ Suffix).",
   "admin.orgConfig.field.orgStreet": "Straße",
   "admin.orgConfig.field.orgHouseNumber": "Hausnummer",
   "admin.orgConfig.field.orgZip": "Postleitzahl",
@@ -1023,31 +1228,41 @@ export const de = {
   "admin.orgConfig.field.taxAssessmentPeriodTo": "Veranlagungszeitraum bis",
   "admin.orgConfig.field.charitablePurpose": "Begünstigter Zweck (Satzungszweck)",
   "admin.orgConfig.section.applications": "Digitale Anträge",
-  "admin.orgConfig.field.notificationEmail": "Benachrichtigungs-E-Mail für eingehende Anträge und Anfragen",
+  "admin.orgConfig.field.notificationEmail":
+    "Benachrichtigungs-E-Mail für eingehende Anträge und Anfragen",
   "admin.orgConfig.field.orgContactEmail": "Kontakt-E-Mail",
-  "admin.orgConfig.field.orgRepresentative": "Vertretungsberechtigte Person (z. B. 1. Vorsitzende/r)",
+  "admin.orgConfig.field.orgRepresentative":
+    "Vertretungsberechtigte Person (z. B. 1. Vorsitzende/r)",
   "admin.orgConfig.field.orgRegisterCourt": "Registergericht",
   "admin.orgConfig.field.orgRegisterNumber": "Registernummer",
   "admin.orgConfig.field.orgContactPhone": "Kontakt-Telefon",
   "admin.orgConfig.field.orgPrivacyUrl": "Link zur Datenschutzerklärung",
   "admin.orgConfig.field.orgPrivacyText": "Eigene Datenschutzerklärung",
   "organisation.placeholder.orgPrivacyUrl": "https://example.org/datenschutz",
-  "organisation.notify.toggle": "Separate E-Mail-Adresse zur Benachrichtigung über eingehende Anträge und Anfragen nutzen",
+  "organisation.notify.toggle":
+    "Separate E-Mail-Adresse zur Benachrichtigung über eingehende Anträge und Anfragen nutzen",
   "organisation.privacy.none": "Keine",
-  "organisation.privacy.noneHint": "Im Antragsformular wird kein Link zur Datenschutzerklärung angezeigt.",
+  "organisation.privacy.noneHint":
+    "Im Antragsformular wird kein Link zur Datenschutzerklärung angezeigt.",
   "organisation.privacy.url": "Externer Link",
-  "organisation.privacy.urlHint": "Das Antragsformular verlinkt auf die Datenschutzerklärung auf eurer Website. Ein zuvor gespeicherter eigener Text bleibt erhalten, wird aber nicht angezeigt.",
+  "organisation.privacy.urlHint":
+    "Das Antragsformular verlinkt auf die Datenschutzerklärung auf eurer Website. Ein zuvor gespeicherter eigener Text bleibt erhalten, wird aber nicht angezeigt.",
   "organisation.privacy.text": "Eigener Text",
-  "organisation.privacy.textHint": "Der Text wird unter /datenschutz veröffentlicht und im Antragsformular verlinkt. Ein zuvor gespeicherter Link bleibt erhalten, wird aber nicht angezeigt.",
+  "organisation.privacy.textHint":
+    "Der Text wird unter /datenschutz veröffentlicht und im Antragsformular verlinkt. Ein zuvor gespeicherter Link bleibt erhalten, wird aber nicht angezeigt.",
   "organisation.privacy.preview": "Vorschau öffnen",
-  "organisation.privacy.previewHint": "Zeigt den zuletzt gespeicherten Stand in neuem Tab – ungespeicherte Änderungen fehlen.",
-  "admin.orgConfig.flash.privacyUrlInvalid": "Der Link zur Datenschutzerklärung muss eine gültige Adresse mit https:// sein.",
-  "admin.orgConfig.flash.privacyTextEmpty": "Bitte einen Text zur Datenschutzerklärung eingeben oder eine andere Option wählen.",
+  "organisation.privacy.previewHint":
+    "Zeigt den zuletzt gespeicherten Stand in neuem Tab – ungespeicherte Änderungen fehlen.",
+  "admin.orgConfig.flash.privacyUrlInvalid":
+    "Der Link zur Datenschutzerklärung muss eine gültige Adresse mit https:// sein.",
+  "admin.orgConfig.flash.privacyTextEmpty":
+    "Bitte einen Text zur Datenschutzerklärung eingeben oder eine andere Option wählen.",
   "impressum.title": "Impressum",
   "impressum.represented": "Vertreten durch",
   "impressum.register": "Registereintrag",
   "impressum.contact": "Kontakt",
-  "impressum.adminHint": "Das Impressum ist unvollständig. Öffentliche Seiten brauchen es (§\u00a05\u00a0DDG).",
+  "impressum.adminHint":
+    "Das Impressum ist unvollständig. Öffentliche Seiten brauchen es (§\u00a05\u00a0DDG).",
   "impressum.adminHintLink": "Impressum ergänzen",
   "public.footer.impressum": "Impressum",
   "public.footer.privacy": "Datenschutz",
@@ -1056,11 +1271,13 @@ export const de = {
   "organisation.placeholder.taxExemptionNumber": "z. B. 143/123/12345",
   "organisation.placeholder.periodFrom": "z. B. 2022",
   "organisation.placeholder.periodTo": "z. B. 2024",
-  "organisation.hint.contactEmail": "Wird im Impressum veröffentlicht und zur Benachrichtigung über eingehende Anträge und Anfragen genutzt, solange keine separate Adresse hinterlegt ist.",
-  "organisation.hint.period": "Jahre, auf die sich der Freistellungsbescheid bezieht (vierstellig, z. B. 2022 bis 2024).",
+  "organisation.hint.contactEmail":
+    "Wird im Impressum veröffentlicht und zur Benachrichtigung über eingehende Anträge und Anfragen genutzt, solange keine separate Adresse hinterlegt ist.",
+  "organisation.hint.period":
+    "Jahre, auf die sich der Freistellungsbescheid bezieht (vierstellig, z. B. 2022 bis 2024).",
   "admin.orgConfig.flash.saved": "Organisationsdaten gespeichert.",
-  "admin.orgConfig.flash.invalidPeriod": "Veranlagungszeitraum bis muss nach Veranlagungszeitraum von liegen.",
-
+  "admin.orgConfig.flash.invalidPeriod":
+    "Veranlagungszeitraum bis muss nach Veranlagungszeitraum von liegen.",
 
   // ── Months ───────────────────────────────────────────────────────────────────
   "month.january": "Januar",
@@ -1111,7 +1328,8 @@ export const de = {
   "filter.quick.unit.Ycal": "Kalenderjahre",
   "filter.quick.unit1.YC": "Ehrungsjahr",
   "filter.quick.unit.YC": "Ehrungsjahre",
-  "filter.quick.relHint": "Ganze Zeiträume, nicht ab heute: z. B. „Nächste 2 Monate“ = laufender plus nächster Monat.",
+  "filter.quick.relHint":
+    "Ganze Zeiträume, nicht ab heute: z. B. „Nächste 2 Monate“ = laufender plus nächster Monat.",
   "filter.quick.direction": "Richtung",
   "filter.quick.dir.past": "Letzte",
   "filter.quick.dir.future": "Nächste",
@@ -1138,7 +1356,8 @@ export const de = {
   "anniversaries.event.birthday": "Geburtstag",
   "anniversaries.event.yearsDisplay": "{years} Jahre",
   "anniversaries.event.yearsWithTitle": "{title} · {years} Jahre",
-  "anniversaries.export.subtitle": "Datum, Name, Status, Ereignistyp, Jahre und Jubiläumstitel sind immer enthalten.",
+  "anniversaries.export.subtitle":
+    "Datum, Name, Status, Ereignistyp, Jahre und Jubiläumstitel sind immer enthalten.",
   "anniversaries.export.contact": "Kontaktdaten",
   "anniversaries.export.contactHint": "(Telefon, E-Mail)",
   "anniversaries.export.address": "Adressdaten",
@@ -1153,13 +1372,15 @@ export const de = {
   // ── Login ─────────────────────────────────────────────────────────────────────
   "login.title": "Anmelden",
   "login.oidcButton": "Anmelden",
-  "login.error.unknownUser": "Ihr Konto ist nicht für die Anmeldung freigeschaltet. Bitte wenden Sie sich an einen Administrator.",
+  "login.error.unknownUser":
+    "Ihr Konto ist nicht für die Anmeldung freigeschaltet. Bitte wenden Sie sich an einen Administrator.",
   "login.error.disabled": "Ihr Konto wurde deaktiviert.",
   "login.admin.title": "Admin-Anmeldung",
   "login.admin.username": "Benutzername",
   "login.admin.password": "Passwort",
   "login.admin.submit": "Anmelden",
-  "login.admin.error.tooManyAttempts": "Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.",
+  "login.admin.error.tooManyAttempts":
+    "Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.",
   "login.admin.error.invalidCredentials": "Ungültige Anmeldedaten.",
 
   // ── Apply (public forms) ──────────────────────────────────────────────────────
@@ -1181,11 +1402,15 @@ export const de = {
   "cap.lang": "de",
   "cap.label": "Bot-Schutz",
   "cap.hint": "Bitte bestätigen Sie vor dem Absenden, dass Sie kein Bot sind.",
-  "cap.error.pending": "Bitte bestätigen Sie zuerst die Bot-Prüfung (Haken setzen und kurz warten).",
+  "cap.error.pending":
+    "Bitte bestätigen Sie zuerst die Bot-Prüfung (Haken setzen und kurz warten).",
   "cap.noscript": "Zum Absenden wird JavaScript benötigt (Bot-Schutz).",
-  "cap.error.invalid": "Die Bot-Prüfung ist fehlgeschlagen. Bitte warten Sie, bis sie abgeschlossen ist, und senden Sie erneut ab.",
-  "cap.error.unavailable": "Die Bot-Prüfung ist derzeit nicht erreichbar. Bitte versuchen Sie es später erneut oder nehmen Sie direkt Kontakt mit uns auf.",
-  "apply.error.rateLimited": "Zu viele Anfragen von dieser Verbindung. Bitte versuchen Sie es später erneut.",
+  "cap.error.invalid":
+    "Die Bot-Prüfung ist fehlgeschlagen. Bitte warten Sie, bis sie abgeschlossen ist, und senden Sie erneut ab.",
+  "cap.error.unavailable":
+    "Die Bot-Prüfung ist derzeit nicht erreichbar. Bitte versuchen Sie es später erneut oder nehmen Sie direkt Kontakt mit uns auf.",
+  "apply.error.rateLimited":
+    "Zu viele Anfragen von dieser Verbindung. Bitte versuchen Sie es später erneut.",
   "apply.youth.guardian.title": "Erziehungsberechtigte/r {index}",
   "apply.youth.guardian.firstName": "Vorname *",
   "apply.youth.guardian.lastName": "Nachname *",
@@ -1193,8 +1418,10 @@ export const de = {
   "apply.youth.guardian.phone": "Telefon",
   "apply.youth.guardian.add": "Erziehungsberechtigte/n hinzufügen",
   "apply.youth.guardian.remove": "Entfernen",
-  "apply.youth.consent": "Ich bin damit einverstanden, dass die Daten meines Kindes zur Bearbeitung dieses Antrags gespeichert werden.",
-  "apply.youth.error.guardianContactRequired": "Bitte E-Mail oder Telefon der/des Erziehungsberechtigten angeben.",
+  "apply.youth.consent":
+    "Ich bin damit einverstanden, dass die Daten meines Kindes zur Bearbeitung dieses Antrags gespeichert werden.",
+  "apply.youth.error.guardianContactRequired":
+    "Bitte E-Mail oder Telefon der/des Erziehungsberechtigten angeben.",
   "apply.youth.error.consentRequired": "Einverständnis ist erforderlich.",
   "lend.error.invalidEmail": "Bitte eine gültige E-Mail-Adresse angeben.",
   "lend.error.invalidPhone": "Bitte eine gültige Telefonnummer angeben.",
@@ -1207,15 +1434,18 @@ export const de = {
   "lend.error.quantity": "Menge zwischen 1 und {max} wählen.",
   "lend.form.publicBadge": "öffentlich",
   "lend.form.publicRequestable": "Anfragen ohne Login erlauben",
-  "lend.form.publicRequestableHint": "Jeder mit dem Link kann den Gegenstand anfragen. Du entscheidest danach, ob er verliehen wird.",
+  "lend.form.publicRequestableHint":
+    "Jeder mit dem Link kann den Gegenstand anfragen. Du entscheidest danach, ob er verliehen wird.",
   "lend.form.publicDescription": "Beschreibung für Anfragende",
-  "lend.form.publicDescriptionHint": "Preis, Zustand, Hinweise zur Nutzung – wird auf der öffentlichen Anfrageseite angezeigt.",
+  "lend.form.publicDescriptionHint":
+    "Preis, Zustand, Hinweise zur Nutzung – wird auf der öffentlichen Anfrageseite angezeigt.",
   "lend.form.publicDescriptionTooLong": "Die Beschreibung ist zu lang (maximal 5000 Zeichen).",
   "lend.form.requestLink": "Link zum Anfrageformular",
   "lend.form.maxRequestQuantity": "Höchstmenge pro Anfrage",
   "lend.form.maxRequestQuantityHint": "So viele Stück können auf einmal angefragt werden.",
   "lend.form.timesRequired": "Uhrzeit bei Anfragen verlangen",
-  "lend.form.timesRequiredHint": "Anfragende müssen zusätzlich zum Datum Abhol- und Rückgabezeit angeben.",
+  "lend.form.timesRequiredHint":
+    "Anfragende müssen zusätzlich zum Datum Abhol- und Rückgabezeit angeben.",
   "lend.title": "Anfrage: {name}",
   "lend.form.plannedFrom": "Von",
   "lend.form.plannedTo": "Bis",
@@ -1236,11 +1466,15 @@ export const de = {
   "lend.success.body": "Vielen Dank, deine Anfrage ist eingegangen.",
   "lend.status.link": "Status ansehen",
   "lend.status.title": "Status der Anfrage",
-  "lend.status.text.open": "Deine Anfrage ist eingegangen und wird geprüft. Das ist noch keine Zusage – du erfährst hier, sobald entschieden ist.",
-  "lend.status.text.approved": "Deine Anfrage wurde genehmigt. Bitte stimme die Übergabe mit dem Verein ab.",
-  "lend.status.text.rejected": "Deine Anfrage wurde leider abgelehnt. Bei Fragen melde dich beim Verein.",
+  "lend.status.text.open":
+    "Deine Anfrage ist eingegangen und wird geprüft. Das ist noch keine Zusage – du erfährst hier, sobald entschieden ist.",
+  "lend.status.text.approved":
+    "Deine Anfrage wurde genehmigt. Bitte stimme die Übergabe mit dem Verein ab.",
+  "lend.status.text.rejected":
+    "Deine Anfrage wurde leider abgelehnt. Bei Fragen melde dich beim Verein.",
   "lend.status.link.title": "Dein persönlicher Link zu dieser Seite",
-  "lend.status.link.hint": "Speichere ihn, um den Stand deiner Anfrage jederzeit wieder aufzurufen.",
+  "lend.status.link.hint":
+    "Speichere ihn, um den Stand deiner Anfrage jederzeit wieder aufzurufen.",
   "lend.status.submittedAt": "Eingereicht am",
   "lend.status.status": "Status",
   "lend.status.reviewedAt": "Entschieden am",
@@ -1266,7 +1500,8 @@ export const de = {
   "lend.requests.flash.rejectedNoMail": "Anfrage abgelehnt. Keine E-Mail versendet ({contact}).",
   "contact.title": "Kontakt",
   "apply.success.title": "Antrag eingegangen",
-  "apply.success.next": "Der Vorstand prüft Ihren Antrag und meldet sich über die angegebenen Kontaktdaten.",
+  "apply.success.next":
+    "Der Vorstand prüft Ihren Antrag und meldet sich über die angegebenen Kontaktdaten.",
   "apply.success.contactHint": "Fragen? Melden Sie sich gern bei uns.",
   "apply.youth.error.guardiansRequired": "Bitte mindestens einen Erziehungsberechtigten angeben.",
   "lend.section.applicant": "Ihre Angaben",
@@ -1299,16 +1534,23 @@ export const de = {
   "applications.detail.rejectedReason": "Ablehnungsgrund",
   "applications.duplicate.isMember": "Bereits Mitglied",
   "applications.duplicate.hasOpenApplication": "Offener Antrag vorhanden",
-  "applications.duplicate.statusArchived": "Der gefundene Mitglieds-Datensatz ist archiviert (ausgetreten) — vermutlich ein Wiedereintritt.",
+  "applications.duplicate.statusArchived":
+    "Der gefundene Mitglieds-Datensatz ist archiviert (ausgetreten) — vermutlich ein Wiedereintritt.",
   "applications.duplicate.statusActive": "Der gefundene Mitglieds-Datensatz ist aktuell aktiv.",
-  "applications.duplicate.chooseTitle": "Wie soll mit dem gefundenen Mitglieds-Datensatz umgegangen werden?",
+  "applications.duplicate.chooseTitle":
+    "Wie soll mit dem gefundenen Mitglieds-Datensatz umgegangen werden?",
   "applications.duplicate.linkOption": "Mit bestehendem Mitglied verknüpfen",
-  "applications.duplicate.linkOptionDesc": "Reaktiviert den archivierten Datensatz und übernimmt die neuen Kontaktdaten. Eintrittsdatum und Historie bleiben erhalten.",
-  "applications.duplicate.linkOptionDescActive": "Übernimmt die neuen Kontaktdaten in den bestehenden Datensatz. Eintrittsdatum und Historie bleiben erhalten.",
+  "applications.duplicate.linkOptionDesc":
+    "Reaktiviert den archivierten Datensatz und übernimmt die neuen Kontaktdaten. Eintrittsdatum und Historie bleiben erhalten.",
+  "applications.duplicate.linkOptionDescActive":
+    "Übernimmt die neuen Kontaktdaten in den bestehenden Datensatz. Eintrittsdatum und Historie bleiben erhalten.",
   "applications.duplicate.newOption": "Als neue Person anlegen",
-  "applications.duplicate.newOptionDesc": "Legt einen unabhängigen neuen Datensatz an — passend bei zufälliger Namensgleichheit.",
-  "applications.duplicate.autoRejectedReason": "Automatisch abgelehnt: Duplikat einer anderen, genehmigten Bewerbung.",
-  "applications.ageWarning": "Die antragstellende Person hat das Höchstalter für die Kinder-/Jugendfeuerwehr ({limit} Jahre) bereits erreicht.",
+  "applications.duplicate.newOptionDesc":
+    "Legt einen unabhängigen neuen Datensatz an — passend bei zufälliger Namensgleichheit.",
+  "applications.duplicate.autoRejectedReason":
+    "Automatisch abgelehnt: Duplikat einer anderen, genehmigten Bewerbung.",
+  "applications.ageWarning":
+    "Die antragstellende Person hat das Höchstalter für die Kinder-/Jugendfeuerwehr ({limit} Jahre) bereits erreicht.",
   "applications.ageWarning.confirm": "Ich habe das Alter geprüft und fahre trotzdem fort.",
   "applications.actions.approve": "Annehmen",
   "applications.actions.reject": "Ablehnen",
@@ -1337,9 +1579,11 @@ export const de = {
   "mailTemplates.optional": "optional",
   "mailTemplates.tip.onlyIf": "Nur wenn vorhanden",
   "mailTemplates.tip.end": "Ende des Blocks",
-  "mailTemplates.insertHint": "Antippen fügt an der Cursorposition ein. „nur wenn“ umschließt markierten Text.",
+  "mailTemplates.insertHint":
+    "Antippen fügt an der Cursorposition ein. „nur wenn“ umschließt markierten Text.",
   "mailTemplates.listHeading": "Alle Mitglieder mit gleicher E-Mail-Adresse",
-  "mailTemplates.listHint": "Eine Zeile je Mitglied, auch wenn nur eines diese Adresse hat. Für Namen im Betreff „Anrede-Namen“ verwenden.",
+  "mailTemplates.listHint":
+    "Eine Zeile je Mitglied, auch wenn nur eines diese Adresse hat. Für Namen im Betreff „Anrede-Namen“ verwenden.",
   "mailTemplates.onlyIfShort": "nur wenn",
   "mailTemplates.repeat": "Für jedes Mitglied wiederholen",
   "mailTemplates.listItem.name": "Name",
@@ -1348,10 +1592,12 @@ export const de = {
   "mailTemplates.listItem.optOutUrl": "Abmelde-Link",
   "mailTemplates.insertDirect": "Direkt einfügen",
   "mailTemplates.onlyIfPresent": "Text nur wenn vorhanden",
-  "mailTemplates.onlyIfPresent.tip": "Der Text erscheint nur, wenn der Wert angegeben ist. Markierter Text wird dafür verwendet.",
+  "mailTemplates.onlyIfPresent.tip":
+    "Der Text erscheint nur, wenn der Wert angegeben ist. Markierter Text wird dafür verwendet.",
   "mailTemplates.onlyIfBool": "Text nur wenn",
   "mailTemplates.onlyIfTrue": "Text nur wenn zutreffend",
-  "mailTemplates.onlyIfTrue.tip": "Der Text erscheint nur, wenn die Angabe zutrifft. Markierter Text wird dafür verwendet.",
+  "mailTemplates.onlyIfTrue.tip":
+    "Der Text erscheint nur, wenn die Angabe zutrifft. Markierter Text wird dafür verwendet.",
   "mailTemplates.group.event": "Termin",
   "mailTemplates.group.recipient": "Empfänger",
   "mailTemplates.group.details": "Angaben",
@@ -1366,18 +1612,22 @@ export const de = {
   "mailTemplates.col.name": "Vorlage",
   "mailTemplates.new": "Neue Vorlage",
   "mailTemplates.group.custom": "Eigene Vorlagen",
-  "mailTemplates.group.custom.hint": "Eigene Mails an Mitglieder, zum Beispiel Einladungen oder Rundschreiben. Jedes Mitglied wird persönlich angesprochen und kann sich per Link von solchen Mails abmelden.",
+  "mailTemplates.group.custom.hint":
+    "Eigene Mails an Mitglieder, zum Beispiel Einladungen oder Rundschreiben. Jedes Mitglied wird persönlich angesprochen und kann sich per Link von solchen Mails abmelden.",
   "mailTemplates.group.system": "Mitgelieferte Vorlagen",
   "mailTemplates.group.fields": "Felder",
   "mailTemplates.state.own": "Eigene Vorlage (zuletzt geändert {name}, {date})",
   "mailTemplates.custom.name": "Name",
   "mailTemplates.custom.description": "Beschreibung",
   "mailTemplates.custom.key": "Schlüssel",
-  "mailTemplates.custom.key.hint": "Folgt dem Namen, bis zum ersten Speichern änderbar, danach fest.",
+  "mailTemplates.custom.key.hint":
+    "Folgt dem Namen, bis zum ersten Speichern änderbar, danach fest.",
   "mailTemplates.custom.topic": "Thema",
-  "mailTemplates.custom.topic.hint": "Kleinbuchstaben, Ziffern und Bindestriche; neue Themen sind erlaubt.",
+  "mailTemplates.custom.topic.hint":
+    "Kleinbuchstaben, Ziffern und Bindestriche; neue Themen sind erlaubt.",
   "mailTemplates.custom.permissions": "Erforderliche Rechte zum Bearbeiten",
-  "mailTemplates.custom.permissions.hint": "Mindestens ein Recht. Zur Auswahl stehen nur deine eigenen Rechte.",
+  "mailTemplates.custom.permissions.hint":
+    "Mindestens ein Recht. Zur Auswahl stehen nur deine eigenen Rechte.",
   "mailTemplates.custom.fields": "Felder",
   "mailTemplates.custom.fields.hint": "Jeder Platzhalter im Text wird beim Speichern zum Feld.",
   "mailTemplates.custom.fields.placeholder": "Platzhalter",
@@ -1391,17 +1641,23 @@ export const de = {
   "mailTemplates.custom.permissions.search": "Recht suchen oder auswählen …",
   "mailTemplates.custom.permissions.empty": "Kein Recht gefunden.",
   "mailTemplates.custom.err.name": "Bitte einen Namen angeben.",
-  "mailTemplates.custom.err.key": "Der Schlüssel darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten (höchstens 60 Zeichen).",
+  "mailTemplates.custom.err.key":
+    "Der Schlüssel darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten (höchstens 60 Zeichen).",
   "mailTemplates.custom.err.keyTaken": "Dieser Schlüssel ist bereits vergeben oder reserviert.",
-  "mailTemplates.custom.err.topic": "Das Thema darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten (höchstens 60 Zeichen).",
+  "mailTemplates.custom.err.topic":
+    "Das Thema darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten (höchstens 60 Zeichen).",
   "mailTemplates.custom.err.audience": "Bitte einen Empfängerkreis wählen.",
-  "mailTemplates.custom.err.permissions": "Bitte mindestens ein eigenes Recht zum Bearbeiten wählen.",
+  "mailTemplates.custom.err.permissions":
+    "Bitte mindestens ein eigenes Recht zum Bearbeiten wählen.",
   "mailTemplates.delete": "Vorlage löschen",
-  "mailTemplates.delete.body": "Die Vorlage und ihre Felder werden gelöscht. Bereits versendete Mails bleiben im Protokoll.",
+  "mailTemplates.delete.body":
+    "Die Vorlage und ihre Felder werden gelöscht. Bereits versendete Mails bleiben im Protokoll.",
   "mailTemplates.flash.deleted": "Vorlage gelöscht.",
   "mailTemplates.custom.urgent": "Dringende Mitteilung",
-  "mailTemplates.custom.urgent.hint": "Wird auch an Mitglieder gesendet, die das Thema abbestellt haben, und enthält keinen Abmelde-Link. Nur für wichtige Vereinsinfos; änderbar nur durch Administratoren.",
-  "mailTemplates.send.urgent": "Dringende Mitteilung: Abbestellungen werden ignoriert. Mehrere Auswahlarten werden kombiniert, jeder Empfänger bekommt die Mail nur einmal. Die Mail geht nur an Mitglieder mit hinterlegter E-Mail-Adresse.",
+  "mailTemplates.custom.urgent.hint":
+    "Wird auch an Mitglieder gesendet, die das Thema abbestellt haben, und enthält keinen Abmelde-Link. Nur für wichtige Vereinsinfos; änderbar nur durch Administratoren.",
+  "mailTemplates.send.urgent":
+    "Dringende Mitteilung: Abbestellungen werden ignoriert. Mehrere Auswahlarten werden kombiniert, jeder Empfänger bekommt die Mail nur einmal. Die Mail geht nur an Mitglieder mit hinterlegter E-Mail-Adresse.",
   "mailTemplates.log": "Protokoll",
   "mailTemplates.log.title": "Versandprotokoll: {name}",
   "mailTemplates.log.empty": "Noch nichts versendet.",
@@ -1418,7 +1674,8 @@ export const de = {
   "mailTemplates.send.selection": "Empfänger",
   "mailTemplates.send.roles": "Funktionen",
   "mailTemplates.send.rolesPlaceholder": "Funktion hinzufügen …",
-  "mailTemplates.send.selection.hint": "Wähle einzelne Personen, ganze Gruppen oder Mitglieder nach Funktion als Empfänger deiner Mail aus. Bei mehr als einer genutzten Auswahlart werden die Empfänger kombiniert – jeder Empfänger bekommt die Mail nur einmal. Die Mail geht aber immer nur an Mitglieder, die eine E-Mail-Adresse hinterlegt und die Info-Mails nicht abbestellt haben.",
+  "mailTemplates.send.selection.hint":
+    "Wähle einzelne Personen, ganze Gruppen oder Mitglieder nach Funktion als Empfänger deiner Mail aus. Bei mehr als einer genutzten Auswahlart werden die Empfänger kombiniert – jeder Empfänger bekommt die Mail nur einmal. Die Mail geht aber immer nur an Mitglieder, die eine E-Mail-Adresse hinterlegt und die Info-Mails nicht abbestellt haben.",
   "mailTemplates.send.all": "Alle",
   "mailTemplates.send.stats.send": "Empfänger",
   "mailTemplates.send.stats.mails": "Mails (eine je Adresse)",
@@ -1452,7 +1709,8 @@ export const de = {
   "mailTemplates.technical.audience": "Empfänger",
   "mailTemplates.technical.prefix": "Präfix",
   "mailTemplates.reset": "Zurücksetzen",
-  "mailTemplates.reset.body": "Deine Änderungen gehen verloren. Danach gilt wieder der Auslieferungszustand:",
+  "mailTemplates.reset.body":
+    "Deine Änderungen gehen verloren. Danach gilt wieder der Auslieferungszustand:",
   "mailTemplates.flash.saved": "Gespeichert. Gilt ab dem nächsten Versand.",
   "mailTemplates.flash.reset": "Auf den Auslieferungszustand zurückgesetzt.",
   "mailTemplates.conflict": "Jemand hat diese Vorlage inzwischen geändert.",
@@ -1463,7 +1721,8 @@ export const de = {
   "mailTemplates.audience.staff": "Verwaltung",
   "mailTemplates.audience.applicant": "Antragsteller",
   "mailTemplates.name.member-settings-link": "Einstellungs-Link",
-  "mailTemplates.desc.member-settings-link": "Geht an Mitglieder, wenn sie einen Link zu ihren Einstellungen anfordern",
+  "mailTemplates.desc.member-settings-link":
+    "Geht an Mitglieder, wenn sie einen Link zu ihren Einstellungen anfordern",
   "mailTemplates.name.event-created": "Neuer Termin",
   "mailTemplates.desc.event-created": "Geht an Mitglieder, wenn ein Termin angelegt wird",
   "mailTemplates.name.event-updated": "Termin geändert",
@@ -1471,25 +1730,33 @@ export const de = {
   "mailTemplates.name.event-cancelled": "Termin abgesagt",
   "mailTemplates.desc.event-cancelled": "Geht an Mitglieder, wenn ein Termin abgesagt wird",
   "mailTemplates.name.event-uncancelled": "Termin findet wieder statt",
-  "mailTemplates.desc.event-uncancelled": "Geht an Mitglieder, wenn eine Absage zurückgenommen wird",
+  "mailTemplates.desc.event-uncancelled":
+    "Geht an Mitglieder, wenn eine Absage zurückgenommen wird",
   "mailTemplates.name.application-submitted": "Neuer Antrag",
-  "mailTemplates.desc.application-submitted": "Geht an die Verwaltung, wenn ein Mitgliedsantrag eingeht",
+  "mailTemplates.desc.application-submitted":
+    "Geht an die Verwaltung, wenn ein Mitgliedsantrag eingeht",
   "mailTemplates.name.application-approved": "Antrag angenommen",
-  "mailTemplates.desc.application-approved": "Geht an Antragsteller, wenn ihr Mitgliedsantrag angenommen wird",
+  "mailTemplates.desc.application-approved":
+    "Geht an Antragsteller, wenn ihr Mitgliedsantrag angenommen wird",
   "mailTemplates.name.application-rejected": "Antrag abgelehnt",
-  "mailTemplates.desc.application-rejected": "Geht an Antragsteller, wenn ihr Mitgliedsantrag abgelehnt wird",
+  "mailTemplates.desc.application-rejected":
+    "Geht an Antragsteller, wenn ihr Mitgliedsantrag abgelehnt wird",
   "mailTemplates.name.lend-notify": "Neue Verleih-Anfrage",
   "mailTemplates.desc.lend-notify": "Geht an die Verwaltung, wenn eine Verleih-Anfrage eingeht",
   "mailTemplates.name.lend-submitted": "Verleih-Anfrage eingegangen",
   "mailTemplates.desc.lend-submitted": "Eingangsbestätigung an Antragsteller einer Verleih-Anfrage",
   "mailTemplates.name.lend-approved": "Verleih-Anfrage genehmigt",
-  "mailTemplates.desc.lend-approved": "Geht an Antragsteller, wenn ihre Verleih-Anfrage genehmigt wird",
+  "mailTemplates.desc.lend-approved":
+    "Geht an Antragsteller, wenn ihre Verleih-Anfrage genehmigt wird",
   "mailTemplates.name.lend-rejected": "Verleih-Anfrage abgelehnt",
-  "mailTemplates.desc.lend-rejected": "Geht an Antragsteller, wenn ihre Verleih-Anfrage abgelehnt wird",
+  "mailTemplates.desc.lend-rejected":
+    "Geht an Antragsteller, wenn ihre Verleih-Anfrage abgelehnt wird",
   "mailTemplates.name.registration-pending": "Neue Registrierung",
-  "mailTemplates.desc.registration-pending": "Geht an Administratoren, wenn eine Registrierung auf Freigabe wartet",
+  "mailTemplates.desc.registration-pending":
+    "Geht an Administratoren, wenn eine Registrierung auf Freigabe wartet",
   "mailTemplates.name.event-mail-info": "Hinweis auf Termin-Mails",
-  "mailTemplates.desc.event-mail-info": "Geht an Mitglieder, um sie auf Termin-Mails und die Abmeldung hinzuweisen",
+  "mailTemplates.desc.event-mail-info":
+    "Geht an Mitglieder, um sie auf Termin-Mails und die Abmeldung hinzuweisen",
   "mail.type.membership": "Mitgliedsantrag",
   "mail.type.lend": "Verleih",
   "mail.type.registration": "Registrierung",
@@ -1502,7 +1769,8 @@ export const de = {
   "mail.event.clock": "Uhr",
   "mail.event.you.one": "dich",
   "mail.event.you.many": "euch",
-  "applications.mail.skipped": "Hinweis: SMTP ist nicht konfiguriert — die Benachrichtigungs-E-Mail wurde nicht versendet.",
+  "applications.mail.skipped":
+    "Hinweis: SMTP ist nicht konfiguriert — die Benachrichtigungs-E-Mail wurde nicht versendet.",
   "applications.links.title": "Bewerbungslinks",
   "applications.links.copy": "Kopieren/Teilen",
   "applications.links.open": "In neuem Tab öffnen",
@@ -1517,7 +1785,8 @@ export const de = {
   "applications.formSettings.endDate": "Aktiv bis (optional)",
   "applications.formSettings.inactiveStartDate": "Inaktiv ab (optional)",
   "applications.formSettings.inactiveEndDate": "Inaktiv bis (optional)",
-  "applications.formSettings.dateHint": "Ohne Datum gilt der Status dauerhaft. Mit Datum(en) gilt er nur in diesem Zeitraum — außerhalb davon automatisch der jeweils andere Status.",
+  "applications.formSettings.dateHint":
+    "Ohne Datum gilt der Status dauerhaft. Mit Datum(en) gilt er nur in diesem Zeitraum — außerhalb davon automatisch der jeweils andere Status.",
   "applications.formSettings.save": "Speichern",
   "applications.flash.formSettingsSaved": "Formular-Einstellungen gespeichert.",
 
@@ -1531,9 +1800,12 @@ export const de = {
   "applications.formStatus.inactiveRange": "Inaktiv vom {start} bis {end}",
 
   // ── Members – application linking ─────────────────────────────────────────────
-  "members.applicant.notice": "Diese Angaben stammen aus einem eingereichten Antrag. Beim Speichern wird kein neuer Datensatz angelegt, sondern dieser Antrag verknüpft.",
-  "members.relink.notice": "Diese Person wird mit dem bestehenden, archivierten Mitglieds-Datensatz verknüpft. Eintrittsdatum und Rollen-Historie bleiben erhalten, die Kontaktdaten werden aus dem Antrag übernommen.",
-  "members.relink.noticeActive": "Diese Person wird mit dem bestehenden, aktiven Mitglieds-Datensatz verknüpft. Eintrittsdatum und Rollen-Historie bleiben erhalten, die Kontaktdaten werden aus dem Antrag übernommen.",
+  "members.applicant.notice":
+    "Diese Angaben stammen aus einem eingereichten Antrag. Beim Speichern wird kein neuer Datensatz angelegt, sondern dieser Antrag verknüpft.",
+  "members.relink.notice":
+    "Diese Person wird mit dem bestehenden, archivierten Mitglieds-Datensatz verknüpft. Eintrittsdatum und Rollen-Historie bleiben erhalten, die Kontaktdaten werden aus dem Antrag übernommen.",
+  "members.relink.noticeActive":
+    "Diese Person wird mit dem bestehenden, aktiven Mitglieds-Datensatz verknüpft. Eintrittsdatum und Rollen-Historie bleiben erhalten, die Kontaktdaten werden aus dem Antrag übernommen.",
   "members.form.notifyApplicant": "Antragsteller/in per E-Mail über die Genehmigung informieren",
   "members.error.personAlreadyMember": "Diese Person ist bereits als Mitglied angelegt.",
 
@@ -1547,7 +1819,8 @@ export const de = {
   "inventory.map.aria": "Karte der Inventarposten mit Standort",
   "inventory.map.toMap": "Karte",
   "inventory.map.toList": "Liste",
-  "inventory.map.attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>-Mitwirkende",
+  "inventory.map.attribution":
+    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
   "inventory.map.noCoords.one": "1 Posten ohne Koordinaten",
   "inventory.map.noCoords.other": "{count} Posten ohne Koordinaten",
   "inventory.map.legend": "Legende",
@@ -1573,9 +1846,12 @@ export const de = {
   "inventory.form.inventoryNumbersPlaceholder": "Nummer eingeben, Enter zum Hinzufügen",
   "inventory.form.numbersCounter": "{n} von {max}",
   "inventory.form.numbersTooMany": "Mehr Inventarnummern als Stückzahl (max. {max}).",
-  "inventory.form.numberRace": "Eine Inventarnummer wurde gerade anderweitig vergeben. Bitte prüfen und erneut speichern.",
-  "inventory.form.numberInvalid": "Inventarnummern dürfen keine Steuerzeichen enthalten und höchstens 100 Zeichen lang sein.",
-  "inventory.form.numberTaken": "Inventarnummer „{number}“ ist bereits bei „{item}“{archived} vergeben.",
+  "inventory.form.numberRace":
+    "Eine Inventarnummer wurde gerade anderweitig vergeben. Bitte prüfen und erneut speichern.",
+  "inventory.form.numberInvalid":
+    "Inventarnummern dürfen keine Steuerzeichen enthalten und höchstens 100 Zeichen lang sein.",
+  "inventory.form.numberTaken":
+    "Inventarnummer „{number}“ ist bereits bei „{item}“{archived} vergeben.",
   "inventory.form.archivedSuffix": "(archiviert)",
   "inventory.form.purchasePrice": "Anschaffungspreis",
   "inventory.form.notes": "Notizen",
@@ -1593,17 +1869,19 @@ export const de = {
   "inventory.form.coordinatesHint": "Breite, Länge, z. B. 48.137154, 11.576124",
   "inventory.form.useLocation": "Aktuellen Standort anzeigen",
   "inventory.form.applyCoordinates": "Koordinaten übernehmen",
-  "inventory.form.geoError": "Standort nicht verfügbar. Bitte Freigabe im Browser prüfen oder Punkt auf der Karte wählen.",
+  "inventory.form.geoError":
+    "Standort nicht verfügbar. Bitte Freigabe im Browser prüfen oder Punkt auf der Karte wählen.",
   "inventory.form.mapAria": "Karte zur Auswahl des Orts",
   "inventory.form.fieldLocked": "Bitte erst leeren, dann abwählen: {fields}",
   "inventory.due.none": "keine Frist",
-"inventory.due.today": "heute fällig ({date})",
-"inventory.due.future.one": "fällig {date} (in 1 Tag)",
-"inventory.due.future.other": "fällig {date} (in {count} Tagen)",
-"inventory.due.overdue.one": "überfällig seit 1 Tag",
-"inventory.due.overdue.other": "überfällig seit {count} Tagen",
-"inventory.fields.title": "Freie Felder",
-  "inventory.fields.hint": "Eigene Felder für Gegenstände, z. B. Hydrantentyp oder Nennweite. Welche Gegenstände sie haben, wird am Gegenstand festgelegt.",
+  "inventory.due.today": "heute fällig ({date})",
+  "inventory.due.future.one": "fällig {date} (in 1 Tag)",
+  "inventory.due.future.other": "fällig {date} (in {count} Tagen)",
+  "inventory.due.overdue.one": "überfällig seit 1 Tag",
+  "inventory.due.overdue.other": "überfällig seit {count} Tagen",
+  "inventory.fields.title": "Freie Felder",
+  "inventory.fields.hint":
+    "Eigene Felder für Gegenstände, z. B. Hydrantentyp oder Nennweite. Welche Gegenstände sie haben, wird am Gegenstand festgelegt.",
   "inventory.fields.new": "Neues Feld",
   "inventory.fields.name": "Name",
   "inventory.fields.type": "Typ",
@@ -1628,7 +1906,8 @@ export const de = {
   "inventory.fields.invalid": "Bitte einen Namen und einen gültigen Typ angeben.",
   "inventory.fields.optionsRequired": "Eine Auswahl braucht mindestens einen Wert.",
   "inventory.fields.optionInUse": "Auswahlwerte noch in Verwendung und nicht entfernbar: {options}",
-  "inventory.fields.deleteBlocked": "Das Feld hat noch Werte an {count} Gegenständen und lässt sich nicht löschen. Bitte archivieren.",
+  "inventory.fields.deleteBlocked":
+    "Das Feld hat noch Werte an {count} Gegenständen und lässt sich nicht löschen. Bitte archivieren.",
   "inventory.fields.deleteConfirm": "Feld wirklich löschen?",
   "inventory.fields.flash.created": "Feld angelegt.",
   "inventory.fields.flash.saved": "Feld gespeichert.",
@@ -1636,7 +1915,8 @@ export const de = {
   "inventory.tabs.fields": "Felder",
   "inventory.tabs.inspectionTemplates": "Prüfartvorlagen",
   "inventory.templates.title": "Prüfartvorlagen",
-  "inventory.templates.hint": "Vorschläge für Prüfarten an Gegenständen. Name und Intervall werden beim Anlegen einer Prüfart kopiert; spätere Änderungen wirken nicht auf bestehende Prüfarten.",
+  "inventory.templates.hint":
+    "Vorschläge für Prüfarten an Gegenständen. Name und Intervall werden beim Anlegen einer Prüfart kopiert; spätere Änderungen wirken nicht auf bestehende Prüfarten.",
   "inventory.templates.new": "Neue Vorlage",
   "inventory.templates.edit": "Vorlage bearbeiten",
   "inventory.templates.usedIn": "Verwendet in Gegenstandsvorlagen",
@@ -1644,7 +1924,8 @@ export const de = {
   "inventory.templates.deleteUsed": "Wird aus {count} Gegenstandsvorlagen entfernt.",
   "inventory.templates.interval": "Standardintervall (Monate)",
   "inventory.templates.empty": "Noch keine Vorlagen angelegt.",
-  "inventory.templates.deleteConfirm": "Vorlage wirklich löschen? Bestehende Prüfarten an Gegenständen bleiben erhalten.",
+  "inventory.templates.deleteConfirm":
+    "Vorlage wirklich löschen? Bestehende Prüfarten an Gegenständen bleiben erhalten.",
   "inventory.templates.error.name": "Bitte einen Namen angeben.",
   "inventory.templates.error.nameLength": "Name ist zu lang (höchstens 60 Zeichen).",
   "inventory.templates.error.interval": "Intervall: ganze Zahl von 1 bis 120.",
@@ -1654,7 +1935,8 @@ export const de = {
   "inventory.templates.flash.deleted": "Vorlage gelöscht.",
   "inventory.tabs.itemTemplates": "Gegenstandsvorlagen",
   "inventory.itemTemplates.title": "Gegenstandsvorlagen",
-  "inventory.itemTemplates.hint": "Vorlagen für neue Gegenstände: feste und freie Felder, Prüfarten und der Vorlagenname als Tag werden beim Anlegen kopiert. Spätere Änderungen wirken nicht auf bestehende Gegenstände.",
+  "inventory.itemTemplates.hint":
+    "Vorlagen für neue Gegenstände: feste und freie Felder, Prüfarten und der Vorlagenname als Tag werden beim Anlegen kopiert. Spätere Änderungen wirken nicht auf bestehende Gegenstände.",
   "inventory.itemTemplates.new": "Neue Vorlage",
   "inventory.itemTemplates.name": "Name",
   "inventory.itemTemplates.edit": "Gegenstandsvorlage bearbeiten",
@@ -1662,14 +1944,18 @@ export const de = {
   "inventory.itemTemplates.colFields": "Felder",
   "inventory.itemTemplates.archivedSuffix": "(archiviert)",
   "inventory.itemTemplates.deleteTitle": "Gegenstandsvorlage löschen?",
-  "inventory.itemTemplates.error.descriptionLength": "Beschreibung ist zu lang (höchstens 120 Zeichen).",
+  "inventory.itemTemplates.error.descriptionLength":
+    "Beschreibung ist zu lang (höchstens 120 Zeichen).",
   "inventory.itemTemplates.inspections": "Prüfarten",
   "inventory.itemTemplates.noFreeFields": "Noch keine freien Felder angelegt.",
   "inventory.itemTemplates.noInspections": "Noch keine Prüfartvorlagen angelegt.",
   "inventory.itemTemplates.empty": "Noch keine Gegenstandsvorlagen angelegt.",
-  "inventory.itemTemplates.deleteConfirm": "Vorlage wirklich löschen? Bestehende Gegenstände bleiben unverändert.",
-  "inventory.itemTemplates.error.duplicate": "Eine Gegenstandsvorlage mit diesem Namen gibt es schon.",
-  "inventory.new.chooseHint": "Die Vorlage belegt Felder, Prüfarten und einen Tag vor; alles bleibt änderbar.",
+  "inventory.itemTemplates.deleteConfirm":
+    "Vorlage wirklich löschen? Bestehende Gegenstände bleiben unverändert.",
+  "inventory.itemTemplates.error.duplicate":
+    "Eine Gegenstandsvorlage mit diesem Namen gibt es schon.",
+  "inventory.new.chooseHint":
+    "Die Vorlage belegt Felder, Prüfarten und einen Tag vor; alles bleibt änderbar.",
   "inventory.new.noTemplate": "Ohne Vorlage",
   "inventory.new.noTemplateHint": "Leeres Formular, alle Angaben selbst machen.",
   "inventory.new.manageTemplates": "Vorlagen verwalten",
@@ -1728,41 +2014,52 @@ export const de = {
   "inventory.form.invalidNumber": "Ungültige Zahl.",
   "inventory.form.invalidYear": "Ungültiges Jahr (JJJJ).",
   "inventory.form.invalidQuantity": "Ungültige Menge (mindestens 1).",
-  "inventory.form.assignedExceedsQuantity": "Zugeteilte und ausgemusterte Stückzahl übersteigt die Gesamtmenge.",
+  "inventory.form.assignedExceedsQuantity":
+    "Zugeteilte und ausgemusterte Stückzahl übersteigt die Gesamtmenge.",
   "inventory.form.batchToggle": "Sammelposten (Menge statt Einzelstück)",
   "inventory.form.quantity": "Menge",
   "inventory.form.quantityTotalHint": "Anschaffungspreis für den gesamten Gegenstand",
   "inventory.form.assignedMembers": "Zugeteilte Mitglieder",
   "inventory.form.assignedMembersAdd": "Hinzufügen",
   "inventory.form.assignedMembersQuantity": "Anzahl",
-  "inventory.form.invalidCoordinate": "Ungültige Koordinate (Breite −90…90, Länge −180…180, nur zusammen angeben).",
+  "inventory.form.invalidCoordinate":
+    "Ungültige Koordinate (Breite −90…90, Länge −180…180, nur zusammen angeben).",
   "inventory.flash.created": "Gegenstand erfolgreich angelegt.",
   "inventory.flash.saved": "Gegenstand gespeichert.",
   "inventory.flash.retired": "Gegenstand ausgemustert.",
   "inventory.flash.reactivated": "Ausmusterung rückgängig gemacht.",
   "inventory.retire.button": "Ausmustern",
   "inventory.retire.confirmTitle": "Gegenstand ausmustern?",
-  "inventory.retire.confirmBody": "{name} wird als ausgemustert markiert und aus den aktiven Listen/Prüfungen ausgeblendet. Die Daten bleiben erhalten und die Aktion ist jederzeit rückgängig zu machen.",
+  "inventory.retire.confirmBody":
+    "{name} wird als ausgemustert markiert und aus den aktiven Listen/Prüfungen ausgeblendet. Die Daten bleiben erhalten und die Aktion ist jederzeit rückgängig zu machen.",
   "inventory.retire.reasonLabel": "Grund (optional)",
   "inventory.retire.quantityLabel": "Anzahl auszumustern",
-  "inventory.retire.quantityHint": "{available} von {quantity} verfügbar (nicht zugeteilt/bereits ausgemustert)",
+  "inventory.retire.quantityHint":
+    "{available} von {quantity} verfügbar (nicht zugeteilt/bereits ausgemustert)",
   "inventory.retire.partialNotice": "{retired} von {quantity} ausgemustert",
   "inventory.label.menu": "Etikett mit QR-Code",
   "inventory.label.title": "Etikett",
   "inventory.label.print": "Drucken",
   "inventory.label.scan": "Ausleihen? QR-Code scannen",
   "inventory.label.color": "In Farbe drucken",
-  "inventory.label.hint.public": "Wer den QR-Code scannt, kann den Gegenstand direkt anfragen. Mitglieder sehen nach der Anmeldung die Details.",
-  "inventory.label.hint.internal": "Mitglieder kommen mit dem QR-Code nach der Anmeldung direkt zu diesem Gegenstand.",
-  "inventory.label.format": "Passt auf A4-Etikettenbögen mit 8 Etiketten (99 × 68 mm). Beim Drucken „Tatsächliche Größe“ (100 %) wählen.",
+  "inventory.label.hint.public":
+    "Wer den QR-Code scannt, kann den Gegenstand direkt anfragen. Mitglieder sehen nach der Anmeldung die Details.",
+  "inventory.label.hint.internal":
+    "Mitglieder kommen mit dem QR-Code nach der Anmeldung direkt zu diesem Gegenstand.",
+  "inventory.label.format":
+    "Passt auf A4-Etikettenbögen mit 8 Etiketten (99 × 68 mm). Beim Drucken „Tatsächliche Größe“ (100 %) wählen.",
   "inventory.retire.retiredNotice": "Ausgemustert am {date}",
   "inventory.form.lendSection": "Verleih",
-  "inventory.form.lendSectionHint": "Lege fest, ob und wie dieser Gegenstand ausgeliehen werden kann.",
+  "inventory.form.lendSectionHint":
+    "Lege fest, ob und wie dieser Gegenstand ausgeliehen werden kann.",
   "inventory.form.lendable": "Zum Verleih freigeben",
-  "inventory.form.lendableHint": "Der Gegenstand erscheint in der Verleihverwaltung und kann verliehen werden.",
-  "inventory.form.lendableLocked": "Lässt sich nicht ändern, solange es Verleihvorgänge zu diesem Gegenstand gibt.",
+  "inventory.form.lendableHint":
+    "Der Gegenstand erscheint in der Verleihverwaltung und kann verliehen werden.",
+  "inventory.form.lendableLocked":
+    "Lässt sich nicht ändern, solange es Verleihvorgänge zu diesem Gegenstand gibt.",
   "inventory.form.lendableForced": "Wird für den Verleih angelegt und ist deshalb verleihbar.",
-  "inventory.form.lendableReadonly": "Du brauchst die Berechtigung „Verleih verwalten“, um das zu ändern.",
+  "inventory.form.lendableReadonly":
+    "Du brauchst die Berechtigung „Verleih verwalten“, um das zu ändern.",
   "inventory.form.lendableRetired": "Ausgemusterte Gegenstände können nicht verliehen werden.",
   "inventory.filter.lendable": "Verleihbar",
   "inventory.table.quantity": "Menge",
@@ -1790,7 +2087,8 @@ export const de = {
   "inventory.form.inspectionLast": "Zuletzt geprüft",
   "inventory.form.inspectionDue": "Fällig am",
   "inventory.form.addInspection": "Prüfart hinzufügen",
-  "inventory.form.inspectionHasRecords": "Prüfart {name} hat erfasste Prüfungen und kann nicht entfernt werden.",
+  "inventory.form.inspectionHasRecords":
+    "Prüfart {name} hat erfasste Prüfungen und kann nicht entfernt werden.",
   "inventory.form.inspectionsInvalid": "Bitte die markierten Prüfarten korrigieren.",
   "inventory.form.inspectionError.name": "Name fehlt.",
   "inventory.form.inspectionError.nameLength": "Name ist zu lang (höchstens 60 Zeichen).",
@@ -1814,18 +2112,21 @@ export const de = {
   "inventory.inspection.historyAll": "Alle Prüfarten",
   "inventory.inspection.historyEmpty": "Noch keine Prüfung erfasst.",
   "inventory.inspection.recordedBy": "Eingetragen von",
-  "inventory.inspection.dueFailedHint": "Bei nicht bestandener Prüfung bleibt die Fälligkeit unverändert.",
+  "inventory.inspection.dueFailedHint":
+    "Bei nicht bestandener Prüfung bleibt die Fälligkeit unverändert.",
   "inventory.inspection.doneDate": "Prüfdatum",
   "inventory.inspection.dueHint": "Vorschlag: alte Fälligkeit plus Intervall.",
   "inventory.inspection.deleteTitle": "Prüfung löschen",
-  "inventory.inspection.deleteConfirm": "Diese Prüfung wird endgültig gelöscht. Das letzte Prüfdatum der Prüfart wird neu berechnet, die Fälligkeit bleibt unverändert.",
+  "inventory.inspection.deleteConfirm":
+    "Diese Prüfung wird endgültig gelöscht. Das letzte Prüfdatum der Prüfart wird neu berechnet, die Fälligkeit bleibt unverändert.",
   "inventory.inspection.deleteFlash": "Prüfung gelöscht.",
   "inventory.inspection.editTitle": "Prüfung bearbeiten: {name}",
   "inventory.inspection.editFlash": "Prüfung gespeichert.",
   "inventory.inspection.invalidInspector": "Unbekannte Person.",
   "inventory.inspection.doneFlash": "Prüfung eingetragen.",
   "inventory.inspection.invalidDone": "Ungültiges Datum.",
-  "inventory.inspection.dueBeforeDoneConfirm": "Die Fälligkeit liegt vor dem Prüfdatum, die Prüfart wäre sofort überfällig. Trotzdem speichern?",
+  "inventory.inspection.dueBeforeDoneConfirm":
+    "Die Fälligkeit liegt vor dem Prüfdatum, die Prüfart wäre sofort überfällig. Trotzdem speichern?",
   "inventory.inspection.retiredItem": "Ausgemusterte Gegenstände werden nicht mehr geprüft.",
 
   "inventory.tabs.lending": "Verleih",
@@ -1857,7 +2158,8 @@ export const de = {
   "lending.loans.form.itemNew": "Nicht dabei? Neuen Gegenstand anlegen",
   "lending.loans.form.itemStock": "Verleihbar · Bestand {count}",
   "lending.loans.form.itemNotLendable": "Nicht im Verleih · wird automatisch aufgenommen",
-  "lending.loans.form.makeLendableHint": "Dieser Gegenstand ist noch nicht im Verleih. Er wird mit dem Vorgang aufgenommen.",
+  "lending.loans.form.makeLendableHint":
+    "Dieser Gegenstand ist noch nicht im Verleih. Er wird mit dem Vorgang aufgenommen.",
   "lending.loans.error.itemRequired": "Gegenstand auswählen.",
   "lending.loans.title": "Verleihvorgänge",
   "lending.loans.backToList": "← Zurück zum Verleih",
@@ -1894,7 +2196,8 @@ export const de = {
   "lending.loans.error.borrowerRequired": "Ausleiher auswählen oder erfassen.",
   "lending.loans.error.timesIncomplete": "Von-Zeit und Bis-Zeit nur gemeinsam angeben.",
   "lending.loans.error.plannedToTimeBeforeFrom": "Bis-Zeit muss nach der Von-Zeit liegen.",
-  "lending.loans.error.conflict": "Zeitraum überschneidet sich mit einem bestehenden Vorgang (nicht genug verfügbar).",
+  "lending.loans.error.conflict":
+    "Zeitraum überschneidet sich mit einem bestehenden Vorgang (nicht genug verfügbar).",
   "lending.loans.error.invalidQuantity": "Ungültige Menge (mindestens 1).",
   "lending.loans.error.exceedsStock": "Menge übersteigt den Bestand (höchstens {max}).",
   "lending.loans.flash.deleted": "Verleihvorgang gelöscht.",
@@ -1910,13 +2213,18 @@ export const de = {
   "lending.loans.actions.dateLabel": "Datum",
   "lending.loans.actions.deleteTitle": "Vorgang löschen",
   "lending.loans.actions.deleteBody": "Vorgang von {borrower} für {name} endgültig löschen?",
-  "lending.retired.notice": "Zugehöriger Inventar-Gegenstand ist ausgemustert — kein neuer Vorgang anlegbar.",
-  "login.error.registrationDisabled": "Die Selbstregistrierung ist derzeit nicht aktiviert. Bitte wenden Sie sich an einen Administrator.",
-  "login.error.emailUnverified": "Ihre E-Mail-Adresse ist beim Anmeldedienst noch nicht bestätigt. Bitte bestätigen Sie sie und versuchen Sie es erneut.",
+  "lending.retired.notice":
+    "Zugehöriger Inventar-Gegenstand ist ausgemustert — kein neuer Vorgang anlegbar.",
+  "login.error.registrationDisabled":
+    "Die Selbstregistrierung ist derzeit nicht aktiviert. Bitte wenden Sie sich an einen Administrator.",
+  "login.error.emailUnverified":
+    "Ihre E-Mail-Adresse ist beim Anmeldedienst noch nicht bestätigt. Bitte bestätigen Sie sie und versuchen Sie es erneut.",
   "pending.title": "Fast geschafft – Freischaltung ausstehend",
-  "pending.body": "Dein Konto wurde angelegt. Bevor du on-duty nutzen kannst, muss ein Administrator es noch freischalten. Schau später einfach noch einmal vorbei.",
+  "pending.body":
+    "Dein Konto wurde angelegt. Bevor du on-duty nutzen kannst, muss ein Administrator es noch freischalten. Schau später einfach noch einmal vorbei.",
   "pending.unverified.title": "Bitte bestätige deine E-Mail-Adresse",
-  "pending.unverified.body": "Wir haben dir eine E-Mail mit einem Bestätigungslink geschickt. Sobald du ihn geöffnet hast und ein Administrator dein Konto freigeschaltet hat, kannst du on-duty nutzen.",
+  "pending.unverified.body":
+    "Wir haben dir eine E-Mail mit einem Bestätigungslink geschickt. Sobald du ihn geöffnet hast und ein Administrator dein Konto freigeschaltet hat, kannst du on-duty nutzen.",
   "pending.logout": "Anderes Konto verwenden",
   "pending.signedInAs": "Angemeldet als",
   "login.error.generic": "Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.",
@@ -1932,20 +2240,24 @@ export const de = {
   "account.name.error": "Bitte einen Namen mit höchstens 100 Zeichen eingeben.",
   "account.delete.heading": "Konto löschen",
   "account.login.heading": "Anmeldung",
-  "account.login.body": "Ändere dein Passwort oder richte eine zusätzliche Anmeldung ein, z. B. einen Passkey.",
+  "account.login.body":
+    "Ändere dein Passwort oder richte eine zusätzliche Anmeldung ein, z. B. einen Passkey.",
   "account.danger.heading": "Gefahrenbereich",
-  "account.danger.body": "Dein on-duty-Konto wird endgültig gelöscht. Mitgliedsdaten, Spenden und Anträge bleiben erhalten. Meldest du dich später erneut an, wird ein neues Konto angelegt.",
+  "account.danger.body":
+    "Dein on-duty-Konto wird endgültig gelöscht. Mitgliedsdaten, Spenden und Anträge bleiben erhalten. Meldest du dich später erneut an, wird ein neues Konto angelegt.",
   "account.delete.emailLabel": "Zur Bestätigung deine E-Mail-Adresse eingeben",
   "account.delete.errorEmail": "Die eingegebene E-Mail-Adresse stimmt nicht überein.",
   "account.delete.confirmTitle": "Konto wirklich löschen?",
   "account.delete.confirmBody": "Diese Aktion kann nicht rückgängig gemacht werden.",
   "account.delete.errorLocalAdmin": "Das lokale Admin-Konto kann nicht gelöscht werden.",
-  "account.delete.errorLastAdmin": "Du bist das letzte Konto mit Benutzerverwaltungs-Recht und kannst dich nicht selbst löschen.",
+  "account.delete.errorLastAdmin":
+    "Du bist das letzte Konto mit Benutzerverwaltungs-Recht und kannst dich nicht selbst löschen.",
   "admin.users.statusPending": "wartet auf Freigabe",
   "admin.users.statusEmailUnverified": "E-Mail unbestätigt",
   "admin.users.reject": "Ablehnen",
   "admin.users.confirmReject.title": "Registrierung ablehnen?",
-  "admin.users.confirmReject.body": "{name} ({email}) wird gelöscht. Das Konto beim Anmeldedienst bleibt bestehen.",
+  "admin.users.confirmReject.body":
+    "{name} ({email}) wird gelöscht. Das Konto beim Anmeldedienst bleibt bestehen.",
   "admin.users.flash.rejected": "Registrierung abgelehnt, Benutzer gelöscht.",
   "admin.users.filter.notDisabled": "Nicht deaktiviert",
   "admin.permissions.flash.requiredPermission": "Eine Rolle braucht mindestens ein Recht.",
@@ -1959,26 +2271,36 @@ export const de = {
   "admin.config.flash.autoApproveNeedsRole": "Auto-Freigabe benötigt eine Standardrolle.",
   "admin.config.flash.invalidRetentionDays": "Aufbewahrungsfrist muss eine ganze Zahl ≥ 1 sein.",
   "admin.config.noRole": "– keine Rolle –",
-  "admin.config.desc.registrationEnabled": "Selbstregistrierung über den OIDC-Provider erlauben. Der Provider muss die E-Mail als bestätigt melden.",
-  "admin.config.desc.registrationAutoApprove": "Neue Registrierungen ohne Admin-Freigabe sofort mit der Standardrolle ausstatten.",
-  "admin.config.desc.registrationDefaultRoleId": "Rolle für automatisch freigegebene Registrierungen (muss mindestens ein Recht haben).",
-  "admin.config.desc.eventsPublicEnabled": "Öffentlichen Kalender unter /events/public anzeigen (auch in /events einstellbar).",
-  "admin.config.desc.loanRequestRetentionDays": "Tage, nach denen abgelehnte Verleih-Anfragen gelöscht werden.",
-  "admin.config.desc.decoration": "Saisonschmuck (z. B. Schneefall vom 1. Advent bis 6. Januar). Nutzer können ihn im Konto-Menü für sich abschalten.",
+  "admin.config.desc.registrationEnabled":
+    "Selbstregistrierung über den OIDC-Provider erlauben. Der Provider muss die E-Mail als bestätigt melden.",
+  "admin.config.desc.registrationAutoApprove":
+    "Neue Registrierungen ohne Admin-Freigabe sofort mit der Standardrolle ausstatten.",
+  "admin.config.desc.registrationDefaultRoleId":
+    "Rolle für automatisch freigegebene Registrierungen (muss mindestens ein Recht haben).",
+  "admin.config.desc.eventsPublicEnabled":
+    "Öffentlichen Kalender unter /events/public anzeigen (auch in /events einstellbar).",
+  "admin.config.desc.loanRequestRetentionDays":
+    "Tage, nach denen abgelehnte Verleih-Anfragen gelöscht werden.",
+  "admin.config.desc.decoration":
+    "Saisonschmuck (z. B. Schneefall vom 1. Advent bis 6. Januar). Nutzer können ihn im Konto-Menü für sich abschalten.",
   "admin.config.option.decoration.auto": "Automatisch (nach Jahreszeit)",
   "admin.config.option.decoration.off": "Aus",
   // ── Import (fwportal) ───────────────────────────────────────────────────────
-  "import.assignments.assumedHint": "fwportal liefert keinen Funktionsbeginn. Die Daten mit Badge „angenommen“ sind eine Annahme (Vorbelegung = Importdatum bzw. Eintritt) und sollten geprüft werden.",
+  "import.assignments.assumedHint":
+    "fwportal liefert keinen Funktionsbeginn. Die Daten mit Badge „angenommen“ sind eine Annahme (Vorbelegung = Importdatum bzw. Eintritt) und sollten geprüft werden.",
   "import.assignments.confirm": "Funktionsbeginn geprüft ({count} angenommene Werte)",
   "import.assignments.none": "Keine Funktionszuweisungen zu übernehmen.",
   "import.assignments.heading": "Funktionszuweisungen",
-  "import.backupHint": "Vor dem Import bitte ein Backup der Datenbank erstellen. Der Import legt nur neue Datensätze an, bestehende werden nicht überschrieben.",
+  "import.backupHint":
+    "Vor dem Import bitte ein Backup der Datenbank erstellen. Der Import legt nur neue Datensätze an, bestehende werden nicht überschrieben.",
   "import.badge.assumed": "angenommen",
   "import.badge.baseRole": "Basisrolle (Fallback)",
-  "import.badge.baseRoleHint": "Keine andere Zuordnung macht das Mitglied aktiv. Deshalb erhält es die Basisrolle „Feuerwehr-Anwärter“ ab Eintrittsdatum.",
+  "import.badge.baseRoleHint":
+    "Keine andere Zuordnung macht das Mitglied aktiv. Deshalb erhält es die Basisrolle „Feuerwehr-Anwärter“ ab Eintrittsdatum.",
   "import.role.suggestedHint": "Vorschlag – nicht manuell geändert.",
   "import.badge.checkTemplate": "Vorlage prüfen",
-  "import.templates.otherHint": "Für diese Ebenen konnte keine Vorlage erkannt werden. Bitte prüfen.",
+  "import.templates.otherHint":
+    "Für diese Ebenen konnte keine Vorlage erkannt werden. Bitte prüfen.",
   "import.badge.existing": "bereits vorhanden – wird übersprungen",
   "import.badge.newRole": "＋ neu: {title}",
   "import.templates.heading": "Vorlagen",
@@ -1992,12 +2314,14 @@ export const de = {
   "import.col.grantsActive": "Macht aktiv",
   "import.col.itemNumber": "Inventarnr.",
   "import.col.itemType": "Inventartyp",
-  "import.col.itemTypeHelp": "Die oberste Ebene des Inventartyps bestimmt die vorgeschlagene Vorlage.",
+  "import.col.itemTypeHelp":
+    "Die oberste Ebene des Inventartyps bestimmt die vorgeschlagene Vorlage.",
   "import.col.tags": "Tags",
   "import.positions.showAll": "Alle Inventarnummern anzeigen",
   "import.templates.choose": "– bitte wählen –",
   "import.templates.typeDefault": "Typ-Standard",
-  "import.templates.selectHelp": "Die Vorlage bestimmt die Felder des Gegenstands und wird als Tag vorbelegt.",
+  "import.templates.selectHelp":
+    "Die Vorlage bestimmt die Felder des Gegenstands und wird als Tag vorbelegt.",
   "import.col.roleType": "Funktionstyp",
   "import.col.mapping": "Zuordnung",
   "import.col.mapping.hint": "Zuordnung kann geändert werden",
@@ -2008,10 +2332,13 @@ export const de = {
   "import.col.role": "Rolle",
   "import.error.activeRoleMissing": "Rolle „Feuerwehr-Anwärter“ fehlt – Import abgebrochen.",
   "import.error.missingColumns": "Fehlende Spalten: {columns}",
-  "import.error.wrongKind.members": "Diese Datei ist ein Inventar-Export, hier werden Mitglieder importiert.",
-  "import.error.wrongKind.inventory": "Diese Datei ist ein Mitglieder-Export, hier wird Inventar importiert.",
+  "import.error.wrongKind.members":
+    "Diese Datei ist ein Inventar-Export, hier werden Mitglieder importiert.",
+  "import.error.wrongKind.inventory":
+    "Diese Datei ist ein Mitglieder-Export, hier wird Inventar importiert.",
   "import.action": "Import",
-  "import.upload.helpKind": "Nur {kind} als Excel-Datei (.xlsx, max. 5 MB). Der Dateityp wird am Inhalt geprüft.",
+  "import.upload.helpKind":
+    "Nur {kind} als Excel-Datei (.xlsx, max. 5 MB). Der Dateityp wird am Inhalt geprüft.",
   "import.title.kind": "Import: {kind}",
   "import.error.noFile": "Keine Datei hochgeladen.",
   "import.error.noHeader": "Kopfzeile nicht gefunden (erwartet: Spalte „mID“ oder „InventarID“).",
@@ -2019,7 +2346,8 @@ export const de = {
   "import.error.notZip": "Die Datei ist keine gültige xlsx-Datei.",
   "import.error.nothingNew": "Keine neuen Positionen zum Importieren.",
   "import.error.previewIncomplete": "Die Vorschau enthält noch Fehler oder ungeprüfte Werte.",
-  "import.error.rolledBack": "Import abgebrochen (nichts gespeichert). Fehler bei „{item}“: {message}",
+  "import.error.rolledBack":
+    "Import abgebrochen (nichts gespeichert). Fehler bei „{item}“: {message}",
   "import.error.tooLarge": "Die Datei ist größer als 5 MB.",
   "import.error.unreadable": "Die Datei konnte nicht gelesen werden.",
   "import.inventory.unnamed": "Unbenannt",
@@ -2027,24 +2355,29 @@ export const de = {
   "import.kind.members": "Mitgliederliste",
   "import.newRolesHint": "Neu angelegte Rollen werden im Ergebnisbericht aufgelistet.",
   "import.notice.activeRoleMissing": "Rolle „Feuerwehr-Anwärter“ fehlt – Import nicht möglich.",
-  "import.notice.confirmAssumed": "Bitte im Abschnitt „Funktionszuweisungen“ bestätigen, dass die angenommenen Funktionsbeginn-Daten stimmen.",
-  "import.notice.incompleteRows": "{count} gewählte Zeile(n) unvollständig: Werte nachtragen oder Zeile abwählen.",
+  "import.notice.confirmAssumed":
+    "Bitte im Abschnitt „Funktionszuweisungen“ bestätigen, dass die angenommenen Funktionsbeginn-Daten stimmen.",
+  "import.notice.incompleteRows":
+    "{count} gewählte Zeile(n) unvollständig: Werte nachtragen oder Zeile abwählen.",
   "import.option.new": "＋ Neue Rolle anlegen",
-"import.option.pending": "neu",
-"import.titles.group.function": "Funktionen",
-"import.titles.group.rank": "Dienstgrade",
-"import.grantsActive.yes": "Ja",
-"import.grantsActive.no": "Nein",
-"import.grantsActive.na": "Der Funktionstyp erlaubt keinen aktiven Status",
+  "import.option.pending": "neu",
+  "import.titles.group.function": "Funktionen",
+  "import.titles.group.rank": "Dienstgrade",
+  "import.grantsActive.yes": "Ja",
+  "import.grantsActive.no": "Nein",
+  "import.grantsActive.na": "Der Funktionstyp erlaubt keinen aktiven Status",
   "import.option.search": "Rolle suchen …",
   "import.col.use": "Übernehmen",
   "import.positions.colCreateAs": "Anlegen als",
-  "import.positions.noBundleHelp": "Bei mehreren identischen Zeilen: als ein Datensatz mit Menge oder pro Zeile ein eigener Datensatz (z. B. für Prüfung oder Ausmusterung einzelner Stücke). Danach „Vorschau aktualisieren“.",
-  "import.positions.bundleHint": "Identische Zeilen (gleiche Bezeichnung, Standort, Daten, Preis) können als ein Datensatz mit Menge angelegt werden – oder einzeln.",
+  "import.positions.noBundleHelp":
+    "Bei mehreren identischen Zeilen: als ein Datensatz mit Menge oder pro Zeile ein eigener Datensatz (z. B. für Prüfung oder Ausmusterung einzelner Stücke). Danach „Vorschau aktualisieren“.",
+  "import.positions.bundleHint":
+    "Identische Zeilen (gleiche Bezeichnung, Standort, Daten, Preis) können als ein Datensatz mit Menge angelegt werden – oder einzeln.",
   "import.positions.optBundled": "Menge {count}",
   "import.positions.optSingle": "{count}× einzeln",
   "import.preview.discard": "Verwerfen",
-  "import.preview.dryRun": "Trockenlauf – es wurde noch nichts geschrieben. Bestehende Datensätze werden übersprungen, nicht überschrieben.",
+  "import.preview.dryRun":
+    "Trockenlauf – es wurde noch nichts geschrieben. Bestehende Datensätze werden übersprungen, nicht überschrieben.",
   "import.preview.refresh": "Vorschau aktualisieren",
   "import.preview.run": "Importieren",
   "import.preview.title": "Vorschau: {kind}",
@@ -2060,7 +2393,8 @@ export const de = {
   "import.report.unmappedLine": "{column}: {count} Zeile(n) gefüllt",
   "import.restore.prompt": "Gespeicherte Eingaben wiederherstellen? Gesichert am:",
   "import.restore.yes": "Wiederherstellen",
-  "import.row.activeWarning": "„{title}“ macht das Mitglied aktiv, obwohl es in fwportal passiv ist",
+  "import.row.activeWarning":
+    "„{title}“ macht das Mitglied aktiv, obwohl es in fwportal passiv ist",
   "import.row.birthMissing": "Geburtsdatum fehlt",
   "import.row.entryMissing": "Eintritt fehlt",
   "import.row.ibanInvalid": "IBAN ungültig",
@@ -2086,21 +2420,28 @@ export const de = {
   "import.trainings.expiresAt": "Gültig bis",
   "import.summary.trainings": "neue Lehrgänge",
   "import.summary.trainingsExisting": "Lehrgänge vorhanden",
-  "import.notice.noTraining": "Lehrgangsspalten werden ignoriert (Berechtigung „Ausbildungen anlegen und bearbeiten“ fehlt).",
+  "import.notice.noTraining":
+    "Lehrgangsspalten werden ignoriert (Berechtigung „Ausbildungen anlegen und bearbeiten“ fehlt).",
   "import.report.trainings": "{count} Lehrgänge angelegt",
   "import.summary.assumed": "angenommene Daten",
   "import.summary.positions": "Positionen",
   "import.summary.bundled": "Zeilen gebündelt",
   "import.unmapped.title": "Spalten ohne Zielfeld",
-  "import.unmapped.hint": "Diese Spalten werden nicht importiert; sie sind in mindestens einer Zeile gefüllt.",
-  "import.draftHint": "Deine Eingaben werden 24 Stunden lang automatisch in diesem Browser gespeichert, damit nichts verloren geht. Die hochgeladene Datei selbst wird nicht gespeichert: Lade sie später erneut hoch, dann kannst du deine Eingaben wiederherstellen.",
+  "import.unmapped.hint":
+    "Diese Spalten werden nicht importiert; sie sind in mindestens einer Zeile gefüllt.",
+  "import.draftHint":
+    "Deine Eingaben werden 24 Stunden lang automatisch in diesem Browser gespeichert, damit nichts verloren geht. Die hochgeladene Datei selbst wird nicht gespeichert: Lade sie später erneut hoch, dann kannst du deine Eingaben wiederherstellen.",
   "import.upload.supported": "Unterstützte Exporte",
-  "import.upload.help": "Nur diese beiden Exporte werden unterstützt, jeweils als Excel-Datei (.xlsx, max. 5 MB). Der Typ wird automatisch an der Kopfzeile erkannt.",
+  "import.upload.help":
+    "Nur diese beiden Exporte werden unterstützt, jeweils als Excel-Datei (.xlsx, max. 5 MB). Der Typ wird automatisch an der Kopfzeile erkannt.",
   "import.upload.membersDetect": "Kopfzeile mit „mID“",
-  "import.upload.membersFields": "Name, Adresse, Kontakt, Geburtstag, Eintritt, Status, Funktionen, Dienstgrad",
+  "import.upload.membersFields":
+    "Name, Adresse, Kontakt, Geburtstag, Eintritt, Status, Funktionen, Dienstgrad",
   "import.upload.inventoryDetect": "Kopfzeile mit „InventarID“",
-  "import.upload.inventoryFields": "Bezeichnung, Inventartyp, Inventarnummer, Indienststellung, Standort",
-  "import.upload.unsupported": "Andere fwportal-Exporte (z. B. Kontaktlisten oder CSV-Dateien) werden nicht unterstützt.",
+  "import.upload.inventoryFields":
+    "Bezeichnung, Inventartyp, Inventarnummer, Indienststellung, Standort",
+  "import.upload.unsupported":
+    "Andere fwportal-Exporte (z. B. Kontaktlisten oder CSV-Dateien) werden nicht unterstützt.",
   "import.col.contact": "Kontakt",
   "import.col.address": "Adresse",
 
@@ -2115,7 +2456,7 @@ export const de = {
   "events.empty": "Keine Termine vorhanden.",
   "events.allDayShort": "ganztägig",
   "events.emptyFiltered": "Keine Termine für diese Filterauswahl.",
-  "events.confirmDelete": "Termin \"{title}\" wirklich löschen?",
+  "events.confirmDelete": 'Termin "{title}" wirklich löschen?',
   "events.orphanMembers": "Keine Mitglieder eingeladen, nur für Verwalter sichtbar",
   "events.localTime.here": "bei dir",
   "events.publicLink": "Öffentlicher Kalender",
@@ -2147,7 +2488,8 @@ export const de = {
   "events.subscribe.or": "oder",
   "events.subscribe.orDevice": "oder am Gerät",
   "events.subscribe.open": "Kalender hinzufügen",
-  "events.publicSettings.hint": "Aktivieren, damit /events/public ohne Anmeldung alle öffentlichen Termine zeigt.",
+  "events.publicSettings.hint":
+    "Aktivieren, damit /events/public ohne Anmeldung alle öffentlichen Termine zeigt.",
   "events.publicSettings.saved": "Einstellung zum öffentlichen Kalender gespeichert.",
   "events.view.list": "Liste",
   "events.view.calendar": "Kalender",
@@ -2179,12 +2521,16 @@ export const de = {
   "events.form.visibility.loggedIn": "Alle eingeloggten Nutzer",
   "events.form.visibility.members": "Nur ausgewählte Mitglieder",
   "events.form.visibility.loggedIn.desc": "Alle angemeldeten Mitglieder sehen den Termin.",
-  "events.form.visibility.members.desc": "Nur die ausgewählten Mitglieder (mit Login) sehen den Termin.",
+  "events.form.visibility.members.desc":
+    "Nur die ausgewählten Mitglieder (mit Login) sehen den Termin.",
   "events.form.visibility.public.desc": "Für alle sichtbar, auch ohne Anmeldung.",
-  "events.form.visibility.public.warnEnabled": "Jeder sieht diesen Termin ohne Anmeldung im öffentlichen Kalender (Titel, Zeit, Ort, Tags).",
-  "events.form.visibility.public.warnDisabled": "Der öffentliche Kalender ist deaktiviert. Der Termin ist erst für alle sichtbar, wenn er aktiviert wird.",
+  "events.form.visibility.public.warnEnabled":
+    "Jeder sieht diesen Termin ohne Anmeldung im öffentlichen Kalender (Titel, Zeit, Ort, Tags).",
+  "events.form.visibility.public.warnDisabled":
+    "Der öffentliche Kalender ist deaktiviert. Der Termin ist erst für alle sichtbar, wenn er aktiviert wird.",
   "events.form.visibility.public.warnIndexing": "Suchmaschinen dürfen den Termin indexieren.",
-  "events.form.visibility.public.warnPersonal": "Keine personenbezogenen Daten in Titel oder Ort eintragen.",
+  "events.form.visibility.public.warnPersonal":
+    "Keine personenbezogenen Daten in Titel oder Ort eintragen.",
   "events.form.membersSearch": "Mitglied suchen …",
   "events.form.members": "Mitglieder",
   "mailTemplates.send.members": "Mitglieder",
@@ -2202,11 +2548,14 @@ export const de = {
   "events.infoMail.section": "Termin-Mails",
   "events.infoMail.button": "Info-Mail zu Termin-Mails senden",
   "events.infoMail.title": "Info-Mail zu Termin-Mails senden?",
-  "events.infoMail.text": "Die Mail kündigt die Termin-Mails an und enthält den Link zum Abbestellen. Wer sie schon erhalten hat, bekommt sie nicht erneut.",
-  "events.infoMail.noTemplate": "Mailvorlage „event-mail-info“ fehlt oder ist ungültig, nichts versendet.",
+  "events.infoMail.text":
+    "Die Mail kündigt die Termin-Mails an und enthält den Link zum Abbestellen. Wer sie schon erhalten hat, bekommt sie nicht erneut.",
+  "events.infoMail.noTemplate":
+    "Mailvorlage „event-mail-info“ fehlt oder ist ungültig, nichts versendet.",
   "events.infoMail.none": "Niemand mehr zu informieren.",
   "events.notify.title": "Mitglieder per Mail benachrichtigen?",
-  "events.notify.counts": "{send} Mitglieder erhalten die Mail, {noEmail} ohne Adresse, {optedOut} abbestellt.",
+  "events.notify.counts":
+    "{send} Mitglieder erhalten die Mail, {noEmail} ohne Adresse, {optedOut} abbestellt.",
   "events.notify.template": "Mail-Vorlage",
   "events.notify.recipients": "Empfänger",
   "events.notify.stat.send": "erhalten die Mail",
@@ -2242,7 +2591,8 @@ export const de = {
   "mail.prefs.events": "Termin-Mails erhalten",
   "mail.prefs.topic": "Mails zum Thema „{topic}“ erhalten",
   "me.title": "Meine Einstellungen",
-  "me.intro": "Gib die E-Mail-Adresse ein, die wir von dir kennen. Wir schicken dir einen Link, mit dem du deine Einstellungen ändern kannst.",
+  "me.intro":
+    "Gib die E-Mail-Adresse ein, die wir von dir kennen. Wir schicken dir einen Link, mit dem du deine Einstellungen ändern kannst.",
   "me.email": "E-Mail-Adresse",
   "me.submit": "Link anfordern",
   "me.sent": "Wenn die Adresse bei uns hinterlegt ist, haben wir dir eine Mail geschickt.",
@@ -2262,7 +2612,8 @@ export const de = {
   "link.mail_optout.body": "Möchtest du keine Termin-Mails mehr erhalten?",
   "link.mail_optout.button": "Abbestellen",
   "link.mail_optout-address.title": "Keine Termin-Mails mehr für alle",
-  "link.mail_optout-address.body": "Möchtest du für alle Mitglieder dieser Adresse keine Termin-Mails mehr erhalten?",
+  "link.mail_optout-address.body":
+    "Möchtest du für alle Mitglieder dieser Adresse keine Termin-Mails mehr erhalten?",
   "link.mail_optout-address.button": "Für alle abbestellen",
   "link.event_rsvp-yes.title": "Zusagen",
   "link.event_rsvp-yes.body": "Möchtest du für diesen Termin zusagen?",
@@ -2273,8 +2624,10 @@ export const de = {
   "link.mail_optout.title.topic": "Keine Mails zu „{topic}“ mehr",
   "link.mail_optout.body.topic": "Möchtest du keine Mails zum Thema „{topic}“ mehr erhalten?",
   "link.mail_optout-address.title.topic": "Keine Mails zu „{topic}“ mehr für alle",
-  "link.mail_optout-address.body.topic": "Möchtest du für alle Mitglieder dieser Adresse keine Mails zum Thema „{topic}“ mehr erhalten?",
-  "link.optedOut.body.topic": "Du erhältst keine Mails zum Thema „{topic}“ mehr. Du kannst das später in deinen Einstellungen wieder ändern.",
+  "link.mail_optout-address.body.topic":
+    "Möchtest du für alle Mitglieder dieser Adresse keine Mails zum Thema „{topic}“ mehr erhalten?",
+  "link.optedOut.body.topic":
+    "Du erhältst keine Mails zum Thema „{topic}“ mehr. Du kannst das später in deinen Einstellungen wieder ändern.",
   "link.optedOut.title": "Abbestellt",
   "link.optedOut.body": "Du erhältst keine Termin-Mails mehr. Du kannst das später wieder ändern.",
   "link.rsvp.doneYes": "Zusage gespeichert",
@@ -2300,8 +2653,9 @@ export const de = {
   "events.cancelledAt": "Abgesagt am {date}",
   "events.cancel": "Absagen",
   "events.uncancel": "Absage zurücknehmen",
-  "events.confirmCancel": "Termin \"{title}\" absagen? Anmeldungen bleiben erhalten, niemand wird benachrichtigt.",
-  "events.confirmDeleteRsvps": "Termin \"{title}\" löschen? {summary} gehen verloren.",
+  "events.confirmCancel":
+    'Termin "{title}" absagen? Anmeldungen bleiben erhalten, niemand wird benachrichtigt.',
+  "events.confirmDeleteRsvps": 'Termin "{title}" löschen? {summary} gehen verloren.',
   "events.rsvpCountYesOne": "{n} Zusage",
   "events.rsvpCountYesMany": "{n} Zusagen",
   "events.rsvpCountNoOne": "{n} Absage",
@@ -2376,7 +2730,8 @@ export const de = {
   "training.filter.former": "Auch ehemalige",
   "training.form.catalogOnly": "Ausbildungskatalog verwalten",
   "training.form.training": "Ausbildung",
-  "training.form.periodHint": "Mindestens ein Datum angeben. „Gültig bis“ leer lassen, wenn die Ausbildung nicht abläuft.",
+  "training.form.periodHint":
+    "Mindestens ein Datum angeben. „Gültig bis“ leer lassen, wenn die Ausbildung nicht abläuft.",
   "training.form.section.period": "Zeitraum",
   "training.form.section.more": "Weitere Angaben",
   "training.form.titlePlaceholder": "Suchen oder neuen Namen eingeben …",
@@ -2389,31 +2744,39 @@ export const de = {
   "training.pick.nearHit": "Ähnlich geschrieben",
   "training.pick.records": "{count} Nachweise",
   "training.pick.record1": "1 Nachweis",
-  "training.pick.emptyCatalog": "Noch keine Ausbildung im Katalog. Namen eintippen, um eine anzulegen.",
+  "training.pick.emptyCatalog":
+    "Noch keine Ausbildung im Katalog. Namen eintippen, um eine anzulegen.",
   "training.pick.required": "Bitte eine Ausbildung wählen oder neu eingeben.",
   "training.catalog.title": "Ausbildungskatalog",
   "training.catalog.archived": "Archiviert",
-  "training.catalog.hint": "Der Katalog enthält alle Ausbildungen, auch solche, die noch kein Mitglied absolviert hat.",
+  "training.catalog.hint":
+    "Der Katalog enthält alle Ausbildungen, auch solche, die noch kein Mitglied absolviert hat.",
   "training.catalog.status": "Status",
   "training.catalog.active": "Aktiv",
   "training.catalog.noRecords": "Noch keine Nachweise.",
   "training.catalog.filter.title": "Katalog filtern",
   "training.catalog.filter.hideArchived": "Archivierte ausblenden",
   "training.catalog.deleteTitle": "Ausbildung löschen?",
-  "training.catalog.deleteConfirm": "Die Ausbildung wird aus dem Katalog gelöscht. Das geht nur, solange keine Nachweise vorhanden sind.",
+  "training.catalog.deleteConfirm":
+    "Die Ausbildung wird aus dem Katalog gelöscht. Das geht nur, solange keine Nachweise vorhanden sind.",
   "training.catalog.flash.created": "Ausbildung angelegt.",
   "training.catalog.flash.saved": "Ausbildung gespeichert.",
   "training.catalog.flash.archived": "Ausbildung archiviert.",
   "training.catalog.flash.restored": "Ausbildung wiederhergestellt.",
   "training.catalog.flash.deleted": "Ausbildung gelöscht.",
-  "training.catalog.flash.deleteBlocked": "Löschen nicht möglich: Es gibt Nachweise. Bitte archivieren.",
+  "training.catalog.flash.deleteBlocked":
+    "Löschen nicht möglich: Es gibt Nachweise. Bitte archivieren.",
   "training.catalog.archive": "Archivieren",
   "training.catalog.restore": "Wiederherstellen",
-  "training.catalog.archiveHelp": "Wird bei neuen Nachweisen nicht mehr vorgeschlagen. Vorhandene Nachweise bleiben unverändert.",
-  "training.catalog.archivedBanner": "Diese Ausbildung ist archiviert und wird bei neuen Nachweisen nicht mehr vorgeschlagen. Vorhandene Nachweise bleiben unverändert.",
+  "training.catalog.archiveHelp":
+    "Wird bei neuen Nachweisen nicht mehr vorgeschlagen. Vorhandene Nachweise bleiben unverändert.",
+  "training.catalog.archivedBanner":
+    "Diese Ausbildung ist archiviert und wird bei neuen Nachweisen nicht mehr vorgeschlagen. Vorhandene Nachweise bleiben unverändert.",
   "training.pick.archivedHit": "Archiviert",
-  "training.pick.restoreConfirm": "„{name}“ ist archiviert. Wiederherstellen und für diesen Nachweis verwenden?",
-  "training.error.archived": "Diese Ausbildung ist archiviert. Bitte in der Auswahl wählen und die Wiederherstellung bestätigen.",
+  "training.pick.restoreConfirm":
+    "„{name}“ ist archiviert. Wiederherstellen und für diesen Nachweis verwenden?",
+  "training.error.archived":
+    "Diese Ausbildung ist archiviert. Bitte in der Auswahl wählen und die Wiederherstellung bestätigen.",
   "training.catalog.records": "Nachweise",
   "training.error.duplicate": "Diese Ausbildung existiert bereits.",
   "training.error.title": "Bezeichnung ist erforderlich (max. 200 Zeichen).",
@@ -2435,7 +2798,8 @@ export const de = {
   "cash.settings.mode.anniversary": "Jubiläums-Stichtag",
   "cash.settings.mode.custom": "Eigener Stichtag",
   "cash.settings.cutoff": "Beginn des Geschäftsjahres",
-  "cash.settings.cutoffHint": "Das Jahr endet am letzten Februartag, in Schaltjahren also am 29. Februar.",
+  "cash.settings.cutoffHint":
+    "Das Jahr endet am letzten Februartag, in Schaltjahren also am 29. Februar.",
   "cash.settings.start.none": "Wähle den Tag, an dem das Geschäftsjahr beginnt.",
   "cash.settings.start.summary": "Jedes Geschäftsjahr beginnt am {start} und endet am {end}.",
   "cash.settings.start.change": "Ändern",
@@ -2447,9 +2811,11 @@ export const de = {
   "cash.settings.start.jump": "Gewählt: {start}, dorthin springen",
   "cash.settings.basis": "Welche Beträge zählen in der Auswertung?",
   "cash.settings.basis.paid": "Nur bezahlte Beträge",
-  "cash.settings.basis.paid.hint": "Ein Betrag zählt in dem Jahr, in dem das Geld eingegangen ist. Offene Forderungen erscheinen erst, wenn sie bezahlt sind.",
+  "cash.settings.basis.paid.hint":
+    "Ein Betrag zählt in dem Jahr, in dem das Geld eingegangen ist. Offene Forderungen erscheinen erst, wenn sie bezahlt sind.",
   "cash.settings.basis.booked": "Alle gebuchten Beträge",
-  "cash.settings.basis.booked.hint": "Ein Betrag zählt in dem Jahr, in dem er gebucht wurde, auch wenn er noch nicht bezahlt ist.",
+  "cash.settings.basis.booked.hint":
+    "Ein Betrag zählt in dem Jahr, in dem er gebucht wurde, auch wenn er noch nicht bezahlt ist.",
   "cash.settings.current": "Laufendes Jahr {label} ({from} – {to}).",
   "cash.settings.applies": "Änderungen gelten ab {label}.",
   "cash.flash.settingsSaved": "Einstellungen gespeichert.",
@@ -2508,7 +2874,8 @@ export const de = {
   "cash.cancel.title": "Stornobuchung anlegen",
   "cash.cancel.body": "Die Buchung bleibt erhalten, eine Gegenbuchung hebt sie auf.",
   "cash.cancel.date": "Datum der Stornobuchung",
-  "cash.form.catSign": "„{name}“ ist eine {kind}, der Betrag dieser Position ist aber eine {other}. Vorzeichen ändern oder Kategorie wechseln.",
+  "cash.form.catSign":
+    "„{name}“ ist eine {kind}, der Betrag dieser Position ist aber eine {other}. Vorzeichen ändern oder Kategorie wechseln.",
   "cash.form.zeroTotal": "Der Gesamtbetrag darf nicht 0 sein.",
   "cash.form.bookingDate": "Datum",
   "cash.form.description": "Beschreibung",
@@ -2526,7 +2893,8 @@ export const de = {
   "cash.form.amount": "Betrag",
   "cash.form.tags": "Kategorien",
   "cash.form.tagsPlaceholder": "Kategorie (optional)",
-  "cash.form.tagsHint": "Mehrere möglich. Vorhandene Kategorie wählen oder Namen eingeben und mit Enter eine neue anlegen.",
+  "cash.form.tagsHint":
+    "Mehrere möglich. Vorhandene Kategorie wählen oder Namen eingeben und mit Enter eine neue anlegen.",
   "cash.form.itemDescription": "Positionstext",
   "cash.form.addItem": "Position",
   "cash.form.split": "Auf mehrere Positionen aufteilen",
@@ -2557,19 +2925,22 @@ export const de = {
   "cash.open.q.basisHint": "Entscheidet, in welches Jahr eine Buchung fällt.",
   "cash.open.q.start": "Womit startet die Kasse?",
   "cash.open.mode.calendar.hint": "1. Januar bis 31. Dezember.",
-  "cash.open.mode.anniversary.hint": "Das Jahr endet am {date}, dem Stichtag für Jubiläen. Wird dieser später geändert, bleibt das Kassenjahr unverändert.",
+  "cash.open.mode.anniversary.hint":
+    "Das Jahr endet am {date}, dem Stichtag für Jubiläen. Wird dieser später geändert, bleibt das Kassenjahr unverändert.",
   "cash.open.mode.custom.hint": "Jahreswechsel an einem festen Tag, den du im Kalender wählst.",
   "cash.settings.basis.short": "Basis",
   "cash.open.date": "Startdatum",
   "cash.open.amount": "Anfangsbestand",
   "cash.open.amountPlaceholder": "z. B. 250,00",
-  "cash.open.amountHint": "Bestand zum Startdatum. 0 € = nur das erste Geschäftsjahr, ohne Eröffnungsbuchung.",
+  "cash.open.amountHint":
+    "Bestand zum Startdatum. 0 € = nur das erste Geschäftsjahr, ohne Eröffnungsbuchung.",
   "cash.open.change": "Ändern",
   "cash.open.next": "Weiter →",
   "cash.open.back": "← Zurück",
   "cash.open.submit": "Kasse eröffnen",
   "cash.open.busy": "Wird eröffnet …",
-  "cash.open.locked": "Gib den Anfangsbestand ein, um fortzufahren (0, wenn die Kasse leer startet).",
+  "cash.open.locked":
+    "Gib den Anfangsbestand ein, um fortzufahren (0, wenn die Kasse leer startet).",
   "cash.open.final": "Die Eröffnung gilt nur einmal und lässt sich nicht rückgängig machen.",
   "cash.open.needStart": "Bitte wähle eine Option.",
   "cash.open.summary.mode": "Geschäftsjahr",
@@ -2580,10 +2951,10 @@ export const de = {
   "cash.error.invalidBasis": "Ungültige Basis.",
   "cash.error.invalidCutoff": "Bitte den Beginn des Geschäftsjahres im Kalender wählen.",
   "cash.error.eventName": "Name der Veranstaltung fehlt oder ist zu lang.",
-"cash.error.eventRange": "Ungültiger Zeitraum.",
-"cash.error.eventNotFound": "Veranstaltung nicht gefunden.",
-"cash.error.eventHasEntries": "Veranstaltung hat Buchungen und lässt sich nicht löschen.",
-"cash.error.noYear": "Die Kasse ist noch nicht eröffnet.",
+  "cash.error.eventRange": "Ungültiger Zeitraum.",
+  "cash.error.eventNotFound": "Veranstaltung nicht gefunden.",
+  "cash.error.eventHasEntries": "Veranstaltung hat Buchungen und lässt sich nicht löschen.",
+  "cash.error.noYear": "Die Kasse ist noch nicht eröffnet.",
   "cash.error.beforeStart": "Das Datum liegt vor dem ersten Geschäftsjahr.",
   "cash.error.yearClosed": "{label} ist abgeschlossen.",
   "cash.error.invalidDate": "Ungültiges Datum.",
@@ -2591,23 +2962,27 @@ export const de = {
   "cash.error.alreadyStarted": "Die Kasse ist bereits eröffnet.",
   "cash.error.noItems": "Mindestens eine Position nötig.",
   "cash.error.invalidAmount": "Der Betrag und der Gesamtbetrag dürfen nicht 0 sein.",
-  "cash.error.invalidOpening": "Bitte den Anfangsbestand eingeben (0, wenn die Kasse leer startet).",
+  "cash.error.invalidOpening":
+    "Bitte den Anfangsbestand eingeben (0, wenn die Kasse leer startet).",
   "cash.error.reservedName": "„{name}“ ist als Kategoriename reserviert.",
   "cash.error.unknownTag": "Unbekannte Kategorie.",
   "cash.error.inactiveTag": "Kategorie „{name}“ ist deaktiviert.",
   "cash.error.tagDirection": "Kategorie „{name}“ passt nicht zur Richtung.",
-  "cash.error.exclusiveTag": "Kategorie „{name}“ darf nicht mit weiteren Kategorien kombiniert werden.",
+  "cash.error.exclusiveTag":
+    "Kategorie „{name}“ darf nicht mit weiteren Kategorien kombiniert werden.",
   "cash.error.beforeBooking": "Zahlung nicht vor dem Buchungsdatum.",
   "cash.error.beforePaid": "Stornobuchung nicht vor dem Zahlungsdatum.",
   "cash.error.duplicate": "Diese Quelle ist bereits gebucht.",
   "cash.error.notFound": "Buchung nicht gefunden.",
   "cash.error.notOpen": "Nur offene Buchungen lassen sich so ändern.",
   "cash.error.notCancellable": "Diese Buchung lässt sich nicht stornieren.",
-  "cash.error.basisChange": "{count} offene Einträge ({total} €) in abgeschlossenen Jahren müssten übernommen werden.",
+  "cash.error.basisChange":
+    "{count} offene Einträge ({total} €) in abgeschlossenen Jahren müssten übernommen werden.",
   "cash.error.previousOpen": "Zuerst {label} abschließen.",
   "cash.error.alreadyClosed": "Geschäftsjahr ist bereits abgeschlossen.",
   "cash.error.tooEarly": "Abschluss frühestens am Tag nach Jahresende.",
-  "cash.error.openEntries": "{count} offene Einträge ({total} €) müssen ins Folgejahr übernommen werden.",
+  "cash.error.openEntries":
+    "{count} offene Einträge ({total} €) müssen ins Folgejahr übernommen werden.",
   "cash.error.reasonRequired": "Begründung nötig.",
   "cash.error.notClosed": "Geschäftsjahr ist nicht abgeschlossen.",
   "cash.error.nextClosed": "{label} ist abgeschlossen und muss zuerst wiedergeöffnet werden.",
@@ -2622,7 +2997,8 @@ export const de = {
   "cash.tags.active": "Aktiv",
   "cash.tags.inactive": "Deaktiviert",
   "cash.tags.system": "Systemkategorie",
-  "cash.tags.systemHint": "wird vom System für automatische Buchungen verwendet und kann nicht umbenannt oder deaktiviert werden.",
+  "cash.tags.systemHint":
+    "wird vom System für automatische Buchungen verwendet und kann nicht umbenannt oder deaktiviert werden.",
   "cash.tags.deactivate": "Deaktivieren",
   "cash.tags.activate": "Aktivieren",
   "cash.tags.noDirection": "Ohne Festlegung",
@@ -2637,7 +3013,8 @@ export const de = {
   "cash.events.from": "Von",
   "cash.events.formSection": "Stammdaten",
   "cash.events.nameHint": "z. B. Sommerfest 2025",
-  "cash.events.periodHint": "Zeitraum optional. Ohne „Bis“ gilt die Veranstaltung nur am Von-Tag. Termine aus dem Kalender erscheinen automatisch hier.",
+  "cash.events.periodHint":
+    "Zeitraum optional. Ohne „Bis“ gilt die Veranstaltung nur am Von-Tag. Termine aus dem Kalender erscheinen automatisch hier.",
   "cash.events.edit": "Veranstaltung bearbeiten",
   "cash.events.to": "Bis",
   "cash.events.entries": "Buchungen",
@@ -2677,8 +3054,10 @@ export const de = {
   "cash.report.bannerProvisional": "Vorläufiger Stand heute, das Jahr ist nicht abgeschlossen.",
   "cash.report.closedInfo": "Abgeschlossen am {date} von {by}.",
   "cash.report.period": "Zeitraum",
-  "cash.report.basis.paid": "Dieser Abschluss enthält nur bezahlte Beträge. Offene Forderungen sind darin nicht enthalten.",
-  "cash.report.basis.booked": "Dieser Abschluss enthält alle gebuchten Beträge, auch noch offene Forderungen.",
+  "cash.report.basis.paid":
+    "Dieser Abschluss enthält nur bezahlte Beträge. Offene Forderungen sind darin nicht enthalten.",
+  "cash.report.basis.booked":
+    "Dieser Abschluss enthält alle gebuchten Beträge, auch noch offene Forderungen.",
   "cash.report.printed": "Gedruckt am",
   "cash.report.start": "Anfangsbestand",
   "cash.report.opening": "Eröffnungsbuchung",
@@ -2698,7 +3077,8 @@ export const de = {
   "cash.report.byTag": "Nach Kategorie",
   "cash.report.other": "Sonstiges",
   "cash.report.otherCount": "{count} Positionen",
-  "cash.report.byTagHint": "Die Summe je Kategorie überschneidet sich bewusst, Gesamtsummen rechnen über die Positionen. Positionen ohne Kategorie stehen unter „Sonstiges“.",
+  "cash.report.byTagHint":
+    "Die Summe je Kategorie überschneidet sich bewusst, Gesamtsummen rechnen über die Positionen. Positionen ohne Kategorie stehen unter „Sonstiges“.",
   "cash.report.entries": "Einzelbuchungen",
   "cash.report.showEntries": "Einzelbuchungen anzeigen",
   "cash.report.detailHint": "Listet zusätzlich jede Buchung auf, auch im Druck und PDF.",
@@ -2731,10 +3111,12 @@ export const de = {
   "cash.donation.book": "In Kasse buchen",
   "cash.donation.title": "Spende in Kasse buchen",
   "cash.donation.paidDate": "Zahlungsdatum",
-  "cash.donation.moved": "Das Spendendatum liegt nicht in einem offenen Geschäftsjahr, vorbelegt ist heute. Das Spendendatum steht in der Beschreibung.",
+  "cash.donation.moved":
+    "Das Spendendatum liegt nicht in einem offenen Geschäftsjahr, vorbelegt ist heute. Das Spendendatum steht in der Beschreibung.",
   "cash.donation.inCash": "In Kasse",
   "cash.donation.noYear": "Die Kasse ist noch nicht eröffnet.",
-  "cash.donation.diverged": "Die Spende wurde nach der Kassenbuchung geändert. Die Kasse zieht nichts nach.",
+  "cash.donation.diverged":
+    "Die Spende wurde nach der Kassenbuchung geändert. Die Kasse zieht nichts nach.",
   "cash.flash.donationBooked": "Spende in Kasse gebucht.",
   "cash.event.title": "Kasse",
   "cash.event.income": "Einnahmen",

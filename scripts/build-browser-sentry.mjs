@@ -82,5 +82,9 @@ await build({
   minify: true,
   format: "iife",
   target: "es2020",
-  define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(`${root}package.json`, "utf8")).version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(
+      JSON.parse(readFileSync(`${root}package.json`, "utf8")).version,
+    ),
+  },
 });

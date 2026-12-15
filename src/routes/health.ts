@@ -10,7 +10,9 @@ export const healthRoutes = new Hono<{ Variables: LogVariables }>();
 const HEALTH_TIMEOUT_MS = 2000;
 export const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> => {
   let timer: NodeJS.Timeout;
-  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms); });
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+  });
   return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 };
 

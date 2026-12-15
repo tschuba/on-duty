@@ -9,12 +9,22 @@ process.env.ORG_NAME = "Test";
 process.env.OIDC_APP_URL = "http://localhost:3000";
 process.env.BETTER_AUTH_SECRET = "test-secret";
 
-const PERMS = new Set(["cash:report", "cash:read", "cash:manage", "cash:cancel", "cash:lending", "cash:reopen"]);
+const PERMS = new Set([
+  "cash:report",
+  "cash:read",
+  "cash:manage",
+  "cash:cancel",
+  "cash:lending",
+  "cash:reopen",
+]);
 vi.mock("../middleware/auth.js", async () => {
   const actual = await vi.importActual<any>("../middleware/auth.js");
   return {
     ...actual,
-    requireAuth: () => async (c: any, next: any) => { c.set("user", { id: "cash-routes-u", name: "T", permissions: PERMS, disabled: false }); await next(); },
+    requireAuth: () => async (c: any, next: any) => {
+      c.set("user", { id: "cash-routes-u", name: "T", permissions: PERMS, disabled: false });
+      await next();
+    },
   };
 });
 
@@ -24,7 +34,10 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
   const req = (method: string, path: string, form?: Record<string, string | string[]>) => {
     const body = new URLSearchParams();
     for (const [k, v] of Object.entries(form ?? {})) for (const x of [v].flat()) body.append(k, x);
-    return app.request(path, { method, ...(form ? { headers: { "content-type": "application/x-www-form-urlencoded" }, body } : {}) });
+    return app.request(path, {
+      method,
+      ...(form ? { headers: { "content-type": "application/x-www-form-urlencoded" }, body } : {}),
+    });
   };
   const ok = async (method: string, path: string, form?: Record<string, string | string[]>) => {
     const r = await req(method, path, form);
@@ -39,49 +52,97 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     app = (await import("../routes/cash.js")).cashRoutes;
     await migrate(db, { migrationsFolder: "./drizzle" });
     await wipe();
-    await db.insert(s.users).values({ id: "cash-routes-u", name: "T", email: "cash-routes@cash-routes.test", createdAt: new Date(), updatedAt: new Date() }).onConflictDoNothing();
+    await db
+      .insert(s.users)
+      .values({
+        id: "cash-routes-u",
+        name: "T",
+        email: "cash-routes@cash-routes.test",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoNothing();
   });
   // cash-db.test.ts erwartet eine ungeöffnete Kasse: Kassen-Tabellen vorher und nachher leeren.
-  const wipe = () => db.execute(sql`truncate cash_item_tags, cash_entry_items, cash_entries, cash_year_log, cash_fiscal_years, cash_events restart identity cascade`);
-  afterAll(async () => { await wipe(); await pool.end(); });
+  const wipe = () =>
+    db.execute(
+      sql`truncate cash_item_tags, cash_entry_items, cash_entries, cash_year_log, cash_fiscal_years, cash_events restart identity cascade`,
+    );
+  afterAll(async () => {
+    await wipe();
+    await pool.end();
+  });
 
   it("walks through the whole flow", async () => {
     // vor Eröffnung
     await ok("GET", "/");
     expect((await req("GET", "/new")).status).toBe(302);
-    await ok("POST", "/settings", { mode: "calendar", cutoff: "01-06", basis: "paid", back: "/cash" });
+    await ok("POST", "/settings", {
+      mode: "calendar",
+      cutoff: "01-06",
+      basis: "paid",
+      back: "/cash",
+    });
     await ok("POST", "/settings", { mode: "bogus" });
     // Ohne Betrag: Fehler (kein Jahr); mit 0: nur das Jahr; danach ist die Kasse eröffnet.
-    expect((await req("POST", "/open", { mode: "calendar", basis: "paid", date: today })).status).toBe(422);
+    expect(
+      (await req("POST", "/open", { mode: "calendar", basis: "paid", date: today })).status,
+    ).toBe(422);
     await ok("POST", "/open", { mode: "calendar", basis: "paid", date: today, amount: "0" });
     await ok("POST", "/open", { mode: "calendar", basis: "paid", date: today, amount: "100" });
 
     // Buchen
-    const [{ id: inTag }] = await db.insert(s.cashTags).values({ name: "RtFest", direction: "income" }).returning();
-    const [{ id: outTag }] = await db.insert(s.cashTags).values({ name: "RtMaterial", direction: "expense" }).returning();
+    const [{ id: inTag }] = await db
+      .insert(s.cashTags)
+      .values({ name: "RtFest", direction: "income" })
+      .returning();
+    const [{ id: outTag }] = await db
+      .insert(s.cashTags)
+      .values({ name: "RtMaterial", direction: "expense" })
+      .returning();
     await ok("GET", "/item-row?i=3");
     await ok("GET", "/new");
     await ok("GET", "/new?event=abc");
     await ok("POST", "/new", { bookingDate: today, amount_0: "x", tags_0: inTag });
-    await ok("POST", "/new", { bookingDate: today, amount_0: "12,50", desc_0: "a", tags_0: [inTag], newEvent: "Sommerfest", description: "d", receiptRef: "R1" });
-    await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-5", tags_0: [outTag, "new:?:RtNeu"] }); // neue Kategorie erhält die Art der Position
+    await ok("POST", "/new", {
+      bookingDate: today,
+      amount_0: "12,50",
+      desc_0: "a",
+      tags_0: [inTag],
+      newEvent: "Sommerfest",
+      description: "d",
+      receiptRef: "R1",
+    });
+    await ok("POST", "/new", {
+      bookingDate: today,
+      paid: "0",
+      amount_0: "-5",
+      tags_0: [outTag, "new:?:RtNeu"],
+    }); // neue Kategorie erhält die Art der Position
     await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-7", tags_0: outTag });
     // Vorzeichen je Position: gemischte Positionen sind erlaubt, Gesamtbetrag 0 wird abgelehnt.
     const before = (await db.select().from(s.cashEntries)).length;
-    expect((await req("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-5" })).status).toBe(422);
+    expect(
+      (await req("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-5" }))
+        .status,
+    ).toBe(422);
     expect((await db.select().from(s.cashEntries)).length).toBe(before);
     await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "+5", amount_1: "-3" }); // Saldo +2
     await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "-4,50" });
     const added = (await db.select().from(s.cashEntries)).slice(before);
     await ok("POST", "/new", { bookingDate: today, paid: "0", amount_0: "2" }); // ohne Vorzeichen: Einnahme
-    expect(added.map((e: any) => Number(e.total)).sort((a: number, b: number) => a - b)).toEqual([-4.5, 2]);
+    expect(added.map((e: any) => Number(e.total)).sort((a: number, b: number) => a - b)).toEqual([
+      -4.5, 2,
+    ]);
     const plain = (await db.select().from(s.cashEntries)).slice(before + 2);
     expect(plain.map((e: any) => Number(e.total))).toEqual([2]);
     for (const e of plain) await ok("POST", `/${e.id}/cancel`, {});
     for (const e of added) await ok("POST", `/${e.id}/cancel`, {});
     const entries = await db.select().from(s.cashEntries);
     const open = entries.filter((e: any) => e.status === "open");
-    const done = entries.find((e: any) => e.status !== "open" && Number(e.total) > 0 && !e.reversesEntryId);
+    const done = entries.find(
+      (e: any) => e.status !== "open" && Number(e.total) > 0 && !e.reversesEntryId,
+    );
     expect(open.length).toBe(2);
 
     // Details, Bearbeiten, Zahlen, Stornieren
@@ -144,16 +205,32 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     const csv = await ok("GET", `/report.csv?year=${y.id}`);
     expect(csv.status).toBe(200);
     // Gemischte Buchung (+5, −3): CSV eine Zeile je Position mit Vorzeichen, Liste und Detail zeigen den Saldo.
-    const [{ id: mixIn }] = await db.insert(s.cashTags).values({ name: "RtMixEin", direction: "income" }).returning();
-    const [{ id: mixOut }] = await db.insert(s.cashTags).values({ name: "RtMixAus", direction: "expense" }).returning();
-    const mixedId = await c.createEntry({ bookingDate: today, paid: true, description: "Gemischt", items: [{ amount: 5, description: "Spende", tagIds: [mixIn] }, { amount: -3, description: "Material", tagIds: [mixOut] }] });
-    const lines = (await (await ok("GET", `/report.csv?year=${y.id}`)).text()).split("\r\n").filter((l: string) => l.includes("Gemischt"));
+    const [{ id: mixIn }] = await db
+      .insert(s.cashTags)
+      .values({ name: "RtMixEin", direction: "income" })
+      .returning();
+    const [{ id: mixOut }] = await db
+      .insert(s.cashTags)
+      .values({ name: "RtMixAus", direction: "expense" })
+      .returning();
+    const mixedId = await c.createEntry({
+      bookingDate: today,
+      paid: true,
+      description: "Gemischt",
+      items: [
+        { amount: 5, description: "Spende", tagIds: [mixIn] },
+        { amount: -3, description: "Material", tagIds: [mixOut] },
+      ],
+    });
+    const lines = (await (await ok("GET", `/report.csv?year=${y.id}`)).text())
+      .split("\r\n")
+      .filter((l: string) => l.includes("Gemischt"));
     expect(lines.map((l: string) => l.split(";")[1]).sort()).toEqual(["-3,00", "5,00"]);
     expect(lines.map((l: string) => l.split(";").length)).toEqual([7, 7]);
     const detail = await (await ok("GET", `/${mixedId}`)).text();
     expect(detail).toContain("+2,00");
     expect(detail).toContain("−3,00");
-    expect((await (await ok("GET", "/")).text())).toContain("+2,00");
+    expect(await (await ok("GET", "/")).text()).toContain("+2,00");
     await c.cancelEntry(mixedId);
     expect((await req("GET", "/report.csv?year=nope")).status).toBe(404);
     await ok("POST", `/year/${y.id}/close`, { carry: "1" });
@@ -165,7 +242,10 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     // Spende
     const [p] = await db.insert(s.persons).values({ lastName: "L", firstName: "F" }).returning();
     const [d] = await db.insert(s.donors).values({ personId: p.id }).returning();
-    const [don] = await db.insert(s.donations).values({ donorId: d.id, amount: "5", date: today }).returning();
+    const [don] = await db
+      .insert(s.donations)
+      .values({ donorId: d.id, amount: "5", date: today })
+      .returning();
     await ok("POST", `/donation/${don.id}`, { paidDate: today });
     await ok("POST", `/donation/${don.id}`, { paidDate: today });
   });

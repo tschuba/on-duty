@@ -4,7 +4,11 @@ import { env } from "../env.js";
 /** Origin des Captcha-Dienstes (Cap), falls konfiguriert. */
 function capOrigin(): string[] {
   if (!env.CAP_API_ENDPOINT) return [];
-  try { return [new URL(env.CAP_API_ENDPOINT).origin]; } catch { return []; }
+  try {
+    return [new URL(env.CAP_API_ENDPOINT).origin];
+  } catch {
+    return [];
+  }
 }
 
 /**

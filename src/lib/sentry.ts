@@ -26,8 +26,29 @@ function appVersion(): string | undefined {
 
 // Allowlist: member data is sensitive, so build the event anew instead of stripping fields.
 export function sanitizeEvent(event: ErrorEvent): ErrorEvent {
-  const { event_id, timestamp, platform, level, exception, release, environment, sdk, fingerprint } = event;
-  const out: ErrorEvent = { type: undefined, fingerprint, event_id, timestamp, platform, level, exception, release, environment, sdk };
+  const {
+    event_id,
+    timestamp,
+    platform,
+    level,
+    exception,
+    release,
+    environment,
+    sdk,
+    fingerprint,
+  } = event;
+  const out: ErrorEvent = {
+    type: undefined,
+    fingerprint,
+    event_id,
+    timestamp,
+    platform,
+    level,
+    exception,
+    release,
+    environment,
+    sdk,
+  };
   const tags: Record<string, string> = {};
   for (const k of ["request_id", "route", "error_kind"]) {
     const v = event.tags?.[k];
@@ -77,7 +98,10 @@ export function isAuthSessionError(err: unknown): boolean {
   return (err as { body?: { code?: string } })?.body?.code === "FAILED_TO_GET_SESSION";
 }
 
-export function captureServerError(err: unknown, ctx: { requestId?: string; userId?: string; route?: string; dbDown?: boolean }): void {
+export function captureServerError(
+  err: unknown,
+  ctx: { requestId?: string; userId?: string; route?: string; dbDown?: boolean },
+): void {
   if (!enabled) return;
   Sentry.withScope((scope) => {
     if (ctx.requestId) scope.setTag("request_id", ctx.requestId);
@@ -85,7 +109,10 @@ export function captureServerError(err: unknown, ctx: { requestId?: string; user
     if (ctx.dbDown || isDbUnavailable(err)) {
       scope.setTag("error_kind", "db_unavailable");
       scope.setFingerprint(["db_unavailable"]);
-      err = new Error(`Database unavailable (${err instanceof Error ? err.message : String(err)})`, { cause: err });
+      err = new Error(
+        `Database unavailable (${err instanceof Error ? err.message : String(err)})`,
+        { cause: err },
+      );
     }
     if (ctx.userId) scope.setUser({ id: ctx.userId });
     Sentry.captureException(err);

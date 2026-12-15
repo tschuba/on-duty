@@ -3,13 +3,39 @@ import { RowAction } from "./row-action.js";
 import { t } from "../i18n/index.js";
 
 // Löschen mit Bestätigungsdialog: Trigger `btn-outline btn-error`, ausführender Button solid. `header`: Trigger im Seitenkopf statt in einer Tabellenzeile.
-export function DeleteDialog({ id, action, title, body, header, triggerless }: { id: string; action: string; title: string; body: string; header?: boolean; triggerless?: boolean }) {
+export function DeleteDialog({
+  id,
+  action,
+  title,
+  body,
+  header,
+  triggerless,
+}: {
+  id: string;
+  action: string;
+  title: string;
+  body: string;
+  header?: boolean;
+  triggerless?: boolean;
+}) {
   const open = `event.stopPropagation(); document.getElementById('delete-${id}').showModal()`;
   return (
     <>
-      {triggerless ? null : header
-        ? <HeaderAction icon="icon-[tabler--trash]" label={t("common.delete")} class="btn-outline btn-error" onclick={open} />
-        : <RowAction icon="icon-[tabler--trash]" label={t("common.delete")} class="btn-outline btn-error" onclick={open} />}
+      {triggerless ? null : header ? (
+        <HeaderAction
+          icon="icon-[tabler--trash]"
+          label={t("common.delete")}
+          class="btn-outline btn-error"
+          onclick={open}
+        />
+      ) : (
+        <RowAction
+          icon="icon-[tabler--trash]"
+          label={t("common.delete")}
+          class="btn-outline btn-error"
+          onclick={open}
+        />
+      )}
       <dialog id={`delete-${id}`} class="modal">
         <div class="modal-box">
           <h3 class="font-bold text-lg">{title}</h3>
@@ -19,7 +45,9 @@ export function DeleteDialog({ id, action, title, body, header, triggerless }: {
               <button class="btn">{t("common.cancel")}</button>
             </form>
             <form method="post" action={action}>
-              <button type="submit" class="btn btn-error">{t("common.delete")}</button>
+              <button type="submit" class="btn btn-error">
+                {t("common.delete")}
+              </button>
             </form>
           </div>
         </div>

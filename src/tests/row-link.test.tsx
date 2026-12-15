@@ -9,7 +9,13 @@ describe("RowLink", () => {
     expect(html).toContain("Müller");
   });
   it("appends extra classes", () => {
-    expect(String(<RowLink href="/x" class="font-medium">A</RowLink>)).toContain('class="link link-hover font-medium"');
+    expect(
+      String(
+        <RowLink href="/x" class="font-medium">
+          A
+        </RowLink>,
+      ),
+    ).toContain('class="link link-hover font-medium"');
   });
 });
 

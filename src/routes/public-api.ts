@@ -13,7 +13,8 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
 const window = slidingWindow("public-api", MAX_PER_MINUTE);
-export const publicApiRateLimited = (ip: string, now = Date.now()): boolean => window.limited(ip, now);
+export const publicApiRateLimited = (ip: string, now = Date.now()): boolean =>
+  window.limited(ip, now);
 
 export const publicApiRoutes = new Hono();
 
@@ -30,7 +31,13 @@ publicApiRoutes.get("/stats", async (c) => {
   const members = { active: 0, youth: 0, children: 0, supporting: 0 };
   for (const { person, ...m } of rows) {
     const status = memberStatus(m, person?.birthDate, m.assignments);
-    if (status === "active" || status === "youth" || status === "children" || status === "supporting") members[status]++;
+    if (
+      status === "active" ||
+      status === "youth" ||
+      status === "children" ||
+      status === "supporting"
+    )
+      members[status]++;
   }
   return c.json({ members });
 });
@@ -38,9 +45,18 @@ publicApiRoutes.get("/stats", async (c) => {
 publicApiRoutes.get("/events", async (c) => {
   const raw = c.req.query("limit");
   const limit = raw === undefined ? DEFAULT_LIMIT : Number(raw);
-  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) return c.json({ error: "invalid_limit" }, 400);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT)
+    return c.json({ error: "invalid_limit" }, 400);
   const rows = await db
-    .select({ id: events.id, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt, allDay: events.allDay, location: events.location, description: events.description })
+    .select({
+      id: events.id,
+      title: events.title,
+      startsAt: events.startsAt,
+      endsAt: events.endsAt,
+      allDay: events.allDay,
+      location: events.location,
+      description: events.description,
+    })
     .from(events)
     .where(and(visibilityCondition(undefined), gte(events.endsAt, new Date())))
     .orderBy(asc(events.startsAt))

@@ -4,27 +4,50 @@ import { logger } from "../lib/logger.js";
 
 const closeSentry = vi.fn(async () => {});
 const captureFatal = vi.fn(async (_e: unknown, _ms: number) => {});
-vi.mock("../lib/sentry.js", () => ({ closeSentry: () => closeSentry(), captureFatal: (e: unknown, ms: number) => captureFatal(e, ms) }));
+vi.mock("../lib/sentry.js", () => ({
+  closeSentry: () => closeSentry(),
+  captureFatal: (e: unknown, ms: number) => captureFatal(e, ms),
+}));
 const { installShutdown, installFatalHandlers } = await import("../lib/lifecycle.js");
 
 const order: string[] = [];
 function setup(opts: { drain?: "now" | "never"; graceMs?: number; otelFails?: boolean } = {}) {
   const proc = new EventEmitter() as unknown as NodeJS.Process;
-  const exit = vi.fn((code: number) => { order.push(`exit:${code}`); });
+  const exit = vi.fn((code: number) => {
+    order.push(`exit:${code}`);
+  });
   const server = {
-    close: vi.fn((cb?: () => void) => { order.push("server.close"); if ((opts.drain ?? "now") === "now") cb?.(); return server as never; }),
-    closeAllConnections: vi.fn(() => { order.push("closeAll"); }),
+    close: vi.fn((cb?: () => void) => {
+      order.push("server.close");
+      if ((opts.drain ?? "now") === "now") cb?.();
+      return server as never;
+    }),
+    closeAllConnections: vi.fn(() => {
+      order.push("closeAll");
+    }),
   };
-  const closePool = vi.fn(async () => { order.push("pool"); });
-  const otel = { shutdown: vi.fn(async () => { order.push("otel"); if (opts.otelFails) throw new Error("boom"); }) };
+  const closePool = vi.fn(async () => {
+    order.push("pool");
+  });
+  const otel = {
+    shutdown: vi.fn(async () => {
+      order.push("otel");
+      if (opts.otelFails) throw new Error("boom");
+    }),
+  };
   const run = installShutdown({ server, closePool, otel, exit, graceMs: opts.graceMs ?? 50 }, proc);
   return { proc, exit, server, closePool, otel, run };
 }
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
 beforeEach(() => {
-  order.length = 0; closeSentry.mockReset().mockImplementation(async () => { order.push("sentry"); });
-  vi.spyOn(logger, "info").mockImplementation(() => {}); vi.spyOn(logger, "warn").mockImplementation(() => {}); vi.spyOn(logger, "fatal").mockImplementation(() => {});
+  order.length = 0;
+  closeSentry.mockReset().mockImplementation(async () => {
+    order.push("sentry");
+  });
+  vi.spyOn(logger, "info").mockImplementation(() => {});
+  vi.spyOn(logger, "warn").mockImplementation(() => {});
+  vi.spyOn(logger, "fatal").mockImplementation(() => {});
 });
 
 describe("installShutdown", () => {
@@ -48,7 +71,10 @@ describe("installShutdown", () => {
     s.proc.emit("SIGTERM");
     await new Promise((r) => setTimeout(r, 80));
     expect(order).toEqual(["server.close", "closeAll", "sentry", "otel", "pool", "exit:0"]);
-    expect(logger.warn).toHaveBeenCalledWith({ graceMs: 30 }, expect.stringContaining("grace period"));
+    expect(logger.warn).toHaveBeenCalledWith(
+      { graceMs: 30 },
+      expect.stringContaining("grace period"),
+    );
   });
 
   it("a second signal exits at once with 1", async () => {
@@ -76,17 +102,20 @@ describe("installShutdown", () => {
 });
 
 describe("installFatalHandlers", () => {
-  it.each(["uncaughtException", "unhandledRejection"])("logs %s as fatal, reports it and exits 1", async (kind) => {
-    const proc = new EventEmitter() as unknown as NodeJS.Process;
-    const exit = vi.fn();
-    installFatalHandlers(proc, exit);
-    const err = new Error("kaputt");
-    proc.emit(kind, err);
-    await settle();
-    expect(logger.fatal).toHaveBeenCalledWith({ err }, kind);
-    expect(captureFatal).toHaveBeenCalledWith(err, 2000);
-    expect(exit).toHaveBeenCalledWith(1);
-  });
+  it.each(["uncaughtException", "unhandledRejection"])(
+    "logs %s as fatal, reports it and exits 1",
+    async (kind) => {
+      const proc = new EventEmitter() as unknown as NodeJS.Process;
+      const exit = vi.fn();
+      installFatalHandlers(proc, exit);
+      const err = new Error("kaputt");
+      proc.emit(kind, err);
+      await settle();
+      expect(logger.fatal).toHaveBeenCalledWith({ err }, kind);
+      expect(captureFatal).toHaveBeenCalledWith(err, 2000);
+      expect(exit).toHaveBeenCalledWith(1);
+    },
+  );
 
   it("exits even when reporting fails", async () => {
     captureFatal.mockRejectedValueOnce(new Error("sentry down"));
@@ -103,7 +132,14 @@ describe("installShutdown with background tasks", () => {
   it("waits for tracked tasks before closing the pool", async () => {
     const { track } = await import("../lib/background.js");
     let finish!: () => void;
-    track(new Promise<void>((r) => { finish = () => { order.push("task"); r(); }; }));
+    track(
+      new Promise<void>((r) => {
+        finish = () => {
+          order.push("task");
+          r();
+        };
+      }),
+    );
     const s = setup({ graceMs: 500 });
     s.proc.emit("SIGTERM");
     await settle();
@@ -121,7 +157,10 @@ describe("installShutdown with background tasks", () => {
     const s = setup({ graceMs: 50 });
     s.proc.emit("SIGTERM");
     await new Promise((r) => setTimeout(r, 120));
-    expect(logger.warn).toHaveBeenCalledWith({ pending: before }, expect.stringContaining("background tasks"));
+    expect(logger.warn).toHaveBeenCalledWith(
+      { pending: before },
+      expect.stringContaining("background tasks"),
+    );
     expect(order).toContain("pool");
     expect(s.exit).toHaveBeenCalledWith(0);
   });

@@ -75,12 +75,23 @@ type BadgeGroup = ReturnType<typeof groupPermissionsForBadges>[number];
 
 function badgeLabel(g: BadgeGroup): string {
   if (g.kind === "full") return t("admin.permissions.badge.full");
-  if (g.kind === "resource-full") return t("admin.permissions.badge.resourceFull", { resource: RESOURCE_LABELS[g.resource] ?? g.resource });
+  if (g.kind === "resource-full")
+    return t("admin.permissions.badge.resourceFull", {
+      resource: RESOURCE_LABELS[g.resource] ?? g.resource,
+    });
   return PERMISSION_LABELS[g.permission];
 }
 
 // `max` kürzt auf die ersten N Badges; der Rest steht im Tooltip von „+N weitere“.
-export function PermissionBadges({ permissions, scope = [], max }: { permissions: Permission[]; scope?: MemberStatus[]; max?: number }) {
+export function PermissionBadges({
+  permissions,
+  scope = [],
+  max,
+}: {
+  permissions: Permission[];
+  scope?: MemberStatus[];
+  max?: number;
+}) {
   const all = groupPermissionsForBadges(permissions);
   const shown = max === undefined ? all : all.slice(0, max);
   const rest = all.slice(shown.length);
@@ -89,34 +100,49 @@ export function PermissionBadges({ permissions, scope = [], max }: { permissions
       {shown.map((g) => {
         if (g.kind === "full") {
           return (
-            <span key="full" class="badge badge-primary badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left">
+            <span
+              key="full"
+              class="badge badge-primary badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left"
+            >
               {badgeLabel(g)}
             </span>
           );
         }
         if (g.kind === "resource-full") {
           return (
-            <span key={g.resource} class="badge badge-outline badge-primary badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left">
+            <span
+              key={g.resource}
+              class="badge badge-outline badge-primary badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left"
+            >
               {badgeLabel(g)}
             </span>
           );
         }
         return (
-          <span key={g.permission} class="badge badge-outline badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left">
+          <span
+            key={g.permission}
+            class="badge badge-outline badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left"
+          >
             {badgeLabel(g)}
           </span>
         );
       })}
       {rest.length > 0 && (
-        <span class="badge badge-ghost badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left" title={rest.map(badgeLabel).join(", ")}>
+        <span
+          class="badge badge-ghost badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left"
+          title={rest.map(badgeLabel).join(", ")}
+        >
           {t("admin.permissions.badge.more", { count: rest.length })}
         </span>
       )}
-      {scope.length > 0 && permissions.some((p) => p.startsWith("members:") && !p.startsWith("members:bank")) && (
-        <span class="badge badge-warning badge-outline badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left">
-          {t("admin.permissions.scope.badge", { statuses: scope.map((s) => STATUS_LABELS[s]).join(", ") })}
-        </span>
-      )}
+      {scope.length > 0 &&
+        permissions.some((p) => p.startsWith("members:") && !p.startsWith("members:bank")) && (
+          <span class="badge badge-warning badge-outline badge-sm h-auto max-w-full whitespace-normal py-0.5 text-left">
+            {t("admin.permissions.scope.badge", {
+              statuses: scope.map((s) => STATUS_LABELS[s]).join(", "),
+            })}
+          </span>
+        )}
     </div>
   );
 }

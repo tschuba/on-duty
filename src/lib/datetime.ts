@@ -11,13 +11,27 @@ export const now = () => new Date();
 
 // Datum (YYYY-MM-DD) eines Zeitpunkts in der App-Zone; "heute". en-CA liefert ISO-Format.
 export const todayInAppZone = (d: Date = now()): string =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: resolveTimezone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: resolveTimezone(),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
 
 const PARTS_FMT = new Map<string, Intl.DateTimeFormat>();
 function partsFmt(tz: string) {
   let f = PARTS_FMT.get(tz);
   if (!f) {
-    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
     PARTS_FMT.set(tz, f);
   }
   return f;
@@ -25,7 +39,11 @@ function partsFmt(tz: string) {
 
 // Wanduhr-Zeit in `tz` zum UTC-Zeitpunkt `ms` als pseudo-UTC-Millisekunden.
 function wallAsUtc(ms: number, tz: string): number {
-  const p = Object.fromEntries(partsFmt(tz).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(
+    partsFmt(tz)
+      .formatToParts(new Date(ms))
+      .map((x) => [x.type, x.value]),
+  );
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
 }
 
@@ -41,7 +59,14 @@ export function parseLocal(input: string, tz: string): Date | null {
   const [y, mo, d, h = 0, mi = 0] = m.slice(1).map((x) => (x === undefined ? 0 : Number(x)));
   const guess = Date.UTC(y, mo - 1, d, h, mi);
   const check = new Date(guess);
-  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d || h > 23 || mi > 59) return null;
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== mo - 1 ||
+    check.getUTCDate() !== d ||
+    h > 23 ||
+    mi > 59
+  )
+    return null;
   // Kandidaten mit dem Offset vor und nach dem Tag; gültig, wenn der Offset am Ergebnis wieder passt.
   const offs = [offsetAt(guess - 864e5, tz), offsetAt(guess + 864e5, tz)];
   const valid = offs.map((o) => guess - o).filter((ms, i) => offsetAt(ms, tz) === offs[i]);
@@ -63,27 +88,55 @@ export function resolveLocale(_recipient?: unknown): string {
 // Unbekannte Locale (Intl kennt sie nicht) → "de".
 function intlLocale(locale: string): string {
   try {
-    if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length) return locale === "de" ? "de-DE" : locale;
-  } catch { /* malformed tag */ }
+    if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length)
+      return locale === "de" ? "de-DE" : locale;
+  } catch {
+    /* malformed tag */
+  }
   logger.warn({ locale }, "[datetime] unsupported locale, falling back to de");
   return "de-DE";
 }
 
 export function formatDateTime(date: Date, tz: string, locale = "de"): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, dateStyle: "medium", timeStyle: "short" }).format(date);
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: tz,
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 export function formatDay(date: Date, tz: string, locale = "de"): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: tz,
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
 }
 export function formatDayLong(date: Date, tz: string, locale = "de"): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: tz,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
 }
 export function formatTime(date: Date, tz: string, locale = "de"): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 // Ganztägig: Start 00:00 am ersten, Ende 23:59 am letzten Tag (Wanduhr in `tz`).
-export function allDayBounds(startDay: string, endDay: string, tz: string): { startsAt: Date; endsAt: Date } | null {
-  const startsAt = parseLocal(startDay, tz), endsAt = parseLocal(`${endDay}T23:59`, tz);
+export function allDayBounds(
+  startDay: string,
+  endDay: string,
+  tz: string,
+): { startsAt: Date; endsAt: Date } | null {
+  const startsAt = parseLocal(startDay, tz),
+    endsAt = parseLocal(`${endDay}T23:59`, tz);
   return startsAt && endsAt ? { startsAt, endsAt } : null;
 }
 

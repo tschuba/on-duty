@@ -56,7 +56,11 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-let currentUser = { id: "u1", permissions: new Set(["applications:read", "applications:record", "applications:review"]), disabled: false };
+let currentUser = {
+  id: "u1",
+  permissions: new Set(["applications:read", "applications:record", "applications:review"]),
+  disabled: false,
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -89,7 +93,11 @@ beforeEach(() => {
   findFirstResult = undefined;
   memberDuplicatesFixture = [];
   applicationDuplicatesFixture = [];
-  currentUser = { id: "u1", permissions: new Set(["applications:read", "applications:record", "applications:review"]), disabled: false };
+  currentUser = {
+    id: "u1",
+    permissions: new Set(["applications:read", "applications:record", "applications:review"]),
+    disabled: false,
+  };
   applicationFormsFixture = {
     membership: { type: "membership", isActive: true, startDate: null, endDate: null },
     youth: { type: "youth", isActive: true, startDate: null, endDate: null },
@@ -99,9 +107,15 @@ beforeEach(() => {
 
 function makeApplication(overrides: Record<string, unknown> = {}) {
   return {
-    id: "app1", personId: "p1", type: "membership", status: "open",
-    message: null, rejectedReason: null, submittedAt: new Date("2026-01-01"),
-    reviewedAt: null, reviewedBy: null,
+    id: "app1",
+    personId: "p1",
+    type: "membership",
+    status: "open",
+    message: null,
+    rejectedReason: null,
+    submittedAt: new Date("2026-01-01"),
+    reviewedAt: null,
+    reviewedBy: null,
     person: makePerson(),
     guardians: [],
     ...overrides,
@@ -125,7 +139,9 @@ describe("GET /:id", () => {
 
   it("shows the member-duplicate warning and link modal when a matching active member exists", async () => {
     findFirstResult = makeApplication();
-    memberDuplicatesFixture = [{ id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null }];
+    memberDuplicatesFixture = [
+      { id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null },
+    ];
     const res = await applicationRoutes.request("/app1");
     const html = await res.text();
     expect(html).toContain("Bereits Mitglied");
@@ -137,7 +153,9 @@ describe("GET /:id", () => {
 
   it("shows the link/reactivate modal when the matching member is archived", async () => {
     findFirstResult = makeApplication();
-    memberDuplicatesFixture = [{ id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: "2020-01-01", deathDate: null }];
+    memberDuplicatesFixture = [
+      { id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: "2020-01-01", deathDate: null },
+    ];
     const res = await applicationRoutes.request("/app1");
     const html = await res.text();
     expect(html).toContain(t("applications.duplicate.statusArchived"));
@@ -146,7 +164,10 @@ describe("GET /:id", () => {
   });
 
   it("shows the age warning for a youth application past the age limit", async () => {
-    findFirstResult = makeApplication({ type: "youth", person: makePerson({ birthDate: "1990-01-01" }) });
+    findFirstResult = makeApplication({
+      type: "youth",
+      person: makePerson({ birthDate: "1990-01-01" }),
+    });
     const res = await applicationRoutes.request("/app1");
     const html = await res.text();
     expect(html).toContain('name="confirmAge"');
@@ -176,11 +197,23 @@ describe("returnTo (Zurück zum Aufrufer)", () => {
   it("saving returns to the detail page with returnTo; rejecting returns to the caller", async () => {
     findFirstResult = makeApplication();
     const form = { "content-type": "application/x-www-form-urlencoded" };
-    const saved = await applicationRoutes.request(`/app1?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ lastName: "Bauer", firstName: "Anna", message: "x" }) });
+    const saved = await applicationRoutes.request(`/app1?returnTo=${RT}`, {
+      method: "POST",
+      headers: form,
+      body: formBody({ lastName: "Bauer", firstName: "Anna", message: "x" }),
+    });
     expect(saved.headers.get("location")).toBe(`/applications/app1?returnTo=${RT}`);
-    const rejected = await applicationRoutes.request(`/app1/reject?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    const rejected = await applicationRoutes.request(`/app1/reject?returnTo=${RT}`, {
+      method: "POST",
+      headers: form,
+      body: formBody({ rejectedReason: "x" }),
+    });
     expect(rejected.headers.get("location")).toBe("/members?status=requested&page=2");
-    const plain = await applicationRoutes.request("/app1/reject", { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    const plain = await applicationRoutes.request("/app1/reject", {
+      method: "POST",
+      headers: form,
+      body: formBody({ rejectedReason: "x" }),
+    });
     expect(plain.headers.get("location")).toBe("/members");
   });
 });
@@ -211,7 +244,9 @@ describe("POST /:id/approve", () => {
 
   it("creates a new independent person when no linkMemberId is submitted, even with an active member match", async () => {
     findFirstResult = makeApplication();
-    memberDuplicatesFixture = [{ id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null }];
+    memberDuplicatesFixture = [
+      { id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null },
+    ];
     const res = await applicationRoutes.request("/app1/approve", { method: "POST" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/members/new?applicationId=app1&personId=p1");
@@ -219,7 +254,9 @@ describe("POST /:id/approve", () => {
 
   it("redirects to the reactivation form when linkMemberId matches an archived member", async () => {
     findFirstResult = makeApplication();
-    memberDuplicatesFixture = [{ id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: "2020-01-01", deathDate: null }];
+    memberDuplicatesFixture = [
+      { id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: "2020-01-01", deathDate: null },
+    ];
     const res = await applicationRoutes.request("/app1/approve", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -231,7 +268,9 @@ describe("POST /:id/approve", () => {
 
   it("redirects to the link form when linkMemberId matches an active member", async () => {
     findFirstResult = makeApplication();
-    memberDuplicatesFixture = [{ id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null }];
+    memberDuplicatesFixture = [
+      { id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null },
+    ];
     const res = await applicationRoutes.request("/app1/approve", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -243,7 +282,9 @@ describe("POST /:id/approve", () => {
 
   it("rejects a linkMemberId that isn't among the found duplicates (tamper guard)", async () => {
     findFirstResult = makeApplication();
-    memberDuplicatesFixture = [{ id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null }];
+    memberDuplicatesFixture = [
+      { id: "m1", lastName: "Bauer", firstName: "Anna", exitDate: null, deathDate: null },
+    ];
     const res = await applicationRoutes.request("/app1/approve", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -257,7 +298,9 @@ describe("POST /:id/approve", () => {
     applicationDuplicatesFixture = [{ id: "app2", lastName: "Bauer", firstName: "Anna" }];
     const res = await applicationRoutes.request("/app1/approve", { method: "POST" });
     expect(res.status).toBe(302);
-    const twinReject = updateCalls.find((c) => c.table === applications && c.set.status === "rejected");
+    const twinReject = updateCalls.find(
+      (c) => c.table === applications && c.set.status === "rejected",
+    );
     expect(twinReject?.set.rejectedReason).toBe(t("applications.duplicate.autoRejectedReason"));
   });
 

@@ -33,6 +33,8 @@ describe("drizzle journal", () => {
   });
 
   it("has no `when` in the future for new entries", () => {
-    entries.filter((e) => e.idx > LEGACY_MAX_IDX).forEach((e) => expect(e.when, e.tag).toBeLessThanOrEqual(Date.now()));
+    entries
+      .filter((e) => e.idx > LEGACY_MAX_IDX)
+      .forEach((e) => expect(e.when, e.tag).toBeLessThanOrEqual(Date.now()));
   });
 });

@@ -10,6 +10,9 @@ describe("memberStatus", () => {
     expect(memberStatus(none, "1990-01-01", [])).toBe("supporting");
   });
   it("explainMember returns status and reason", () => {
-    expect(explainMember({ ...none, exitDate: "2020-01-01" }, "1980-01-01", [])).toEqual({ status: "left", reason: { kind: "left", date: "2020-01-01" } });
+    expect(explainMember({ ...none, exitDate: "2020-01-01" }, "1980-01-01", [])).toEqual({
+      status: "left",
+      reason: { kind: "left", date: "2020-01-01" },
+    });
   });
 });

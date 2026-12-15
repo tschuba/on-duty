@@ -15,14 +15,20 @@ function todayDateString(): string {
 // outside it, the opposite holds. E.g. isActive=true + startDate only = inactive
 // before that date, active from it onward; isActive=true + endDate only = active
 // up to and including that date, inactive after.
-export function isFormCurrentlyActive(form: Pick<ApplicationForm, "isActive" | "startDate" | "endDate"> | undefined, today = todayDateString()): boolean {
+export function isFormCurrentlyActive(
+  form: Pick<ApplicationForm, "isActive" | "startDate" | "endDate"> | undefined,
+  today = todayDateString(),
+): boolean {
   if (!form) return false;
   if (!form.startDate && !form.endDate) return form.isActive;
-  const inWindow = (!form.startDate || today >= form.startDate) && (!form.endDate || today <= form.endDate);
+  const inWindow =
+    (!form.startDate || today >= form.startDate) && (!form.endDate || today <= form.endDate);
   return inWindow ? form.isActive : !form.isActive;
 }
 
-export async function loadApplicationForm(type: ApplicationFormType): Promise<ApplicationForm | undefined> {
+export async function loadApplicationForm(
+  type: ApplicationFormType,
+): Promise<ApplicationForm | undefined> {
   return db.query.applicationForms.findFirst({ where: eq(applicationForms.type, type) });
 }
 
@@ -30,7 +36,9 @@ export async function isApplicationFormActive(type: ApplicationFormType): Promis
   return isFormCurrentlyActive(await loadApplicationForm(type));
 }
 
-export async function loadApplicationForms(): Promise<Record<ApplicationFormType, ApplicationForm | undefined>> {
+export async function loadApplicationForms(): Promise<
+  Record<ApplicationFormType, ApplicationForm | undefined>
+> {
   const rows = await db.query.applicationForms.findMany();
   return {
     membership: rows.find((r) => r.type === "membership"),

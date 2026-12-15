@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { checkRateLimit, recordFailedAttempt, resetRateLimit, takeAddressSlot } from "../lib/ratelimit.js";
+import {
+  checkRateLimit,
+  recordFailedAttempt,
+  resetRateLimit,
+  takeAddressSlot,
+} from "../lib/ratelimit.js";
 
 describe("checkRateLimit / recordFailedAttempt", () => {
   beforeEach(() => resetRateLimit("1.2.3.4"));
@@ -28,8 +33,12 @@ describe("checkRateLimit / recordFailedAttempt", () => {
 
 describe("bounded store", () => {
   const MIN = 60_000;
-  const fill = (n: number, prefix: string, now: number) => { for (let i = 0; i < n; i++) recordFailedAttempt(`${prefix}${i}`, now); };
-  const clear = (n: number, prefix: string) => { for (let i = 0; i < n; i++) resetRateLimit(`${prefix}${i}`); };
+  const fill = (n: number, prefix: string, now: number) => {
+    for (let i = 0; i < n; i++) recordFailedAttempt(`${prefix}${i}`, now);
+  };
+  const clear = (n: number, prefix: string) => {
+    for (let i = 0; i < n; i++) resetRateLimit(`${prefix}${i}`);
+  };
 
   it("forgets a counter after 15 minutes without a new attempt", () => {
     const t = 1_000_000_000_000;
@@ -56,7 +65,8 @@ describe("bounded store", () => {
     for (let i = 0; i < 5; i++) recordFailedAttempt("locked-ip", t);
     fill(10_050, "flood-", t); // beyond the cap of 10 000, all within the TTL
     expect(checkRateLimit("locked-ip", t).allowed).toBe(false);
-    clear(10_050, "flood-"); resetRateLimit("locked-ip");
+    clear(10_050, "flood-");
+    resetRateLimit("locked-ip");
   });
 
   it("drops expired entries before live ones", () => {
@@ -65,7 +75,9 @@ describe("bounded store", () => {
     fill(2, "new-", t + 20 * MIN); // sweep removes the old ones
     for (let i = 0; i < 5; i++) recordFailedAttempt("new-lock", t + 20 * MIN);
     expect(checkRateLimit("new-lock", t + 20 * MIN).allowed).toBe(false);
-    clear(9_999, "old-"); clear(2, "new-"); resetRateLimit("new-lock");
+    clear(9_999, "old-");
+    clear(2, "new-");
+    resetRateLimit("new-lock");
   });
 });
 

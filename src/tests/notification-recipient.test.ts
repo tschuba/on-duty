@@ -3,7 +3,9 @@ import { notificationRecipient } from "../lib/org-config.js";
 
 describe("notificationRecipient", () => {
   it("prefers the separate address", () => {
-    expect(notificationRecipient({ notificationEmail: "a@x.de", orgContactEmail: "k@x.de" })).toBe("a@x.de");
+    expect(notificationRecipient({ notificationEmail: "a@x.de", orgContactEmail: "k@x.de" })).toBe(
+      "a@x.de",
+    );
   });
   it("falls back to the contact email", () => {
     expect(notificationRecipient({ orgContactEmail: "k@x.de" })).toBe("k@x.de");

@@ -48,7 +48,14 @@ const insert = makeInsert();
 const update = makeUpdate();
 const transaction = vi.fn(async (cb: any) => cb({ insert, update }));
 let searchPersonsResult: any[] = [];
-const select = vi.fn(() => ({ from: () => ({ where: () => Object.assign(Promise.resolve([{ n: 0 }]), { orderBy: () => ({ limit: () => Promise.resolve(searchPersonsResult) }) }) }) }));
+const select = vi.fn(() => ({
+  from: () => ({
+    where: () =>
+      Object.assign(Promise.resolve([{ n: 0 }]), {
+        orderBy: () => ({ limit: () => Promise.resolve(searchPersonsResult) }),
+      }),
+  }),
+}));
 
 vi.mock("../db/index.js", () => ({
   db: {
@@ -80,7 +87,11 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-let currentUser = { id: "u1", permissions: new Set(["lending:read", "lending:manage"]), disabled: false };
+let currentUser = {
+  id: "u1",
+  permissions: new Set(["lending:read", "lending:manage"]),
+  disabled: false,
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -89,10 +100,18 @@ vi.mock("../middleware/auth.js", () => ({
   },
 }));
 
-vi.mock("../lib/settings.js", () => ({ getSettings: vi.fn(() => Promise.resolve({ loanRequestRetentionDays: "90" })) }));
-vi.mock("../lib/lending.js", async (orig) => ({ ...(await orig<typeof import("../lib/lending.js")>()), cleanupRejectedLoanRequests: vi.fn(() => Promise.resolve()) }));
+vi.mock("../lib/settings.js", () => ({
+  getSettings: vi.fn(() => Promise.resolve({ loanRequestRetentionDays: "90" })),
+}));
+vi.mock("../lib/lending.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/lending.js")>()),
+  cleanupRejectedLoanRequests: vi.fn(() => Promise.resolve()),
+}));
 
-vi.mock("../lib/cash.js", async (orig) => ({ ...(await orig<typeof import("../lib/cash.js")>()), cancelReceivable: vi.fn(() => Promise.resolve()) }));
+vi.mock("../lib/cash.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/cash.js")>()),
+  cancelReceivable: vi.fn(() => Promise.resolve()),
+}));
 
 const { lendingRoutes } = await import("../routes/lending.js");
 
@@ -109,7 +128,11 @@ beforeEach(() => {
   loanRequestsFindManyResult = [];
   membersFindFirstResult = undefined;
   searchPersonsResult = [];
-  currentUser = { id: "u1", permissions: new Set(["lending:read", "lending:manage"]), disabled: false };
+  currentUser = {
+    id: "u1",
+    permissions: new Set(["lending:read", "lending:manage"]),
+    disabled: false,
+  };
 });
 
 function makeLendingItem(overrides: Record<string, unknown> = {}) {
@@ -118,8 +141,12 @@ function makeLendingItem(overrides: Record<string, unknown> = {}) {
     inventoryItemId: "item1",
     individualTracking: true,
     inventoryItem: {
-      id: "item1", name: "Stehtisch #1",
-      retiredAt: null, retiredReason: null, quantity: 1, retiredQuantity: 0,
+      id: "item1",
+      name: "Stehtisch #1",
+      retiredAt: null,
+      retiredReason: null,
+      quantity: 1,
+      retiredQuantity: 0,
       tags: [],
     },
     ...overrides,
@@ -129,7 +156,15 @@ function makeLendingItem(overrides: Record<string, unknown> = {}) {
 // ── GET / (Vorgangsliste) ─────────────────────────────────────────────────────
 
 function person(lastName: string, extra: Record<string, unknown> = {}) {
-  return { id: "p-" + lastName, firstName: "", lastName, email: null, phone: null, member: null, ...extra };
+  return {
+    id: "p-" + lastName,
+    firstName: "",
+    lastName,
+    email: null,
+    phone: null,
+    member: null,
+    ...extra,
+  };
 }
 
 describe("GET /inventory/lending", () => {
@@ -148,7 +183,9 @@ describe("GET /inventory/lending", () => {
   }
 
   it("links to the lending help from the title", async () => {
-    expect(await (await lendingRoutes.request("/")).text()).toContain('href="/help/lending?from=/inventory/lending#flow"');
+    expect(await (await lendingRoutes.request("/")).text()).toContain(
+      'href="/help/lending?from=/inventory/lending#flow"',
+    );
   });
 
   it("shows loans grouped by month, newest default window", async () => {
@@ -161,7 +198,9 @@ describe("GET /inventory/lending", () => {
 
   it("keeps range/rel/dir on member-filter links and the hidden fields", async () => {
     lendingLoansFindManyResult = [makeLoan()];
-    const html = (await (await lendingRoutes.request("/?range=rel&rel=P1M&dir=both&member=yes")).text()).replace(/&amp;/g, "&");
+    const html = (
+      await (await lendingRoutes.request("/?range=rel&rel=P1M&dir=both&member=yes")).text()
+    ).replace(/&amp;/g, "&");
     expect(html).toMatch(/<input[^>]*name="member"[^>]*value="yes"[^>]*checked/);
     expect(html).toMatch(/<input type="hidden" name="range" value="rel"(?![^>]*disabled)/);
     expect(html).toMatch(/<input type="hidden" name="rel" value="P1M"(?![^>]*disabled)/);
@@ -171,13 +210,17 @@ describe("GET /inventory/lending", () => {
   });
 
   it("shows the borrower's contact for lending:read", async () => {
-    lendingLoansFindManyResult = [makeLoan({ borrower: person("Externer", { phone: "0171 123456" }) })];
+    lendingLoansFindManyResult = [
+      makeLoan({ borrower: person("Externer", { phone: "0171 123456" }) }),
+    ];
     currentUser = { ...currentUser, permissions: new Set(["lending:read"]) };
     expect(await (await lendingRoutes.request("/?start=&end=")).text()).toContain("0171 123456");
   });
 
   it("shows member borrower name when loan has a member", async () => {
-    lendingLoansFindManyResult = [makeLoan({ borrower: person("Muster", { firstName: "Max", member: { id: "m1" } }) })];
+    lendingLoansFindManyResult = [
+      makeLoan({ borrower: person("Muster", { firstName: "Max", member: { id: "m1" } }) }),
+    ];
     const res = await lendingRoutes.request("/?start=&end=");
     const html = await res.text();
     expect(html).toContain("Max Muster");
@@ -185,7 +228,10 @@ describe("GET /inventory/lending", () => {
 
   it("marks member borrowers, links only with members:read, filters by member", async () => {
     lendingLoansFindManyResult = [
-      makeLoan({ id: "l1", borrower: person("Muster", { firstName: "Max", member: { id: "m1" } }) }),
+      makeLoan({
+        id: "l1",
+        borrower: person("Muster", { firstName: "Max", member: { id: "m1" } }),
+      }),
       makeLoan({ id: "l2", borrower: person("Externer") }),
     ];
     let html = await (await lendingRoutes.request("/?start=&end=")).text();
@@ -204,9 +250,24 @@ describe("GET /inventory/lending", () => {
 
   it("marks overdue loans and groups multiple months with multiple loans each", async () => {
     lendingLoansFindManyResult = [
-      makeLoan({ id: "loan1", plannedFrom: "2026-01-01", plannedTo: "1999-01-01", borrower: person("Erster") }),
-      makeLoan({ id: "loan2", plannedFrom: "2026-01-02", plannedTo: "2026-01-03", borrower: person("Zweiter") }),
-      makeLoan({ id: "loan3", plannedFrom: "2026-02-01", plannedTo: "2026-02-05", borrower: person("Dritter") }),
+      makeLoan({
+        id: "loan1",
+        plannedFrom: "2026-01-01",
+        plannedTo: "1999-01-01",
+        borrower: person("Erster"),
+      }),
+      makeLoan({
+        id: "loan2",
+        plannedFrom: "2026-01-02",
+        plannedTo: "2026-01-03",
+        borrower: person("Zweiter"),
+      }),
+      makeLoan({
+        id: "loan3",
+        plannedFrom: "2026-02-01",
+        plannedTo: "2026-02-05",
+        borrower: person("Dritter"),
+      }),
     ];
     const res = await lendingRoutes.request("/?start=&end=");
     const html = await res.text();
@@ -216,27 +277,43 @@ describe("GET /inventory/lending", () => {
   });
 
   it("excludes finished loans outside the default window", async () => {
-    lendingLoansFindManyResult = [makeLoan({ returnedAt: "2020-01-01", plannedFrom: "2020-01-01" })];
+    lendingLoansFindManyResult = [
+      makeLoan({ returnedAt: "2020-01-01", plannedFrom: "2020-01-01" }),
+    ];
     const res = await lendingRoutes.request("/");
     const html = await res.text();
     expect(html).toContain(t_empty());
-    function t_empty() { return "Keine"; }
+    function t_empty() {
+      return "Keine";
+    }
   });
 
   it("keeps overdue loans in every window that ends after their start", async () => {
     lendingLoansFindManyResult = [makeLoan({ plannedFrom: "2020-01-01", plannedTo: "2020-01-05" })];
     expect(await (await lendingRoutes.request("/")).text()).toContain("Externer");
-    expect(await (await lendingRoutes.request("/?start=2010-01-01&end=2010-12-31")).text()).not.toContain("Externer");
+    expect(
+      await (await lendingRoutes.request("/?start=2010-01-01&end=2010-12-31")).text(),
+    ).not.toContain("Externer");
   });
 
   it("hides old returned loans in the default window", async () => {
-    lendingLoansFindManyResult = [makeLoan({ plannedFrom: "2020-01-01", plannedTo: "2020-01-05", pickedUpAt: "2020-01-01", returnedAt: "2020-01-04" })];
+    lendingLoansFindManyResult = [
+      makeLoan({
+        plannedFrom: "2020-01-01",
+        plannedTo: "2020-01-05",
+        pickedUpAt: "2020-01-01",
+        returnedAt: "2020-01-04",
+      }),
+    ];
     expect(await (await lendingRoutes.request("/")).text()).not.toContain("Externer");
     expect(await (await lendingRoutes.request("/?start=&end=")).text()).toContain("Externer");
   });
 
   it("supports an explicit date range", async () => {
-    lendingLoansFindManyResult = [makeLoan({ plannedFrom: "2026-01-01" }), makeLoan({ id: "loan2", plannedFrom: "2030-01-01", plannedTo: "2030-01-05" })];
+    lendingLoansFindManyResult = [
+      makeLoan({ plannedFrom: "2026-01-01" }),
+      makeLoan({ id: "loan2", plannedFrom: "2030-01-01", plannedTo: "2030-01-05" }),
+    ];
     const res = await lendingRoutes.request("/?start=2030-01-01&end=2030-01-31");
     const html = await res.text();
     expect(html).toContain("2030");
@@ -245,7 +322,13 @@ describe("GET /inventory/lending", () => {
   it("filters by free text on item name and borrower", async () => {
     lendingLoansFindManyResult = [
       makeLoan({ id: "l1", borrower: person("Alpha") }),
-      makeLoan({ id: "l2", borrower: person("Beta"), lendingItem: makeLendingItem({ inventoryItem: { ...makeLendingItem().inventoryItem, name: "Zelt" } }) }),
+      makeLoan({
+        id: "l2",
+        borrower: person("Beta"),
+        lendingItem: makeLendingItem({
+          inventoryItem: { ...makeLendingItem().inventoryItem, name: "Zelt" },
+        }),
+      }),
     ];
     const byBorrower = await (await lendingRoutes.request("/?q=alp&start=&end=")).text();
     expect(byBorrower).toContain("Alpha");
@@ -258,7 +341,11 @@ describe("GET /inventory/lending", () => {
   it("filters by item", async () => {
     lendingLoansFindManyResult = [
       makeLoan({ id: "l1", borrower: person("Alpha") }),
-      makeLoan({ id: "l2", borrower: person("Beta"), lendingItem: { ...makeLendingItem(), id: "li2" } }),
+      makeLoan({
+        id: "l2",
+        borrower: person("Beta"),
+        lendingItem: { ...makeLendingItem(), id: "li2" },
+      }),
     ];
     const html = await (await lendingRoutes.request("/?item=li2&start=&end=")).text();
     expect(html).toContain("Beta");
@@ -270,8 +357,19 @@ describe("GET /inventory/lending", () => {
 
   it("filters by status", async () => {
     lendingLoansFindManyResult = [
-      makeLoan({ id: "l1", borrower: person("Zukunftig"), plannedFrom: "2999-01-01", plannedTo: "2999-01-05" }),
-      makeLoan({ id: "l2", borrower: person("Ueberfaellig"), plannedFrom: "2020-01-01", plannedTo: "2020-01-05", pickedUpAt: "2020-01-01" }),
+      makeLoan({
+        id: "l1",
+        borrower: person("Zukunftig"),
+        plannedFrom: "2999-01-01",
+        plannedTo: "2999-01-05",
+      }),
+      makeLoan({
+        id: "l2",
+        borrower: person("Ueberfaellig"),
+        plannedFrom: "2020-01-01",
+        plannedTo: "2020-01-05",
+        pickedUpAt: "2020-01-01",
+      }),
     ];
     const html = await (await lendingRoutes.request("/?status=overdue&start=&end=")).text();
     expect(html).toContain("Ueberfaellig");
@@ -280,15 +378,24 @@ describe("GET /inventory/lending", () => {
 
   describe("offene Anfragen in der Zeitleiste", () => {
     const makeRequest = (overrides: Record<string, unknown> = {}) => ({
-      id: "req1", status: "open", quantity: 1,
-      plannedFrom: "2999-06-01", plannedTo: "2999-06-03", plannedFromTime: null, plannedToTime: null,
+      id: "req1",
+      status: "open",
+      quantity: 1,
+      plannedFrom: "2999-06-01",
+      plannedTo: "2999-06-03",
+      plannedFromTime: null,
+      plannedToTime: null,
       submittedAt: new Date("2026-01-01T10:00:00Z"),
-      person: person("Antragsteller"), lendingItem: makeLendingItem(),
+      person: person("Antragsteller"),
+      lendingItem: makeLendingItem(),
       ...overrides,
     });
 
     it("shows open requests outside the default window, not rejected ones", async () => {
-      loanRequestsFindManyResult = [makeRequest(), makeRequest({ id: "req2", status: "rejected", person: person("Abgelehnter") })];
+      loanRequestsFindManyResult = [
+        makeRequest(),
+        makeRequest({ id: "req2", status: "rejected", person: person("Abgelehnter") }),
+      ];
       const html = await (await lendingRoutes.request("/")).text();
       expect(html).toContain("Antragsteller");
       expect(html).toContain("Angefragt");
@@ -298,7 +405,9 @@ describe("GET /inventory/lending", () => {
     });
 
     it("shows rejected requests only when selected", async () => {
-      loanRequestsFindManyResult = [makeRequest({ status: "rejected", person: person("Abgelehnter") })];
+      loanRequestsFindManyResult = [
+        makeRequest({ status: "rejected", person: person("Abgelehnter") }),
+      ];
       const html = await (await lendingRoutes.request("/?status=rejected&start=&end=")).text();
       expect(html).toContain("Abgelehnter");
       expect(html).toContain("opacity-60");
@@ -306,12 +415,20 @@ describe("GET /inventory/lending", () => {
 
     it("applies an explicit range to requests by overlap", async () => {
       loanRequestsFindManyResult = [makeRequest()];
-      const html = await (await lendingRoutes.request("/?range=custom&start=2026-01-01&end=2026-01-31")).text();
+      const html = await (
+        await lendingRoutes.request("/?range=custom&start=2026-01-01&end=2026-01-31")
+      ).text();
       expect(html).not.toContain("Antragsteller");
     });
 
     it("flags a request that collides with an existing loan", async () => {
-      lendingLoansFindManyResult = [makeLoan({ plannedFrom: "2999-06-02", plannedTo: "2999-06-04", borrower: person("Belegt") })];
+      lendingLoansFindManyResult = [
+        makeLoan({
+          plannedFrom: "2999-06-02",
+          plannedTo: "2999-06-04",
+          borrower: person("Belegt"),
+        }),
+      ];
       loanRequestsFindManyResult = [makeRequest()];
       const html = await (await lendingRoutes.request("/?start=&end=")).text();
       expect(html).toContain("Zeitraum bereits belegt");
@@ -319,8 +436,16 @@ describe("GET /inventory/lending", () => {
     });
 
     it("lists a request before a loan starting the same day", async () => {
-      lendingLoansFindManyResult = [makeLoan({ plannedFrom: "2999-06-01", plannedTo: "2999-06-01", borrower: person("Vorgang") })];
-      loanRequestsFindManyResult = [makeRequest({ plannedTo: "2999-06-01", lendingItem: makeLendingItem({ id: "li2" }) })];
+      lendingLoansFindManyResult = [
+        makeLoan({
+          plannedFrom: "2999-06-01",
+          plannedTo: "2999-06-01",
+          borrower: person("Vorgang"),
+        }),
+      ];
+      loanRequestsFindManyResult = [
+        makeRequest({ plannedTo: "2999-06-01", lendingItem: makeLendingItem({ id: "li2" }) }),
+      ];
       const html = await (await lendingRoutes.request("/?start=&end=")).text();
       expect(html.indexOf("Antragsteller")).toBeLessThan(html.indexOf("Vorgang"));
     });
@@ -335,26 +460,40 @@ describe("GET /inventory/lending", () => {
   });
 
   it("filters by tag, matching any of several tags", async () => {
-    const withTag = (tag: string) => makeLendingItem({ inventoryItem: { ...makeLendingItem().inventoryItem, tags: [{ id: "tg", inventoryItemId: "item1", tag }] } });
+    const withTag = (tag: string) =>
+      makeLendingItem({
+        inventoryItem: {
+          ...makeLendingItem().inventoryItem,
+          tags: [{ id: "tg", inventoryItemId: "item1", tag }],
+        },
+      });
     lendingLoansFindManyResult = [
       makeLoan({ id: "l1", borrower: person("Anderer") }),
       makeLoan({ id: "l2", borrower: person("Fahrzeug"), lendingItem: withTag("Fahrzeug") }),
       makeLoan({ id: "l3", borrower: person("Zelt"), lendingItem: withTag("Zelt") }),
     ];
-    const one = await (await lendingRoutes.request("/?tag=Fahrzeug&start=2026-01-01&end=2026-12-31")).text();
+    const one = await (
+      await lendingRoutes.request("/?tag=Fahrzeug&start=2026-01-01&end=2026-12-31")
+    ).text();
     expect(one).toContain("Fahrzeug");
     expect(one).not.toContain("Anderer");
     expect(one).not.toContain("Zelt</td>");
-    const both = await (await lendingRoutes.request("/?tag=Fahrzeug&tag=Zelt&start=2026-01-01&end=2026-12-31")).text();
+    const both = await (
+      await lendingRoutes.request("/?tag=Fahrzeug&tag=Zelt&start=2026-01-01&end=2026-12-31")
+    ).text();
     expect(both).toContain("Fahrzeug");
     expect(both).toContain("Zelt");
     expect(both).not.toContain("Anderer");
   });
 
   it("only offers 'Neuer Verleihvorgang' with lending:manage", async () => {
-    expect(await (await lendingRoutes.request("/")).text()).toContain("/inventory/lending/loans/new");
+    expect(await (await lendingRoutes.request("/")).text()).toContain(
+      "/inventory/lending/loans/new",
+    );
     currentUser = { id: "u1", permissions: new Set(["lending:read"]), disabled: false };
-    expect(await (await lendingRoutes.request("/")).text()).not.toContain("/inventory/lending/loans/new");
+    expect(await (await lendingRoutes.request("/")).text()).not.toContain(
+      "/inventory/lending/loans/new",
+    );
   });
 
   it("renders empty state with no loans", async () => {
@@ -368,7 +507,9 @@ describe("GET /inventory/lending", () => {
 
 describe("POST /inventory/lending/loans (item given as field)", () => {
   it("404s for a retired item", async () => {
-    lendingItemsFindFirstResult = makeLendingItem({ inventoryItem: { ...makeLendingItem().inventoryItem, retiredAt: "2026-01-01" } });
+    lendingItemsFindFirstResult = makeLendingItem({
+      inventoryItem: { ...makeLendingItem().inventoryItem, retiredAt: "2026-01-01" },
+    });
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -390,11 +531,27 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
 
   it("blocks an individual-tracking item when the period overlaps an existing loan", async () => {
     lendingItemsFindFirstResult = makeLendingItem();
-    lendingLoansFindManyResult = [{ id: "loan1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-10", pickedUpAt: null, returnedAt: null }];
+    lendingLoansFindManyResult = [
+      {
+        id: "loan1",
+        quantity: 1,
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-10",
+        pickedUpAt: null,
+        returnedAt: null,
+      },
+    ];
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insertCalls.length).toBe(0);
@@ -406,30 +563,68 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({ lendingItemId: "li1", quantity: 1, borrowerPersonId: "new-id" });
+    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({
+      lendingItemId: "li1",
+      quantity: 1,
+      borrowerPersonId: "new-id",
+    });
   });
 
   it("blocks a batch item once the summed overlapping quantity exceeds stock", async () => {
-    lendingItemsFindFirstResult = makeLendingItem({ individualTracking: false, inventoryItem: { ...makeLendingItem().inventoryItem, quantity: 5, retiredQuantity: 0 } });
-    lendingLoansFindManyResult = [{ id: "loan1", quantity: 4, plannedFrom: "2026-01-01", plannedTo: "2026-01-10", pickedUpAt: null, returnedAt: null }];
+    lendingItemsFindFirstResult = makeLendingItem({
+      individualTracking: false,
+      inventoryItem: { ...makeLendingItem().inventoryItem, quantity: 5, retiredQuantity: 0 },
+    });
+    lendingLoansFindManyResult = [
+      {
+        id: "loan1",
+        quantity: 4,
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-10",
+        pickedUpAt: null,
+        returnedAt: null,
+      },
+    ];
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", quantity: "2", plannedFrom: "2026-01-05", plannedTo: "2026-01-06" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        quantity: "2",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-06",
+      }),
     });
     expect(res.status).toBe(422);
   });
 
   it("blocks a quantity above stock even without dates", async () => {
-    lendingItemsFindFirstResult = makeLendingItem({ individualTracking: false, inventoryItem: { ...makeLendingItem().inventoryItem, quantity: 1, retiredQuantity: 0 } });
+    lendingItemsFindFirstResult = makeLendingItem({
+      individualTracking: false,
+      inventoryItem: { ...makeLendingItem().inventoryItem, quantity: 1, retiredQuantity: 0 },
+    });
     lendingLoansFindManyResult = [];
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", quantity: "5" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        quantity: "5",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insertCalls.find((c) => c.table === lendingLoans)).toBeUndefined();
@@ -437,11 +632,27 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
 
   it("re-renders the form with the entered person fields on a conflict", async () => {
     lendingItemsFindFirstResult = makeLendingItem();
-    lendingLoansFindManyResult = [{ id: "loan1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-10", pickedUpAt: null, returnedAt: null }];
+    lendingLoansFindManyResult = [
+      {
+        id: "loan1",
+        quantity: 1,
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-10",
+        pickedUpAt: null,
+        returnedAt: null,
+      },
+    ];
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", borrowerPersonId: "p1", firstName: "Max", lastName: "Muster", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        borrowerPersonId: "p1",
+        firstName: "Max",
+        lastName: "Muster",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     const html = await res.text();
     expect(res.status).toBe(422);
@@ -454,11 +665,24 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", borrowerPersonId: "p1", firstName: "Max", lastName: "Muster", email: "m@x.de", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        borrowerPersonId: "p1",
+        firstName: "Max",
+        lastName: "Muster",
+        email: "m@x.de",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(updateCalls.find((c) => c.set.email === "m@x.de")?.set).toMatchObject({ lastName: "Muster", phone: null });
-    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({ borrowerPersonId: "p1" });
+    expect(updateCalls.find((c) => c.set.email === "m@x.de")?.set).toMatchObject({
+      lastName: "Muster",
+      phone: null,
+    });
+    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({
+      borrowerPersonId: "p1",
+    });
     expect(insertCalls.filter((c) => c.table !== lendingLoans)).toHaveLength(0);
   });
 
@@ -467,11 +691,24 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Extern", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Extern",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(insertCalls.find((c) => c.table !== lendingLoans)?.values).toMatchObject({ lastName: "Extern", phone: "0171 1", email: null });
-    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({ borrowerPersonId: "new-id" });
+    expect(insertCalls.find((c) => c.table !== lendingLoans)?.values).toMatchObject({
+      lastName: "Extern",
+      phone: "0171 1",
+      email: null,
+    });
+    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({
+      borrowerPersonId: "new-id",
+    });
   });
 
   it("renders the date error as a block element, not inline next to the button", async () => {
@@ -479,10 +716,20 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "X", phone: "1", plannedFrom: "2026-01-05", plannedTo: "2026-01-06", returnedAt: "2026-01-06" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "X",
+        phone: "1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-06",
+        returnedAt: "2026-01-06",
+      }),
     });
     expect(res.status).toBe(422);
-    expect(await res.text()).toContain('<p class="text-error text-sm" role="alert">Rückgabe ohne Abholdatum nicht möglich.</p>');
+    expect(await res.text()).toContain(
+      '<p class="text-error text-sm" role="alert">Rückgabe ohne Abholdatum nicht möglich.</p>',
+    );
   });
 
   it("rejects a planned end before the planned start on creation and edit", async () => {
@@ -490,7 +737,14 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "X", phone: "1", plannedFrom: "2026-01-10", plannedTo: "2026-01-05" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "X",
+        phone: "1",
+        plannedFrom: "2026-01-10",
+        plannedTo: "2026-01-05",
+      }),
     });
     expect(res.status).toBe(422);
     expect(await res.text()).toContain("liegt vor");
@@ -499,11 +753,18 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
 
   it("requires planned from and to on creation, pickup/return stay optional", async () => {
     lendingItemsFindFirstResult = makeLendingItem();
-    const send = (fields: Record<string, string>) => lendingRoutes.request("/loans", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "X", phone: "1", ...fields }),
-    });
+    const send = (fields: Record<string, string>) =>
+      lendingRoutes.request("/loans", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formBody({
+          lendingItemId: "li1",
+          firstName: "Er",
+          lastName: "X",
+          phone: "1",
+          ...fields,
+        }),
+      });
     expect((await send({})).status).toBe(422);
     expect((await send({ plannedTo: "2026-01-05", pickedUpAt: "2026-01-01" })).status).toBe(422);
     expect((await send({ plannedFrom: "2026-01-05" })).status).toBe(422);
@@ -513,18 +774,26 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
 
   it("requires organization or full name; contact is optional", async () => {
     lendingItemsFindFirstResult = makeLendingItem();
-    const send = (fields: Record<string, string>) => lendingRoutes.request("/loans", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", plannedFrom: "2026-01-05", plannedTo: "2026-01-06", ...fields }),
-    });
+    const send = (fields: Record<string, string>) =>
+      lendingRoutes.request("/loans", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formBody({
+          lendingItemId: "li1",
+          plannedFrom: "2026-01-05",
+          plannedTo: "2026-01-06",
+          ...fields,
+        }),
+      });
     expect((await send({ lastName: "Neu" })).status).toBe(422);
     expect((await send({ firstName: "Neu" })).status).toBe(422);
     expect((await send({})).status).toBe(422);
     expect(insertCalls.length).toBe(0);
     expect((await send({ firstName: "A", lastName: "Neu" })).status).toBe(302);
     expect((await send({ companyName: "FF Beispiel" })).status).toBe(302);
-    expect((await send({ borrowerPersonId: "p1", firstName: "A", lastName: "Alt" })).status).toBe(302);
+    expect((await send({ borrowerPersonId: "p1", firstName: "A", lastName: "Alt" })).status).toBe(
+      302,
+    );
   });
 
   it("requires a last name once a person is being entered", async () => {
@@ -532,7 +801,12 @@ describe("POST /inventory/lending/loans (item given as field)", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Nur", plannedFrom: "2026-01-05", plannedTo: "2026-01-06" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Nur",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-06",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insertCalls.length).toBe(0);
@@ -557,7 +831,9 @@ describe("GET /inventory/lending/search-persons", () => {
   });
 
   it("lists hits with contact data and offers to create a new person", async () => {
-    searchPersonsResult = [{ id: "p1", firstName: "Max", lastName: "Muster", email: "m@x.de", phone: null }];
+    searchPersonsResult = [
+      { id: "p1", firstName: "Max", lastName: "Muster", email: "m@x.de", phone: null },
+    ];
     const html = await (await lendingRoutes.request("/search-persons?q=mus")).text();
     expect(html).toContain("Max Muster");
     expect(html).toContain('data-email="m@x.de"');
@@ -574,14 +850,19 @@ describe("GET /inventory/lending/search-persons", () => {
 describe("GET /inventory/lending/loans/new", () => {
   it("preselects ?item= in the picker and restores form state from the query", async () => {
     lendingItemsFindFirstResult = makeLendingItem({ id: "li1" });
-    const html = await (await lendingRoutes.request("/loans/new?item=li1&plannedFrom=2026-02-01")).text();
+    const html = await (
+      await lendingRoutes.request("/loans/new?item=li1&plannedFrom=2026-02-01")
+    ).text();
     expect(html).toContain('value="item1"');
     expect(html).toContain("Stehtisch #1");
     expect(html).toContain('value="2026-02-01"');
   });
 
   it("does not preselect a retired item", async () => {
-    lendingItemsFindFirstResult = makeLendingItem({ id: "li1", inventoryItem: { ...makeLendingItem().inventoryItem, retiredAt: "2026-01-01" } });
+    lendingItemsFindFirstResult = makeLendingItem({
+      id: "li1",
+      inventoryItem: { ...makeLendingItem().inventoryItem, retiredAt: "2026-01-01" },
+    });
     const html = await (await lendingRoutes.request("/loans/new?item=li1")).text();
     expect(html).not.toContain("Stehtisch #1");
   });
@@ -589,23 +870,59 @@ describe("GET /inventory/lending/loans/new", () => {
 
 describe("POST /inventory/lending/loans with a not-yet-lendable inventory item", () => {
   it("creates the lending_items row and the loan in one transaction", async () => {
-    inventoryItemsFindFirstResult = { id: "inv1", name: "Zelt", quantity: 4, retiredQuantity: 0, retiredAt: null };
+    inventoryItemsFindFirstResult = {
+      id: "inv1",
+      name: "Zelt",
+      quantity: 4,
+      retiredQuantity: 0,
+      retiredAt: null,
+    };
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ inventoryItemId: "inv1", publicRequestable: "1", firstName: "Er", lastName: "Extern", phone: "0171 1", quantity: "2", plannedFrom: "2026-01-05", plannedTo: "2026-01-06" }),
+      body: formBody({
+        inventoryItemId: "inv1",
+        publicRequestable: "1",
+        firstName: "Er",
+        lastName: "Extern",
+        phone: "0171 1",
+        quantity: "2",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-06",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(insertCalls.find((c) => c.table === lendingItems)?.values).toEqual({ inventoryItemId: "inv1", individualTracking: false, publicRequestable: true, timesRequired: false, maxRequestQuantity: 0 });
-    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({ lendingItemId: "new-id", quantity: 2 });
+    expect(insertCalls.find((c) => c.table === lendingItems)?.values).toEqual({
+      inventoryItemId: "inv1",
+      individualTracking: false,
+      publicRequestable: true,
+      timesRequired: false,
+      maxRequestQuantity: 0,
+    });
+    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({
+      lendingItemId: "new-id",
+      quantity: 2,
+    });
   });
 
   it("rejects a retired inventory item", async () => {
-    inventoryItemsFindFirstResult = { id: "inv1", name: "Zelt", quantity: 1, retiredQuantity: 0, retiredAt: "2026-01-01" };
+    inventoryItemsFindFirstResult = {
+      id: "inv1",
+      name: "Zelt",
+      quantity: 1,
+      retiredQuantity: 0,
+      retiredAt: "2026-01-01",
+    };
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ inventoryItemId: "inv1", firstName: "Er", lastName: "Extern", plannedFrom: "2026-01-05", plannedTo: "2026-01-06" }),
+      body: formBody({
+        inventoryItemId: "inv1",
+        firstName: "Er",
+        lastName: "Extern",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-06",
+      }),
     });
     expect(res.status).toBe(404);
     expect(insertCalls.length).toBe(0);
@@ -628,20 +945,46 @@ describe("POST /inventory/lending/loans", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/inventory/lending?item=li1&start=&end=");
-    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({ lendingItemId: "li1", borrowerPersonId: "new-id" });
+    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({
+      lendingItemId: "li1",
+      borrowerPersonId: "new-id",
+    });
   });
 
   it("still enforces availability", async () => {
     lendingItemsFindFirstResult = makeLendingItem();
-    lendingLoansFindManyResult = [{ id: "loan1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-10", pickedUpAt: null, returnedAt: null }];
+    lendingLoansFindManyResult = [
+      {
+        id: "loan1",
+        quantity: 1,
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-10",
+        pickedUpAt: null,
+        returnedAt: null,
+      },
+    ];
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-15" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-15",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insertCalls.length).toBe(0);
@@ -652,10 +995,22 @@ describe("POST /inventory/lending/loans", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-05", plannedFromTime: "08:00", plannedToTime: "12:00" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-05",
+        plannedFromTime: "08:00",
+        plannedToTime: "12:00",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({ plannedFromTime: "08:00", plannedToTime: "12:00" });
+    expect(insertCalls.find((c) => c.table === lendingLoans)?.values).toMatchObject({
+      plannedFromTime: "08:00",
+      plannedToTime: "12:00",
+    });
   });
 
   it("rejects a lone time without its counterpart", async () => {
@@ -663,7 +1018,15 @@ describe("POST /inventory/lending/loans", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-05", plannedFromTime: "08:00" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-05",
+        plannedFromTime: "08:00",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insertCalls.length).toBe(0);
@@ -674,7 +1037,16 @@ describe("POST /inventory/lending/loans", () => {
     const res = await lendingRoutes.request("/loans", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ lendingItemId: "li1", firstName: "Er", lastName: "Externer", phone: "0171 1", plannedFrom: "2026-01-05", plannedTo: "2026-01-05", plannedFromTime: "12:00", plannedToTime: "08:00" }),
+      body: formBody({
+        lendingItemId: "li1",
+        firstName: "Er",
+        lastName: "Externer",
+        phone: "0171 1",
+        plannedFrom: "2026-01-05",
+        plannedTo: "2026-01-05",
+        plannedFromTime: "12:00",
+        plannedToTime: "08:00",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insertCalls.length).toBe(0);
@@ -687,7 +1059,18 @@ describe("POST /inventory/lending/loans", () => {
 
 describe("returnTo (Zurück zum Aufrufer)", () => {
   const RT = "%2Finventory%2Fitem1%3Fpage%3D2";
-  const loan = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", plannedFromTime: null, plannedToTime: null, pickedUpAt: null, returnedAt: null, borrower: { id: "p1", firstName: "Max", lastName: "Muster" } };
+  const loan = {
+    id: "loan1",
+    lendingItemId: "li1",
+    quantity: 1,
+    plannedFrom: "2026-01-01",
+    plannedTo: "2026-01-05",
+    plannedFromTime: null,
+    plannedToTime: null,
+    pickedUpAt: null,
+    returnedAt: null,
+    borrower: { id: "p1", firstName: "Max", lastName: "Muster" },
+  };
   it("detail and edit: neutral back link, edit/cancel/form carry returnTo; no returnTo keeps the list link", async () => {
     lendingLoansFindFirstResult = loan;
     lendingItemsFindFirstResult = makeLendingItem();
@@ -708,7 +1091,11 @@ describe("returnTo (Zurück zum Aufrufer)", () => {
     const res = await lendingRoutes.request(`/loans/loan1?returnTo=${RT}`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: "2026-01-01" }),
+      body: formBody({
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-05",
+        pickedUpAt: "2026-01-01",
+      }),
     });
     expect(res.headers.get("location")).toBe(`/inventory/lending/loans/loan1?returnTo=${RT}`);
   });
@@ -726,7 +1113,15 @@ describe("POST /inventory/lending/loans/:loanId", () => {
   });
 
   it("404s when the loan's item is missing", async () => {
-    lendingLoansFindFirstResult = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: null, returnedAt: null };
+    lendingLoansFindFirstResult = {
+      id: "loan1",
+      lendingItemId: "li1",
+      quantity: 1,
+      plannedFrom: "2026-01-01",
+      plannedTo: "2026-01-05",
+      pickedUpAt: null,
+      returnedAt: null,
+    };
     lendingItemsFindFirstResult = undefined;
     const res = await lendingRoutes.request("/loans/loan1", {
       method: "POST",
@@ -737,11 +1132,26 @@ describe("POST /inventory/lending/loans/:loanId", () => {
   });
 
   it("redirects with a flash error on conflict", async () => {
-    lendingLoansFindFirstResult = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: null, returnedAt: null };
+    lendingLoansFindFirstResult = {
+      id: "loan1",
+      lendingItemId: "li1",
+      quantity: 1,
+      plannedFrom: "2026-01-01",
+      plannedTo: "2026-01-05",
+      pickedUpAt: null,
+      returnedAt: null,
+    };
     lendingItemsFindFirstResult = makeLendingItem();
     lendingLoansFindManyResult = [
       lendingLoansFindFirstResult,
-      { id: "loan2", quantity: 1, plannedFrom: "2026-02-01", plannedTo: "2026-02-10", pickedUpAt: null, returnedAt: null },
+      {
+        id: "loan2",
+        quantity: 1,
+        plannedFrom: "2026-02-01",
+        plannedTo: "2026-02-10",
+        pickedUpAt: null,
+        returnedAt: null,
+      },
     ];
     const res = await lendingRoutes.request("/loans/loan1", {
       method: "POST",
@@ -753,26 +1163,57 @@ describe("POST /inventory/lending/loans/:loanId", () => {
   });
 
   it("records pickedUpAt/returnedAt", async () => {
-    lendingLoansFindFirstResult = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: null, returnedAt: null };
+    lendingLoansFindFirstResult = {
+      id: "loan1",
+      lendingItemId: "li1",
+      quantity: 1,
+      plannedFrom: "2026-01-01",
+      plannedTo: "2026-01-05",
+      pickedUpAt: null,
+      returnedAt: null,
+    };
     lendingItemsFindFirstResult = makeLendingItem();
     lendingLoansFindManyResult = [lendingLoansFindFirstResult];
     const res = await lendingRoutes.request("/loans/loan1", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: "2026-01-01", returnedAt: "2026-01-05" }),
+      body: formBody({
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-05",
+        pickedUpAt: "2026-01-01",
+        returnedAt: "2026-01-05",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(updateCalls[0].set).toMatchObject({ pickedUpAt: "2026-01-01", returnedAt: "2026-01-05" });
+    expect(updateCalls[0].set).toMatchObject({
+      pickedUpAt: "2026-01-01",
+      returnedAt: "2026-01-05",
+    });
   });
 
   it("updates planned times", async () => {
-    lendingLoansFindFirstResult = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", plannedFromTime: null, plannedToTime: null, pickedUpAt: null, returnedAt: null };
+    lendingLoansFindFirstResult = {
+      id: "loan1",
+      lendingItemId: "li1",
+      quantity: 1,
+      plannedFrom: "2026-01-01",
+      plannedTo: "2026-01-05",
+      plannedFromTime: null,
+      plannedToTime: null,
+      pickedUpAt: null,
+      returnedAt: null,
+    };
     lendingItemsFindFirstResult = makeLendingItem();
     lendingLoansFindManyResult = [lendingLoansFindFirstResult];
     const res = await lendingRoutes.request("/loans/loan1", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formBody({ plannedFrom: "2026-01-01", plannedTo: "2026-01-01", plannedFromTime: "09:00", plannedToTime: "11:00" }),
+      body: formBody({
+        plannedFrom: "2026-01-01",
+        plannedTo: "2026-01-01",
+        plannedFromTime: "09:00",
+        plannedToTime: "11:00",
+      }),
     });
     expect(res.status).toBe(302);
     expect(updateCalls[0].set).toMatchObject({ plannedFromTime: "09:00", plannedToTime: "11:00" });
@@ -782,7 +1223,17 @@ describe("POST /inventory/lending/loans/:loanId", () => {
 // ── Vorgangsseite ────────────────────────────────────────────────────────────
 
 describe("loan page", () => {
-  const planned = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: null, returnedAt: null, borrower: person("Externer"), borrowerPersonId: "p-Externer" };
+  const planned = {
+    id: "loan1",
+    lendingItemId: "li1",
+    quantity: 1,
+    plannedFrom: "2026-01-01",
+    plannedTo: "2026-01-05",
+    pickedUpAt: null,
+    returnedAt: null,
+    borrower: person("Externer"),
+    borrowerPersonId: "p-Externer",
+  };
   const post = (path: string, fields: Record<string, string>) =>
     lendingRoutes.request(path, {
       method: "POST",
@@ -813,7 +1264,10 @@ describe("loan page", () => {
   });
 
   it("links email and phone of the borrower", async () => {
-    lendingLoansFindFirstResult = { ...planned, borrower: person("Externer", { email: "max@example.org", phone: "0171 123 456" }) };
+    lendingLoansFindFirstResult = {
+      ...planned,
+      borrower: person("Externer", { email: "max@example.org", phone: "0171 123 456" }),
+    };
     const html = await page();
     expect(html).toContain('href="mailto:max@example.org"');
     expect(html).toContain('href="tel:0171123456"');
@@ -838,7 +1292,17 @@ describe("loan page", () => {
   });
 
   it("never blocks recording a pickup on availability", async () => {
-    lendingLoansFindManyResult = [planned, { id: "loan2", quantity: 1, plannedFrom: "2026-01-02", plannedTo: "2026-01-04", pickedUpAt: null, returnedAt: null }];
+    lendingLoansFindManyResult = [
+      planned,
+      {
+        id: "loan2",
+        quantity: 1,
+        plannedFrom: "2026-01-02",
+        plannedTo: "2026-01-04",
+        pickedUpAt: null,
+        returnedAt: null,
+      },
+    ];
     const res = await post("/loans/loan1", { pickedUpAt: "2026-01-03" });
     expect(res.status).toBe(302);
     expect(updateCalls[0].set).toMatchObject({ pickedUpAt: "2026-01-03" });
@@ -853,7 +1317,12 @@ describe("loan page", () => {
   it("edit keeps fields missing from the body", async () => {
     const res = await post("/loans/loan1", { pickedUpAt: "2026-01-02" });
     expect(res.status).toBe(302);
-    expect(updateCalls[0].set).toMatchObject({ plannedFrom: "2026-01-01", plannedTo: "2026-01-05", pickedUpAt: "2026-01-02", quantity: 1 });
+    expect(updateCalls[0].set).toMatchObject({
+      plannedFrom: "2026-01-01",
+      plannedTo: "2026-01-05",
+      pickedUpAt: "2026-01-02",
+      quantity: 1,
+    });
   });
 
   it("deletes the loan and redirects", async () => {
@@ -870,14 +1339,20 @@ describe("loan page", () => {
 
   it("applies the date rules when creating", async () => {
     lendingItemsFindFirstResult = makeLendingItem();
-    const res = await post("/loans", { lendingItemId: "li1", lastName: "X", returnedAt: "2026-01-02" });
+    const res = await post("/loans", {
+      lendingItemId: "li1",
+      lastName: "X",
+      returnedAt: "2026-01-02",
+    });
     expect(res.status).toBe(422);
     expect(insertCalls.length).toBe(0);
   });
 
   it("links rows to the loan page for managers only", async () => {
     lendingLoansFindManyResult = [{ ...planned, lendingItem: makeLendingItem() }];
-    expect(await (await lendingRoutes.request("/?start=&end=")).text()).toContain("/inventory/lending/loans/loan1");
+    expect(await (await lendingRoutes.request("/?start=&end=")).text()).toContain(
+      "/inventory/lending/loans/loan1",
+    );
     currentUser = { ...currentUser, permissions: new Set(["lending:read"]) };
     const html = await (await lendingRoutes.request("/?start=&end=")).text();
     expect(html).not.toContain("/inventory/lending/loans/loan1");
@@ -886,7 +1361,10 @@ describe("loan page", () => {
 
 describe("GET /lending member filter", () => {
   const memberChips = (html: string) => html.match(/<input[^>]*name="member"[^>]*>/g) ?? [];
-  const checked = (html: string) => memberChips(html).filter((i) => i.includes("checked")).map((i) => i.match(/value="(\w+)"/)![1]);
+  const checked = (html: string) =>
+    memberChips(html)
+      .filter((i) => i.includes("checked"))
+      .map((i) => i.match(/value="(\w+)"/)![1]);
   it("no chip is checked without a parameter (no filter)", async () => {
     const html = await (await lendingRoutes.request("/")).text();
     expect(memberChips(html)).toHaveLength(2);
@@ -894,19 +1372,38 @@ describe("GET /lending member filter", () => {
   });
 
   it("a single value (old link) checks only that chip", async () => {
-    for (const v of ["yes", "no"]) expect(checked(await (await lendingRoutes.request(`/?member=${v}`)).text())).toEqual([v]);
+    for (const v of ["yes", "no"])
+      expect(checked(await (await lendingRoutes.request(`/?member=${v}`)).text())).toEqual([v]);
   });
 });
 
 // ── "heute" in der App-Zone (23:30 UTC = 01:30 des Folgetags in Berlin) ──────
 
 describe("loanStatus nutzt die App-Zone", () => {
-  const loan = { id: "loan1", lendingItemId: "li1", quantity: 1, plannedFrom: "2026-06-10", plannedTo: "2026-06-15", plannedFromTime: null, plannedToTime: null, pickedUpAt: "2026-06-10", returnedAt: null, borrower: { id: "p1", firstName: "Max", lastName: "Muster" } };
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-06-15T23:30:00Z")); });
-  afterEach(() => { vi.useRealTimers(); });
+  const loan = {
+    id: "loan1",
+    lendingItemId: "li1",
+    quantity: 1,
+    plannedFrom: "2026-06-10",
+    plannedTo: "2026-06-15",
+    plannedFromTime: null,
+    plannedToTime: null,
+    pickedUpAt: "2026-06-10",
+    returnedAt: null,
+    borrower: { id: "p1", firstName: "Max", lastName: "Muster" },
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15T23:30:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("Liste: am Folgetag in Berlin ist ein bis gestern geplanter Verleih überfällig", async () => {
-    lendingLoansFindManyResult = [{ ...loan, borrower: person("Grenzfall"), lendingItem: makeLendingItem() }];
+    lendingLoansFindManyResult = [
+      { ...loan, borrower: person("Grenzfall"), lendingItem: makeLendingItem() },
+    ];
     const html = await (await lendingRoutes.request("/?status=overdue&start=&end=")).text();
     expect(html).toContain("Grenzfall");
   });

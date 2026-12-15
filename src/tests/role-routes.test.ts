@@ -70,10 +70,12 @@ const select = vi.fn(() => ({
     if (table === users) return chainOf(nextRows(users, usersFixture));
     if (table === memberRoles) return chainOf(nextRows(memberRoles, rolesFixture));
     if (table === memberRoleTypes) return chainOf(nextRows(memberRoleTypes, typesFixture));
-    if (table === memberRoleAssignments) return chainOf(nextRows(memberRoleAssignments, assignmentCountFixture));
+    if (table === memberRoleAssignments)
+      return chainOf(nextRows(memberRoleAssignments, assignmentCountFixture));
     if (table === anniversaryYears) return chainOf(nextRows(anniversaryYears, yearsFixture));
     if (table === appRoles) return chainOf(nextRows(appRoles, appRolesFixture));
-    if (table === appRolePermissions) return chainOf(nextRows(appRolePermissions, appRolePermissionsFixture));
+    if (table === appRolePermissions)
+      return chainOf(nextRows(appRolePermissions, appRolePermissionsFixture));
     if (table === userAppRoles) return chainOf(nextRows(userAppRoles, userAppRolesFixture));
     if (table === orgConfig) return chainOf(nextRows(orgConfig, orgConfigFixture));
     return chainOf([]);
@@ -116,7 +118,22 @@ vi.mock("../db/index.js", () => ({
   db: { select, insert, update, delete: del },
 }));
 
-let currentUser: any = { id: "u1", disabled: false, permissions: new Set(["system:admin", "member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete", "anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+let currentUser: any = {
+  id: "u1",
+  disabled: false,
+  permissions: new Set([
+    "system:admin",
+    "member-roles:read",
+    "member-roles:write",
+    "member-roles:delete",
+    "member-role-types:read",
+    "member-role-types:write",
+    "member-role-types:delete",
+    "anniversary-years:read",
+    "anniversary-years:write",
+    "anniversary-years:delete",
+  ]),
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -125,15 +142,21 @@ vi.mock("../middleware/auth.js", () => ({
   },
 }));
 
-
 // Layout badge count is a separate DB query; keep it out of the per-route select-call assertions.
-vi.mock("../lib/registration.js", async (orig) => ({ ...(await orig<typeof import("../lib/registration.js")>()), countPendingUsers: async () => 0 }));
-
+vi.mock("../lib/registration.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/registration.js")>()),
+  countPendingUsers: async () => 0,
+}));
 
 const { roleRoutes, rolesPage } = await import("../routes/roles.js");
 const { Hono } = await import("hono");
 // GET /roles redirects into /members?view=roles; render the page directly.
-const rolesApp = new Hono().use(async (c, next) => { c.set("user" as never, currentUser); await next(); }).get("/roles", (c) => rolesPage(c as never));
+const rolesApp = new Hono()
+  .use(async (c, next) => {
+    c.set("user" as never, currentUser);
+    await next();
+  })
+  .get("/roles", (c) => rolesPage(c as never));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -150,17 +173,47 @@ beforeEach(() => {
   appRolePermissionsFixture = [];
   userAppRolesFixture = [];
   orgConfigFixture = [];
-  currentUser = { id: "u1", disabled: false, permissions: new Set(["system:admin", "member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete", "anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+  currentUser = {
+    id: "u1",
+    disabled: false,
+    permissions: new Set([
+      "system:admin",
+      "member-roles:read",
+      "member-roles:write",
+      "member-roles:delete",
+      "member-role-types:read",
+      "member-role-types:write",
+      "member-role-types:delete",
+      "anniversary-years:read",
+      "anniversary-years:write",
+      "anniversary-years:delete",
+    ]),
+  };
 });
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
 function makeType(overrides: Record<string, unknown> = {}) {
-  return { id: "t1", name: "Dienstgrad", allowsActiveStatus: true, sortOrder: 1, isProtected: false, ...overrides };
+  return {
+    id: "t1",
+    name: "Dienstgrad",
+    allowsActiveStatus: true,
+    sortOrder: 1,
+    isProtected: false,
+    ...overrides,
+  };
 }
 
 function makeRole(overrides: Record<string, unknown> = {}) {
-  return { id: "r1", title: "Vorstand", typeId: "t1", sortOrder: 1, grantsActiveStatus: true, isProtected: false, ...overrides };
+  return {
+    id: "r1",
+    title: "Vorstand",
+    typeId: "t1",
+    sortOrder: 1,
+    grantsActiveStatus: true,
+    isProtected: false,
+    ...overrides,
+  };
 }
 
 function makeRoleRow(overrides: Record<string, unknown> = {}) {
@@ -211,7 +264,7 @@ describe("GET /roles/new", () => {
 describe("GET /roles/:id/edit", () => {
   it("404s for an unknown role", async () => {
     rolesFixture = [];
-  typesFixture = [makeType()];
+    typesFixture = [makeType()];
     expect((await roleRoutes.request("/roles/nope/edit")).status).toBe(404);
   });
 
@@ -239,34 +292,49 @@ describe("GET /roles/:id/edit", () => {
 
 describe("POST /roles", () => {
   it("requires a title", async () => {
-    const res = await roleRoutes.request("/roles", { method: "POST", body: formBody({ title: "" }) });
+    const res = await roleRoutes.request("/roles", {
+      method: "POST",
+      body: formBody({ title: "" }),
+    });
     expect(res.status).toBe(302);
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("creates the role", async () => {
-    const res = await roleRoutes.request("/roles", { method: "POST", body: formBody({ title: "Kassier", typeId: "t1", grantsActiveStatus: "1" }) });
+    const res = await roleRoutes.request("/roles", {
+      method: "POST",
+      body: formBody({ title: "Kassier", typeId: "t1", grantsActiveStatus: "1" }),
+    });
     expect(res.status).toBe(302);
-    expect(insertCalls.some((c) => c.table === memberRoles && c.values.grantsActiveStatus === true)).toBe(true);
+    expect(
+      insertCalls.some((c) => c.table === memberRoles && c.values.grantsActiveStatus === true),
+    ).toBe(true);
   });
 });
 
 describe("POST /roles/:id", () => {
   it("404s for an unknown role", async () => {
     rolesFixture = [];
-  typesFixture = [makeType()];
-    expect((await roleRoutes.request("/roles/nope", { method: "POST", body: formBody({}) })).status).toBe(404);
+    typesFixture = [makeType()];
+    expect(
+      (await roleRoutes.request("/roles/nope", { method: "POST", body: formBody({}) })).status,
+    ).toBe(404);
   });
 
   it("404s for a protected role", async () => {
     rolesFixture = [makeRole({ isProtected: true })];
-    expect((await roleRoutes.request("/roles/r1", { method: "POST", body: formBody({}) })).status).toBe(404);
+    expect(
+      (await roleRoutes.request("/roles/r1", { method: "POST", body: formBody({}) })).status,
+    ).toBe(404);
   });
 
   it("requires a title when there are no assignments yet", async () => {
     rolesFixture = [makeRole()];
     assignmentCountFixture = [{ cnt: 0 }];
-    const res = await roleRoutes.request("/roles/r1", { method: "POST", body: formBody({ title: "" }) });
+    const res = await roleRoutes.request("/roles/r1", {
+      method: "POST",
+      body: formBody({ title: "" }),
+    });
     expect(res.status).toBe(302);
     expect(update).not.toHaveBeenCalled();
   });
@@ -274,7 +342,10 @@ describe("POST /roles/:id", () => {
   it("updates title and status when unused", async () => {
     rolesFixture = [makeRole()];
     assignmentCountFixture = [{ cnt: 0 }];
-    const res = await roleRoutes.request("/roles/r1", { method: "POST", body: formBody({ title: "Neu", typeId: "t1", grantsActiveStatus: "1" }) });
+    const res = await roleRoutes.request("/roles/r1", {
+      method: "POST",
+      body: formBody({ title: "Neu", typeId: "t1", grantsActiveStatus: "1" }),
+    });
     expect(res.status).toBe(302);
     expect(updateCalls.some((c) => c.table === memberRoles && c.set.title === "Neu")).toBe(true);
   });
@@ -282,7 +353,10 @@ describe("POST /roles/:id", () => {
   it("only updates the active-status flag when the role is in use", async () => {
     rolesFixture = [makeRole()];
     assignmentCountFixture = [{ cnt: 5 }];
-    const res = await roleRoutes.request("/roles/r1", { method: "POST", body: formBody({ grantsActiveStatus: "1" }) });
+    const res = await roleRoutes.request("/roles/r1", {
+      method: "POST",
+      body: formBody({ grantsActiveStatus: "1" }),
+    });
     expect(res.status).toBe(302);
     expect(updateCalls.some((c) => c.table === memberRoles && !("title" in c.set))).toBe(true);
   });
@@ -291,7 +365,7 @@ describe("POST /roles/:id", () => {
 describe("POST /roles/:id/delete", () => {
   it("silently redirects for an unknown role", async () => {
     rolesFixture = [];
-  typesFixture = [makeType()];
+    typesFixture = [makeType()];
     const res = await roleRoutes.request("/roles/nope/delete", { method: "POST" });
     expect(res.status).toBe(302);
     expect(res.headers.get("set-cookie")).toBeNull();
@@ -323,13 +397,18 @@ describe("POST /roles/:id/delete", () => {
 });
 
 describe("role types (Spec 47)", () => {
-  const post = (path: string, fields: Record<string, string>) => roleRoutes.request(path, { method: "POST", body: formBody(fields) });
+  const post = (path: string, fields: Record<string, string>) =>
+    roleRoutes.request(path, { method: "POST", body: formBody(fields) });
 
   it("rejects the active flag on a type that does not allow it (400)", async () => {
     typesFixture = [makeType({ allowsActiveStatus: false })];
-    expect((await post("/roles", { title: "X", typeId: "t1", grantsActiveStatus: "1" })).status).toBe(400);
+    expect(
+      (await post("/roles", { title: "X", typeId: "t1", grantsActiveStatus: "1" })).status,
+    ).toBe(400);
     rolesFixture = [makeRole()];
-    expect((await post("/roles/r1", { title: "X", typeId: "t1", grantsActiveStatus: "1" })).status).toBe(400);
+    expect(
+      (await post("/roles/r1", { title: "X", typeId: "t1", grantsActiveStatus: "1" })).status,
+    ).toBe(400);
     expect(updateCalls.some((c) => c.table === memberRoles)).toBe(false);
   });
 
@@ -362,7 +441,10 @@ describe("role types (Spec 47)", () => {
 
   it("reorder rejects ids that are not a permutation of the type's roles", async () => {
     queue(memberRoles, [makeRole()], [makeRole(), makeRole({ id: "r2" })]);
-    expect((await roleRoutes.request("/roles/reorder", { method: "POST", body: formBody({ id: "r1" }) })).status).toBe(400);
+    expect(
+      (await roleRoutes.request("/roles/reorder", { method: "POST", body: formBody({ id: "r1" }) }))
+        .status,
+    ).toBe(400);
   });
 
   it("shows both create buttons on one page; types-only readers see types", async () => {
@@ -376,7 +458,9 @@ describe("role types (Spec 47)", () => {
     const only = await (await rolesApp.request("/roles")).text();
     expect(only).not.toContain(t("admin.roles.newRole"));
     expect(only).toContain(t("admin.roleTypes.table.allowsActive"));
-    expect((await roleRoutes.request("/role-types")).headers.get("location")).toBe("/members?view=roles");
+    expect((await roleRoutes.request("/role-types")).headers.get("location")).toBe(
+      "/members?view=roles",
+    );
   });
 
   it("renders one collapsible section per type", async () => {
@@ -390,7 +474,9 @@ describe("role types (Spec 47)", () => {
     rolesFixture = [makeRole({ grantsActiveStatus: false })];
     const ok = await post("/roles/r1/active", { grantsActiveStatus: "1" });
     expect(ok.status).toBe(302);
-    expect(updateCalls.some((c) => c.table === memberRoles && c.set.grantsActiveStatus === true)).toBe(true);
+    expect(
+      updateCalls.some((c) => c.table === memberRoles && c.set.grantsActiveStatus === true),
+    ).toBe(true);
     updateCalls.length = 0;
     typesFixture = [makeType({ allowsActiveStatus: false })];
     expect((await post("/roles/r1/active", { grantsActiveStatus: "1" })).status).toBe(400);
@@ -400,7 +486,9 @@ describe("role types (Spec 47)", () => {
   it("toggles allows_active_status on a type, blocked while flagged roles exist", async () => {
     queue(memberRoles, []);
     expect((await post("/role-types/t1/allows-active", {})).status).toBe(302);
-    expect(updateCalls.some((c) => c.table === memberRoleTypes && c.set.allowsActiveStatus === false)).toBe(true);
+    expect(
+      updateCalls.some((c) => c.table === memberRoleTypes && c.set.allowsActiveStatus === false),
+    ).toBe(true);
     updateCalls.length = 0;
     queue(memberRoles, [makeRole()]);
     expect((await post("/role-types/t1/allows-active", {})).status).toBe(400);
@@ -411,10 +499,18 @@ describe("role types (Spec 47)", () => {
     typesFixture = [makeType({ description: "Rang in der Wehr" })];
     rolesFixture = [makeRoleRow()];
     expect(await (await rolesApp.request("/roles")).text()).toContain("Rang in der Wehr");
-    await post("/role-types/t1", { name: "Dienstgrad", allowsActiveStatus: "1", description: "  Neu  " });
-    expect(updateCalls.some((c) => c.table === memberRoleTypes && c.set.description === "Neu")).toBe(true);
+    await post("/role-types/t1", {
+      name: "Dienstgrad",
+      allowsActiveStatus: "1",
+      description: "  Neu  ",
+    });
+    expect(
+      updateCalls.some((c) => c.table === memberRoleTypes && c.set.description === "Neu"),
+    ).toBe(true);
     await post("/role-types", { name: "X", description: "  " });
-    expect(insertCalls.some((c) => c.table === memberRoleTypes && c.values.description === null)).toBe(true);
+    expect(
+      insertCalls.some((c) => c.table === memberRoleTypes && c.values.description === null),
+    ).toBe(true);
   });
 
   it("hides write and delete controls without those permissions", async () => {
@@ -426,12 +522,15 @@ describe("role types (Spec 47)", () => {
     expect(roles).not.toContain("/roles/r1/edit");
     expect(roles).not.toContain("/roles/r1/move");
     expect(roles).not.toContain("/roles/r1/delete");
-    currentUser = { id: "u1", disabled: false, permissions: new Set(["member-roles:read", "member-roles:write"]) };
+    currentUser = {
+      id: "u1",
+      disabled: false,
+      permissions: new Set(["member-roles:read", "member-roles:write"]),
+    };
     const writer = await (await rolesApp.request("/roles")).text();
     expect(writer).toContain(t("admin.roles.newRole"));
     expect(writer).not.toContain("/roles/r1/delete");
   });
-
 
   it("role types have their own permissions, independent of roles", async () => {
     typesFixture = [makeType()];
@@ -440,14 +539,26 @@ describe("role types (Spec 47)", () => {
     expect(ro).not.toContain(t("admin.roleTypes.new"));
     expect(ro).not.toContain("/role-types/t1/edit");
     expect(ro).not.toContain("delete-type-");
-    currentUser = { id: "u1", disabled: false, permissions: new Set(["member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete"]) };
+    currentUser = {
+      id: "u1",
+      disabled: false,
+      permissions: new Set([
+        "member-roles:read",
+        "member-roles:write",
+        "member-roles:delete",
+        "member-role-types:read",
+        "member-role-types:write",
+        "member-role-types:delete",
+      ]),
+    };
     const rw = await (await rolesApp.request("/roles")).text();
     expect(rw).toContain(t("admin.roleTypes.new"));
   });
 });
 
 describe("GET /roles active filter", () => {
-  const checked = (html: string) => html.match(/<input[^>]*name="active"[^>]*checked[^>]*>/g)?.length ?? 0;
+  const checked = (html: string) =>
+    html.match(/<input[^>]*name="active"[^>]*checked[^>]*>/g)?.length ?? 0;
   it("renders two status chips, both checked without a parameter", async () => {
     rolesFixture = [makeRoleRow()];
     const html = await (await rolesApp.request("/roles")).text();
@@ -470,8 +581,13 @@ testDetailPageContract({
   editPath: "/roles/r1/edit",
   editHref: "/roles/r1/edit",
   redirectLocation: "/roles/r1",
-  setPermissions: (perms) => { currentUser = { id: "u1", disabled: false, permissions: new Set(perms) }; },
+  setPermissions: (perms) => {
+    currentUser = { id: "u1", disabled: false, permissions: new Set(perms) };
+  },
   readPermissions: ["member-roles:read"],
   writePermissions: ["member-roles:read", "member-roles:write"],
-  ensureRecord: () => { rolesFixture = [makeRole()]; typesFixture = [makeType()]; },
+  ensureRecord: () => {
+    rolesFixture = [makeRole()];
+    typesFixture = [makeType()];
+  },
 });

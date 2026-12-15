@@ -17,9 +17,26 @@ function chain(result: any) {
 vi.mock("../db/index.js", () => ({
   db: {
     select: vi.fn(() => chain(selectResults.shift() ?? [])),
-    insert: vi.fn(() => ({ values: vi.fn((v: any) => { inserts.push(v); return Promise.resolve(); }) })),
-    update: vi.fn(() => ({ set: vi.fn((v: any) => ({ where: vi.fn(() => { updates.push(v); return Promise.resolve(); }) })) })),
-    delete: vi.fn(() => ({ where: vi.fn(() => { deletes.push(1); return Promise.resolve(); }) })),
+    insert: vi.fn(() => ({
+      values: vi.fn((v: any) => {
+        inserts.push(v);
+        return Promise.resolve();
+      }),
+    })),
+    update: vi.fn(() => ({
+      set: vi.fn((v: any) => ({
+        where: vi.fn(() => {
+          updates.push(v);
+          return Promise.resolve();
+        }),
+      })),
+    })),
+    delete: vi.fn(() => ({
+      where: vi.fn(() => {
+        deletes.push(1);
+        return Promise.resolve();
+      }),
+    })),
   },
 }));
 
@@ -39,13 +56,24 @@ vi.mock("../middleware/auth.js", async () => {
 
 const { trainingRoutes, renderTraining } = await import("../routes/training.js");
 const { Hono } = await import("hono");
-const listApp = new Hono().use(async (c, next) => { c.set("user" as never, { id: "u1", permissions: perms } as never); await next(); }).get("/training", (c) => renderTraining(c as never));
+const listApp = new Hono()
+  .use(async (c, next) => {
+    c.set("user" as never, { id: "u1", permissions: perms } as never);
+    await next();
+  })
+  .get("/training", (c) => renderTraining(c as never));
 const post = (path: string, fields: Record<string, string>) =>
-  trainingRoutes.request(path, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: formBody(fields) });
+  trainingRoutes.request(path, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: formBody(fields),
+  });
 
 beforeEach(() => {
   selectResults = [];
-  inserts.length = 0; updates.length = 0; deletes.length = 0;
+  inserts.length = 0;
+  updates.length = 0;
+  deletes.length = 0;
   perms = new Set(["training:read", "training:write", "training:delete"]);
 });
 
@@ -64,14 +92,25 @@ describe("permissions", () => {
   it("read-only user may not create", async () => {
     perms = new Set(["training:read"]);
     expect((await post("/training", { title: "x", completedAt: "2020-01-01" })).status).toBe(403);
-    expect((await post("/members/m1/training/t1", { title: "x", completedAt: "2020-01-01" })).status).toBe(403);
+    expect(
+      (await post("/members/m1/training/t1", { title: "x", completedAt: "2020-01-01" })).status,
+    ).toBe(403);
   });
 });
 
 describe("create / update / delete", () => {
   it("updates a record and redirects to the member", async () => {
-    selectResults = [[{ id: "t1" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
-    const res = await post("/members/m1/training/t1", { title: " Truppmann ", completedAt: "2020-01-01" });
+    selectResults = [
+      [{ id: "t1" }],
+      [
+        { id: "cat1", title: "Truppmann", archived: false },
+        { id: "cat2", title: "x", archived: false },
+      ],
+    ];
+    const res = await post("/members/m1/training/t1", {
+      title: " Truppmann ",
+      completedAt: "2020-01-01",
+    });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/members/m1");
     expect(updates[0]).toMatchObject({ trainingId: "cat1", completedAt: "2020-01-01" });
@@ -89,20 +128,42 @@ describe("create / update / delete", () => {
     expect((await trainingRoutes.request("/members/m1/training/other/edit")).status).toBe(404);
   });
   it("saving with ?returnTo goes back there; edit page links back to it; invalid returnTo falls back to the member", async () => {
-    selectResults = [[{ id: "t1" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
-    const res = await post("/members/m1/training/t1?returnTo=%2Ftraining%2Ft1", { title: "x", completedAt: "2020-01-01" });
+    selectResults = [
+      [{ id: "t1" }],
+      [
+        { id: "cat1", title: "Truppmann", archived: false },
+        { id: "cat2", title: "x", archived: false },
+      ],
+    ];
+    const res = await post("/members/m1/training/t1?returnTo=%2Ftraining%2Ft1", {
+      title: "x",
+      completedAt: "2020-01-01",
+    });
     expect(res.headers.get("location")).toBe("/training/t1");
-    selectResults = [[{ id: "t1" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
-    const bad = await post("/members/m1/training/t1?returnTo=https%3A%2F%2Fevil.example", { title: "x", completedAt: "2020-01-01" });
+    selectResults = [
+      [{ id: "t1" }],
+      [
+        { id: "cat1", title: "Truppmann", archived: false },
+        { id: "cat2", title: "x", archived: false },
+      ],
+    ];
+    const bad = await post("/members/m1/training/t1?returnTo=https%3A%2F%2Fevil.example", {
+      title: "x",
+      completedAt: "2020-01-01",
+    });
     expect(bad.headers.get("location")).toBe("/members/m1");
     selectResults = [[{ id: "t1", title: "Truppmann", completedAt: "2020-01-01" }]];
-    const html = await (await trainingRoutes.request("/members/m1/training/t1/edit?returnTo=%2Ftraining%2Ft1")).text();
+    const html = await (
+      await trainingRoutes.request("/members/m1/training/t1/edit?returnTo=%2Ftraining%2Ft1")
+    ).text();
     expect(html).toContain('href="/training/t1"');
     expect(html).toContain("← Zurück<");
   });
   it("404 when tid belongs to another member (IDOR)", async () => {
     selectResults = [[]];
-    expect((await post("/members/m1/training/other", { title: "x", completedAt: "2020-01-01" })).status).toBe(404);
+    expect(
+      (await post("/members/m1/training/other", { title: "x", completedAt: "2020-01-01" })).status,
+    ).toBe(404);
     selectResults = [[]];
     expect((await post("/members/m1/training/other/delete", {})).status).toBe(404);
     expect(updates).toHaveLength(0);
@@ -118,15 +179,36 @@ describe("create / update / delete", () => {
 describe("Anlegen auf eigener Seite", () => {
   const MID = "11111111-1111-4111-8111-111111111111";
   it("creates for the selected member and redirects to the list", async () => {
-    selectResults = [[{ f: "A", l: "B" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
-    const res = await post("/training", { memberId: MID, title: "Truppmann", completedAt: "2020-01-01" });
+    selectResults = [
+      [{ f: "A", l: "B" }],
+      [
+        { id: "cat1", title: "Truppmann", archived: false },
+        { id: "cat2", title: "x", archived: false },
+      ],
+    ];
+    const res = await post("/training", {
+      memberId: MID,
+      title: "Truppmann",
+      completedAt: "2020-01-01",
+    });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/members?view=training");
     expect(inserts[0]).toMatchObject({ memberId: MID, trainingId: "cat1" });
   });
   it("returns to the member when started from the detail page", async () => {
-    selectResults = [[{ f: "A", l: "B" }], [{ id: "cat1", title: "Truppmann", archived: false }, { id: "cat2", title: "x", archived: false }]];
-    const res = await post("/training", { memberId: MID, fromMember: "1", title: "x", completedAt: "2020-01-01" });
+    selectResults = [
+      [{ f: "A", l: "B" }],
+      [
+        { id: "cat1", title: "Truppmann", archived: false },
+        { id: "cat2", title: "x", archived: false },
+      ],
+    ];
+    const res = await post("/training", {
+      memberId: MID,
+      fromMember: "1",
+      title: "x",
+      completedAt: "2020-01-01",
+    });
     expect(res.headers.get("location")).toBe(`/members/${MID}`);
   });
   it("422 without a valid member, nothing written", async () => {
@@ -144,10 +226,36 @@ describe("Anlegen auf eigener Seite", () => {
 
 describe("GET /training", () => {
   it("lists records with status badge and hides former members by default", async () => {
-    selectResults = [[
-      { r: { id: "a", memberId: "m1", title: "Atemschutz", completedAt: "2000-01-01", expiresAt: "2001-01-01", organizer: null }, firstName: "Max", lastName: "Muster", exitDate: null },
-      { r: { id: "b", memberId: "m2", title: "Alt", completedAt: "2000-01-01", expiresAt: null, organizer: null }, firstName: "Ex", lastName: "Mitglied", exitDate: "2010-01-01" },
-    ]];
+    selectResults = [
+      [
+        {
+          r: {
+            id: "a",
+            memberId: "m1",
+            title: "Atemschutz",
+            completedAt: "2000-01-01",
+            expiresAt: "2001-01-01",
+            organizer: null,
+          },
+          firstName: "Max",
+          lastName: "Muster",
+          exitDate: null,
+        },
+        {
+          r: {
+            id: "b",
+            memberId: "m2",
+            title: "Alt",
+            completedAt: "2000-01-01",
+            expiresAt: null,
+            organizer: null,
+          },
+          firstName: "Ex",
+          lastName: "Mitglied",
+          exitDate: "2010-01-01",
+        },
+      ],
+    ];
     const html = await (await listApp.request("/training")).text();
     expect(html).toContain("Muster, Max");
     expect(html).toContain("abgelaufen");

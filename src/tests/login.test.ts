@@ -22,7 +22,9 @@ vi.mock("../db/index.js", () => ({
   db: {
     select: vi.fn(() => chain()),
     insert: vi.fn(() => ({ values: vi.fn(() => Promise.resolve(undefined)) })),
-    update: vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(undefined)) })) })),
+    update: vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(undefined)) })),
+    })),
     delete: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(undefined)) })),
   },
 }));
@@ -63,7 +65,10 @@ describe("GET /auth/oidc-start", () => {
     const { auth } = await import("../auth.js");
     const spy = vi.spyOn(auth, "handler").mockResolvedValue(
       new Response(JSON.stringify({ url: "https://idp.example.invalid/authorize?state=abc" }), {
-        headers: { "content-type": "application/json", "set-cookie": "better-auth.state=xyz; Path=/; HttpOnly" },
+        headers: {
+          "content-type": "application/json",
+          "set-cookie": "better-auth.state=xyz; Path=/; HttpOnly",
+        },
       }),
     );
     const res = await loginRoutes.request("/auth/oidc-start");
@@ -77,11 +82,17 @@ describe("GET /auth/oidc-start", () => {
 describe("Better Auth sign-up", () => {
   it("is disabled for email and password", async () => {
     const { auth } = await import("../auth.js");
-    const res = await auth.handler(new Request("http://localhost:3000/auth/sign-up/email", {
-      method: "POST",
-      headers: { "content-type": "application/json", origin: "http://localhost:3000" },
-      body: JSON.stringify({ email: "x@example.invalid", password: "long-enough-password", name: "x" }),
-    }));
+    const res = await auth.handler(
+      new Request("http://localhost:3000/auth/sign-up/email", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify({
+          email: "x@example.invalid",
+          password: "long-enough-password",
+          name: "x",
+        }),
+      }),
+    );
     expect(res.ok).toBe(false);
   });
 });

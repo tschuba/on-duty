@@ -1,4 +1,17 @@
-import { boolean, check, index, integer, numeric, primaryKey, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  numeric,
+  primaryKey,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { members } from "./members";
 
@@ -45,7 +58,10 @@ export const eventRsvps = pgTable(
     status: eventRsvpStatusEnum("status").notNull(),
     respondedAt: timestamp("responded_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("event_rsvps_event_member_idx").on(t.eventId, t.memberId), index("event_rsvps_member_idx").on(t.memberId)],
+  (t) => [
+    uniqueIndex("event_rsvps_event_member_idx").on(t.eventId, t.memberId),
+    index("event_rsvps_member_idx").on(t.memberId),
+  ],
 );
 
 export const eventTags = pgTable(
@@ -70,5 +86,8 @@ export const eventInvitees = pgTable(
       .notNull()
       .references(() => members.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.eventId, t.memberId] }), index("event_invitees_member_idx").on(t.memberId)],
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.memberId] }),
+    index("event_invitees_member_idx").on(t.memberId),
+  ],
 );

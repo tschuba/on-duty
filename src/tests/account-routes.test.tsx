@@ -23,12 +23,22 @@ vi.mock("../middleware/auth.js", () => ({
     await next();
   },
 }));
-vi.mock("../lib/account.js", async (orig) => ({ ...(await orig<typeof import("../lib/account.js")>()), deleteOwnAccount: (...a: unknown[]) => (deleteOwnAccount as any)(...a) }));
+vi.mock("../lib/account.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/account.js")>()),
+  deleteOwnAccount: (...a: unknown[]) => (deleteOwnAccount as any)(...a),
+}));
 const setEventMailsEnabled = vi.fn(async () => undefined);
 let optedOut = false;
-vi.mock("../lib/event-mail.js", () => ({ isOptedOut: async () => optedOut, topicPrefs: async () => [], saveTopicPrefs: async () => {}, setEventMailsEnabled: (...a: unknown[]) => (setEventMailsEnabled as any)(...a) }));
+vi.mock("../lib/event-mail.js", () => ({
+  isOptedOut: async () => optedOut,
+  topicPrefs: async () => [],
+  saveTopicPrefs: async () => {},
+  setEventMailsEnabled: (...a: unknown[]) => (setEventMailsEnabled as any)(...a),
+}));
 vi.mock("../lib/flash.js", () => ({ setFlash: vi.fn() }));
-vi.mock("../auth.js", () => ({ auth: { api: { signOut: (...a: unknown[]) => (signOut as any)(...a) } } }));
+vi.mock("../auth.js", () => ({
+  auth: { api: { signOut: (...a: unknown[]) => (signOut as any)(...a) } },
+}));
 vi.mock("../db/index.js", () => {
   const c: any = { from: () => c, innerJoin: () => c, where: () => Promise.resolve(roleRows) };
   const u: any = { set: (v: unknown) => (updateSet(v), u), where: () => Promise.resolve([]) };
@@ -41,7 +51,13 @@ const app = new Hono().route("/account", accountRoutes).route("/pending", pendin
 beforeEach(() => {
   optedOut = false;
   setEventMailsEnabled.mockClear();
-  user = { id: "u1", name: "Max", email: "max@x.de", emailVerified: true, permissions: new Set<string>() };
+  user = {
+    id: "u1",
+    name: "Max",
+    email: "max@x.de",
+    emailVerified: true,
+    permissions: new Set<string>(),
+  };
   roleRows = [];
   block = null;
   updateSet.mockClear();
@@ -99,7 +115,9 @@ describe("/account", () => {
   it("shows the full badge for all permissions", async () => {
     const { PERMISSIONS } = await import("../lib/roles.js");
     const { PermissionBadges } = await import("../components/permission-badges.js");
-    expect(String(<PermissionBadges permissions={[...PERMISSIONS]} />)).toContain("Unbeschränkter Vollzugriff");
+    expect(String(<PermissionBadges permissions={[...PERMISSIONS]} />)).toContain(
+      "Unbeschränkter Vollzugriff",
+    );
   });
   it("renders two dashes without roles and permissions", async () => {
     expect(((await (await app.request("/account")).text()).match(/—/g) ?? []).length).toBe(2);
@@ -118,7 +136,8 @@ describe("/account", () => {
 });
 
 describe("/account/name", () => {
-  const postName = (name: string) => app.request("/account/name", { method: "POST", body: new URLSearchParams({ name }) });
+  const postName = (name: string) =>
+    app.request("/account/name", { method: "POST", body: new URLSearchParams({ name }) });
   it("shows the edit button for normal users only", async () => {
     expect(await (await app.request("/account")).text()).toContain("/account/name/edit");
     const { LOCAL_ADMIN_ACCOUNT_ID } = await import("../lib/constants.js");
@@ -127,7 +146,9 @@ describe("/account/name", () => {
   });
   it("serves read-only and edit rows", async () => {
     expect(await (await app.request("/account/name")).text()).toContain("/account/name/edit");
-    expect(await (await app.request("/account/name/edit")).text()).toContain('hx-post="/account/name"');
+    expect(await (await app.request("/account/name/edit")).text()).toContain(
+      'hx-post="/account/name"',
+    );
   });
   it("saves and redirects", async () => {
     const res = await postName("  Erika   Muster ");
@@ -149,8 +170,11 @@ describe("/account/name", () => {
 });
 
 describe("event mail preference", () => {
-  const postPref = (body: Record<string, string>) => app.request("/account/mail-prefs", { method: "POST", body: new URLSearchParams(body) });
-  const linked = () => { roleRows = [{ id: "p1" }]; }; // der db-Mock liefert für jede Abfrage roleRows: erste Zeile = verknüpfte Person
+  const postPref = (body: Record<string, string>) =>
+    app.request("/account/mail-prefs", { method: "POST", body: new URLSearchParams(body) });
+  const linked = () => {
+    roleRows = [{ id: "p1" }];
+  }; // der db-Mock liefert für jede Abfrage roleRows: erste Zeile = verknüpfte Person
   it("hides the checkbox without a linked person", async () => {
     expect(await (await app.request("/account")).text()).not.toContain('name="events"');
   });

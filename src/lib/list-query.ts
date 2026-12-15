@@ -13,15 +13,21 @@ export function buildListUrl(
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(merged)) {
     if (v === undefined || v === null || v === "") continue;
-    if (Array.isArray(v)) { for (const x of v) params.append(k, x); }
-    else params.set(k, String(v));
+    if (Array.isArray(v)) {
+      for (const x of v) params.append(k, x);
+    } else params.set(k, String(v));
   }
   return `${path}?${params}`;
 }
 
-export function parsePagination(q: Record<string, string | undefined>): { page: number; pageSize: number } {
+export function parsePagination(q: Record<string, string | undefined>): {
+  page: number;
+  pageSize: number;
+} {
   const page = Math.max(1, Number(q.page) || 1);
-  const pageSize = (PAGE_SIZE_OPTIONS as readonly number[]).includes(Number(q.pageSize)) ? Number(q.pageSize) : 25;
+  const pageSize = (PAGE_SIZE_OPTIONS as readonly number[]).includes(Number(q.pageSize))
+    ? Number(q.pageSize)
+    : 25;
   return { page, pageSize };
 }
 

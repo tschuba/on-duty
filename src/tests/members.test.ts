@@ -1,6 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
-import { members, persons, memberRoles, memberRoleAssignments, applications, applicationGuardians, donors, inventoryItemAssignments } from "../db/schema/index.js";
+import {
+  members,
+  persons,
+  memberRoles,
+  memberRoleAssignments,
+  applications,
+  applicationGuardians,
+  donors,
+  inventoryItemAssignments,
+} from "../db/schema/index.js";
 import { t } from "../i18n/index.js";
 import { formBody } from "./test-utils.js";
 import { testDetailPageContract } from "./detail-page-contract.js";
@@ -115,7 +124,11 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-let currentUser = { id: "u1", permissions: new Set(["members:read", "members:write"]), disabled: false };
+let currentUser = {
+  id: "u1",
+  permissions: new Set(["members:read", "members:write"]),
+  disabled: false,
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -155,13 +168,31 @@ beforeEach(() => {
   inventoryAssignmentRowsFixture = [];
   applicationLookupResult = [];
   applicationGuardianLookupResult = [];
-  currentUser = { id: "u1", permissions: new Set(["members:read", "members:write"]), disabled: false };
+  currentUser = {
+    id: "u1",
+    permissions: new Set(["members:read", "members:write"]),
+    disabled: false,
+  };
 });
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-const roleAktiv = { id: "role-aktiv", title: "Aktives Mitglied", grantsActiveStatus: true, isProtected: false, sortOrder: 0, typeId: "t1" };
-const roleVorstand = { id: "role-vorstand", title: "Vorstand", grantsActiveStatus: true, isProtected: true, sortOrder: 0, typeId: "t1" };
+const roleAktiv = {
+  id: "role-aktiv",
+  title: "Aktives Mitglied",
+  grantsActiveStatus: true,
+  isProtected: false,
+  sortOrder: 0,
+  typeId: "t1",
+};
+const roleVorstand = {
+  id: "role-vorstand",
+  title: "Vorstand",
+  grantsActiveStatus: true,
+  isProtected: true,
+  sortOrder: 0,
+  typeId: "t1",
+};
 
 function makeMember(overrides: Record<string, unknown> = {}) {
   return {
@@ -205,7 +236,10 @@ function makeAssignment(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function memberWithAssignments(overrides: Record<string, unknown> = {}, assignments = [makeAssignment()]) {
+function memberWithAssignments(
+  overrides: Record<string, unknown> = {},
+  assignments = [makeAssignment()],
+) {
   return { ...makeMember(overrides), assignments };
 }
 
@@ -216,9 +250,33 @@ describe("sortMembers", () => {
     ...m,
     status: "active" as const,
   });
-  const a = withStatus(memberWithAssignments({ id: "1", lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2015-01-01" }));
-  const b = withStatus(memberWithAssignments({ id: "2", lastName: "Adler", firstName: "Ben", birthDate: "1980-01-01", entryDate: "2020-01-01" }));
-  const c = withStatus(memberWithAssignments({ id: "3", lastName: "Bauer", firstName: "Chris", birthDate: "1970-01-01", entryDate: "2005-01-01" }));
+  const a = withStatus(
+    memberWithAssignments({
+      id: "1",
+      lastName: "Bauer",
+      firstName: "Anna",
+      birthDate: "1990-01-01",
+      entryDate: "2015-01-01",
+    }),
+  );
+  const b = withStatus(
+    memberWithAssignments({
+      id: "2",
+      lastName: "Adler",
+      firstName: "Ben",
+      birthDate: "1980-01-01",
+      entryDate: "2020-01-01",
+    }),
+  );
+  const c = withStatus(
+    memberWithAssignments({
+      id: "3",
+      lastName: "Bauer",
+      firstName: "Chris",
+      birthDate: "1970-01-01",
+      entryDate: "2005-01-01",
+    }),
+  );
 
   it("sorts by lastName asc, tie-broken by firstName", () => {
     const sorted = sortMembers([a, c, b], "lastName", "asc");
@@ -236,13 +294,37 @@ describe("sortMembers", () => {
   });
 
   it("puts members without birthDate first in both directions (so they get completed)", () => {
-    const noBirthDate = withStatus(memberWithAssignments({ id: "4", lastName: "Zorn", firstName: "Zoe", birthDate: null as any, entryDate: "2015-01-01" }));
-    expect(sortMembers([a, noBirthDate, b], "birthDate", "asc").map((m) => m.id)).toEqual(["4", "2", "1"]);
-    expect(sortMembers([a, noBirthDate, b], "birthDate", "desc").map((m) => m.id)).toEqual(["4", "1", "2"]);
+    const noBirthDate = withStatus(
+      memberWithAssignments({
+        id: "4",
+        lastName: "Zorn",
+        firstName: "Zoe",
+        birthDate: null as any,
+        entryDate: "2015-01-01",
+      }),
+    );
+    expect(sortMembers([a, noBirthDate, b], "birthDate", "asc").map((m) => m.id)).toEqual([
+      "4",
+      "2",
+      "1",
+    ]);
+    expect(sortMembers([a, noBirthDate, b], "birthDate", "desc").map((m) => m.id)).toEqual([
+      "4",
+      "1",
+      "2",
+    ]);
   });
 
   it("treats a missing birthDate as sorting first", () => {
-    const noBirthDate = withStatus(memberWithAssignments({ id: "4", lastName: "Zorn", firstName: "Zoe", birthDate: null as any, entryDate: "2015-01-01" }));
+    const noBirthDate = withStatus(
+      memberWithAssignments({
+        id: "4",
+        lastName: "Zorn",
+        firstName: "Zoe",
+        birthDate: null as any,
+        entryDate: "2015-01-01",
+      }),
+    );
     const sorted = sortMembers([a, noBirthDate], "birthDate", "asc");
     expect(sorted.map((m) => m.id)).toEqual(["4", "1"]);
   });
@@ -262,7 +344,11 @@ describe("age filter", () => {
   });
 
   it("filterMembers finds a child without a function (supporting) via the age filter", () => {
-    const child = { ...makeMember({ birthDate: `${new Date().getFullYear() - 5}-01-01` }), assignments: [], status: "supporting" } as never;
+    const child = {
+      ...makeMember({ birthDate: `${new Date().getFullYear() - 5}-01-01` }),
+      assignments: [],
+      status: "supporting",
+    } as never;
     const adult = { ...makeMember(), assignments: [], status: "supporting" } as never;
     expect(filterMembers([child, adult], ["supporting"], [], ["children"])).toEqual([child]);
     expect(filterMembers([child, adult], ["supporting"], [], [])).toHaveLength(2);
@@ -297,7 +383,10 @@ describe("parseListQuery", () => {
   });
 
   it("maps legacy status=children|youth links to active", () => {
-    expect(parseListQuery({}, ["youth", "children", "left"], [], []).statusFilter).toEqual(["active", "left"]);
+    expect(parseListQuery({}, ["youth", "children", "left"], [], []).statusFilter).toEqual([
+      "active",
+      "left",
+    ]);
   });
 
   it("clamps page to at least 1 and rejects invalid pageSize", () => {
@@ -317,24 +406,58 @@ describe("parseListQuery", () => {
 
 describe("buildExportSheets", () => {
   it("never leaks bank data, even with every option enabled", () => {
-    const m = makeMember({ iban: "DE89370400440532013000", bic: "COBADEFF", accountHolder: "Geheim Konto" });
-    const sheets = buildExportSheets([m], [], { addr: true, contact: true, dates: true, gender: true, assignments: true });
+    const m = makeMember({
+      iban: "DE89370400440532013000",
+      bic: "COBADEFF",
+      accountHolder: "Geheim Konto",
+    });
+    const sheets = buildExportSheets([m], [], {
+      addr: true,
+      contact: true,
+      dates: true,
+      gender: true,
+      assignments: true,
+    });
     const cells = JSON.stringify(sheets);
     for (const secret of ["DE89", "COBADEFF", "Geheim Konto"]) expect(cells).not.toContain(secret);
   });
 
-  const m1 = makeMember({ id: "m1", lastName: "Bauer", firstName: "Anna", gender: "female", street: "Hauptstr.", houseNumber: "1", zip: "12345", city: "Altenhammer", phone: "123", mobile: "0170", email: "a@b.de" });
+  const m1 = makeMember({
+    id: "m1",
+    lastName: "Bauer",
+    firstName: "Anna",
+    gender: "female",
+    street: "Hauptstr.",
+    houseNumber: "1",
+    zip: "12345",
+    city: "Altenhammer",
+    phone: "123",
+    mobile: "0170",
+    email: "a@b.de",
+  });
   const m2 = makeMember({ id: "m2", lastName: "Adler", firstName: "Ben", gender: "male" });
 
   it("always includes lastName/firstName in the members sheet, keeping the given order", () => {
-    const sheets = buildExportSheets([m2, m1], [], { addr: false, contact: false, dates: false, gender: false, assignments: false });
+    const sheets = buildExportSheets([m2, m1], [], {
+      addr: false,
+      contact: false,
+      dates: false,
+      gender: false,
+      assignments: false,
+    });
     expect(sheets).toHaveLength(1);
     expect(sheets[0].header).toEqual(["Nachname", "Vorname"]);
     expect(sheets[0].rows.map((r) => r[0])).toEqual(["Adler", "Bauer"]);
   });
 
   it("adds gender/dates/address/contact columns per toggle", () => {
-    const sheets = buildExportSheets([m1], [], { addr: true, contact: true, dates: true, gender: true, assignments: false });
+    const sheets = buildExportSheets([m1], [], {
+      addr: true,
+      contact: true,
+      dates: true,
+      gender: true,
+      assignments: false,
+    });
     const row = sheets[0].rows[0];
     // lastName, firstName, gender, birth, entry, firstEntry, exit, death, street, houseNumber, zip, city, phone, mobile, email
     expect(row).toHaveLength(15);
@@ -345,12 +468,24 @@ describe("buildExportSheets", () => {
   });
 
   it("exports firstEntryDate in the dates block", () => {
-    const sheets = buildExportSheets([{ ...m1, firstEntryDate: "2001-02-03" }], [], { addr: false, contact: false, dates: true, gender: false, assignments: false });
+    const sheets = buildExportSheets([{ ...m1, firstEntryDate: "2001-02-03" }], [], {
+      addr: false,
+      contact: false,
+      dates: true,
+      gender: false,
+      assignments: false,
+    });
     expect(sheets[0].rows[0]).toContainEqual(new Date("2001-02-03T00:00:00"));
   });
 
   it("maps unset gender to 'ohne Angabe'", () => {
-    const sheets = buildExportSheets([makeMember({ gender: null })], [], { addr: false, contact: false, dates: false, gender: true, assignments: false });
+    const sheets = buildExportSheets([makeMember({ gender: null })], [], {
+      addr: false,
+      contact: false,
+      dates: false,
+      gender: true,
+      assignments: false,
+    });
     expect(sheets[0].rows[0][2]).toBe("Keine Angabe");
   });
 
@@ -359,10 +494,22 @@ describe("buildExportSheets", () => {
       { memberId: "m2", roleTitle: "Vorstand", from: "2020-01-01", to: null },
       { memberId: "m1", roleTitle: "Kassier", from: "2019-01-01", to: null },
     ];
-    const none = buildExportSheets([m1, m2], rows, { addr: false, contact: false, dates: false, gender: false, assignments: false });
+    const none = buildExportSheets([m1, m2], rows, {
+      addr: false,
+      contact: false,
+      dates: false,
+      gender: false,
+      assignments: false,
+    });
     expect(none).toHaveLength(1);
 
-    const withAsg = buildExportSheets([m1, m2], rows, { addr: false, contact: false, dates: false, gender: false, assignments: true });
+    const withAsg = buildExportSheets([m1, m2], rows, {
+      addr: false,
+      contact: false,
+      dates: false,
+      gender: false,
+      assignments: true,
+    });
     expect(withAsg).toHaveLength(2);
     expect(withAsg[1].rows.map((r) => r[0])).toEqual(["Adler", "Bauer"]);
   });
@@ -395,7 +542,9 @@ describe("StatsCards", () => {
   it("highlights only the tile exactly matching the filter", async () => {
     const all = [{ ...makeMember(), status: "passive", gender: null }] as any;
     const render = async (status: string[], age: string[], narrowed = false) =>
-      (await (await renderApp(StatsCards({ all, current: { status, age, narrowed } }))).text()).match(/aria-current="true"/g)?.length ?? 0;
+      (
+        await (await renderApp(StatsCards({ all, current: { status, age, narrowed } }))).text()
+      ).match(/aria-current="true"/g)?.length ?? 0;
     expect(await render(["passive"], [])).toBe(1);
     expect(await render(["active"], [])).toBe(1); // „Aktive gesamt“
     expect(await render(["active"], ["adult", "senior"])).toBe(1);
@@ -440,7 +589,9 @@ describe("MembersTable", () => {
 
   it("renders a single badge for one open role", async () => {
     const item = memberWithAssignments({}, [makeAssignment({ role: roleAktiv })]);
-    const res = await renderApp(MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }));
+    const res = await renderApp(
+      MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }),
+    );
     const html = await res.text();
     expect(html).toContain(roleAktiv.title);
     expect(html).not.toContain("role-popover");
@@ -451,7 +602,9 @@ describe("MembersTable", () => {
       makeAssignment({ id: "a1", role: roleAktiv }),
       makeAssignment({ id: "a2", role: roleVorstand, memberRoleId: roleVorstand.id }),
     ]);
-    const res = await renderApp(MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }));
+    const res = await renderApp(
+      MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }),
+    );
     const html = await res.text();
     expect(html).toContain("role-popover");
     expect(html).toContain(roleAktiv.title);
@@ -460,7 +613,9 @@ describe("MembersTable", () => {
 
   it("hides secondary columns on narrow viewports (th and td)", async () => {
     const item = memberWithAssignments({}, [makeAssignment({ role: roleAktiv })]);
-    const res = await renderApp(MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }));
+    const res = await renderApp(
+      MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }),
+    );
     const html = await res.text();
     const count = (c: string) => html.split(`class="${c}`).length - 1;
     expect(count("hidden md:table-cell")).toBe(2);
@@ -472,7 +627,9 @@ describe("MembersTable", () => {
 
   it("hides closed assignments from the open-roles display", async () => {
     const item = memberWithAssignments({}, [makeAssignment({ to: "2020-01-01" })]);
-    const res = await renderApp(MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }));
+    const res = await renderApp(
+      MembersTable({ ...baseProps, items: [{ ...item, status: "active" } as any] }),
+    );
     expect(await res.text()).not.toContain(roleAktiv.title);
   });
 });
@@ -497,7 +654,8 @@ describe("SortIcon", () => {
 // ── Routes ───────────────────────────────────────────────────────────────────
 
 describe("GET / missing birth date band", () => {
-  const noBirth = (id: string, over: Record<string, unknown> = {}) => memberWithAssignments({ id, lastName: `Luecke${id}`, birthDate: null, ...over }, []);
+  const noBirth = (id: string, over: Record<string, unknown> = {}) =>
+    memberWithAssignments({ id, lastName: `Luecke${id}`, birthDate: null, ...over }, []);
   const band = t("members.birthDate.band.show");
 
   it("shows the count with a link to the age=unknown filter", async () => {
@@ -509,7 +667,9 @@ describe("GET / missing birth date band", () => {
 
   it("uses the singular for one member", async () => {
     findManyResult = [memberWithAssignments(), noBirth("a")];
-    expect(await (await memberRoutes.request("/")).text()).toContain(t("members.birthDate.band.one", { count: 1 }));
+    expect(await (await memberRoutes.request("/")).text()).toContain(
+      t("members.birthDate.band.one", { count: 1 }),
+    );
   });
 
   it("is absent when nobody lacks a birth date", async () => {
@@ -541,12 +701,17 @@ describe("GET / missing birth date band", () => {
 
   it("is not part of the HTMX table fragment", async () => {
     findManyResult = [noBirth("a")];
-    expect(await (await memberRoutes.request("/", { headers: { "HX-Request": "true" } })).text()).not.toContain(band);
+    expect(
+      await (await memberRoutes.request("/", { headers: { "HX-Request": "true" } })).text(),
+    ).not.toContain(band);
   });
 
   it("ignores members outside the read scope", async () => {
     findManyResult = [noBirth("a")];
-    currentUser = { ...currentUser, memberScope: { read: new Set(["passive"]), write: "all", delete: "all" } } as typeof currentUser;
+    currentUser = {
+      ...currentUser,
+      memberScope: { read: new Set(["passive"]), write: "all", delete: "all" },
+    } as typeof currentUser;
     expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
   });
 });
@@ -615,14 +780,21 @@ describe("GET /", () => {
     const html = await (await memberRoutes.request("/")).text();
     expect(html).toContain('id="members-filter-dialog"');
     expect(html).not.toContain("data-msf-param");
-    for (const v of ["active", "passive", "supporting", "left", "deceased"]) expect(html).toContain(`name="status" value="${v}"`);
+    for (const v of ["active", "passive", "supporting", "left", "deceased"])
+      expect(html).toContain(`name="status" value="${v}"`);
     for (const v of ["youth", "children"]) expect(html).not.toContain(`name="status" value="${v}"`);
-    for (const v of ["children", "youth", "adult", "senior"]) expect(html).toContain(`name="age" value="${v}"`);
-    for (const k of ["current", "activeAll", "activeYouth", "former"]) expect(html).toContain(`>${t(`members.filter.preset.${k}` as never)}</button>`);
+    for (const v of ["children", "youth", "adult", "senior"])
+      expect(html).toContain(`name="age" value="${v}"`);
+    for (const k of ["current", "activeAll", "activeYouth", "former"])
+      expect(html).toContain(`>${t(`members.filter.preset.${k}` as never)}</button>`);
   });
 
   it("lists open applications for applications:read and hides them otherwise", async () => {
-    const req = (id: string, lastName: string, firstName: string) => ({ id, submittedAt: new Date("2025-01-01"), person: { lastName, firstName, birthDate: null } });
+    const req = (id: string, lastName: string, firstName: string) => ({
+      id,
+      submittedAt: new Date("2025-01-01"),
+      person: { lastName, firstName, birthDate: null },
+    });
     applicationFindManyResult = [req("a1", "Meier", "Anna"), req("a2", "Bauer", "Ben")];
     applicationLookupResult = [{ id: "a1" }, { id: "a2" }];
     currentUser = { ...currentUser, permissions: new Set(["members:read", "applications:read"]) };
@@ -630,13 +802,21 @@ describe("GET /", () => {
     expect(html).toContain("/applications/a1");
     expect(html).toContain("Antrag offen");
     expect(html).toContain("/apply/youth"); // ApplicationLinks dropdown
-    expect(await (await memberRoutes.request("/?search=bau")).text()).not.toContain("/applications/a1");
+    expect(await (await memberRoutes.request("/?search=bau")).text()).not.toContain(
+      "/applications/a1",
+    );
     currentUser = { ...currentUser, permissions: new Set(["members:read"]) };
     expect(await (await memberRoutes.request("/")).text()).not.toContain("/applications/a1");
   });
 
   it("shows only requests for applications:read without members:read", async () => {
-    applicationFindManyResult = [{ id: "a1", submittedAt: new Date("2025-01-01"), person: { lastName: "Meier", firstName: "Anna", birthDate: null } }];
+    applicationFindManyResult = [
+      {
+        id: "a1",
+        submittedAt: new Date("2025-01-01"),
+        person: { lastName: "Meier", firstName: "Anna", birthDate: null },
+      },
+    ];
     findManyResult = [makeMember({ lastName: "Geheim" })];
     currentUser = { ...currentUser, permissions: new Set(["applications:read"]) };
     const html = await (await memberRoutes.request("/")).text();
@@ -646,14 +826,18 @@ describe("GET /", () => {
 
   it("shows no active-filter badge for the default selection and a count otherwise", async () => {
     findManyResult = [];
-    expect(await (await memberRoutes.request("/")).text()).not.toContain('<span class="badge badge-sm">');
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(
+      '<span class="badge badge-sm">',
+    );
     const html = await (await memberRoutes.request("/?status=left&age=youth")).text();
     expect(html).toContain('data-count="2"');
   });
 
   it("keeps search and sorting as hidden fields of the filter form", async () => {
     findManyResult = [];
-    const html = await (await memberRoutes.request("/?search=an&sort=birthDate&sort_dir=desc")).text();
+    const html = await (
+      await memberRoutes.request("/?search=an&sort=birthDate&sort_dir=desc")
+    ).text();
     expect(html).toContain('type="hidden" name="search" value="an"');
     expect(html).toContain('type="hidden" name="sort" value="birthDate"');
   });
@@ -683,7 +867,21 @@ describe("GET /new", () => {
   });
 
   it("prefills from an existing person when ?personId is given", async () => {
-    personLookupResult = [{ id: "p1", lastName: "Bauer", firstName: "Anna", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt", gender: null, birthDate: "1995-01-01", phone: null, email: "anna@example.com" }];
+    personLookupResult = [
+      {
+        id: "p1",
+        lastName: "Bauer",
+        firstName: "Anna",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+        gender: null,
+        birthDate: "1995-01-01",
+        phone: null,
+        email: "anna@example.com",
+      },
+    ];
     const res = await memberRoutes.request("/new?personId=p1&applicationId=app1");
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -700,10 +898,27 @@ describe("GET /new", () => {
   });
 
   it("prefills from an archived member match (?linkMemberId) using the application's fresher contact data", async () => {
-    findFirstResult = memberWithAssignments({ id: "m-old", personId: "p-old", lastName: "Altname", firstName: "Alt", entryDate: "2005-01-01", exitDate: "2020-01-01" });
+    findFirstResult = memberWithAssignments({
+      id: "m-old",
+      personId: "p-old",
+      lastName: "Altname",
+      firstName: "Alt",
+      entryDate: "2005-01-01",
+      exitDate: "2020-01-01",
+    });
     applicationFindFirstResult = {
       id: "app1",
-      person: { lastName: "Bauer", firstName: "Anna", birthDate: "1995-01-01", street: "Neuweg", houseNumber: "1", zip: "99999", city: "Neustadt", email: "anna@new.example", phone: "555" },
+      person: {
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1995-01-01",
+        street: "Neuweg",
+        houseNumber: "1",
+        zip: "99999",
+        city: "Neustadt",
+        email: "anna@new.example",
+        phone: "555",
+      },
     };
     const res = await memberRoutes.request("/new?linkMemberId=m-old&applicationId=app1");
     expect(res.status).toBe(200);
@@ -714,7 +929,13 @@ describe("GET /new", () => {
   });
 
   it("prefills from an active member match (?linkMemberId) and shows the active relink notice", async () => {
-    findFirstResult = memberWithAssignments({ id: "m-active", personId: "p-active", lastName: "Bauer", firstName: "Anna", entryDate: "2015-01-01" });
+    findFirstResult = memberWithAssignments({
+      id: "m-active",
+      personId: "p-active",
+      lastName: "Bauer",
+      firstName: "Anna",
+      entryDate: "2015-01-01",
+    });
     const res = await memberRoutes.request("/new?linkMemberId=m-active");
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -731,24 +952,42 @@ describe("GET /new", () => {
 });
 
 describe("firstEntryDate", () => {
-  const base = { lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01" };
+  const base = {
+    lastName: "Bauer",
+    firstName: "Anna",
+    birthDate: "1985-05-01",
+    entryDate: "2010-01-01",
+  };
 
   it("rejects firstEntryDate after entryDate on create and edit", async () => {
-    const c = await memberRoutes.request("/new", { method: "POST", body: formBody({ ...base, firstEntryDate: "2011-01-01" }) });
+    const c = await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ ...base, firstEntryDate: "2011-01-01" }),
+    });
     expect(c.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
     findFirstResult = memberWithAssignments();
-    const e = await memberRoutes.request("/m1", { method: "POST", body: formBody({ ...base, firstEntryDate: "2011-01-01" }) });
+    const e = await memberRoutes.request("/m1", {
+      method: "POST",
+      body: formBody({ ...base, firstEntryDate: "2011-01-01" }),
+    });
     expect(e.status).toBe(422);
     expect(updateCalls.some((u) => u.table === members)).toBe(false);
   });
 
   it("accepts empty and earlier values, stores them", async () => {
-    await memberRoutes.request("/new", { method: "POST", body: formBody({ ...base, firstEntryDate: "2000-01-01" }) });
-    expect(insertCalls.find((x) => x.table === members)?.values).toMatchObject({ firstEntryDate: "2000-01-01" });
+    await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ ...base, firstEntryDate: "2000-01-01" }),
+    });
+    expect(insertCalls.find((x) => x.table === members)?.values).toMatchObject({
+      firstEntryDate: "2000-01-01",
+    });
     insertCalls.length = 0;
     await memberRoutes.request("/new", { method: "POST", body: formBody(base) });
-    expect(insertCalls.find((x) => x.table === members)?.values).toMatchObject({ firstEntryDate: null });
+    expect(insertCalls.find((x) => x.table === members)?.values).toMatchObject({
+      firstEntryDate: null,
+    });
   });
 
   it("shows it in the detail view only when set", async () => {
@@ -775,18 +1014,30 @@ describe("POST /new without birth date", () => {
   const base = { lastName: "Bauer", firstName: "Anna", entryDate: "2020-01-01" };
 
   it("is accepted and stores null, not an empty string", async () => {
-    const res = await memberRoutes.request("/new", { method: "POST", body: formBody({ ...base, birthDate: "" }) });
+    const res = await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ ...base, birthDate: "" }),
+    });
     expect(res.status).toBe(302);
     const person = insertCalls.find((c) => c.table === persons);
     expect(person?.values).toEqual(expect.objectContaining({ lastName: "Bauer", birthDate: null }));
   });
 
   it("still enforces the write scope on the derived status (no bypass without a date)", async () => {
-    currentUser = { ...currentUser, memberScope: { read: "all", write: new Set(["passive"]), delete: "all" } } as typeof currentUser;
+    currentUser = {
+      ...currentUser,
+      memberScope: { read: "all", write: new Set(["passive"]), delete: "all" },
+    } as typeof currentUser;
     rolesFixture = [roleAktiv];
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ ...base, birthDate: "", "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "" }),
+      body: formBody({
+        ...base,
+        birthDate: "",
+        "assignment_role[]": roleAktiv.id,
+        "assignment_from[]": "2020-01-01",
+        "assignment_to[]": "",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
@@ -796,7 +1047,14 @@ describe("POST /new without birth date", () => {
     rolesFixture = [roleAktiv];
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ ...base, birthDate: "", startStatus: "passive", "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "" }),
+      body: formBody({
+        ...base,
+        birthDate: "",
+        startStatus: "passive",
+        "assignment_role[]": roleAktiv.id,
+        "assignment_from[]": "2020-01-01",
+        "assignment_to[]": "",
+      }),
     });
     expect(res.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
@@ -805,7 +1063,10 @@ describe("POST /new without birth date", () => {
 
 describe("POST /new", () => {
   it("re-renders the form with 422 when required fields are missing", async () => {
-    const res = await memberRoutes.request("/new", { method: "POST", body: formBody({ lastName: "" }) });
+    const res = await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({ lastName: "" }),
+    });
     expect(res.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
   });
@@ -814,8 +1075,13 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
-        "assignment_role[]": roleAktiv.id, "assignment_from[]": "", "assignment_to[]": "",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        "assignment_role[]": roleAktiv.id,
+        "assignment_from[]": "",
+        "assignment_to[]": "",
       }),
     });
     expect(res.status).not.toBe(422);
@@ -826,22 +1092,39 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
-        "assignment_role[]": ["", roleAktiv.id], "assignment_from[]": ["", "2020-01-01"],
-        "assignment_to[]": ["", "2021-01-01"], "assignment_note[]": ["x", "Notiz"],
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        "assignment_role[]": ["", roleAktiv.id],
+        "assignment_from[]": ["", "2020-01-01"],
+        "assignment_to[]": ["", "2021-01-01"],
+        "assignment_note[]": ["x", "Notiz"],
       }),
     });
     expect(res.status).not.toBe(422);
     const rows = insertCalls.filter((x) => x.table === memberRoleAssignments).map((x) => x.values);
-    expect(rows).toEqual([expect.objectContaining({ memberRoleId: roleAktiv.id, from: "2020-01-01", to: "2021-01-01", note: "Notiz" })]);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        memberRoleId: roleAktiv.id,
+        from: "2020-01-01",
+        to: "2021-01-01",
+        note: "Notiz",
+      }),
+    ]);
   });
 
   it("rejects a role assignment missing its role", async () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
-        "assignment_role[]": "", "assignment_from[]": "2020-01-01", "assignment_to[]": "",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        "assignment_role[]": "",
+        "assignment_from[]": "2020-01-01",
+        "assignment_to[]": "",
       }),
     });
     expect(res.status).toBe(422);
@@ -853,7 +1136,10 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
         "assignment_role[]": ["", roleAktiv.id],
         "assignment_from[]": ["2020-01-01", "2021-01-01"],
         "assignment_to[]": ["", ""],
@@ -868,7 +1154,10 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
         "assignment_role[]": [roleAktiv.id, roleAktiv.id],
         "assignment_from[]": ["2020-01-01", "2021-01-01"],
         "assignment_to[]": ["", ""],
@@ -883,8 +1172,13 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
-        "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        "assignment_role[]": roleAktiv.id,
+        "assignment_from[]": "2020-01-01",
+        "assignment_to[]": "",
       }),
     });
     expect(res.status).toBe(302);
@@ -898,7 +1192,13 @@ describe("POST /new", () => {
   it("rejects start status 'active' without a running function (422, offers fördernd)", async () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01", startStatus: "active" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        startStatus: "active",
+      }),
     });
     expect(res.status).toBe(422);
     const html = await res.text();
@@ -909,7 +1209,14 @@ describe("POST /new", () => {
   it("accepts start status 'supporting' without functions, and switchStatus overrides the choice", async () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01", startStatus: "active", switchStatus: "supporting" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        startStatus: "active",
+        switchStatus: "supporting",
+      }),
     });
     expect(res.status).toBe(302);
   });
@@ -919,8 +1226,14 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01", startStatus: "supporting",
-        "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        startStatus: "supporting",
+        "assignment_role[]": roleAktiv.id,
+        "assignment_from[]": "2020-01-01",
+        "assignment_to[]": "",
       }),
     });
     expect(res.status).toBe(302);
@@ -929,7 +1242,13 @@ describe("POST /new", () => {
   it("rejects start status 'active' without a function and keeps the form values", async () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01", startStatus: "active" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        startStatus: "active",
+      }),
     });
     expect(res.status).toBe(422);
     expect(await res.text()).toContain('value="Bauer"');
@@ -938,7 +1257,12 @@ describe("POST /new", () => {
   it("status preview shows derived status and the conflict", async () => {
     const res = await memberRoutes.request("/status-preview", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", startStatus: "passive" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        startStatus: "passive",
+      }),
     });
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -951,9 +1275,13 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/status-preview", {
       method: "POST",
       body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate: birth,
-        "assignment_idx[]": ["0", "1"], "assignment_role[]": [roleAktiv.id, roleAktiv.id],
-        "assignment_from[]": ["1990-01-01", "1990-01-01"], "assignment_to[]": ["2000-01-01", ""],
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: birth,
+        "assignment_idx[]": ["0", "1"],
+        "assignment_role[]": [roleAktiv.id, roleAktiv.id],
+        "assignment_from[]": ["1990-01-01", "1990-01-01"],
+        "assignment_to[]": ["2000-01-01", ""],
       }),
     });
     const html = await res.text();
@@ -963,24 +1291,39 @@ describe("POST /new", () => {
 
   it("status preview uses 'Ab dem' within a year before the limit, and no hint further away", async () => {
     rolesFixture = [roleAktiv];
-    const post = (birthDate: string) => memberRoutes.request("/status-preview", {
-      method: "POST",
-      body: formBody({
-        lastName: "Bauer", firstName: "Anna", birthDate,
-        "assignment_idx[]": "0", "assignment_role[]": roleAktiv.id, "assignment_from[]": "2020-01-01", "assignment_to[]": "",
-      }),
-    });
-    const d = new Date(); d.setMonth(d.getMonth() + 6);
+    const post = (birthDate: string) =>
+      memberRoutes.request("/status-preview", {
+        method: "POST",
+        body: formBody({
+          lastName: "Bauer",
+          firstName: "Anna",
+          birthDate,
+          "assignment_idx[]": "0",
+          "assignment_role[]": roleAktiv.id,
+          "assignment_from[]": "2020-01-01",
+          "assignment_to[]": "",
+        }),
+      });
+    const d = new Date();
+    d.setMonth(d.getMonth() + 6);
     const near = `${d.getFullYear() - 65}-${String(d.getMonth() + 1).padStart(2, "0")}-15`;
     expect(await (await post(near)).text()).toMatch(/id="role-hint-0"[^>]*>Ab dem/);
-    expect(await (await post(`${new Date().getFullYear() - 30}-01-01`)).text()).not.toContain("text-warning");
+    expect(await (await post(`${new Date().getFullYear() - 30}-01-01`)).text()).not.toContain(
+      "text-warning",
+    );
   });
 
   it("status preview overlays the new badge only when the status changes", async () => {
-    const post = (savedStatus: string) => memberRoutes.request("/status-preview", {
-      method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", savedStatus }),
-    });
+    const post = (savedStatus: string) =>
+      memberRoutes.request("/status-preview", {
+        method: "POST",
+        body: formBody({
+          lastName: "Bauer",
+          firstName: "Anna",
+          birthDate: "1990-01-01",
+          savedStatus,
+        }),
+      });
     const changed = await (await post("active")).text();
     expect(changed).toContain('hx-swap-oob="true"');
     expect(changed).toContain("absolute");
@@ -990,7 +1333,13 @@ describe("POST /new", () => {
   it("redirects back to the new-member form for save_and_new", async () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01", _action: "save_and_new" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+        _action: "save_and_new",
+      }),
     });
     expect(res.headers.get("location")).toBe("/members/new");
   });
@@ -999,8 +1348,12 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        personId: "p1", applicationId: "app1",
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
+        personId: "p1",
+        applicationId: "app1",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
       }),
     });
     expect(res.status).toBe(302);
@@ -1017,8 +1370,12 @@ describe("POST /new", () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",
       body: formBody({
-        linkMemberId: "m-old", applicationId: "app1",
-        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2010-01-01",
+        linkMemberId: "m-old",
+        applicationId: "app1",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2010-01-01",
       }),
     });
     expect(res.status).toBe(302);
@@ -1036,7 +1393,13 @@ describe("POST /new", () => {
     memberLookupResult = [];
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ linkMemberId: "missing", lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2010-01-01" }),
+      body: formBody({
+        linkMemberId: "missing",
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1990-01-01",
+        entryDate: "2010-01-01",
+      }),
     });
     expect(res.status).toBe(404);
   });
@@ -1057,7 +1420,9 @@ describe("GET /export", () => {
 
   it("adds the assignments sheet only when requested, and only then queries it", async () => {
     findManyResult = [memberWithAssignments()];
-    assignmentRowsFixture = [{ memberId: "m1", roleTitle: "Vorstand", from: "2020-01-01", to: null }];
+    assignmentRowsFixture = [
+      { memberId: "m1", roleTitle: "Vorstand", from: "2020-01-01", to: null },
+    ];
 
     const withoutAsg = await memberRoutes.request("/export");
     const XLSX = await import("xlsx");
@@ -1069,7 +1434,9 @@ describe("GET /export", () => {
 
   it("exports only assignments of the filtered members", async () => {
     findManyResult = [memberWithAssignments()];
-    assignmentRowsFixture = [{ memberId: "other", roleTitle: "Vorstand", from: "2020-01-01", to: null }];
+    assignmentRowsFixture = [
+      { memberId: "other", roleTitle: "Vorstand", from: "2020-01-01", to: null },
+    ];
     const res = await memberRoutes.request("/export?assignments=1");
     expect(res.status).toBe(200);
   });
@@ -1098,7 +1465,9 @@ describe("export button on empty result", () => {
 
   it("is sent as hx-swap-oob on HTMX requests", async () => {
     findManyResult = [memberWithAssignments()];
-    const html = await (await memberRoutes.request("/?search=zzz", { headers: { "HX-Request": "true" } })).text();
+    const html = await (
+      await memberRoutes.request("/?search=zzz", { headers: { "HX-Request": "true" } })
+    ).text();
     expect(html).toContain('id="members-export-btn"');
     expect(html).toContain("hx-swap-oob");
   });
@@ -1150,14 +1519,20 @@ describe("GET /:id", () => {
     });
     it("detail without returnTo (e.g. Referer ignored) falls back to the list", async () => {
       findFirstResult = memberWithAssignments();
-      const html = await (await memberRoutes.request("/m1", { headers: { referer: "http://localhost:3000/donations" } })).text();
+      const html = await (
+        await memberRoutes.request("/m1", {
+          headers: { referer: "http://localhost:3000/donations" },
+        })
+      ).text();
       expect(html).toContain('href="/members"');
       expect(html).toContain("Zurück zur Liste");
       expect(html).toContain('href="/members/m1/edit"');
     });
     it("detail ignores a foreign returnTo", async () => {
       findFirstResult = memberWithAssignments();
-      const html = await (await memberRoutes.request("/m1?returnTo=https%3A%2F%2Fevil.example")).text();
+      const html = await (
+        await memberRoutes.request("/m1?returnTo=https%3A%2F%2Fevil.example")
+      ).text();
       expect(html).not.toContain("evil.example");
       expect(html).toContain("Zurück zur Liste");
     });
@@ -1170,10 +1545,21 @@ describe("GET /:id", () => {
     });
     it("saving redirects to the detail page and keeps returnTo (field or query)", async () => {
       findFirstResult = memberWithAssignments();
-      const form = { lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01" };
-      const viaField = await memberRoutes.request("/m1", { method: "POST", body: formBody({ ...form, returnTo: "/donations?page=2" }) });
+      const form = {
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+      };
+      const viaField = await memberRoutes.request("/m1", {
+        method: "POST",
+        body: formBody({ ...form, returnTo: "/donations?page=2" }),
+      });
       expect(viaField.headers.get("location")).toBe(`/members/m1?returnTo=${RT}`);
-      const viaQuery = await memberRoutes.request(`/m1?returnTo=${RT}`, { method: "POST", body: formBody(form) });
+      const viaQuery = await memberRoutes.request(`/m1?returnTo=${RT}`, {
+        method: "POST",
+        body: formBody(form),
+      });
       expect(viaQuery.headers.get("location")).toBe(`/members/m1?returnTo=${RT}`);
       const plain = await memberRoutes.request("/m1", { method: "POST", body: formBody(form) });
       expect(plain.headers.get("location")).toBe("/members/m1");
@@ -1197,7 +1583,11 @@ describe("GET /:id", () => {
   });
 
   it("shows an enabled delete button when unblocked", async () => {
-    currentUser = { id: "u1", permissions: new Set(["members:write", "members:delete"]), disabled: false };
+    currentUser = {
+      id: "u1",
+      permissions: new Set(["members:write", "members:delete"]),
+      disabled: false,
+    };
     findFirstResult = memberWithAssignments();
     rolesFixture = [roleAktiv];
     const res = await memberRoutes.request("/m1");
@@ -1207,7 +1597,11 @@ describe("GET /:id", () => {
   });
 
   it("shows an inventory hint in the delete modal when the member has assigned items", async () => {
-    currentUser = { id: "u1", permissions: new Set(["members:write", "members:delete"]), disabled: false };
+    currentUser = {
+      id: "u1",
+      permissions: new Set(["members:write", "members:delete"]),
+      disabled: false,
+    };
     findFirstResult = memberWithAssignments();
     rolesFixture = [roleAktiv];
     inventoryAssignmentRowsFixture = [{ quantity: 2 }, { quantity: 1 }];
@@ -1217,7 +1611,11 @@ describe("GET /:id", () => {
   });
 
   it("shows a disabled delete button with a reason when the person still has a donor profile", async () => {
-    currentUser = { id: "u1", permissions: new Set(["members:write", "members:delete"]), disabled: false };
+    currentUser = {
+      id: "u1",
+      permissions: new Set(["members:write", "members:delete"]),
+      disabled: false,
+    };
     findFirstResult = memberWithAssignments();
     donorLookupResult = [{ id: "d1" }];
     const res = await memberRoutes.request("/m1");
@@ -1228,7 +1626,9 @@ describe("GET /:id", () => {
 });
 
 describe("bank data gating", () => {
-  const perms = (...p: string[]) => { currentUser = { id: "u1", permissions: new Set(p), disabled: false }; };
+  const perms = (...p: string[]) => {
+    currentUser = { id: "u1", permissions: new Set(p), disabled: false };
+  };
   const VALID = "DE89 3704 0044 0532 0130 00";
 
   it("hides the section without bank-data:read", async () => {
@@ -1260,24 +1660,48 @@ describe("bank data gating", () => {
   it("bank-only writer saves bank data and ignores master data", async () => {
     perms("members:bank-data:write");
     findFirstResult = memberWithAssignments();
-    const res = await memberRoutes.request("/m1", { method: "POST", body: formBody({ lastName: "Hacked", iban: VALID, bic: "cobadeff" }) });
+    const res = await memberRoutes.request("/m1", {
+      method: "POST",
+      body: formBody({ lastName: "Hacked", iban: VALID, bic: "cobadeff" }),
+    });
     expect(res.status).toBe(302);
     expect(updateCalls.some((c) => c.table === persons)).toBe(false);
-    expect(updateCalls.find((c) => c.table === members)?.set).toMatchObject({ iban: "DE89370400440532013000", bic: "COBADEFF", accountHolder: null });
+    expect(updateCalls.find((c) => c.table === members)?.set).toMatchObject({
+      iban: "DE89370400440532013000",
+      bic: "COBADEFF",
+      accountHolder: null,
+    });
   });
 
   it("master-data writer without bank permission cannot change bank data", async () => {
     perms("members:write");
     findFirstResult = memberWithAssignments();
-    await memberRoutes.request("/m1", { method: "POST", body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01", iban: VALID }) });
+    await memberRoutes.request("/m1", {
+      method: "POST",
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+        iban: VALID,
+      }),
+    });
     expect(updateCalls.find((c) => c.table === members)?.set).not.toHaveProperty("iban");
   });
 
   it("stores bank data on create only with bank-data:write", async () => {
-    const form = { lastName: "Neu", firstName: "Nina", birthDate: "1990-01-01", entryDate: "2024-01-01", iban: VALID };
+    const form = {
+      lastName: "Neu",
+      firstName: "Nina",
+      birthDate: "1990-01-01",
+      entryDate: "2024-01-01",
+      iban: VALID,
+    };
     perms("members:write", "members:bank-data:write");
     await memberRoutes.request("/new", { method: "POST", body: formBody(form) });
-    expect(insertCalls.find((c) => c.table === members)?.values).toMatchObject({ iban: "DE89370400440532013000" });
+    expect(insertCalls.find((c) => c.table === members)?.values).toMatchObject({
+      iban: "DE89370400440532013000",
+    });
     insertCalls.length = 0;
     perms("members:write");
     await memberRoutes.request("/new", { method: "POST", body: formBody(form) });
@@ -1287,7 +1711,10 @@ describe("bank data gating", () => {
   it("rejects an invalid IBAN", async () => {
     perms("members:bank-data:write");
     findFirstResult = memberWithAssignments();
-    const res = await memberRoutes.request("/m1", { method: "POST", body: formBody({ iban: "DE00 1234" }) });
+    const res = await memberRoutes.request("/m1", {
+      method: "POST",
+      body: formBody({ iban: "DE00 1234" }),
+    });
     expect(res.status).toBe(422);
     expect(updateCalls.some((c) => c.table === members)).toBe(false);
     expect(await res.text()).toMatch(/<details(?=[^>]*data-bank-key)[^>]*\sopen/);
@@ -1345,35 +1772,53 @@ describe("POST /:id without birth date", () => {
     findFirstResult = memberWithAssignments();
     const res = await memberRoutes.request("/m1", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "", entryDate: "2010-01-01" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "",
+        entryDate: "2010-01-01",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(updateCalls.find((c) => c.table === persons)?.set).toEqual(expect.objectContaining({ birthDate: null }));
+    expect(updateCalls.find((c) => c.table === persons)?.set).toEqual(
+      expect.objectContaining({ birthDate: null }),
+    );
   });
 });
 
 describe("POST /:id", () => {
   it("returns 404 for an unknown member", async () => {
     findFirstResult = undefined;
-    const res = await memberRoutes.request("/does-not-exist", { method: "POST", body: formBody({}) });
+    const res = await memberRoutes.request("/does-not-exist", {
+      method: "POST",
+      body: formBody({}),
+    });
     expect(res.status).toBe(404);
   });
 
   it("re-renders with 422 when required fields are missing", async () => {
     findFirstResult = memberWithAssignments();
-    const res = await memberRoutes.request("/m1", { method: "POST", body: formBody({ lastName: "" }) });
+    const res = await memberRoutes.request("/m1", {
+      method: "POST",
+      body: formBody({ lastName: "" }),
+    });
     expect(res.status).toBe(422);
     expect(transaction).not.toHaveBeenCalled();
   });
 
   it("shows the reactivation modal instead of saving when reopening auto-closed assignments", async () => {
-    findFirstResult = memberWithAssignments(
-      { exitDate: "2023-01-01" },
-      [makeAssignment({ autoClosed: true, to: "2023-01-01" })]
-    );
+    findFirstResult = memberWithAssignments({ exitDate: "2023-01-01" }, [
+      makeAssignment({ autoClosed: true, to: "2023-01-01" }),
+    ]);
     const res = await memberRoutes.request("/m1", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01", exitDate: "" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+        exitDate: "",
+      }),
     });
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("reactivate=1");
@@ -1381,48 +1826,75 @@ describe("POST /:id", () => {
   });
 
   it("reopens auto-closed assignments when reactivation is confirmed", async () => {
-    findFirstResult = memberWithAssignments(
-      { exitDate: "2023-01-01" },
-      [makeAssignment({ autoClosed: true, to: "2023-01-01" })]
-    );
+    findFirstResult = memberWithAssignments({ exitDate: "2023-01-01" }, [
+      makeAssignment({ autoClosed: true, to: "2023-01-01" }),
+    ]);
     const res = await memberRoutes.request("/m1?reactivate=1", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01", exitDate: "" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+        exitDate: "",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(updateCalls.some((c) => c.table === memberRoleAssignments && c.set.autoClosed === false)).toBe(true);
+    expect(
+      updateCalls.some((c) => c.table === memberRoleAssignments && c.set.autoClosed === false),
+    ).toBe(true);
   });
 
   it("saves without touching assignments when reactivation is declined", async () => {
-    findFirstResult = memberWithAssignments(
-      { exitDate: "2023-01-01" },
-      [makeAssignment({ autoClosed: true, to: "2023-01-01" })]
-    );
+    findFirstResult = memberWithAssignments({ exitDate: "2023-01-01" }, [
+      makeAssignment({ autoClosed: true, to: "2023-01-01" }),
+    ]);
     const res = await memberRoutes.request("/m1?reactivate=0", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01", exitDate: "" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+        exitDate: "",
+      }),
     });
     expect(res.status).toBe(302);
-    expect(updateCalls.some((c) => c.table === memberRoleAssignments && c.set.autoClosed === false)).toBe(false);
+    expect(
+      updateCalls.some((c) => c.table === memberRoleAssignments && c.set.autoClosed === false),
+    ).toBe(false);
   });
 
   it("auto-closes open assignments when a member is newly archived", async () => {
     findFirstResult = memberWithAssignments({ exitDate: null }, [makeAssignment()]);
     const res = await memberRoutes.request("/m1", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01", exitDate: "2024-06-01" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+        exitDate: "2024-06-01",
+      }),
     });
     expect(res.status).toBe(302);
     expect(updateCalls.some((c) => c.table === persons)).toBe(true);
     expect(updateCalls.some((c) => c.table === members)).toBe(true);
-    expect(updateCalls.some((c) => c.table === memberRoleAssignments && c.set.autoClosed === true)).toBe(true);
+    expect(
+      updateCalls.some((c) => c.table === memberRoleAssignments && c.set.autoClosed === true),
+    ).toBe(true);
   });
 
   it("ignores assignment_* fields and never touches assignments on master-data save", async () => {
     findFirstResult = memberWithAssignments({}, [makeAssignment({ id: "old-a" })]);
     const res = await memberRoutes.request("/m1", {
       method: "POST",
-      body: formBody({ lastName: "Bauer", firstName: "Anna", birthDate: "1985-05-01", entryDate: "2010-01-01" }),
+      body: formBody({
+        lastName: "Bauer",
+        firstName: "Anna",
+        birthDate: "1985-05-01",
+        entryDate: "2010-01-01",
+      }),
     });
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === memberRoleAssignments)).toBe(false);
@@ -1432,10 +1904,22 @@ describe("POST /:id", () => {
 
   it("validates a new assignment via POST /assignments/validate (missing role, range, duplicate open role)", async () => {
     rolesFixture = [roleAktiv];
-    const post = (f: Record<string, string | string[]>) => memberRoutes.request("/assignments/validate", { method: "POST", body: formBody(f) });
+    const post = (f: Record<string, string | string[]>) =>
+      memberRoutes.request("/assignments/validate", { method: "POST", body: formBody(f) });
     expect((await post({ role: "", from: "2024-01-01" })).status).toBe(422);
-    expect((await post({ role: roleAktiv.id, from: "2024-02-01", to: "2024-01-01" })).status).toBe(422);
-    const dup = await post({ role: roleAktiv.id, from: "2024-01-01", "assignment_role[]": roleAktiv.id, "assignment_from[]": "2023-01-01", "assignment_to[]": "", "assignment_id[]": "", "assignment_idx[]": "0", "assignment_note[]": "" });
+    expect((await post({ role: roleAktiv.id, from: "2024-02-01", to: "2024-01-01" })).status).toBe(
+      422,
+    );
+    const dup = await post({
+      role: roleAktiv.id,
+      from: "2024-01-01",
+      "assignment_role[]": roleAktiv.id,
+      "assignment_from[]": "2023-01-01",
+      "assignment_to[]": "",
+      "assignment_id[]": "",
+      "assignment_idx[]": "0",
+      "assignment_note[]": "",
+    });
     expect(dup.status).toBe(422);
     const ok = await post({ role: roleAktiv.id, from: "2024-01-01" });
     expect(ok.status).toBe(200);
@@ -1447,32 +1931,58 @@ describe("POST /:id", () => {
   it("saves, updates and deletes assignments immediately on the edit routes", async () => {
     rolesFixture = [roleAktiv];
     findFirstResult = memberWithAssignments({}, [makeAssignment({ id: "old-a" })]);
-    const add = await memberRoutes.request("/m1/assignments", { method: "POST", body: formBody({ role: roleVorstand.id, from: "2024-01-01" }) });
+    const add = await memberRoutes.request("/m1/assignments", {
+      method: "POST",
+      body: formBody({ role: roleVorstand.id, from: "2024-01-01" }),
+    });
     expect(add.status).toBe(200);
     expect(insertCalls.some((c) => c.table === memberRoleAssignments)).toBe(true);
-    const upd = await memberRoutes.request("/m1/assignments/old-a", { method: "POST", body: formBody({ role: roleAktiv.id, from: "2024-01-01" }) });
+    const upd = await memberRoutes.request("/m1/assignments/old-a", {
+      method: "POST",
+      body: formBody({ role: roleAktiv.id, from: "2024-01-01" }),
+    });
     expect(upd.status).toBe(200);
-    expect(updateCalls.some((c) => c.table === memberRoleAssignments && c.set.memberRoleId === roleAktiv.id)).toBe(true);
+    expect(
+      updateCalls.some(
+        (c) => c.table === memberRoleAssignments && c.set.memberRoleId === roleAktiv.id,
+      ),
+    ).toBe(true);
     const del = await memberRoutes.request("/m1/assignments/old-a/delete", { method: "POST" });
     expect(del.status).toBe(200);
     expect(deleteCalls.some((c) => c.table === memberRoleAssignments)).toBe(true);
-    const bad = await memberRoutes.request("/m1/assignments", { method: "POST", body: formBody({ role: "", from: "2024-01-01" }) });
+    const bad = await memberRoutes.request("/m1/assignments", {
+      method: "POST",
+      body: formBody({ role: "", from: "2024-01-01" }),
+    });
     expect(bad.status).toBe(422);
   });
 
   it("normalizes CRLF in notes to LF and caps them at 200 characters", async () => {
     rolesFixture = [roleAktiv];
     findFirstResult = memberWithAssignments({}, []);
-    await memberRoutes.request("/m1/assignments", { method: "POST", body: formBody({ role: roleAktiv.id, from: "2024-01-01", note: "Eins\r\nZwei" }) });
-    expect(insertCalls.find((c) => c.table === memberRoleAssignments)?.values.note).toBe("Eins\nZwei");
+    await memberRoutes.request("/m1/assignments", {
+      method: "POST",
+      body: formBody({ role: roleAktiv.id, from: "2024-01-01", note: "Eins\r\nZwei" }),
+    });
+    expect(insertCalls.find((c) => c.table === memberRoleAssignments)?.values.note).toBe(
+      "Eins\nZwei",
+    );
     insertCalls.length = 0;
-    await memberRoutes.request("/m1/assignments", { method: "POST", body: formBody({ role: roleAktiv.id, from: "2024-01-01", note: "x".repeat(250) }) });
-    expect(insertCalls.find((c) => c.table === memberRoleAssignments)?.values.note).toHaveLength(200);
+    await memberRoutes.request("/m1/assignments", {
+      method: "POST",
+      body: formBody({ role: roleAktiv.id, from: "2024-01-01", note: "x".repeat(250) }),
+    });
+    expect(insertCalls.find((c) => c.table === memberRoleAssignments)?.values.note).toHaveLength(
+      200,
+    );
   });
 
   it("blocks assignment changes for archived members", async () => {
     findFirstResult = memberWithAssignments({ exitDate: "2023-01-01" }, []);
-    const res = await memberRoutes.request("/m1/assignments", { method: "POST", body: formBody({ role: roleAktiv.id, from: "2024-01-01" }) });
+    const res = await memberRoutes.request("/m1/assignments", {
+      method: "POST",
+      body: formBody({ role: roleAktiv.id, from: "2024-01-01" }),
+    });
     expect(res.status).toBe(403);
   });
 });
@@ -1481,7 +1991,13 @@ describe("role combobox tabs (Spec 47)", () => {
   it("renders one tab per type in type order, defaulting to the first", async () => {
     const { AssignmentModalForm } = await import("../routes/members.js");
     const roles: any[] = [
-      { id: "a", title: "Brandmeister", typeId: "t1", typeName: "Dienstgrad", grantsActiveStatus: true },
+      {
+        id: "a",
+        title: "Brandmeister",
+        typeId: "t1",
+        typeName: "Dienstgrad",
+        grantsActiveStatus: true,
+      },
       { id: "b", title: "Kassier", typeId: "t3", typeName: "Verein", grantsActiveStatus: false },
     ];
     const html = String(AssignmentModalForm({ roles, action: "/x", title: "T" }));
@@ -1499,16 +2015,21 @@ testDetailPageContract({
   editPath: "/m1/edit",
   editHref: "/members/m1/edit",
   redirectLocation: "/members/m1",
-  setPermissions: (perms) => { currentUser = { id: "u1", permissions: new Set(perms), disabled: false }; },
+  setPermissions: (perms) => {
+    currentUser = { id: "u1", permissions: new Set(perms), disabled: false };
+  },
   readPermissions: ["members:read"],
   writePermissions: ["members:read", "members:write"],
-  ensureRecord: () => { findFirstResult = memberWithAssignments(); },
+  ensureRecord: () => {
+    findFirstResult = memberWithAssignments();
+  },
 });
 
 describe("Rollen-Eingrenzung (memberScope)", () => {
   const scoped = (read: any, write: any = read, del: any = read) => {
     currentUser = {
-      id: "u1", disabled: false,
+      id: "u1",
+      disabled: false,
       permissions: new Set(["members:read", "members:write", "members:delete"]),
       memberScope: { read, write, delete: del },
     } as any;
@@ -1551,7 +2072,12 @@ describe("Rollen-Eingrenzung (memberScope)", () => {
     scoped("all", only("youth"));
     const res = await memberRoutes.request("/new", {
       method: "POST",
-      body: formBody({ lastName: "Neu", firstName: "Nina", birthDate: "1990-01-01", entryDate: "2020-01-01" }),
+      body: formBody({
+        lastName: "Neu",
+        firstName: "Nina",
+        birthDate: "1990-01-01",
+        entryDate: "2020-01-01",
+      }),
     });
     expect(res.status).toBe(422);
     expect(await res.text()).toContain(t("members.error.outOfScope"));

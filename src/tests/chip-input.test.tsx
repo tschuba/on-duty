@@ -8,7 +8,9 @@ describe("ChipInput", () => {
     expect(html).toContain('value="a, b"');
   });
   it("carries limits and options as data attributes", () => {
-    const html = String(<ChipInput name="x" label="L" maxFrom="#q" max={1} splitOnComma caseSensitive={false} />);
+    const html = String(
+      <ChipInput name="x" label="L" maxFrom="#q" max={1} splitOnComma caseSensitive={false} />,
+    );
     expect(html).toContain('data-max-from="#q"');
     expect(html).toContain('data-split="1"');
     expect(html).toMatch(/data-case=""/);

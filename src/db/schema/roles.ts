@@ -36,9 +36,13 @@ export const memberRoleAssignments = pgTable("member_role_assignments", {
   note: text("note"),
 });
 
-export const anniversaryYears = pgTable("anniversary_years", {
-  kind: text("kind", { enum: ["service", "membership"] }).notNull(),
-  year: integer("year").notNull(),
-  title: text("title"),
-}, (t) => [primaryKey({ columns: [t.kind, t.year] })]);
+export const anniversaryYears = pgTable(
+  "anniversary_years",
+  {
+    kind: text("kind", { enum: ["service", "membership"] }).notNull(),
+    year: integer("year").notNull(),
+    title: text("title"),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.year] })],
+);
 /* v8 ignore stop */

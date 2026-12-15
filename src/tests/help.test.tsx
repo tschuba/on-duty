@@ -1,16 +1,35 @@
 import { describe, it, expect, vi } from "vitest";
 import { Hono } from "hono";
 
-vi.mock("../db/index.js", () => ({ db: { select: () => ({ from: () => ({ where: () => ({ orderBy: async () => [{ name: "Bearbeiter" }] }) }) }) } }));
+vi.mock("../db/index.js", () => ({
+  db: {
+    select: () => ({
+      from: () => ({ where: () => ({ orderBy: async () => [{ name: "Bearbeiter" }] }) }),
+    }),
+  },
+}));
 vi.mock("../lib/applications.js", () => ({ countOpenApplications: async () => 0 }));
 vi.mock("../lib/donations.js", () => ({ countOpenReceipts: async () => 0 }));
 vi.mock("../lib/registration.js", () => ({ countPendingUsers: async () => 0 }));
 vi.mock("../lib/inventory.js", () => ({ countOverdueInspections: async () => 0 }));
-vi.mock("../lib/lending.js", () => ({ countOpenLoanRequests: async () => 0, countOverdueLoans: async () => 0 }));
+vi.mock("../lib/lending.js", () => ({
+  countOpenLoanRequests: async () => 0,
+  countOverdueLoans: async () => 0,
+}));
 let perms = new Set<string>(["members:read"]);
 let memberScope: any = { read: "all", write: "all", delete: "all" };
 vi.mock("../middleware/auth.js", () => ({
-  requireAuth: () => async (c: any, next: any) => { c.set("user", { id: "u1", name: "T", permissions: perms, roleIds: new Set(["r1"]), memberScope, disabled: false }); await next(); },
+  requireAuth: () => async (c: any, next: any) => {
+    c.set("user", {
+      id: "u1",
+      name: "T",
+      permissions: perms,
+      roleIds: new Set(["r1"]),
+      memberScope,
+      disabled: false,
+    });
+    await next();
+  },
 }));
 
 const { helpRoutes, statusMatrix, rightsByArea, linkify } = await import("../routes/help.js");
@@ -24,8 +43,20 @@ describe("Hilfe Kasse", () => {
     perms = new Set(["cash:report"]);
     expect(await (await app.request("/help")).text()).toContain("/help/cash");
     const html = await (await app.request("/help/cash")).text();
-    for (const id of ["rights", "flow", "entries", "report", "settings", "trouble", "tips", "case-6"]) expect(html).toContain(`id="${id}"`);
-    expect(visibleTips(new Set(["cash:report"]), ["cash"]).map((x) => x.id)).toEqual(["cash-print"]);
+    for (const id of [
+      "rights",
+      "flow",
+      "entries",
+      "report",
+      "settings",
+      "trouble",
+      "tips",
+      "case-6",
+    ])
+      expect(html).toContain(`id="${id}"`);
+    expect(visibleTips(new Set(["cash:report"]), ["cash"]).map((x) => x.id)).toEqual([
+      "cash-print",
+    ]);
     perms = new Set(["members:read"]);
   });
 });
@@ -38,7 +69,10 @@ describe("Hilfe Inventar und Verleih", () => {
     const home = await (await app.request("/help")).text();
     expect(home).toContain("/help/inventory");
     expect(home).toContain("/help/lending");
-    for (const [p, ids] of [["inventory", ["rights", "flow", "status", "trouble", "case-6"]], ["lending", ["rights", "flow", "status", "public", "trouble", "case-6"]]] as const) {
+    for (const [p, ids] of [
+      ["inventory", ["rights", "flow", "status", "trouble", "case-6"]],
+      ["lending", ["rights", "flow", "status", "public", "trouble", "case-6"]],
+    ] as const) {
       const html = await (await app.request(`/help/${p}`)).text();
       for (const id of ids) expect(html).toContain(`id="${id}"`);
     }
@@ -53,7 +87,8 @@ describe("Hilfe Spenden", () => {
     perms = new Set(["donations:read"]);
     expect(await (await app.request("/help")).text()).toContain("/help/donations");
     let html = await (await app.request("/help/donations")).text();
-    for (const id of ["rights", "flow", "status", "trouble", "case-1"]) expect(html).toContain(`id="${id}"`);
+    for (const id of ["rights", "flow", "status", "trouble", "case-1"])
+      expect(html).toContain(`id="${id}"`);
     expect(html).not.toContain('id="case-2"');
     perms = new Set(["donations:read", "donations:issue-receipts"]);
     html = await (await app.request("/help/donations")).text();
@@ -66,7 +101,14 @@ describe("Hilfe", () => {
   it("rendert Übersicht, Mitglieder und Tipps mit Ankern", async () => {
     expect((await app.request("/help")).status).toBe(200);
     const html = await (await app.request("/help/members")).text();
-    for (const id of ["status", "matrix", "trouble", "tips", ...[1, 2, 3, 4, 5, 6, 7].map((n) => `case-${n}`)]) expect(html).toContain(`id="${id}"`);
+    for (const id of [
+      "status",
+      "matrix",
+      "trouble",
+      "tips",
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => `case-${n}`),
+    ])
+      expect(html).toContain(`id="${id}"`);
     expect(html).toContain("hashchange"); // Fall klappt beim Sprung auf
     expect((await app.request("/help/tips")).status).toBe(200);
     expect(html).toContain("braucht eine laufende Funktion im aktiven Dienst"); // members.error.status.activeNoRole
@@ -75,7 +117,10 @@ describe("Hilfe", () => {
   it("Matrix folgt den Grenzwerten", () => {
     const m = statusMatrix({ children: 10, youth: 16, active: 60 });
     expect(m.map((r) => [r.withRole, r.without])).toEqual([
-      ["children", "supporting"], ["youth", "supporting"], ["active", "supporting"], ["passive", "supporting"],
+      ["children", "supporting"],
+      ["youth", "supporting"],
+      ["active", "supporting"],
+      ["passive", "supporting"],
     ]);
     expect(m[3].from).toBe(60);
   });
@@ -84,12 +129,18 @@ describe("Hilfe", () => {
     const ids = (p: string[]) => visibleTips(new Set(p)).map((x) => x.id);
     expect(ids([])).not.toContain("export");
     expect(ids(["members:read"])).toContain("export");
-    expect(visibleTips(new Set(["members:read"]), ["members"]).every((x) => x.area === "members")).toBe(true);
+    expect(
+      visibleTips(new Set(["members:read"]), ["members"]).every((x) => x.area === "members"),
+    ).toBe(true);
   });
   it("Kontextlinks der App zeigen auf vorhandene Anker", async () => {
     const { readFileSync, readdirSync } = await import("node:fs");
-    const files = readdirSync("src/routes").filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(`src/routes/${f}`, "utf8"));
-    const anchors = new Set(files.flatMap((src) => [...src.matchAll(/\/help\/members#([a-z]+)/g)].map((m) => m[1])));
+    const files = readdirSync("src/routes")
+      .filter((f) => /\.tsx?$/.test(f))
+      .map((f) => readFileSync(`src/routes/${f}`, "utf8"));
+    const anchors = new Set(
+      files.flatMap((src) => [...src.matchAll(/\/help\/members#([a-z]+)/g)].map((m) => m[1])),
+    );
     expect(anchors.size).toBeGreaterThan(0);
     const html = await (await app.request("/help/members")).text();
     for (const a of anchors) expect(html).toContain(`id="${a}"`);
@@ -101,13 +152,16 @@ describe("Hilfe", () => {
     expect(html.match(/<details/g)?.length).toBe(8);
     expect(html).toContain("Funktionen in der Detailansicht");
     expect(html).not.toContain("Platzhalter in Mail-Vorlagen");
-    expect(await (await app.request("/help/tips")).text()).toContain("Platzhalter in Mail-Vorlagen");
+    expect(await (await app.request("/help/tips")).text()).toContain(
+      "Platzhalter in Mail-Vorlagen",
+    );
   });
 
   it("rightsByArea gruppiert, ignoriert Unbekanntes", () => {
     expect(rightsByArea(new Set())).toEqual([]);
     expect(rightsByArea(new Set(["members:read", "donations:read", "foo:bar"]))).toEqual([
-      { area: "members", perms: ["members:read"] }, { area: "finance", perms: ["donations:read"] },
+      { area: "members", perms: ["members:read"] },
+      { area: "finance", perms: ["donations:read"] },
     ]);
   });
 
@@ -134,21 +188,35 @@ describe("Hilfe: Rücksprung (?from=)", () => {
   it("helpFrom lässt nur interne Pfade außerhalb der Hilfe zu", async () => {
     const { helpFrom } = await import("../routes/help.js");
     expect(helpFrom("/members?status=active")).toBe("/members?status=active");
-    for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "/help/tips", "", undefined]) expect(helpFrom(bad)).toBeUndefined();
+    for (const bad of [
+      "//evil.com",
+      "/\\evil.com",
+      "https://evil.com",
+      "/help/tips",
+      "",
+      undefined,
+    ])
+      expect(helpFrom(bad)).toBeUndefined();
   });
   it("Zurück-Link und Weitergabe auf den Karten", async () => {
     const from = encodeURIComponent("/members?status=active");
     const sub = await (await app.request(`/help/tips?from=${from}`)).text();
     expect(sub).toContain('href="/members?status=active"');
     expect(sub).toContain("← Zurück");
-    expect(await (await app.request(`/help?from=${from}`)).text()).toContain(`/help/tips?from=${from}`);
-    expect(await (await app.request("/help/tips?from=//evil.com")).text()).not.toContain("evil.com");
+    expect(await (await app.request(`/help?from=${from}`)).text()).toContain(
+      `/help/tips?from=${from}`,
+    );
+    expect(await (await app.request("/help/tips?from=//evil.com")).text()).not.toContain(
+      "evil.com",
+    );
   });
 });
 
 it("Unterseite mit from verlinkt weiter auf die Hilfe-Übersicht", async () => {
   const from = encodeURIComponent("/members");
-  expect(await (await app.request(`/help/rights?from=${from}`)).text()).toContain(`href="/help?from=${from}"`);
+  expect(await (await app.request(`/help/rights?from=${from}`)).text()).toContain(
+    `href="/help?from=${from}"`,
+  );
   expect(await (await app.request("/help/rights")).text()).not.toContain('href="/help?from=');
 });
 

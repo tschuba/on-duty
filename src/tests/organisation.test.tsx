@@ -25,7 +25,9 @@ vi.mock("../lib/org-config.js", async () => ({
   ...(await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js")),
   loadOrgConfig: vi.fn(() => Promise.resolve(config)),
 }));
-vi.mock("../components/layout.js", () => ({ Layout: ({ children }: any) => <div>{children}</div> }));
+vi.mock("../components/layout.js", () => ({
+  Layout: ({ children }: any) => <div>{children}</div>,
+}));
 let currentUser: any;
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -44,7 +46,8 @@ beforeEach(() => {
 });
 
 const get = async (path = "/") => await (await organisationRoutes.request(path)).text();
-const post = (body: Record<string, string>) => organisationRoutes.request("/", { method: "POST", body: formBody(body) });
+const post = (body: Record<string, string>) =>
+  organisationRoutes.request("/", { method: "POST", body: formBody(body) });
 const savedKeys = () => insertCalls.map((c) => c.values.key);
 
 describe("organisation", () => {
@@ -58,7 +61,15 @@ describe("organisation", () => {
 
   it("shows no warning in a section whose required fields are filled", async () => {
     currentUser.permissions = new Set(["org:read"]);
-    config = { orgName: "a", orgStreet: "b", orgHouseNumber: "1", orgZip: "2", orgCity: "c", orgRepresentative: "r", orgContactEmail: "a@b.de" };
+    config = {
+      orgName: "a",
+      orgStreet: "b",
+      orgHouseNumber: "1",
+      orgZip: "2",
+      orgCity: "c",
+      orgRepresentative: "r",
+      orgContactEmail: "a@b.de",
+    };
     expect(await get()).not.toContain("alert-warning");
   });
 
@@ -118,7 +129,11 @@ describe("organisation", () => {
 
   it("rejects an inverted assessment period and saves nothing", async () => {
     currentUser.permissions = new Set(["org:write", "org:tax-data:write"]);
-    const res = await post({ orgName: "FF", taxAssessmentPeriodFrom: "2024", taxAssessmentPeriodTo: "2020" });
+    const res = await post({
+      orgName: "FF",
+      taxAssessmentPeriodFrom: "2024",
+      taxAssessmentPeriodTo: "2020",
+    });
     expect(insertCalls).toHaveLength(0);
     expect(deleteCalls).toHaveLength(0);
     expect(res.headers.get("location")).toBe("/organisation#tax-data");

@@ -67,57 +67,122 @@ loanRequestRoutes.get("/:id", guard, async (c) => {
   const returnTo = returnToOf(c);
   const request = await fetchRequest(c.req.param("id"));
   if (!request) return c.notFound();
-  const openOthers = (await fetchRequests()).filter((r) =>
-    r.id !== request.id && r.status === "open" && r.lendingItem.id === request.lendingItem.id &&
-    r.plannedFrom <= request.plannedTo && request.plannedFrom <= r.plannedTo,
+  const openOthers = (await fetchRequests()).filter(
+    (r) =>
+      r.id !== request.id &&
+      r.status === "open" &&
+      r.lendingItem.id === request.lendingItem.id &&
+      r.plannedFrom <= request.plannedTo &&
+      request.plannedFrom <= r.plannedTo,
   ).length;
 
   return c.html(
     <Layout title={request.lendingItem.inventoryItem.name} user={user}>
       <PageHeader
-        title={<>{request.lendingItem.inventoryItem.name} <span class={STATUS_BADGE_CLASS[request.status]}>{STATUS_LABEL[request.status]}</span></>}
+        title={
+          <>
+            {request.lendingItem.inventoryItem.name}{" "}
+            <span class={STATUS_BADGE_CLASS[request.status]}>{STATUS_LABEL[request.status]}</span>
+          </>
+        }
         backHref="/inventory/lending?status=requested"
         returnTo={returnTo}
       />
       <div class="max-w-2xl">
         <PublicDescription html={request.lendingItem.publicDescription} class="mb-4" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-          <ReadField label={t("apply.form.firstName")} value={`${request.person.firstName} ${request.person.lastName}${request.person.companyName ? ` (${request.person.companyName})` : ""}`} />
-          <ReadField label={t("lend.status.submittedAt")} value={formatDate(request.submittedAt.toISOString().slice(0, 10))} />
-          {request.person.email && <ReadField label={t("apply.form.email")} value={request.person.email} />}
-          {request.person.phone && <ReadField label={t("apply.form.phone")} value={request.person.phone} />}
-          {request.person.mobile && <ReadField label={t("members.form.mobile")} value={request.person.mobile} />}
-          <ReadField class="sm:col-span-2" label={t("lend.form.summary")} value={formatPeriod(request)} />
-          {request.quantity > 1 && <ReadField label={t("lending.loans.form.quantity")} value={String(request.quantity)} />}
-          {openOthers > 0 && <ReadField label={t("lend.requests.otherOpen")} value={String(openOthers)} />}
-          <ReadField class="sm:col-span-2" label={t("lend.form.message")} value={request.message ?? ""} />
+          <ReadField
+            label={t("apply.form.firstName")}
+            value={`${request.person.firstName} ${request.person.lastName}${request.person.companyName ? ` (${request.person.companyName})` : ""}`}
+          />
+          <ReadField
+            label={t("lend.status.submittedAt")}
+            value={formatDate(request.submittedAt.toISOString().slice(0, 10))}
+          />
+          {request.person.email && (
+            <ReadField label={t("apply.form.email")} value={request.person.email} />
+          )}
+          {request.person.phone && (
+            <ReadField label={t("apply.form.phone")} value={request.person.phone} />
+          )}
+          {request.person.mobile && (
+            <ReadField label={t("members.form.mobile")} value={request.person.mobile} />
+          )}
+          <ReadField
+            class="sm:col-span-2"
+            label={t("lend.form.summary")}
+            value={formatPeriod(request)}
+          />
+          {request.quantity > 1 && (
+            <ReadField label={t("lending.loans.form.quantity")} value={String(request.quantity)} />
+          )}
+          {openOthers > 0 && (
+            <ReadField label={t("lend.requests.otherOpen")} value={String(openOthers)} />
+          )}
+          <ReadField
+            class="sm:col-span-2"
+            label={t("lend.form.message")}
+            value={request.message ?? ""}
+          />
         </div>
-        {request.notifiedAt === null && <p class="text-warning text-sm mb-4">{t("lend.requests.notNotified")}</p>}
+        {request.notifiedAt === null && (
+          <p class="text-warning text-sm mb-4">{t("lend.requests.notNotified")}</p>
+        )}
 
         {request.status === "open" && (
           <div class="flex items-center gap-2">
-            <a href={withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo)} class="btn btn-primary">{t("lend.requests.approve")}</a>
-            <button type="button" class="btn btn-outline btn-error" onclick="document.getElementById('reject-modal').showModal()">{t("lend.requests.reject")}</button>
+            <a
+              href={withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo)}
+              class="btn btn-primary"
+            >
+              {t("lend.requests.approve")}
+            </a>
+            <button
+              type="button"
+              class="btn btn-outline btn-error"
+              onclick="document.getElementById('reject-modal').showModal()"
+            >
+              {t("lend.requests.reject")}
+            </button>
           </div>
         )}
         {request.status === "rejected" && request.rejectedReason && (
-          <p class="text-sm opacity-70 mt-2">{t("lend.requests.internalReason")}: {request.rejectedReason}</p>
+          <p class="text-sm opacity-70 mt-2">
+            {t("lend.requests.internalReason")}: {request.rejectedReason}
+          </p>
         )}
       </div>
 
       <dialog id="reject-modal" class="modal">
         <div class="modal-box">
           <h3 class="font-bold text-lg mb-4">{t("lend.requests.reject")}</h3>
-          <form method="post" action={withReturnTo(`/inventory/requests/${request.id}/reject`, returnTo)} class="space-y-4">
-            <textarea name="rejectedReason" class="textarea w-full" rows={3} placeholder={t("lend.requests.internalReason")}></textarea>
+          <form
+            method="post"
+            action={withReturnTo(`/inventory/requests/${request.id}/reject`, returnTo)}
+            class="space-y-4"
+          >
+            <textarea
+              name="rejectedReason"
+              class="textarea w-full"
+              rows={3}
+              placeholder={t("lend.requests.internalReason")}
+            ></textarea>
             <div class="modal-action">
-              <button type="button" class="btn" onclick="document.getElementById('reject-modal').close()">{t("common.cancel")}</button>
-              <button type="submit" class="btn btn-error">{t("lend.requests.reject")}</button>
+              <button
+                type="button"
+                class="btn"
+                onclick="document.getElementById('reject-modal').close()"
+              >
+                {t("common.cancel")}
+              </button>
+              <button type="submit" class="btn btn-error">
+                {t("lend.requests.reject")}
+              </button>
             </div>
           </form>
         </div>
       </dialog>
-    </Layout>
+    </Layout>,
   );
 });
 
@@ -142,8 +207,13 @@ loanRequestRoutes.get("/:id/approve", guard, async (c) => {
       : (
           await db
             .select({
-              id: persons.id, firstName: persons.firstName, lastName: persons.lastName,
-              email: persons.email, phone: persons.phone, mobile: persons.mobile, companyName: persons.companyName,
+              id: persons.id,
+              firstName: persons.firstName,
+              lastName: persons.lastName,
+              email: persons.email,
+              phone: persons.phone,
+              mobile: persons.mobile,
+              companyName: persons.companyName,
             })
             .from(persons)
             .where(inArray(persons.id, [...relevantIds]))
@@ -153,26 +223,51 @@ loanRequestRoutes.get("/:id/approve", guard, async (c) => {
 
   return c.html(
     <Layout title={t("lend.requests.approveTitle")} user={user}>
-      <PageHeader title={t("lend.requests.approveTitle")} backHref={withReturnTo(`/inventory/requests/${request.id}`, returnTo)} />
-      <form method="post" action={withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo)} class="max-w-xl space-y-4">
+      <PageHeader
+        title={t("lend.requests.approveTitle")}
+        backHref={withReturnTo(`/inventory/requests/${request.id}`, returnTo)}
+      />
+      <form
+        method="post"
+        action={withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo)}
+        class="max-w-xl space-y-4"
+      >
         <PublicDescription html={request.lendingItem.publicDescription} />
-        <p class="text-sm opacity-70">{t("lend.requests.requestedBy", { name: `${request.person.firstName} ${request.person.lastName}` })}</p>
+        <p class="text-sm opacity-70">
+          {t("lend.requests.requestedBy", {
+            name: `${request.person.firstName} ${request.person.lastName}`,
+          })}
+        </p>
         {candidates.length > 0 ? (
           <fieldset class="fieldset">
             {candidates.map((cand, i) => {
               const company = cand.companyName === "Privat" ? "privat" : cand.companyName;
               const contact = cand.phone || cand.mobile;
               return (
-                <label key={cand.id} class="label cursor-pointer justify-start gap-3 pointer-coarse:min-h-11">
-                  <input type="radio" name="personId" value={cand.id} class="radio" required checked={preselect && i === 0} />
+                <label
+                  key={cand.id}
+                  class="label cursor-pointer justify-start gap-3 pointer-coarse:min-h-11"
+                >
+                  <input
+                    type="radio"
+                    name="personId"
+                    value={cand.id}
+                    class="radio"
+                    required
+                    checked={preselect && i === 0}
+                  />
                   <span>
                     {cand.firstName} {cand.lastName}
                     {company ? ` · ${company}` : ""}
                     {cand.email ? ` · ${cand.email}` : ""}
                     {contact ? ` · ${contact}` : ""}
                   </span>
-                  {cand.isMember && <span class="badge badge-sm badge-ghost">{t("lend.requests.memberBadge")}</span>}
-                  {cand.strength === "weak" && <span class="badge badge-sm badge-ghost">{t("lend.requests.weakMatch")}</span>}
+                  {cand.isMember && (
+                    <span class="badge badge-sm badge-ghost">{t("lend.requests.memberBadge")}</span>
+                  )}
+                  {cand.strength === "weak" && (
+                    <span class="badge badge-sm badge-ghost">{t("lend.requests.weakMatch")}</span>
+                  )}
                 </label>
               );
             })}
@@ -188,24 +283,53 @@ loanRequestRoutes.get("/:id/approve", guard, async (c) => {
           <fieldset class="fieldset p-0 gap-3">
             <legend class="fieldset-legend">{t("cash.loan.title")}</legend>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label={t("cash.loan.rent")}><input type="text" inputmode="decimal" name="rent" class="input w-full" placeholder={t("cash.loan.rent")} /></Field>
-              <Field label={t("cash.loan.deposit")}><input type="text" inputmode="decimal" name="deposit" class="input w-full" placeholder={t("cash.loan.deposit")} /></Field>
+              <Field label={t("cash.loan.rent")}>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  name="rent"
+                  class="input w-full"
+                  placeholder={t("cash.loan.rent")}
+                />
+              </Field>
+              <Field label={t("cash.loan.deposit")}>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  name="deposit"
+                  class="input w-full"
+                  placeholder={t("cash.loan.deposit")}
+                />
+              </Field>
             </div>
           </fieldset>
         )}
-        <button type="submit" class="btn btn-primary">{t("lend.requests.confirmApprove")}</button>
+        <button type="submit" class="btn btn-primary">
+          {t("lend.requests.confirmApprove")}
+        </button>
       </form>
-    </Layout>
+    </Layout>,
   );
 });
 
-async function notifyDecision(request: NonNullable<Awaited<ReturnType<typeof fetchRequest>>>, approved: boolean) {
+async function notifyDecision(
+  request: NonNullable<Awaited<ReturnType<typeof fetchRequest>>>,
+  approved: boolean,
+) {
   const config = await loadOrgConfig();
   const contact = request.person.email ?? request.person.phone;
   if (!request.person.email) return { notified: false, contact };
   const key = approved ? "lend-approved" : "lend-rejected";
   const { firstName, lastName } = request.person;
-  const vars = buildVars(key, { itemName: request.lendingItem.inventoryItem.name, statusUrl: `${env.OIDC_APP_URL}/lend/status/${request.statusToken}`, orgContactEmail: config.orgContactEmail }, [{ firstName, lastName, email: request.person.email }]);
+  const vars = buildVars(
+    key,
+    {
+      itemName: request.lendingItem.inventoryItem.name,
+      statusUrl: `${env.OIDC_APP_URL}/lend/status/${request.statusToken}`,
+      orgContactEmail: config.orgContactEmail,
+    },
+    [{ firstName, lastName, email: request.person.email }],
+  );
   const result = await sendMail({ key, to: request.person.email, vars });
   return { notified: result.sent, contact };
 }
@@ -222,11 +346,21 @@ loanRequestRoutes.post("/:id/approve", guard, async (c) => {
 
   const item = request.lendingItem;
   const stock = item.inventoryItem.quantity - item.inventoryItem.retiredQuantity;
-  const existingLoans = await db.query.lendingLoans.findMany({ where: eq(lendingLoans.lendingItemId, item.id) });
+  const existingLoans = await db.query.lendingLoans.findMany({
+    where: eq(lendingLoans.lendingItemId, item.id),
+  });
   const availability = checkAvailability(
     { individualTracking: item.individualTracking, stock },
     existingLoans,
-    { plannedFrom: request.plannedFrom, plannedTo: request.plannedTo, plannedFromTime: request.plannedFromTime, plannedToTime: request.plannedToTime, pickedUpAt: null, returnedAt: null, quantity: request.quantity },
+    {
+      plannedFrom: request.plannedFrom,
+      plannedTo: request.plannedTo,
+      plannedFromTime: request.plannedFromTime,
+      plannedToTime: request.plannedToTime,
+      pickedUpAt: null,
+      returnedAt: null,
+      quantity: request.quantity,
+    },
   );
   if (availability.conflict) {
     setFlash(c, t("lending.loans.error.conflict"), "error");
@@ -234,39 +368,69 @@ loanRequestRoutes.post("/:id/approve", guard, async (c) => {
   }
 
   const money = (k: string) => Number(trimmed(body, k).replace(",", ".")) || 0;
-  const payment = hasCash(user.permissions, "lending") ? { rent: money("rent"), deposit: money("deposit") } : null;
+  const payment = hasCash(user.permissions, "lending")
+    ? { rent: money("rent"), deposit: money("deposit") }
+    : null;
   if (payment && (payment.rent < 0 || payment.deposit < 0)) {
     setFlash(c, t("cash.error.invalidAmount"), "error");
     return c.redirect(withReturnTo(`/inventory/requests/${request.id}/approve`, returnTo));
   }
 
   await db.transaction(async (tx) => {
-    const personId = chosenPersonId || (await tx.insert(persons).values({
-      firstName: request.person.firstName, lastName: request.person.lastName,
-      email: request.person.email, phone: request.person.phone, companyName: request.person.companyName,
-    }).returning({ id: persons.id }))[0].id;
+    const personId =
+      chosenPersonId ||
+      (
+        await tx
+          .insert(persons)
+          .values({
+            firstName: request.person.firstName,
+            lastName: request.person.lastName,
+            email: request.person.email,
+            phone: request.person.phone,
+            companyName: request.person.companyName,
+          })
+          .returning({ id: persons.id })
+      )[0].id;
 
-    const [loan] = await tx.insert(lendingLoans).values({
-      lendingItemId: item.id,
-      quantity: request.quantity,
-      borrowerPersonId: personId,
-      plannedFrom: request.plannedFrom,
-      plannedTo: request.plannedTo,
-      plannedFromTime: request.plannedFromTime,
-      plannedToTime: request.plannedToTime,
-    }).returning({ id: lendingLoans.id });
+    const [loan] = await tx
+      .insert(lendingLoans)
+      .values({
+        lendingItemId: item.id,
+        quantity: request.quantity,
+        borrowerPersonId: personId,
+        plannedFrom: request.plannedFrom,
+        plannedTo: request.plannedTo,
+        plannedFromTime: request.plannedFromTime,
+        plannedToTime: request.plannedToTime,
+      })
+      .returning({ id: lendingLoans.id });
 
     // Forderung in derselben Transaktion; fehlt das Recht oder ist kein Betrag gesetzt, entsteht nichts.
     if (payment) await createReceivable(loan.id, payment, { userId: user.id }, tx);
 
-    await tx.update(loanRequests).set({
-      status: "approved", loanId: loan.id, reviewedAt: new Date(), reviewedBy: user.id,
-    }).where(eq(loanRequests.id, request.id));
+    await tx
+      .update(loanRequests)
+      .set({
+        status: "approved",
+        loanId: loan.id,
+        reviewedAt: new Date(),
+        reviewedBy: user.id,
+      })
+      .where(eq(loanRequests.id, request.id));
   });
 
   const { notified, contact } = await notifyDecision(request, true);
-  await db.update(loanRequests).set({ notifiedAt: notified ? new Date() : null }).where(eq(loanRequests.id, request.id));
-  setFlash(c, notified ? t("lend.requests.flash.approved") : t("lend.requests.flash.approvedNoMail", { contact: contact ?? "" }), notified ? "success" : "error");
+  await db
+    .update(loanRequests)
+    .set({ notifiedAt: notified ? new Date() : null })
+    .where(eq(loanRequests.id, request.id));
+  setFlash(
+    c,
+    notified
+      ? t("lend.requests.flash.approved")
+      : t("lend.requests.flash.approvedNoMail", { contact: contact ?? "" }),
+    notified ? "success" : "error",
+  );
   return c.redirect(withReturnTo(`/inventory/requests/${request.id}`, returnTo));
 });
 
@@ -280,12 +444,27 @@ loanRequestRoutes.post("/:id/reject", guard, async (c) => {
   const body = await c.req.parseBody();
   const rejectedReason = trimmed(body, "rejectedReason") || null;
 
-  await db.update(loanRequests).set({
-    status: "rejected", rejectedReason, reviewedAt: new Date(), reviewedBy: user.id,
-  }).where(eq(loanRequests.id, request.id));
+  await db
+    .update(loanRequests)
+    .set({
+      status: "rejected",
+      rejectedReason,
+      reviewedAt: new Date(),
+      reviewedBy: user.id,
+    })
+    .where(eq(loanRequests.id, request.id));
 
   const { notified, contact } = await notifyDecision(request, false);
-  await db.update(loanRequests).set({ notifiedAt: notified ? new Date() : null }).where(eq(loanRequests.id, request.id));
-  setFlash(c, notified ? t("lend.requests.flash.rejected") : t("lend.requests.flash.rejectedNoMail", { contact: contact ?? "" }), notified ? "success" : "error");
+  await db
+    .update(loanRequests)
+    .set({ notifiedAt: notified ? new Date() : null })
+    .where(eq(loanRequests.id, request.id));
+  setFlash(
+    c,
+    notified
+      ? t("lend.requests.flash.rejected")
+      : t("lend.requests.flash.rejectedNoMail", { contact: contact ?? "" }),
+    notified ? "success" : "error",
+  );
   return c.redirect(withReturnTo(`/inventory/requests/${request.id}`, returnTo));
 });

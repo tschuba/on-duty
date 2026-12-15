@@ -1,20 +1,34 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../components/layout.js", () => ({ Layout: ({ children }: any) => children }));
-vi.mock("../components/public-form.js", () => ({ PublicFooter: () => null, clientIp: (c: any) => c.req.header("x-ip") ?? "1.1.1.1" }));
+vi.mock("../components/public-form.js", () => ({
+  PublicFooter: () => null,
+  clientIp: (c: any) => c.req.header("x-ip") ?? "1.1.1.1",
+}));
 let smtp = true;
 vi.mock("../lib/mail.js", () => ({ isSmtpConfigured: () => smtp }));
 const send = vi.fn(async () => {});
-vi.mock("../lib/member-settings.js", () => ({ sendSettingsLink: (...a: any[]) => (send as any)(...a) }));
+vi.mock("../lib/member-settings.js", () => ({
+  sendSettingsLink: (...a: any[]) => (send as any)(...a),
+}));
 
 const { meRoutes } = await import("../routes/me.js");
-const post = (email: string, ip = "1.1.1.1") => meRoutes.request("/", { method: "POST", headers: { "x-ip": ip }, body: new URLSearchParams({ email }) });
+const post = (email: string, ip = "1.1.1.1") =>
+  meRoutes.request("/", {
+    method: "POST",
+    headers: { "x-ip": ip },
+    body: new URLSearchParams({ email }),
+  });
 
-beforeEach(() => { send.mockClear(); smtp = true; });
+beforeEach(() => {
+  send.mockClear();
+  smtp = true;
+});
 
 describe("/me", () => {
   it("answers identically and sends once per address", async () => {
-    const a = await post("a@x.de"), b = await post("a@x.de");
+    const a = await post("a@x.de"),
+      b = await post("a@x.de");
     expect(a.status).toBe(200);
     expect(await a.text()).toBe(await b.text());
     expect(send).toHaveBeenCalledTimes(1);

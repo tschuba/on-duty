@@ -34,20 +34,56 @@ describe("relativeRange (whole units)", () => {
     expect(relativeRange(t, 2, "Y", "past")).toEqual({ start: "2025-01-01", end: "2026-12-31" });
   });
   it("ceremony years (cutoff 01-06)", () => {
-    expect(relativeRange(t, 2, "Y", "future", "01-06")).toEqual({ start: "2026-01-07", end: "2028-01-06" });
-    expect(relativeRange("2026-01-06", 1, "Y", "future", "01-06")).toEqual({ start: "2025-01-07", end: "2026-01-06" });
+    expect(relativeRange(t, 2, "Y", "future", "01-06")).toEqual({
+      start: "2026-01-07",
+      end: "2028-01-06",
+    });
+    expect(relativeRange("2026-01-06", 1, "Y", "future", "01-06")).toEqual({
+      start: "2025-01-07",
+      end: "2026-01-06",
+    });
   });
   it("edge cases: year/week boundaries, ref, cutoff 02-29, both/past ceremony", () => {
-    expect(relativeRange("2026-12-31", 1, "M", "future")).toEqual({ start: "2026-12-01", end: "2026-12-31" });
-    expect(relativeRange("2026-12-31", 1, "M", "both")).toEqual({ start: "2026-11-01", end: "2027-01-31" });
-    expect(relativeRange("2026-10-12", 1, "W", "future")).toEqual({ start: "2026-10-12", end: "2026-10-18" }); // Monday
-    expect(relativeRange("2026-10-18", 1, "W", "future")).toEqual({ start: "2026-10-12", end: "2026-10-18" }); // Sunday
-    expect(relativeRange("2027-01-01", 2, "W", "past")).toEqual({ start: "2026-12-21", end: "2027-01-03" });
-    expect(relativeRange("2026-10-14", 1, "Y", "both", "01-06")).toEqual({ start: "2025-01-07", end: "2028-01-06" });
-    expect(relativeRange("2026-10-14", 2, "Y", "past", "01-06")).toEqual({ start: "2025-01-07", end: "2027-01-06" });
-    expect(relativeRange("2026-02-10", 1, "Y", "future", "02-29")).toEqual({ start: "2025-03-01", end: "2026-02-28" });
-    expect(relativeRange("2026-03-01", 1, "Y", "future", "02-29")).toEqual({ start: "2026-03-01", end: "2027-02-28" });
-    expect(relativeRange("2028-03-01", 1, "Y", "future", "02-29")).toEqual({ start: "2028-03-01", end: "2029-02-28" });
+    expect(relativeRange("2026-12-31", 1, "M", "future")).toEqual({
+      start: "2026-12-01",
+      end: "2026-12-31",
+    });
+    expect(relativeRange("2026-12-31", 1, "M", "both")).toEqual({
+      start: "2026-11-01",
+      end: "2027-01-31",
+    });
+    expect(relativeRange("2026-10-12", 1, "W", "future")).toEqual({
+      start: "2026-10-12",
+      end: "2026-10-18",
+    }); // Monday
+    expect(relativeRange("2026-10-18", 1, "W", "future")).toEqual({
+      start: "2026-10-12",
+      end: "2026-10-18",
+    }); // Sunday
+    expect(relativeRange("2027-01-01", 2, "W", "past")).toEqual({
+      start: "2026-12-21",
+      end: "2027-01-03",
+    });
+    expect(relativeRange("2026-10-14", 1, "Y", "both", "01-06")).toEqual({
+      start: "2025-01-07",
+      end: "2028-01-06",
+    });
+    expect(relativeRange("2026-10-14", 2, "Y", "past", "01-06")).toEqual({
+      start: "2025-01-07",
+      end: "2027-01-06",
+    });
+    expect(relativeRange("2026-02-10", 1, "Y", "future", "02-29")).toEqual({
+      start: "2025-03-01",
+      end: "2026-02-28",
+    });
+    expect(relativeRange("2026-03-01", 1, "Y", "future", "02-29")).toEqual({
+      start: "2026-03-01",
+      end: "2027-02-28",
+    });
+    expect(relativeRange("2028-03-01", 1, "Y", "future", "02-29")).toEqual({
+      start: "2028-03-01",
+      end: "2029-02-28",
+    });
   });
   it("yr=ceremony only with cutoff and unit Y", () => {
     const q = { range: "rel", rel: "P2Y", dir: "future", yr: "ceremony" };
@@ -62,20 +98,43 @@ describe("relativeRange (whole units)", () => {
 describe("parseRange", () => {
   const t = "2026-10-14";
   const def = { start: t, end: "2027-10-14" };
-  it("keine Parameter → Standard", () => expect(parseRange({}, t, "future", def)).toMatchObject({ mode: "default", ...def }));
-  it("Preset-Key", () => expect(parseRange({ range: "6m" }, t, "future", def)).toMatchObject({ mode: "preset", id: "6m", end: "2027-04-14" }));
+  it("keine Parameter → Standard", () =>
+    expect(parseRange({}, t, "future", def)).toMatchObject({ mode: "default", ...def }));
+  it("Preset-Key", () =>
+    expect(parseRange({ range: "6m" }, t, "future", def)).toMatchObject({
+      mode: "preset",
+      id: "6m",
+      end: "2027-04-14",
+    }));
   it("rel gültig", () => {
     const r = parseRange({ range: "rel", rel: "P2W", dir: "past" }, t, "future", def);
-    expect(r).toMatchObject({ mode: "rel", start: "2026-10-05", end: "2026-10-18", rel: { n: 2, unit: "W", dir: "past" } });
+    expect(r).toMatchObject({
+      mode: "rel",
+      start: "2026-10-05",
+      end: "2026-10-18",
+      rel: { n: 2, unit: "W", dir: "past" },
+    });
     expect(rangeParams(r)).toEqual({ range: "rel", rel: "P2W", dir: "past" });
   });
   it.each(["P0M", "P1000D", "3M", "PT3H"])("rel ungültig %s → Standard", (rel) =>
-    expect(parseRange({ range: "rel", rel, dir: "past" }, t, "future", def).mode).toBe("default"));
-  it("dir ungültig → Standard", () => expect(parseRange({ range: "rel", rel: "P3M", dir: "x" }, t, "future", def).mode).toBe("default"));
-  it("custom", () => expect(parseRange({ range: "custom", start: "2026-01-01", end: "2026-02-01" }, t, "future", def)).toMatchObject({ mode: "custom", start: "2026-01-01" }));
+    expect(parseRange({ range: "rel", rel, dir: "past" }, t, "future", def).mode).toBe("default"),
+  );
+  it("dir ungültig → Standard", () =>
+    expect(parseRange({ range: "rel", rel: "P3M", dir: "x" }, t, "future", def).mode).toBe(
+      "default",
+    ));
+  it("custom", () =>
+    expect(
+      parseRange({ range: "custom", start: "2026-01-01", end: "2026-02-01" }, t, "future", def),
+    ).toMatchObject({ mode: "custom", start: "2026-01-01" }));
   it("alter Link: Preset-Treffer vs. custom", () => {
-    expect(parseRange({ start: t, end: "2027-01-14" }, t, "future", def)).toMatchObject({ mode: "preset", id: "3m" });
-    expect(parseRange({ start: "2026-01-01", end: "2026-02-01" }, t, "future", def).mode).toBe("custom");
+    expect(parseRange({ start: t, end: "2027-01-14" }, t, "future", def)).toMatchObject({
+      mode: "preset",
+      id: "3m",
+    });
+    expect(parseRange({ start: "2026-01-01", end: "2026-02-01" }, t, "future", def).mode).toBe(
+      "custom",
+    );
   });
 });
 
@@ -98,7 +157,8 @@ describe("formatRange", () => {
     ["2026-01-01", "", "ab 01.01.2026"],
     ["", "2027-01-23", "bis 23.01.2027"],
   ])("%s … %s → %s", (s, e, out) => expect(formatRange(s, e, today)).toBe(out));
-  it("Monatsregel hat Vorrang vor heute", () => expect(formatRange("2026-03-01", "2026-03-31", "2026-03-01")).toBe("März 2026"));
+  it("Monatsregel hat Vorrang vor heute", () =>
+    expect(formatRange("2026-03-01", "2026-03-31", "2026-03-01")).toBe("März 2026"));
 });
 
 describe("relLabel", () => {
@@ -113,9 +173,17 @@ describe("relLabel", () => {
 describe("rangePresets with ceremony years", () => {
   it("ceremony year spans day after cutoff to cutoff", () => {
     const p = rangePresets("2026-10-14", "future", "01-06");
-    expect(p.find((x) => x.id === "thisCeremony")).toMatchObject({ start: "2026-01-07", end: "2027-01-06" });
-    expect(p.find((x) => x.id === "nextCeremony")).toMatchObject({ start: "2027-01-07", end: "2028-01-06" });
-    expect(rangePresets("2026-01-03", "future", "01-06").find((x) => x.id === "thisCeremony")).toMatchObject({ start: "2025-01-07", end: "2026-01-06" });
+    expect(p.find((x) => x.id === "thisCeremony")).toMatchObject({
+      start: "2026-01-07",
+      end: "2027-01-06",
+    });
+    expect(p.find((x) => x.id === "nextCeremony")).toMatchObject({
+      start: "2027-01-07",
+      end: "2028-01-06",
+    });
+    expect(
+      rangePresets("2026-01-03", "future", "01-06").find((x) => x.id === "thisCeremony"),
+    ).toMatchObject({ start: "2025-01-07", end: "2026-01-06" });
   });
   it("without yearStart: unchanged, no groups", () => {
     expect(rangePresets("2026-10-14", "future").some((x) => x.group)).toBe(false);
@@ -130,6 +198,8 @@ describe("todayStr", () => {
     try {
       vi.setSystemTime(new Date("2026-06-15T23:30:00Z"));
       expect(todayStr()).toBe("2026-06-16");
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

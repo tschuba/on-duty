@@ -4,16 +4,16 @@ export type EventKind = "birthday" | "anniversary";
 export type AnniversaryType = "service" | "membership";
 
 export type AnniversaryEvent = {
-  date: string;      // YYYY-MM-DD; day of the birthday/anniversary (filter, sort, grouping)
+  date: string; // YYYY-MM-DD; day of the birthday/anniversary (filter, sort, grouping)
   ceremonyDate?: string; // anniversaries only: first cutoff on/after the anniversary day
-  days?: string[];   // merged rows only (see mergeEvents): all anniversary days, ascending; days[0] === date
+  days?: string[]; // merged rows only (see mergeEvents): all anniversary days, ascending; days[0] === date
   kind: EventKind;
   memberId: string;
   firstName: string;
   lastName: string;
   status: MemberStatus;
-  years: number;     // age (birthday) or service years (anniversary)
-  title?: string;    // from anniversary_years.title, anniversaries only
+  years: number; // age (birthday) or service years (anniversary)
+  title?: string; // from anniversary_years.title, anniversaries only
   types?: AnniversaryType[]; // anniversaries only; both when service and membership coincide
 };
 
@@ -29,7 +29,11 @@ type MemberInput = {
 };
 
 // cutoff: "MM-DD", e.g. "01-06" = January 6
-export function getCeremonyYear(entryDate: string, cutoff: string, anniversaryCount: number): number {
+export function getCeremonyYear(
+  entryDate: string,
+  cutoff: string,
+  anniversaryCount: number,
+): number {
   const em = parseInt(entryDate.slice(5, 7), 10);
   const ed = parseInt(entryDate.slice(8, 10), 10);
   const [cm, cd] = cutoff.split("-").map(Number);
@@ -52,7 +56,7 @@ export function generateEvents(
   anniversaryYears: AnniversaryYear[],
   cutoff: string,
   start: string,
-  end: string
+  end: string,
 ): AnniversaryEvent[] {
   const events: AnniversaryEvent[] = [];
   const startYear = parseInt(start.slice(0, 4), 10);
@@ -69,7 +73,15 @@ export function generateEvents(
       for (let y = startYear; y <= endYear; y++) {
         const date = recurrenceDate(birthDate, y - birthYear);
         if (date >= start && date <= end) {
-          events.push({ date, kind: "birthday", memberId: m.id, firstName: m.firstName, lastName: m.lastName, status: m.status, years: y - birthYear });
+          events.push({
+            date,
+            kind: "birthday",
+            memberId: m.id,
+            firstName: m.firstName,
+            lastName: m.lastName,
+            status: m.status,
+            years: y - birthYear,
+          });
         }
       }
     }
@@ -77,7 +89,8 @@ export function generateEvents(
     // Service: aktiv only, based on first entry into any fire brigade.
     // Membership: everyone who has not left, based on entry into ours.
     const bases: { type: AnniversaryType; base: string }[] = [];
-    if (m.status === "active") bases.push({ type: "service", base: m.firstEntryDate ?? m.entryDate });
+    if (m.status === "active")
+      bases.push({ type: "service", base: m.firstEntryDate ?? m.entryDate });
     bases.push({ type: "membership", base: m.entryDate });
 
     const found = new Map<string, AnniversaryEvent>();
@@ -90,9 +103,21 @@ export function generateEvents(
         const prev = found.get(key);
         if (prev) {
           prev.types!.push(type);
-          if (ay.title && ay.title !== prev.title) prev.title = prev.title ? `${prev.title} / ${ay.title}` : ay.title;
+          if (ay.title && ay.title !== prev.title)
+            prev.title = prev.title ? `${prev.title} / ${ay.title}` : ay.title;
         } else {
-          found.set(key, { date, ceremonyDate: `${getCeremonyYear(base, cutoff, ay.year)}-${cutoff}`, kind: "anniversary", memberId: m.id, firstName: m.firstName, lastName: m.lastName, status: m.status, years: ay.year, title: ay.title ?? undefined, types: [type] });
+          found.set(key, {
+            date,
+            ceremonyDate: `${getCeremonyYear(base, cutoff, ay.year)}-${cutoff}`,
+            kind: "anniversary",
+            memberId: m.id,
+            firstName: m.firstName,
+            lastName: m.lastName,
+            status: m.status,
+            years: ay.year,
+            title: ay.title ?? undefined,
+            types: [type],
+          });
         }
       }
     }
@@ -109,8 +134,14 @@ export function mergeEvents(events: AnniversaryEvent[]): AnniversaryEvent[] {
   const out: AnniversaryEvent[] = [];
   for (const e of events) {
     const p = out[out.length - 1];
-    if (p && e.kind === "anniversary" && p.kind === "anniversary" && p.memberId === e.memberId
-      && p.ceremonyDate === e.ceremonyDate && p.years === e.years) {
+    if (
+      p &&
+      e.kind === "anniversary" &&
+      p.kind === "anniversary" &&
+      p.memberId === e.memberId &&
+      p.ceremonyDate === e.ceremonyDate &&
+      p.years === e.years
+    ) {
       p.days = [...(p.days ?? [p.date]), e.date];
       p.types = [...new Set([...p.types!, ...e.types!])];
       if (e.title && e.title !== p.title) p.title = p.title ? `${p.title} / ${e.title}` : e.title;
@@ -121,10 +152,18 @@ export function mergeEvents(events: AnniversaryEvent[]): AnniversaryEvent[] {
 
 // Mindestjahre und Halbrund/Rund (OR über die gewählten Werte, leer = keine Einschränkung).
 // Von Seite und Export gemeinsam genutzt.
-export function filterByYears(events: AnniversaryEvent[], gte: number, mods: string[]): AnniversaryEvent[] {
-  const want5 = mods.includes("5"), want10 = mods.includes("10");
-  return events.filter((e) =>
-    (gte <= 0 || e.years >= gte) &&
-    (!want5 && !want10 || (want10 && e.years % 10 === 0) || (want5 && e.years % 5 === 0 && e.years % 10 !== 0)),
+export function filterByYears(
+  events: AnniversaryEvent[],
+  gte: number,
+  mods: string[],
+): AnniversaryEvent[] {
+  const want5 = mods.includes("5"),
+    want10 = mods.includes("10");
+  return events.filter(
+    (e) =>
+      (gte <= 0 || e.years >= gte) &&
+      ((!want5 && !want10) ||
+        (want10 && e.years % 10 === 0) ||
+        (want5 && e.years % 5 === 0 && e.years % 10 !== 0)),
   );
 }

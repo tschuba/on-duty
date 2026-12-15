@@ -10,10 +10,24 @@ type Dates = { exitDate: string | null; deathDate: string | null };
  * (manchmal unbekannt). Ohne Datum gilt das Mitglied als Erwachsener unter der Altersgrenze, siehe
  * explainMemberStatus.
  */
-export function memberStatus(member: Dates, birthDate: string | null | undefined, assignments: Assignments): MemberStatus {
+export function memberStatus(
+  member: Dates,
+  birthDate: string | null | undefined,
+  assignments: Assignments,
+): MemberStatus {
   return explainMember(member, birthDate, assignments).status;
 }
 
-export function explainMember(member: Dates, birthDate: string | null | undefined, assignments: Assignments) {
-  return explainMemberStatus({ exitDate: member.exitDate, deathDate: member.deathDate, birthDate: birthDate ?? null }, assignments, env.CHILDREN_AGE_LIMIT, env.YOUTH_AGE_LIMIT, env.ACTIVE_AGE_LIMIT);
+export function explainMember(
+  member: Dates,
+  birthDate: string | null | undefined,
+  assignments: Assignments,
+) {
+  return explainMemberStatus(
+    { exitDate: member.exitDate, deathDate: member.deathDate, birthDate: birthDate ?? null },
+    assignments,
+    env.CHILDREN_AGE_LIMIT,
+    env.YOUTH_AGE_LIMIT,
+    env.ACTIVE_AGE_LIMIT,
+  );
 }

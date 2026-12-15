@@ -12,7 +12,6 @@ const REQUIRED = [
   "OIDC_APP_URL",
 ] as const;
 
-
 export function validateEnv(): void {
   const missing = REQUIRED.filter((k) => !process.env[k]);
   if (missing.length) {
@@ -23,16 +22,25 @@ export function validateEnv(): void {
   const minLen = Number(process.env.ADMIN_PASSWORD_MIN_LENGTH ?? "12");
   if ((process.env.ADMIN_PASSWORD ?? "").length < minLen) {
     if (!["development", "test"].includes(process.env.NODE_ENV ?? "")) {
-      logger.fatal({ minLen }, "ADMIN_PASSWORD is shorter than minimum length (set ADMIN_PASSWORD_MIN_LENGTH to override)");
+      logger.fatal(
+        { minLen },
+        "ADMIN_PASSWORD is shorter than minimum length (set ADMIN_PASSWORD_MIN_LENGTH to override)",
+      );
       process.exit(1);
     }
-    logger.warn({ minLen }, "ADMIN_PASSWORD is shorter than minimum length (set ADMIN_PASSWORD_MIN_LENGTH to override)");
+    logger.warn(
+      { minLen },
+      "ADMIN_PASSWORD is shorter than minimum length (set ADMIN_PASSWORD_MIN_LENGTH to override)",
+    );
   }
 
   const childrenLimit = Number(process.env.CHILDREN_AGE_LIMIT ?? "12");
   const youthLimit = Number(process.env.YOUTH_AGE_LIMIT ?? "18");
   if (childrenLimit >= youthLimit) {
-    logger.fatal({ childrenLimit, youthLimit }, "CHILDREN_AGE_LIMIT must be less than YOUTH_AGE_LIMIT");
+    logger.fatal(
+      { childrenLimit, youthLimit },
+      "CHILDREN_AGE_LIMIT must be less than YOUTH_AGE_LIMIT",
+    );
     process.exit(1);
   }
 
@@ -41,10 +49,16 @@ export function validateEnv(): void {
   const orgName = process.env.ORG_NAME ?? "";
   if (mailLabel(orgName) !== orgName) {
     if (process.env.SMTP_HOST && process.env.SMTP_FROM) {
-      logger.fatal({ orgName }, "ORG_NAME enthält Zeichen, die im Mail-Betreff-Schema nicht erlaubt sind (|, [, ], Zeilenumbruch)");
+      logger.fatal(
+        { orgName },
+        "ORG_NAME enthält Zeichen, die im Mail-Betreff-Schema nicht erlaubt sind (|, [, ], Zeilenumbruch)",
+      );
       process.exit(1);
     }
-    logger.warn({ orgName }, "ORG_NAME enthält Zeichen, die im Mail-Betreff ersetzt werden (|, [, ], Zeilenumbruch)");
+    logger.warn(
+      { orgName },
+      "ORG_NAME enthält Zeichen, die im Mail-Betreff ersetzt werden (|, [, ], Zeilenumbruch)",
+    );
   }
 
   if (Boolean(process.env.CAP_API_ENDPOINT) !== Boolean(process.env.CAP_SECRET)) {
@@ -59,7 +73,6 @@ export function validateEnv(): void {
     logger.fatal({ tz }, "APP_TIMEZONE is not a valid IANA time zone name");
     process.exit(1);
   }
-
 }
 
 export const env = {
@@ -104,18 +117,18 @@ export const env = {
 };
 
 export const ENV_META: { key: keyof typeof env; value: string | number | undefined }[] = [
-  { key: "ORG_NAME",                  value: env.ORG_NAME },
-  { key: "CHILDREN_AGE_LIMIT",        value: env.CHILDREN_AGE_LIMIT },
-  { key: "YOUTH_AGE_LIMIT",           value: env.YOUTH_AGE_LIMIT },
-  { key: "ACTIVE_AGE_LIMIT",          value: env.ACTIVE_AGE_LIMIT },
-  { key: "ANNIVERSARY_CUTOFF",        value: env.ANNIVERSARY_CUTOFF },
-  { key: "APP_TIMEZONE",              value: env.APP_TIMEZONE },
-  { key: "EVENTS_PUBLIC_INDEXING",    value: String(env.EVENTS_PUBLIC_INDEXING) },
-  { key: "SESSION_LIFETIME",          value: env.SESSION_LIFETIME },
+  { key: "ORG_NAME", value: env.ORG_NAME },
+  { key: "CHILDREN_AGE_LIMIT", value: env.CHILDREN_AGE_LIMIT },
+  { key: "YOUTH_AGE_LIMIT", value: env.YOUTH_AGE_LIMIT },
+  { key: "ACTIVE_AGE_LIMIT", value: env.ACTIVE_AGE_LIMIT },
+  { key: "ANNIVERSARY_CUTOFF", value: env.ANNIVERSARY_CUTOFF },
+  { key: "APP_TIMEZONE", value: env.APP_TIMEZONE },
+  { key: "EVENTS_PUBLIC_INDEXING", value: String(env.EVENTS_PUBLIC_INDEXING) },
+  { key: "SESSION_LIFETIME", value: env.SESSION_LIFETIME },
   { key: "ADMIN_PASSWORD_MIN_LENGTH", value: env.ADMIN_PASSWORD_MIN_LENGTH },
-  { key: "CAP_API_ENDPOINT",          value: env.CAP_API_ENDPOINT },
-  { key: "CAP_SECRET",                value: env.CAP_SECRET ? "••••••••" : undefined },
-  { key: "SMTP_HOST",                 value: env.SMTP_HOST },
-  { key: "SMTP_FROM",                 value: env.SMTP_FROM },
-  { key: "ERROR_TRACKER_URL",         value: env.ERROR_TRACKER_URL },
+  { key: "CAP_API_ENDPOINT", value: env.CAP_API_ENDPOINT },
+  { key: "CAP_SECRET", value: env.CAP_SECRET ? "••••••••" : undefined },
+  { key: "SMTP_HOST", value: env.SMTP_HOST },
+  { key: "SMTP_FROM", value: env.SMTP_FROM },
+  { key: "ERROR_TRACKER_URL", value: env.ERROR_TRACKER_URL },
 ];

@@ -9,8 +9,12 @@ describe("isFormCurrentlyActive", () => {
   });
 
   it("applies isActive unconditionally when no dates are set", () => {
-    expect(isFormCurrentlyActive({ isActive: true, startDate: null, endDate: null }, today)).toBe(true);
-    expect(isFormCurrentlyActive({ isActive: false, startDate: null, endDate: null }, today)).toBe(false);
+    expect(isFormCurrentlyActive({ isActive: true, startDate: null, endDate: null }, today)).toBe(
+      true,
+    );
+    expect(isFormCurrentlyActive({ isActive: false, startDate: null, endDate: null }, today)).toBe(
+      false,
+    );
   });
 
   it("start date only: opposite before it, isActive from it onward (inclusive)", () => {

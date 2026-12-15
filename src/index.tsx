@@ -74,7 +74,11 @@ app.route("/", pwaRoutes);
 app.route("/api/public/v1", publicApiRoutes);
 
 // Static assets (ohne Hash im Namen: immer revalidieren, sonst zeigt Chrome nach Deploys altes CSS/JS)
-for (const p of ["/css/*", "/js/*"]) app.use(p, async (c, next) => { await next(); c.header("Cache-Control", "no-cache"); });
+for (const p of ["/css/*", "/js/*"])
+  app.use(p, async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-cache");
+  });
 app.use("/css/*", serveStatic({ root: "./public" }));
 app.use("/fonts/*", serveStatic({ root: "./public" }));
 app.use("/js/*", serveStatic({ root: "./public" }));
@@ -83,7 +87,14 @@ app.use("/favicon.svg", serveStatic({ root: "./public" }));
 // Browser fragen /favicon.ico automatisch an (z. B. auf /health ohne <link rel="icon">)
 app.get("/favicon.ico", (c) => c.redirect("/favicon.svg", 301));
 app.use("/apple-touch-icon.png", serveStatic({ root: "./public" }));
-for (const f of ["manifest.webmanifest", "offline.html", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]) app.use(`/${f}`, serveStatic({ root: "./public" }));
+for (const f of [
+  "manifest.webmanifest",
+  "offline.html",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+])
+  app.use(`/${f}`, serveStatic({ root: "./public" }));
 /* v8 ignore stop */
 
 if (readDsn()) app.route("/", sentryTunnelRoutes);
@@ -124,8 +135,12 @@ app.on(["POST", "GET"], "/auth/*", async (c) => {
   const response = await auth.handler(c.req.raw);
   if (c.req.path.startsWith("/auth/callback/")) {
     // Hook rejections arrive as a redirect to better-auth's error URL carrying `error=<code>`.
-    const code = new URL(response.headers.get("location") ?? "/", env.OIDC_APP_URL).searchParams.get("error");
-    if (code === "registration_disabled" || code === "email_unverified") return c.redirect(`/login?error=${code}`);
+    const code = new URL(
+      response.headers.get("location") ?? "/",
+      env.OIDC_APP_URL,
+    ).searchParams.get("error");
+    if (code === "registration_disabled" || code === "email_unverified")
+      return c.redirect(`/login?error=${code}`);
     if (response.status >= 400 || code) return c.redirect("/login?error=unknown_user");
   }
   return response;
@@ -153,7 +168,9 @@ app.get("/", requireAuth(), (c) => {
     [["member-roles:read", "member-role-types:read"], "/members?view=roles"],
     [["anniversary-years:read"], "/anniversaries"],
   ];
-  return c.redirect(landing.find(([ps]) => ps.some((p) => perms.has(p as never)))?.[1] ?? "/account");
+  return c.redirect(
+    landing.find(([ps]) => ps.some((p) => perms.has(p as never)))?.[1] ?? "/account",
+  );
 });
 
 // Self-registration: waiting screen + account deletion
@@ -203,17 +220,33 @@ app.onError(async (err, c) => {
   c.get("log").error({ err }, "unhandled error");
   const user = c.get("user");
   if (!(err instanceof HTTPException && err.status < 500)) {
-    const dbDown = isAuthSessionError(err) && (await db.execute(sql`select 1`).then(() => false, () => true));
-    captureServerError(err, { dbDown, requestId: c.get("requestId"), userId: user?.id, route: routePath(c, -1) });
+    const dbDown =
+      isAuthSessionError(err) &&
+      (await db.execute(sql`select 1`).then(
+        () => false,
+        () => true,
+      ));
+    captureServerError(err, {
+      dbDown,
+      requestId: c.get("requestId"),
+      userId: user?.id,
+      route: routePath(c, -1),
+    });
   }
   return serverErrorPage(c, user, c.get("requestId"));
 });
 
 startTilePruning();
-ensureUploadDir().catch((e) => logger.error({ err: e instanceof Error ? e.message : "unknown" }, "UPLOAD_PATH not writable"));
+ensureUploadDir().catch((e) =>
+  logger.error({ err: e instanceof Error ? e.message : "unknown" }, "UPLOAD_PATH not writable"),
+);
 const port = Number(process.env.PORT) || 3000;
 const server = serve({ fetch: app.fetch, port }, () => {
   logger.info({ org: env.ORG_NAME, port }, `listening on http://localhost:${port}`);
 });
 installFatalHandlers();
-installShutdown({ server: server as Server, closePool: () => pool.end(), otel: (globalThis as { __onDutyOtel?: { shutdown(): Promise<void> } }).__onDutyOtel });
+installShutdown({
+  server: server as Server,
+  closePool: () => pool.end(),
+  otel: (globalThis as { __onDutyOtel?: { shutdown(): Promise<void> } }).__onDutyOtel,
+});

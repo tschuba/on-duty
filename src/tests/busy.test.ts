@@ -16,7 +16,10 @@ const ov = () => document.getElementById("busy-overlay")!;
 const added: Array<[EventTarget, string, any]> = [];
 for (const t of [document, document.body, window] as EventTarget[]) {
   const orig = t.addEventListener.bind(t);
-  t.addEventListener = ((n: string, l: any, o?: any) => { added.push([t, n, l]); orig(n, l, o); }) as any;
+  t.addEventListener = ((n: string, l: any, o?: any) => {
+    added.push([t, n, l]);
+    orig(n, l, o);
+  }) as any;
 }
 beforeEach(async () => {
   added.splice(0).forEach(([t, n, l]) => t.removeEventListener(n, l));
@@ -44,16 +47,21 @@ describe("busy", () => {
     expect(submit("f").defaultPrevented).toBe(true);
   });
   it("abgebrochener Submit und data-no-busy lösen nichts aus", () => {
-    submit("f", true); submit("n");
+    submit("f", true);
+    submit("n");
     vi.advanceTimersByTime(1000);
     expect(ov().hidden).toBe(true);
     expect(document.getElementById("f")!.dataset.busy).toBeUndefined();
   });
   it("Links: normal ja, target=_blank nein", () => {
-    document.getElementById("b")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    document
+      .getElementById("b")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     vi.advanceTimersByTime(400);
     expect(ov().hidden).toBe(true);
-    document.getElementById("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    document
+      .getElementById("a")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     vi.advanceTimersByTime(300);
     expect(ov().hidden).toBe(false);
   });
@@ -78,7 +86,8 @@ describe("busy", () => {
   it("htmx: Overlay mind. 400 ms, Debounce-Anfrage nur Balken", () => {
     const elt = document.createElement("button");
     const xhr = {} as XMLHttpRequest;
-    const fire = (n: string, el: Element, x: XMLHttpRequest) => document.body.dispatchEvent(new CustomEvent(n, { detail: { elt: el, xhr: x } }));
+    const fire = (n: string, el: Element, x: XMLHttpRequest) =>
+      document.body.dispatchEvent(new CustomEvent(n, { detail: { elt: el, xhr: x } }));
     fire("htmx:beforeRequest", elt, xhr);
     vi.advanceTimersByTime(300);
     expect(ov().hidden).toBe(false);
@@ -88,7 +97,8 @@ describe("busy", () => {
     vi.advanceTimersByTime(1);
     expect(ov().hidden).toBe(true);
 
-    const s = document.createElement("input"); s.setAttribute("hx-trigger", "input changed delay:300ms");
+    const s = document.createElement("input");
+    s.setAttribute("hx-trigger", "input changed delay:300ms");
     const x2 = {} as XMLHttpRequest;
     fire("htmx:beforeRequest", s, x2);
     expect(document.getElementById("busy-bar")!.hidden).toBe(false);
@@ -117,10 +127,14 @@ describe("busy", () => {
     expect(ov().hidden).toBe(true);
   });
   it("data-busy-bar: auch ohne delay nur Balken", () => {
-    const wrap = document.createElement("div"); wrap.setAttribute("data-busy-bar", "");
-    const elt = document.createElement("div"); wrap.append(elt); document.body.append(wrap);
+    const wrap = document.createElement("div");
+    wrap.setAttribute("data-busy-bar", "");
+    const elt = document.createElement("div");
+    wrap.append(elt);
+    document.body.append(wrap);
     const xhr = {} as XMLHttpRequest;
-    const fire = (n: string) => document.body.dispatchEvent(new CustomEvent(n, { detail: { elt, xhr } }));
+    const fire = (n: string) =>
+      document.body.dispatchEvent(new CustomEvent(n, { detail: { elt, xhr } }));
     fire("htmx:beforeRequest");
     expect(document.getElementById("busy-bar")!.hidden).toBe(false);
     vi.advanceTimersByTime(1000);

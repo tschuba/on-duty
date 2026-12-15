@@ -34,7 +34,9 @@ describe("buildListUrl", () => {
     expect(buildListUrl("/members", { q: "foo", page: 2 })).toBe("/members?q=foo&page=2");
   });
   it("lets overrides win and skips empty values", () => {
-    expect(buildListUrl("/m", { q: "foo", sort: "name" }, { q: "", sort: "age" })).toBe("/m?sort=age");
+    expect(buildListUrl("/m", { q: "foo", sort: "name" }, { q: "", sort: "age" })).toBe(
+      "/m?sort=age",
+    );
     expect(buildListUrl("/m", { a: null, b: undefined })).toBe("/m?");
   });
   it("appends array values repeatedly", () => {

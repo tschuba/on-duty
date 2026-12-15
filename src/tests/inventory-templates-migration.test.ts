@@ -7,7 +7,10 @@ const drop = readFileSync("drizzle/0064_inventory_drop_category.sql", "utf8");
 
 describe("migration 0063 inventory templates seed", () => {
   it("ships the six templates with their fixed fields", () => {
-    const rows = [...sql.matchAll(/\('([^']+)', ARRAY\[([^\]]*)\]\)/g)].map((m) => [m[1], m[2].replaceAll("'", "").split(", ")]);
+    const rows = [...sql.matchAll(/\('([^']+)', ARRAY\[([^\]]*)\]\)/g)].map((m) => [
+      m[1],
+      m[2].replaceAll("'", "").split(", "),
+    ]);
     expect(rows).toEqual([
       ["Fahrzeug", ["numbers", "inspection"]],
       ["Atemschutz", ["numbers", "serials", "inspection"]],
@@ -19,8 +22,12 @@ describe("migration 0063 inventory templates seed", () => {
   });
 
   it("reuses fields and inspection templates of the same name instead of creating or overwriting them", () => {
-    expect(sql).toContain(`WHERE NOT EXISTS (SELECT 1 FROM "inventory_inspection_templates" t WHERE lower(t."name") = lower(v.name))`);
-    expect(sql).toContain(`WHERE NOT EXISTS (SELECT 1 FROM "inventory_field_defs" d WHERE lower(d."name") = lower(v.name))`);
+    expect(sql).toContain(
+      `WHERE NOT EXISTS (SELECT 1 FROM "inventory_inspection_templates" t WHERE lower(t."name") = lower(v.name))`,
+    );
+    expect(sql).toContain(
+      `WHERE NOT EXISTS (SELECT 1 FROM "inventory_field_defs" d WHERE lower(d."name") = lower(v.name))`,
+    );
     expect(sql).not.toMatch(/UPDATE "inventory_(field_defs|inspection_templates)"/);
   });
 
@@ -31,7 +38,7 @@ describe("migration 0063 inventory templates seed", () => {
   });
 
   it("does not repeat the backfills of 0059/0061", () => {
-    expect(sql).not.toContain("INSERT INTO \"inventory_inspections\"");
+    expect(sql).not.toContain('INSERT INTO "inventory_inspections"');
     expect(sql).not.toMatch(/UPDATE "inventory_items"/);
   });
 });
@@ -40,15 +47,26 @@ describe("migration 0064 drop category", () => {
   // Replay on a scratch DB after 0063: items, tags and field values stayed intact.
   it("drops the category column, its enum and the legacy inventory columns, nothing else", () => {
     const dropped = [...drop.matchAll(/DROP COLUMN "([a-z_]+)"/g)].map((m) => m[1]);
-    expect(dropped).toEqual(["category", "license_plate", "year_of_manufacture", "vehicle_inspection_due", "next_inspection_due", "last_inspection_date"]);
+    expect(dropped).toEqual([
+      "category",
+      "license_plate",
+      "year_of_manufacture",
+      "vehicle_inspection_due",
+      "next_inspection_due",
+      "last_inspection_date",
+    ]);
     expect(drop).toContain('DROP TYPE "public"."inventory_category"');
     expect(drop).not.toMatch(/DELETE|TRUNCATE|DROP TABLE/);
   });
 
   it("runs after the seed, which still reads the dropped columns", () => {
-    const { entries } = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { tag: string }[] };
+    const { entries } = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as {
+      entries: { tag: string }[];
+    };
     const tags = entries.map((e) => e.tag);
-    expect(tags.indexOf("0063_inventory_templates_seed")).toBeLessThan(tags.indexOf("0064_inventory_drop_category"));
+    expect(tags.indexOf("0063_inventory_templates_seed")).toBeLessThan(
+      tags.indexOf("0064_inventory_drop_category"),
+    );
   });
 });
 
@@ -57,7 +75,14 @@ describe("migration 0065 template descriptions", () => {
 
   it("describes each shipped template within 120 characters and never overwrites an entered text", () => {
     const rows = [...add.matchAll(/^\s+\('([^']+)', '([^']+)'\),?$/gm)].map((m) => m);
-    expect(rows.map((m) => m[1])).toEqual(["Fahrzeug", "Atemschutz", "Gerät", "PSA", "Sonstiges", "Hydrant"]);
+    expect(rows.map((m) => m[1])).toEqual([
+      "Fahrzeug",
+      "Atemschutz",
+      "Gerät",
+      "PSA",
+      "Sonstiges",
+      "Hydrant",
+    ]);
     rows.forEach((m) => expect(m[2].length, m[1]).toBeLessThanOrEqual(120));
     expect(add).toContain(`t."description" IS NULL`);
   });

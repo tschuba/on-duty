@@ -18,15 +18,24 @@ export function registrationRejection(
   return null;
 }
 
-export async function checkRegistration(emailVerified: boolean): Promise<RegistrationRejection | null> {
+export async function checkRegistration(
+  emailVerified: boolean,
+): Promise<RegistrationRejection | null> {
   return registrationRejection(await getSettings(), emailVerified);
 }
 
 // After a self-registered user exists: grant the default role (auto-approve) or ask the admins to review.
-export async function onUserRegistered(user: { id: string; name: string; email: string }): Promise<void> {
+export async function onUserRegistered(user: {
+  id: string;
+  name: string;
+  email: string;
+}): Promise<void> {
   const s = await getSettings();
   if (s.registrationAutoApprove === "true" && s.registrationDefaultRoleId) {
-    await db.insert(userAppRoles).values({ userId: user.id, roleId: s.registrationDefaultRoleId }).onConflictDoNothing();
+    await db
+      .insert(userAppRoles)
+      .values({ userId: user.id, roleId: s.registrationDefaultRoleId })
+      .onConflictDoNothing();
     return;
   }
   const admins = await db
@@ -38,7 +47,11 @@ export async function onUserRegistered(user: { id: string; name: string; email: 
   const recipients = admins.map((a) => a.email).filter((e) => !e.endsWith(".invalid"));
   await Promise.all(
     recipients.map((to) =>
-      sendMail({ key: "registration-pending", to, vars: buildVars("registration-pending", { userName: user.name, userEmail: user.email }, []) }),
+      sendMail({
+        key: "registration-pending",
+        to,
+        vars: buildVars("registration-pending", { userName: user.name, userEmail: user.email }, []),
+      }),
     ),
   );
 }
@@ -50,7 +63,12 @@ export function isPendingUser(
   u: { email: string; disabled: boolean; emailVerified: boolean; lastLoginAt: Date | null },
   hasRole: boolean,
 ): boolean {
-  return !u.disabled && u.email !== LOCAL_ADMIN_EMAIL && !hasRole && (u.lastLoginAt !== null || !u.emailVerified);
+  return (
+    !u.disabled &&
+    u.email !== LOCAL_ADMIN_EMAIL &&
+    !hasRole &&
+    (u.lastLoginAt !== null || !u.emailVerified)
+  );
 }
 
 export async function countPendingUsers(): Promise<number> {

@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
 import { applications, donations } from "../db/schema/index.js";
@@ -17,7 +16,13 @@ let openDonationsFixture: any[] = [];
 vi.mock("../db/index.js", () => ({
   db: {
     select: vi.fn(() => ({
-      from: vi.fn((table: any) => (table === applications ? chainOf(openApplicationsFixture) : table === donations ? chainOf(openDonationsFixture) : chainOf([]))),
+      from: vi.fn((table: any) =>
+        table === applications
+          ? chainOf(openApplicationsFixture)
+          : table === donations
+            ? chainOf(openDonationsFixture)
+            : chainOf([]),
+      ),
     })),
   },
 }));
@@ -31,7 +36,10 @@ vi.mock("../lib/events.js", () => ({ countPendingRsvps: async () => pendingRsvps
 
 let overdueLoans = 0;
 let openLoanRequests = 0;
-vi.mock("../lib/lending.js", () => ({ countOverdueLoans: async () => overdueLoans, countOpenLoanRequests: async () => openLoanRequests }));
+vi.mock("../lib/lending.js", () => ({
+  countOverdueLoans: async () => overdueLoans,
+  countOpenLoanRequests: async () => openLoanRequests,
+}));
 
 const { Layout } = await import("../components/layout.js");
 
@@ -49,7 +57,13 @@ function userWith(...permissions: string[]) {
 
 const renderAt = async (path: string, ...perms: string[]) => {
   const app = new Hono();
-  app.get("/", (c) => c.html(<Layout user={userWith(...perms)} path={path}>x</Layout>));
+  app.get("/", (c) =>
+    c.html(
+      <Layout user={userWith(...perms)} path={path}>
+        x
+      </Layout>,
+    ),
+  );
   return (await app.request("/")).text();
 };
 
@@ -83,7 +97,6 @@ describe("Sidebar — Sichtbarkeit je Berechtigung", () => {
     expect(html).not.toContain("Import");
   });
 
-
   it("offers the error tracker only with ERROR_TRACKER_URL", async () => {
     expect(await renderAt("/", "system:admin")).not.toContain("Fehlerberichte");
   });
@@ -92,8 +105,12 @@ describe("Sidebar — Sichtbarkeit je Berechtigung", () => {
 describe("Sidebar — Aktiv-Erkennung und Zähler", () => {
   it("picks the longest matching prefix", async () => {
     const { findActiveHref } = await import("../components/nav-menu.js");
-    expect(findActiveHref(["/inventory", "/inventory/inspections"], "/inventory/inspections")).toBe("/inventory/inspections");
-    expect(findActiveHref(["/inventory", "/inventory/inspections"], "/inventory/42")).toBe("/inventory");
+    expect(findActiveHref(["/inventory", "/inventory/inspections"], "/inventory/inspections")).toBe(
+      "/inventory/inspections",
+    );
+    expect(findActiveHref(["/inventory", "/inventory/inspections"], "/inventory/42")).toBe(
+      "/inventory",
+    );
     expect(findActiveHref(["/members"], "/membership")).toBeNull();
   });
 
@@ -113,7 +130,6 @@ describe("Sidebar — Aktiv-Erkennung und Zähler", () => {
     expect((db as any).select).not.toHaveBeenCalled();
   });
 });
-
 
 describe("Verleih-Zähler", () => {
   it("keeps the counts in the tooltip, but renders no badges in the drawer", async () => {

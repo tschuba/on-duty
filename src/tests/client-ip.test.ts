@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@hono/node-server/conninfo", () => ({ getConnInfo: () => ({ remote: { address: "192.0.2.1" } }) }));
+vi.mock("@hono/node-server/conninfo", () => ({
+  getConnInfo: () => ({ remote: { address: "192.0.2.1" } }),
+}));
 const { clientIp } = await import("../lib/client-ip.js");
 
-const ctx = (xff?: string) => ({ req: { header: (n: string) => (n === "x-forwarded-for" ? xff : undefined) } }) as any;
+const ctx = (xff?: string) =>
+  ({ req: { header: (n: string) => (n === "x-forwarded-for" ? xff : undefined) } }) as any;
 
 describe("clientIp", () => {
   it("Edge → T2: Besucher + interne Proxy-Adresse", () => {
@@ -13,7 +16,9 @@ describe("clientIp", () => {
     expect(clientIp(ctx("93.205.59.164"))).toBe("93.205.59.164");
   });
   it("beliebig viele interne Proxys", () => {
-    expect(clientIp(ctx("93.205.59.164, 10.0.22.1, 172.18.0.2, 192.168.178.69"))).toBe("93.205.59.164");
+    expect(clientIp(ctx("93.205.59.164, 10.0.22.1, 172.18.0.2, 192.168.178.69"))).toBe(
+      "93.205.59.164",
+    );
   });
   it("vom Client vorangestellte Fälschung wird ignoriert", () => {
     expect(clientIp(ctx("6.6.6.6, 93.205.59.164, 10.0.22.1"))).toBe("93.205.59.164");

@@ -17,13 +17,31 @@ const deletes: any[] = [];
 vi.mock("../db/index.js", () => ({
   db: {
     query: {
-      inventoryFieldDefs: { findFirst: vi.fn(() => Promise.resolve(defFindFirstResult)), findMany: vi.fn(() => Promise.resolve(defsFindManyResult)) },
+      inventoryFieldDefs: {
+        findFirst: vi.fn(() => Promise.resolve(defFindFirstResult)),
+        findMany: vi.fn(() => Promise.resolve(defsFindManyResult)),
+      },
       inventoryTemplateFieldDefs: { findMany: vi.fn(() => Promise.resolve(templateLinks)) },
     },
-    select: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(usedValues)) })) })),
-    insert: vi.fn((table: any) => ({ values: vi.fn((v: any) => { inserts.push({ table, v }); return { returning: () => Promise.resolve([{ id: "new-id" }]) }; }) })),
-    update: vi.fn(() => ({ set: vi.fn((v: any) => { updates.push(v); return { where: vi.fn(() => Promise.resolve()) }; }) })),
-    delete: vi.fn((table: any) => { deletes.push(table); return { where: vi.fn(() => Promise.resolve()) }; }),
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(usedValues)) })),
+    })),
+    insert: vi.fn((table: any) => ({
+      values: vi.fn((v: any) => {
+        inserts.push({ table, v });
+        return { returning: () => Promise.resolve([{ id: "new-id" }]) };
+      }),
+    })),
+    update: vi.fn(() => ({
+      set: vi.fn((v: any) => {
+        updates.push(v);
+        return { where: vi.fn(() => Promise.resolve()) };
+      }),
+    })),
+    delete: vi.fn((table: any) => {
+      deletes.push(table);
+      return { where: vi.fn(() => Promise.resolve()) };
+    }),
   },
 }));
 vi.mock("../middleware/auth.js", () => ({
@@ -40,7 +58,11 @@ vi.mock("../lib/org-config.js", async () => ({
 const { inventoryFieldRoutes } = await import("../routes/inventory-fields.js");
 const get = (path: string) => inventoryFieldRoutes.request(path);
 const post = (path: string, fields: Record<string, string>) =>
-  inventoryFieldRoutes.request(path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: formBody(fields) });
+  inventoryFieldRoutes.request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: formBody(fields),
+  });
 
 beforeEach(() => {
   inserts.length = updates.length = deletes.length = 0;
@@ -52,9 +74,16 @@ beforeEach(() => {
 
 describe("inventory field definitions", () => {
   it("creates a select with parsed options", async () => {
-    const res = await post("/", { name: "Nennweite", type: "select", options: "DN 80\n DN 100 \nDN 80" });
+    const res = await post("/", {
+      name: "Nennweite",
+      type: "select",
+      options: "DN 80\n DN 100 \nDN 80",
+    });
     expect(res.status).toBe(302);
-    expect(inserts[0]).toEqual({ table: inventoryFieldDefs, v: { name: "Nennweite", type: "select", options: ["DN 80", "DN 100"] } });
+    expect(inserts[0]).toEqual({
+      table: inventoryFieldDefs,
+      v: { name: "Nennweite", type: "select", options: ["DN 80", "DN 100"] },
+    });
   });
 
   it("rejects a select without options and an unknown type", async () => {
@@ -66,7 +95,13 @@ describe("inventory field definitions", () => {
   });
 
   it("blocks removing an option that is in use", async () => {
-    defFindFirstResult = { id: "d1", name: "N", type: "select", options: ["A", "B"], archived: false };
+    defFindFirstResult = {
+      id: "d1",
+      name: "N",
+      type: "select",
+      options: ["A", "B"],
+      archived: false,
+    };
     usedValues = [{ value: "A" }];
     const res = await post("/d1", { name: "N", options: "B" });
     expect(res.status).toBe(422);
@@ -89,7 +124,13 @@ describe("inventory field definitions", () => {
   });
 
   it("blocks deleting a field that has values, deletes an unused one", async () => {
-    defFindFirstResult = { id: "d1", name: "N", type: "text", archived: false, values: [{ id: "v" }] };
+    defFindFirstResult = {
+      id: "d1",
+      name: "N",
+      type: "text",
+      archived: false,
+      values: [{ id: "v" }],
+    };
     expect((await post("/d1/delete", {})).status).toBe(422);
     expect(deletes.length).toBe(0);
     defFindFirstResult = { id: "d1", name: "N", type: "text", archived: false, values: [] };
@@ -102,10 +143,15 @@ describe("inventory field definitions", () => {
   });
 
   it("lists fields with type, usage and status, rows linking to the detail page", async () => {
-    defsFindManyResult = [{ id: "d1", name: "Nennweite", type: "select", archived: true, values: [{ id: "v" }] }];
+    defsFindManyResult = [
+      { id: "d1", name: "Nennweite", type: "select", archived: true, values: [{ id: "v" }] },
+    ];
     const { renderFieldList } = await import("../routes/inventory-fields.js");
     const app = new (await import("hono")).Hono();
-    app.use("*", async (c, next) => { c.set("user" as never, { id: "u1", permissions: new Set(["inventory:configure"]) } as never); await next(); });
+    app.use("*", async (c, next) => {
+      c.set("user" as never, { id: "u1", permissions: new Set(["inventory:configure"]) } as never);
+      await next();
+    });
     app.get("/", renderFieldList);
     const html = await (await app.request("/")).text();
     expect(html).toContain("/inventory/fields/d1");
@@ -113,7 +159,14 @@ describe("inventory field definitions", () => {
   });
 
   it("shows a read-only detail with options and the item templates using the field", async () => {
-    defFindFirstResult = { id: "d1", name: "Nennweite", type: "select", options: ["DN 80", "DN 100"], archived: false, values: [{ id: "v" }] };
+    defFindFirstResult = {
+      id: "d1",
+      name: "Nennweite",
+      type: "select",
+      options: ["DN 80", "DN 100"],
+      archived: false,
+      values: [{ id: "v" }],
+    };
     templateLinks = [{ template: { id: "p1", name: "Hydrant" } }];
     const html = await (await get("/d1")).text();
     expect(html).toContain("DN 80, DN 100");

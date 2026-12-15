@@ -23,7 +23,9 @@ describe("validateLocation", () => {
 
 describe("osmUrl", () => {
   it("builds marker and map links", () => {
-    expect(osmUrl("48.1", 11.5)).toBe("https://www.openstreetmap.org/?mlat=48.1&mlon=11.5#map=17/48.1/11.5");
+    expect(osmUrl("48.1", 11.5)).toBe(
+      "https://www.openstreetmap.org/?mlat=48.1&mlon=11.5#map=17/48.1/11.5",
+    );
   });
 });
 
@@ -41,7 +43,10 @@ describe("parseCoordinates", () => {
     expect(parseCoordinates(raw)).toEqual({ latitude: "48.137154", longitude: "11.576124" });
   });
   it("pads to six decimals", () => {
-    expect(parseCoordinates("48.1, -11")).toEqual({ latitude: "48.100000", longitude: "-11.000000" });
+    expect(parseCoordinates("48.1, -11")).toEqual({
+      latitude: "48.100000",
+      longitude: "-11.000000",
+    });
   });
   it("reports errors for garbage, single values and out-of-range", () => {
     for (const raw of ["abc", "48.1", "91, 11", "48, 181", "1;2;3"]) {

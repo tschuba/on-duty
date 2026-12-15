@@ -13,7 +13,9 @@ const where = vi.fn(() => Promise.resolve(existingAccounts));
 const select = vi.fn(() => ({ from: vi.fn(() => ({ where })) }));
 
 vi.mock("pg", () => ({
-  Pool: vi.fn(function () { return { end: vi.fn().mockResolvedValue(undefined) }; }),
+  Pool: vi.fn(function () {
+    return { end: vi.fn().mockResolvedValue(undefined) };
+  }),
 }));
 
 vi.mock("drizzle-orm/node-postgres", () => ({
@@ -58,7 +60,9 @@ describe("runSeed", () => {
 
   it("grants mail:templates to the Administrator role", async () => {
     await runSeed();
-    const rows = valuesSpy.mock.calls.flatMap((c) => (Array.isArray(c[0]) ? c[0] : [c[0]])) as { permission?: string }[];
+    const rows = valuesSpy.mock.calls.flatMap((c) => (Array.isArray(c[0]) ? c[0] : [c[0]])) as {
+      permission?: string;
+    }[];
     expect(rows.some((r) => r.permission === "mail:templates")).toBe(true);
   });
 });

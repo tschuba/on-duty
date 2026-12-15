@@ -16,7 +16,12 @@ const { helpRoutes } = await import("../routes/help.js");
 const app = new Hono().route("/help", helpRoutes);
 
 describe("/help/cash Guard", () => {
-  it.each([[[], 403], [["members:read"], 403], [["cash:report"], 200], [["cash:manage"], 200]] as const)("%j → %i", async (p, status) => {
+  it.each([
+    [[], 403],
+    [["members:read"], 403],
+    [["cash:report"], 200],
+    [["cash:manage"], 200],
+  ] as const)("%j → %i", async (p, status) => {
     perms = new Set(p);
     expect((await app.request("/help/cash")).status).toBe(status);
   });

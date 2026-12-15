@@ -11,8 +11,11 @@ import { Resvg } from "@resvg/resvg-js";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const logo = readFileSync(join(root, "branding", "logo.svg"), "utf-8");
 // Logo paths in order: o n (blue) d u t y (red)
-const [o, n, d, u, t, y] = [...logo.matchAll(/<path fill="(#\w+)" d="([^"]+)"\/>/g)].map(([, fill, dd]) => `<path fill="${fill}" d="${dd}"/>`);
-const g = (tx, ty, s, ...paths) => `<g transform="translate(${tx} ${ty}) scale(${s})">${paths.join("")}</g>`;
+const [o, n, d, u, t, y] = [...logo.matchAll(/<path fill="(#\w+)" d="([^"]+)"\/>/g)].map(
+  ([, fill, dd]) => `<path fill="${fill}" d="${dd}"/>`,
+);
+const g = (tx, ty, s, ...paths) =>
+  `<g transform="translate(${tx} ${ty}) scale(${s})">${paths.join("")}</g>`;
 const svg = (size, rx, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="${rx}" fill="#fff"/>${body}</svg>\n`;
 
@@ -23,5 +26,8 @@ const apple = svg(1000, 0, g(254.5, -226.5, 0.5, o, n) + g(-454.5, 243.5, 0.5, d
 
 writeFileSync(join(root, "public", "favicon.svg"), favicon);
 writeFileSync(join(root, "branding", "apple-touch-icon.svg"), apple);
-writeFileSync(join(root, "public", "apple-touch-icon.png"), new Resvg(apple, { fitTo: { mode: "width", value: 180 } }).render().asPng());
+writeFileSync(
+  join(root, "public", "apple-touch-icon.png"),
+  new Resvg(apple, { fitTo: { mode: "width", value: 180 } }).render().asPng(),
+);
 console.log("  wrote favicon.svg, apple-touch-icon.svg, apple-touch-icon.png");

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const mockEnv = vi.hoisted(() => ({ CAP_API_ENDPOINT: undefined as string | undefined, CAP_SECRET: undefined as string | undefined }));
+const mockEnv = vi.hoisted(() => ({
+  CAP_API_ENDPOINT: undefined as string | undefined,
+  CAP_SECRET: undefined as string | undefined,
+}));
 vi.mock("../env.js", () => ({ env: mockEnv }));
 
 const { verifyCap } = await import("../lib/cap.js");
@@ -49,7 +52,11 @@ describe("verifyCap", () => {
 
 describe("CapWidget", () => {
   it("renders nothing when unconfigured and the inline script when configured", async () => {
-    vi.doMock("../lib/org-config.js", () => ({ loadOrgConfig: vi.fn(), privacyMode: vi.fn(), isImpressumComplete: vi.fn() }));
+    vi.doMock("../lib/org-config.js", () => ({
+      loadOrgConfig: vi.fn(),
+      privacyMode: vi.fn(),
+      isImpressumComplete: vi.fn(),
+    }));
     const { CapWidget } = await import("../components/public-form.js");
     mockEnv.CAP_API_ENDPOINT = undefined;
     expect(String(CapWidget({}))).toBe("");

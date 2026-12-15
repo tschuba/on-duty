@@ -3,13 +3,21 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { CashSettingsFields, CashSettingsForm } from "../components/cash-settings-form.js";
 
 const ID = "cs";
-const settings = (o: Partial<{ mode: "calendar" | "anniversary" | "custom"; cutoff: string; basis: "paid" | "booked" }> = {}) =>
-  ({ mode: "custom" as const, cutoff: "05-15", basis: "paid" as const, ...o });
+const settings = (
+  o: Partial<{
+    mode: "calendar" | "anniversary" | "custom";
+    cutoff: string;
+    basis: "paid" | "booked";
+  }> = {},
+) => ({ mode: "custom" as const, cutoff: "05-15", basis: "paid" as const, ...o });
 
 const added: Array<[EventTarget, string, any]> = [];
 for (const t of [document] as EventTarget[]) {
   const orig = t.addEventListener.bind(t);
-  t.addEventListener = ((n: string, l: any, o?: any) => { added.push([t, n, l]); orig(n, l, o); }) as any;
+  t.addEventListener = ((n: string, l: any, o?: any) => {
+    added.push([t, n, l]);
+    orig(n, l, o);
+  }) as any;
 }
 
 async function mount(s = settings(), editable = true) {
@@ -23,8 +31,10 @@ const result = () => document.querySelector<HTMLElement>(`[data-fs-for="${ID}"]`
 const summary = () => result().querySelector("[data-fs-summary]")!.textContent!;
 const hint = () => result().querySelector<HTMLElement>("[data-fs-hint]")!;
 const expand = () => result().querySelector<HTMLElement>("[data-fs-expand]")!;
-const day = (m: number, d: number) => document.querySelector<HTMLElement>(`.fs-day[data-m="${m}"][data-d="${d}"]`)!;
-const click = (el: Element, detail = 1) => el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }));
+const day = (m: number, d: number) =>
+  document.querySelector<HTMLElement>(`.fs-day[data-m="${m}"][data-d="${d}"]`)!;
+const click = (el: Element, detail = 1) =>
+  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }));
 const pick = (m: number, d: number, detail = 1) => {
   const input = day(m, d).querySelector<HTMLInputElement>("input")!;
   input.checked = true;
@@ -76,7 +86,8 @@ describe("Kalender: Beginn des Geschäftsjahres", () => {
   });
 
   it("markiert den letzten Tag und setzt Monatsmarken nur bei verschiedenen Monaten", () => {
-    const tag = (m: number) => document.querySelector(`[data-month="${m}"] [data-tag]`)!.textContent;
+    const tag = (m: number) =>
+      document.querySelector(`[data-month="${m}"] [data-tag]`)!.textContent;
     // 16. Mai bis 15. Mai: Start und Ende im selben Monat, keine Marke
     expect(day(5, 15).className).toContain("ring-primary");
     expect(tag(5)).toBe("");
@@ -118,7 +129,9 @@ describe("Kalender: schmale Ansicht (Monatsblatt)", () => {
   it("wählt einen Tag im Blatt, klappt zu und springt zurück zur Auswahl", () => {
     click(sheet().querySelector("[data-nav='1']")!);
     click(sheet().querySelector("[data-day='10']")!);
-    expect(root().querySelector<HTMLInputElement>("input[name=start]:checked")!.value).toBe("06-10");
+    expect(root().querySelector<HTMLInputElement>("input[name=start]:checked")!.value).toBe(
+      "06-10",
+    );
     expect(root().hasAttribute("data-collapsed")).toBe(true);
   });
 
@@ -143,13 +156,22 @@ describe("Einstellungsformular", () => {
 
   it("zeigt Speichern und den Hinweis zum laufenden Jahr, wenn bearbeitbar", () => {
     const year = { label: "2026", startDate: "2026-05-16", endDate: "2027-05-15", basis: "paid" };
-    const html = String(<CashSettingsForm settings={settings({ mode: "calendar", cutoff: "" })} year={year} next="2027" back="/cash" />);
+    const html = String(
+      <CashSettingsForm
+        settings={settings({ mode: "calendar", cutoff: "" })}
+        year={year}
+        next="2027"
+        back="/cash"
+      />,
+    );
     expect(html).toContain("Speichern");
     expect(html).toContain("2026");
   });
 
   it("nennt beim Jubiläums-Stichtag das eingefrorene Datum", () => {
-    const html = String(<CashSettingsFields settings={settings({ mode: "anniversary", cutoff: "03-31" })} id="x" />);
+    const html = String(
+      <CashSettingsFields settings={settings({ mode: "anniversary", cutoff: "03-31" })} id="x" />,
+    );
     expect(html).toContain("31. März");
   });
 });

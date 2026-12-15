@@ -14,6 +14,7 @@ describe("parseSessionLifetime", () => {
   });
   it("falls back to 7 days for invalid or empty input", () => {
     const week = 7 * 86400;
-    for (const v of ["", "  ", "abc", "7x", "d7", "1.5h", "-2h", "7 d"]) expect(parseSessionLifetime(v)).toBe(week);
+    for (const v of ["", "  ", "abc", "7x", "d7", "1.5h", "-2h", "7 d"])
+      expect(parseSessionLifetime(v)).toBe(week);
   });
 });

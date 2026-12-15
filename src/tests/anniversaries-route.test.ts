@@ -27,7 +27,12 @@ vi.mock("../db/index.js", () => ({
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
-    c.set("user", { id: "u1", permissions: new Set(["members:read"]), disabled: false, memberScope });
+    c.set("user", {
+      id: "u1",
+      permissions: new Set(["members:read"]),
+      disabled: false,
+      memberScope,
+    });
     await next();
   },
 }));
@@ -62,7 +67,15 @@ function makeMemberRow(overrides: Record<string, unknown> = {}) {
       gender: "female",
     },
     assignments: [
-      { id: "a1", memberId: "m1", memberRoleId: "r1", from: "2010-01-01", to: null, autoClosed: false, role: { id: "r1", title: "Aktiv", grantsActiveStatus: true, isProtected: false } },
+      {
+        id: "a1",
+        memberId: "m1",
+        memberRoleId: "r1",
+        from: "2010-01-01",
+        to: null,
+        autoClosed: false,
+        role: { id: "r1", title: "Aktiv", grantsActiveStatus: true, isProtected: false },
+      },
     ],
     ...overrides,
   };
@@ -80,7 +93,9 @@ describe("GET /anniversaries", () => {
 describe("GET /anniversaries range persistence", () => {
   it("keeps range/rel/dir on preset links and the filter popup form", async () => {
     findManyResult = [makeMemberRow()];
-    const html = (await (await anniversaryRoutes.request("/?range=rel&rel=P6M&dir=future")).text()).replace(/&amp;/g, "&");
+    const html = (
+      await (await anniversaryRoutes.request("/?range=rel&rel=P6M&dir=future")).text()
+    ).replace(/&amp;/g, "&");
     expect(html).toMatch(/<input type="hidden" name="range" value="rel"(?![^>]*disabled)/);
     expect(html).toContain("'range','rel','dir','ref','yr','start','end'");
   });
@@ -127,8 +142,12 @@ describe("GET /anniversaries/export", () => {
 
 describe("export button vs. kind filter", () => {
   it("is disabled when the kind filter hides all events", async () => {
-    findManyResult = [makeMemberRow({ person: { ...makeMemberRow().person, birthDate: "1985-06-15" } })];
-    const html = await (await anniversaryRoutes.request("/?range=abs&start=2025-06-01&end=2025-06-30&filter=service")).text();
+    findManyResult = [
+      makeMemberRow({ person: { ...makeMemberRow().person, birthDate: "1985-06-15" } }),
+    ];
+    const html = await (
+      await anniversaryRoutes.request("/?range=abs&start=2025-06-01&end=2025-06-30&filter=service")
+    ).text();
     expect(html).toMatch(/title="Keine Einträge zum Exportieren"[\s\S]*?disabled/);
   });
 });
@@ -175,7 +194,10 @@ describe("GET /anniversaries filters", () => {
 
   it("counts the active filter sections in the navbar dialog", async () => {
     setup();
-    const count = async (q: string) => (await (await anniversaryRoutes.request(`/?${q}`)).text()).match(/data-page-filter[^>]*data-count="(\d+)"/)![1];
+    const count = async (q: string) =>
+      (await (await anniversaryRoutes.request(`/?${q}`)).text()).match(
+        /data-page-filter[^>]*data-count="(\d+)"/,
+      )![1];
     expect(await count("")).toBe("0");
     expect(await count("mod=10")).toBe("1");
     expect(await count("filter=birthdays&mod=10&gte=66")).toBe("3");
@@ -183,7 +205,10 @@ describe("GET /anniversaries filters", () => {
 
   it("merges identical service and membership rows", async () => {
     findManyResult = [makeMemberRow()];
-    ayFixture = [{ kind: "service", year: 15, title: null }, { kind: "membership", year: 15, title: null }];
+    ayFixture = [
+      { kind: "service", year: 15, title: null },
+      { kind: "membership", year: 15, title: null },
+    ];
     const html = await get("all");
     expect(html).toContain("Dienst + Mitgliedschaft");
   });
@@ -193,7 +218,9 @@ describe("GET /anniversaries month rows", () => {
   it("renders one tbody with a sticky month-row per month", async () => {
     findManyResult = [makeMemberRow({ firstEntryDate: "2000-01-01" })];
     ayFixture = [{ kind: "service", year: 25, title: "Dienst25" }];
-    const html = await (await anniversaryRoutes.request("/?start=2025-01-01&end=2025-12-31")).text();
+    const html = await (
+      await anniversaryRoutes.request("/?start=2025-01-01&end=2025-12-31")
+    ).text();
     const bodies = html.match(/<tbody>/g)?.length ?? 0;
     const rows = html.match(/class="month-row"/g)?.length ?? 0;
     expect(rows).toBeGreaterThan(0);
@@ -221,7 +248,9 @@ describe("mod filter with multiple values", () => {
     setup();
     const res = await anniversaryRoutes.request(`/export?${query}`);
     const wb = XLSX.read(Buffer.from(await res.arrayBuffer()));
-    const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 }).slice(1);
+    const rows = XLSX.utils
+      .sheet_to_json<any[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 })
+      .slice(1);
     expect(rows.map((r) => r[7]).filter(Boolean)).toEqual(["T5", "T10"]); // birthdays have no title
   });
 });
@@ -232,25 +261,41 @@ describe("status badge", () => {
     makeMemberRow({
       firstEntryDate: "2000-01-01",
       person: { ...makeMemberRow().person, birthDate: "1940-05-01" },
-      assignments: [{ id: "a1", memberId: "m1", memberRoleId: "r1", from: "2000-01-01", to: null, autoClosed: false, role: { id: "r1", title: "R", grantsActiveStatus, isProtected: false } }],
+      assignments: [
+        {
+          id: "a1",
+          memberId: "m1",
+          memberRoleId: "r1",
+          from: "2000-01-01",
+          to: null,
+          autoClosed: false,
+          role: { id: "r1", title: "R", grantsActiveStatus, isProtected: false },
+        },
+      ],
     });
   const q = "start=2025-01-01&end=2025-12-31&filter=membership"; // Mitgliedsjubiläum: Eintritt 2010 + 15 = 2025, für jeden Status
-  const fixture = () => { ayFixture = [{ kind: "membership", year: 15, title: "Mitglied15" }]; };
+  const fixture = () => {
+    ayFixture = [{ kind: "membership", year: 15, title: "Mitglied15" }];
+  };
 
   it("passive member gets the shared badge-neutral badge", async () => {
-    findManyResult = [old(true)]; fixture();
+    findManyResult = [old(true)];
+    fixture();
     const html = await (await anniversaryRoutes.request(`/?${q}`)).text();
     expect(html).toContain("badge badge-sm badge-neutral");
     expect(html).toContain("Passiv");
   });
 
   it("supporting member gets no status badge in the list but a label in the export", async () => {
-    findManyResult = [old(false)]; fixture();
+    findManyResult = [old(false)];
+    fixture();
     const html = await (await anniversaryRoutes.request(`/?${q}`)).text();
     expect(html).not.toContain("Fördernd");
     const res = await anniversaryRoutes.request(`/export?${q}`);
     const wb = XLSX.read(Buffer.from(await res.arrayBuffer()));
-    const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 }).slice(1);
+    const rows = XLSX.utils
+      .sheet_to_json<any[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 })
+      .slice(1);
     expect(rows[0][4]).toBe("Fördernd");
   });
 });

@@ -27,7 +27,11 @@ vi.mock("../db/index.js", () => ({
         },
       }),
     }),
-    delete: () => ({ where: async () => { deletes.push(1); } }),
+    delete: () => ({
+      where: async () => {
+        deletes.push(1);
+      },
+    }),
   },
 }));
 let perms = new Set(["donations:issue-receipts"]);
@@ -43,18 +47,34 @@ vi.mock("../middleware/auth.js", () => ({
 const { donationRoutes } = await import("../routes/donations.js");
 const { writeReceiptFile, readReceiptFile } = await import("../lib/receipt-files.js");
 
-function upload(bytes: Buffer | null, opts: { origin?: string | null; name?: string; id?: string } = {}) {
+function upload(
+  bytes: Buffer | null,
+  opts: { origin?: string | null; name?: string; id?: string } = {},
+) {
   const fd = new FormData();
-  if (bytes) fd.append("file", new File([new Uint8Array(bytes)], opts.name ?? "x.pdf", { type: "text/plain" }));
+  if (bytes)
+    fd.append(
+      "file",
+      new File([new Uint8Array(bytes)], opts.name ?? "x.pdf", { type: "text/plain" }),
+    );
   const headers: Record<string, string> = {};
   if (opts.origin !== null) headers.Origin = opts.origin ?? ORIGIN;
-  return donationRoutes.request(`/${opts.id ?? ID}/receipt-file`, { method: "POST", body: fd, headers });
+  return donationRoutes.request(`/${opts.id ?? ID}/receipt-file`, {
+    method: "POST",
+    body: fd,
+    headers,
+  });
 }
 const flashOf = (res: Response) => decodeURIComponent(res.headers.get("set-cookie") ?? "");
 
 beforeEach(() => {
   process.env.UPLOAD_PATH = mkdtempSync(join(tmpdir(), "uploads-"));
-  donation = { id: ID, donorId: "d1", date: "2026-03-01", donor: { person: { firstName: "Anna", lastName: "Bauer" } } };
+  donation = {
+    id: ID,
+    donorId: "d1",
+    date: "2026-03-01",
+    donor: { person: { firstName: "Anna", lastName: "Bauer" } },
+  };
   metaRows = [];
   insertFails = false;
   inserts.length = 0;
@@ -63,19 +83,39 @@ beforeEach(() => {
 });
 
 describe("POST /:id/receipt-file", () => {
-  it.each([["pdf", PDF, "application/pdf"], ["png", PNG, "image/png"]])("stores a valid %s by magic bytes", async (_n, bytes, type) => {
+  it.each([
+    ["pdf", PDF, "application/pdf"],
+    ["png", PNG, "image/png"],
+  ])("stores a valid %s by magic bytes", async (_n, bytes, type) => {
     const res = await upload(bytes, { name: "evil.exe" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`/donations/${ID}/edit`);
-    expect(inserts[0]).toMatchObject({ donationId: ID, contentType: type, size: bytes.length, uploadedBy: "u1" });
+    expect(inserts[0]).toMatchObject({
+      donationId: ID,
+      contentType: type,
+      size: bytes.length,
+      uploadedBy: "u1",
+    });
     expect(await readReceiptFile(ID)).toEqual(bytes);
   });
 
   it("keeps ?returnTo on the redirect to the edit page (ignores foreign targets)", async () => {
-    const fd = () => { const f = new FormData(); f.append("file", new File([new Uint8Array(PDF)], "x.pdf")); return f; };
-    const ok = await donationRoutes.request(`/${ID}/receipt-file?returnTo=%2Fdonations%3Fpage%3D2`, { method: "POST", body: fd(), headers: { Origin: ORIGIN } });
-    expect(ok.headers.get("location")).toBe(`/donations/${ID}/edit?returnTo=%2Fdonations%3Fpage%3D2`);
-    const bad = await donationRoutes.request(`/${ID}/receipt-file?returnTo=https%3A%2F%2Fevil.example`, { method: "POST", body: fd(), headers: { Origin: ORIGIN } });
+    const fd = () => {
+      const f = new FormData();
+      f.append("file", new File([new Uint8Array(PDF)], "x.pdf"));
+      return f;
+    };
+    const ok = await donationRoutes.request(
+      `/${ID}/receipt-file?returnTo=%2Fdonations%3Fpage%3D2`,
+      { method: "POST", body: fd(), headers: { Origin: ORIGIN } },
+    );
+    expect(ok.headers.get("location")).toBe(
+      `/donations/${ID}/edit?returnTo=%2Fdonations%3Fpage%3D2`,
+    );
+    const bad = await donationRoutes.request(
+      `/${ID}/receipt-file?returnTo=https%3A%2F%2Fevil.example`,
+      { method: "POST", body: fd(), headers: { Origin: ORIGIN } },
+    );
     expect(bad.headers.get("location")).toBe(`/donations/${ID}/edit`);
   });
 
@@ -132,7 +172,9 @@ describe("GET /:id/receipt-file", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("content-disposition")).toMatch(/^inline; filename="Zuwendungsbestaetigung_Bauer_Anna_2026-03-01_.*\.pdf"$/);
+    expect(res.headers.get("content-disposition")).toMatch(
+      /^inline; filename="Zuwendungsbestaetigung_Bauer_Anna_2026-03-01_.*\.pdf"$/,
+    );
     expect(Buffer.from(await res.arrayBuffer())).toEqual(PDF);
   });
 
@@ -148,7 +190,12 @@ describe("GET /:id/receipt-file", () => {
 });
 
 describe("POST /:id/receipt-file/delete", () => {
-  const del = (origin = ORIGIN) => donationRoutes.request(`/${ID}/receipt-file/delete`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: "" });
+  const del = (origin = ORIGIN) =>
+    donationRoutes.request(`/${ID}/receipt-file/delete`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" },
+      body: "",
+    });
 
   it("removes row and file", async () => {
     await writeReceiptFile(ID, PDF);

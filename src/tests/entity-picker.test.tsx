@@ -7,17 +7,28 @@ function mount() {
   document.querySelectorAll("script").forEach((s) => new Function(s.textContent!)());
   const input = document.querySelector<HTMLInputElement>(".picker-input")!;
   const ul = document.querySelector<HTMLElement>(".picker-list")!;
-  ul.innerHTML = String(<PickerOptions options={[{ id: "1", name: "Anna" }, { id: "2", name: "Bob", sub: "Ort" }]} />);
+  ul.innerHTML = String(
+    <PickerOptions
+      options={[
+        { id: "1", name: "Anna" },
+        { id: "2", name: "Bob", sub: "Ort" },
+      ]}
+    />,
+  );
   ul.hidden = false;
-  [...ul.children].forEach((o, n) => { o.id = `o${n}`; });
+  [...ul.children].forEach((o, n) => {
+    o.id = `o${n}`;
+  });
   return { input, ul, hidden: document.getElementById("pid") as HTMLInputElement };
 }
-const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+const key = (el: Element, k: string) =>
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
 
 describe("EntityPicker", () => {
   it("arrow + Enter selects, × clears", () => {
     const { input, hidden } = mount();
-    key(input, "ArrowDown"); key(input, "ArrowDown");
+    key(input, "ArrowDown");
+    key(input, "ArrowDown");
     expect(input.getAttribute("aria-activedescendant")).toBe("o1");
     key(input, "Enter");
     expect(hidden.value).toBe("2");
@@ -34,6 +45,8 @@ describe("EntityPicker", () => {
     expect(ul.hidden).toBe(true);
   });
   it("escapes names in markup", () => {
-    expect(String(<PickerOptions options={[{ id: "1", name: "<b>x</b>" }]} />)).not.toContain("<b>x");
+    expect(String(<PickerOptions options={[{ id: "1", name: "<b>x</b>" }]} />)).not.toContain(
+      "<b>x",
+    );
   });
 });

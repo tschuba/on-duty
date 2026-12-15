@@ -17,7 +17,13 @@ let openDonationsFixture: any[] = [];
 vi.mock("../db/index.js", () => ({
   db: {
     select: vi.fn(() => ({
-      from: vi.fn((table: any) => (table === applications ? chainOf(openApplicationsFixture) : table === donations ? chainOf(openDonationsFixture) : chainOf([]))),
+      from: vi.fn((table: any) =>
+        table === applications
+          ? chainOf(openApplicationsFixture)
+          : table === donations
+            ? chainOf(openDonationsFixture)
+            : chainOf([]),
+      ),
     })),
   },
 }));
@@ -44,7 +50,8 @@ describe("favicons", () => {
     const html = await (await app.request("/")).text();
     expect(html).toContain('<link rel="icon" href="/favicon.svg"');
     expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png"');
-    for (const f of ["favicon.svg", "apple-touch-icon.png"]) expect(existsSync(`public/${f}`)).toBe(true);
+    for (const f of ["favicon.svg", "apple-touch-icon.png"])
+      expect(existsSync(`public/${f}`)).toBe(true);
   });
 });
 
@@ -76,16 +83,30 @@ describe("pwa", () => {
 describe("user menu", () => {
   it("links to /account", async () => {
     const app = new Hono();
-    app.get("/", (c) => c.html(<Layout user={userWith("members:read")} path="/">x</Layout>));
+    app.get("/", (c) =>
+      c.html(
+        <Layout user={userWith("members:read")} path="/">
+          x
+        </Layout>,
+      ),
+    );
     expect(await (await app.request("/")).text()).toContain('href="/account"');
   });
 });
 
 describe("title", () => {
-  beforeEach(async () => { (await import("../env.js")).env.ORG_NAME = "FF Altenhammer"; });
+  beforeEach(async () => {
+    (await import("../env.js")).env.ORG_NAME = "FF Altenhammer";
+  });
   const render = async (user?: any) => {
     const app = new Hono();
-    app.get("/", (c) => c.html(<Layout title="Antrag" user={user}>x</Layout>));
+    app.get("/", (c) =>
+      c.html(
+        <Layout title="Antrag" user={user}>
+          x
+        </Layout>,
+      ),
+    );
     return (await (await app.request("/")).text()).match(/<title>(.*?)<\/title>/)![1];
   };
 
@@ -95,7 +116,9 @@ describe("title", () => {
     expect(await render(userWith())).toBe("Antrag · on-duty");
     const app = new Hono();
     app.get("/", (c) => c.html(<Layout>x</Layout>));
-    expect(await (await app.request("/")).text()).toMatch(/text-lg mr-4"[^>]*>\s*FF Altenhammer\s*<\/a>/);
+    expect(await (await app.request("/")).text()).toMatch(
+      /text-lg mr-4"[^>]*>\s*FF Altenhammer\s*<\/a>/,
+    );
   });
 
   it("falls back to on-duty when no org name is available", async () => {
@@ -107,7 +130,9 @@ describe("title", () => {
   it("falls back to env.ORG_NAME when loading the org config throws", async () => {
     const { env } = await import("../env.js");
     const { db } = await import("../db/index.js");
-    vi.mocked(db.select).mockImplementationOnce(() => { throw new Error("db down"); });
+    vi.mocked(db.select).mockImplementationOnce(() => {
+      throw new Error("db down");
+    });
     expect(await render()).toBe(`Antrag · ${env.ORG_NAME}`);
   });
 });

@@ -11,42 +11,126 @@ const updates: any[] = [];
 const sendChangeMails = vi.fn();
 let targets: any = { mode: "all", recipients: [] };
 let recipients: any[] = [];
-const sendable = (n: number, id = "m") => Array.from({ length: n }, (_, i) => ({ memberId: `${id}${i}`, personId: `p${id}${i}`, firstName: "F", lastName: `L${i}`, email: "a@x.de", state: "send" }));
+const sendable = (n: number, id = "m") =>
+  Array.from({ length: n }, (_, i) => ({
+    memberId: `${id}${i}`,
+    personId: `p${id}${i}`,
+    firstName: "F",
+    lastName: `L${i}`,
+    email: "a@x.de",
+    state: "send",
+  }));
 
-vi.mock("../lib/settings.js", () => ({ getSettings: async () => ({ eventsPublicEnabled: "true" }), setSetting: vi.fn() }));
+vi.mock("../lib/settings.js", () => ({
+  getSettings: async () => ({ eventsPublicEnabled: "true" }),
+  setSetting: vi.fn(),
+}));
 vi.mock("../lib/mail.js", () => ({ isSmtpConfigured: () => smtp }));
 vi.mock("../lib/event-mail.js", async (orig) => ({
   ...(await orig<typeof import("../lib/event-mail.js")>()),
   eventMailRecipients: async () => recipients,
   mailRecipientsFor: async (ids: string[]) => recipients.filter((r) => ids.includes(r.memberId)),
   createdTargets: async () => targets,
-  eventDelivery: async () => [{ memberId: "m", firstName: "F", lastName: "L", delivery: "pending" }],
+  eventDelivery: async () => [
+    { memberId: "m", firstName: "F", lastName: "L", delivery: "pending" },
+  ],
   startEventMails: vi.fn(async () => true),
   sendChangeMails: (...a: unknown[]) => sendChangeMails(...a),
 }));
-const chain = (r: any[] = []): any => { const c: any = { from: () => c, innerJoin: () => c, where: () => c, orderBy: () => Promise.resolve(r), then: (f: any) => Promise.resolve(r).then(f) }; return c; };
+const chain = (r: any[] = []): any => {
+  const c: any = {
+    from: () => c,
+    innerJoin: () => c,
+    where: () => c,
+    orderBy: () => Promise.resolve(r),
+    then: (f: any) => Promise.resolve(r).then(f),
+  };
+  return c;
+};
 vi.mock("../db/index.js", () => {
-  const upd = { set: (v: any) => { updates.push(v); const w: any = { where: () => Object.assign(Promise.resolve(undefined), { returning: () => Promise.resolve([found]) }) }; return w; } };
-  const tx = { insert: () => ({ values: () => Promise.resolve() }), update: () => upd, delete: () => ({ where: () => Promise.resolve() }), select: () => chain() };
-  return { db: { query: { events: { findFirst: () => Promise.resolve(found) } }, select: () => chain(), update: () => upd, transaction: async (cb: any) => cb(tx) } };
+  const upd = {
+    set: (v: any) => {
+      updates.push(v);
+      const w: any = {
+        where: () =>
+          Object.assign(Promise.resolve(undefined), { returning: () => Promise.resolve([found]) }),
+      };
+      return w;
+    },
+  };
+  const tx = {
+    insert: () => ({ values: () => Promise.resolve() }),
+    update: () => upd,
+    delete: () => ({ where: () => Promise.resolve() }),
+    select: () => chain(),
+  };
+  return {
+    db: {
+      query: { events: { findFirst: () => Promise.resolve(found) } },
+      select: () => chain(),
+      update: () => upd,
+      transaction: async (cb: any) => cb(tx),
+    },
+  };
 });
 vi.mock("../middleware/auth.js", async () => ({
   ...(await vi.importActual<any>("../middleware/auth.js")),
-  requireAuth: () => async (c: any, next: any) => { c.set("user", { id: "u1", permissions: new Set(["events:manage"]), roleIds: new Set() }); await next(); },
+  requireAuth: () => async (c: any, next: any) => {
+    c.set("user", { id: "u1", permissions: new Set(["events:manage"]), roleIds: new Set() });
+    await next();
+  },
 }));
 
 const { eventRoutes } = await import("../routes/events.js");
 
-const future = (h: number) => new Date(Math.floor((Date.now() + 864e5 * 30 + h * 36e5) / 6e4) * 6e4);
+const future = (h: number) =>
+  new Date(Math.floor((Date.now() + 864e5 * 30 + h * 36e5) / 6e4) * 6e4);
 const ev = (o: Record<string, unknown> = {}) => ({
-  id: "e1", title: "Übung", location: "Halle", description: null, allDay: false, startsAt: future(0), endsAt: future(2), visibility: "loggedIn",
-  rsvpEnabled: false, rsvpDeadline: null, maxParticipants: null, cancelledAt: null, latitude: null, longitude: null, tags: [], invitees: [], ...o,
+  id: "e1",
+  title: "Übung",
+  location: "Halle",
+  description: null,
+  allDay: false,
+  startsAt: future(0),
+  endsAt: future(2),
+  visibility: "loggedIn",
+  rsvpEnabled: false,
+  rsvpDeadline: null,
+  maxParticipants: null,
+  cancelledAt: null,
+  latitude: null,
+  longitude: null,
+  tags: [],
+  invitees: [],
+  ...o,
 });
-const localInput = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" }).format(d).replace(" ", "T");
-const form = (e: any, o: Record<string, string> = {}) => ({ title: e.title, location: e.location ?? "", startsAt: localInput(e.startsAt), endsAt: localInput(e.endsAt), visibility: e.visibility, ...o });
-const edit = (e: any, o: Record<string, string> = {}) => eventRoutes.request("/e1/edit", { method: "POST", body: formBody(form(e, o)) });
+const localInput = (d: Date) =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Berlin",
+    dateStyle: "short",
+    timeStyle: "short",
+  })
+    .format(d)
+    .replace(" ", "T");
+const form = (e: any, o: Record<string, string> = {}) => ({
+  title: e.title,
+  location: e.location ?? "",
+  startsAt: localInput(e.startsAt),
+  endsAt: localInput(e.endsAt),
+  visibility: e.visibility,
+  ...o,
+});
+const edit = (e: any, o: Record<string, string> = {}) =>
+  eventRoutes.request("/e1/edit", { method: "POST", body: formBody(form(e, o)) });
 
-beforeEach(() => { smtp = true; updates.length = 0; sendChangeMails.mockClear(); recipients = sendable(2); targets = { mode: "all", recipients: [] }; found = ev(); });
+beforeEach(() => {
+  smtp = true;
+  updates.length = 0;
+  sendChangeMails.mockClear();
+  recipients = sendable(2);
+  targets = { mode: "all", recipients: [] };
+  found = ev();
+});
 
 describe("POST /events/:id/edit mail question", () => {
   it("asks before saving when the location changed, showing old → new", async () => {
@@ -60,7 +144,9 @@ describe("POST /events/:id/edit mail question", () => {
   });
   it("asks when the end time or the RSVP deadline changed", async () => {
     expect(await (await edit(found, { endsAt: localInput(future(5)) })).text()).toContain("Zeit:");
-    expect(await (await edit(found, { rsvpEnabled: "on", rsvpDeadline: localInput(future(-1)) })).text()).toContain("Anmeldefrist:");
+    expect(
+      await (await edit(found, { rsvpEnabled: "on", rsvpDeadline: localInput(future(-1)) })).text(),
+    ).toContain("Anmeldefrist:");
   });
   it("never asks for title/description changes", async () => {
     const res = await edit(found, { title: "Neu", description: "x" });
@@ -70,7 +156,10 @@ describe("POST /events/:id/edit mail question", () => {
   });
   it("saves and sends after notify=send, only saves after notify=skip", async () => {
     expect((await edit(found, { location: "G", notify: "send" })).status).toBe(302);
-    expect(sendChangeMails).toHaveBeenCalledWith(found, { changes: [expect.stringContaining("Halle → G")], added: [] });
+    expect(sendChangeMails).toHaveBeenCalledWith(found, {
+      changes: [expect.stringContaining("Halle → G")],
+      added: [],
+    });
     sendChangeMails.mockClear();
     expect((await edit(found, { location: "G", notify: "skip" })).status).toBe(302);
     expect(updates).toHaveLength(2);
@@ -79,10 +168,18 @@ describe("POST /events/:id/edit mail question", () => {
   it("offers 'new invitee' mails only for members newly added", async () => {
     found = ev({ visibility: "members", invitees: [{ memberId: "m0" }] });
     recipients = sendable(2);
-    const body = await (await eventRoutes.request("/e1/edit", { method: "POST", body: formBody({ ...form(found), memberIds: ["m0", "m1"] } as any) })).text();
+    const body = await (
+      await eventRoutes.request("/e1/edit", {
+        method: "POST",
+        body: formBody({ ...form(found), memberIds: ["m0", "m1"] } as any),
+      })
+    ).text();
     expect(body).toContain("Neu eingeladen");
     expect(body).not.toContain("Termin geändert");
-    await eventRoutes.request("/e1/edit", { method: "POST", body: formBody({ ...form(found), memberIds: ["m0", "m1"], notify: "send" } as any) });
+    await eventRoutes.request("/e1/edit", {
+      method: "POST",
+      body: formBody({ ...form(found), memberIds: ["m0", "m1"], notify: "send" } as any),
+    });
     expect(sendChangeMails).toHaveBeenCalledWith(found, { changes: [], added: ["m1"] });
   });
   it("never asks for a cancelled or already finished event", async () => {
@@ -106,7 +203,10 @@ describe("POST /events/:id/cancel|uncancel", () => {
     await eventRoutes.request("/e1/cancel", { method: "POST", body: formBody({ notify: "send" }) });
     expect(sendChangeMails).toHaveBeenCalledWith(found, { cancel: "cancelled" });
     sendChangeMails.mockClear();
-    await eventRoutes.request("/e1/uncancel", { method: "POST", body: formBody({ notify: "send" }) });
+    await eventRoutes.request("/e1/uncancel", {
+      method: "POST",
+      body: formBody({ notify: "send" }),
+    });
     expect(sendChangeMails).toHaveBeenCalledWith(found, { cancel: "uncancelled" });
     sendChangeMails.mockClear();
     await eventRoutes.request("/e1/cancel", { method: "POST", body: formBody({ notify: "skip" }) });

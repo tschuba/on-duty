@@ -27,7 +27,12 @@ beforeEach(() => {
   session = { user: { id: "u1" } };
   dir = mkdtempSync(join(tmpdir(), "tiles-"));
   process.env.TILE_CACHE_DIR = dir;
-  fetchMock = vi.fn(async () => new Response(PNG, { headers: { "content-type": "image/png", "cache-control": "max-age=3600", etag: '"a"' } }));
+  fetchMock = vi.fn(
+    async () =>
+      new Response(PNG, {
+        headers: { "content-type": "image/png", "cache-control": "max-age=3600", etag: '"a"' },
+      }),
+  );
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
@@ -42,7 +47,15 @@ describe("tile proxy", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it.each(["/20/0/0.png", "/3/8/0.png", "/3/0/8.png", "/3/-1/0.png", "/3/a/0.png", "/3/1.5/0.png", "/3/0/0.jpg"])("rejects %s", async (p) => {
+  it.each([
+    "/20/0/0.png",
+    "/3/8/0.png",
+    "/3/0/8.png",
+    "/3/-1/0.png",
+    "/3/a/0.png",
+    "/3/1.5/0.png",
+    "/3/0/0.jpg",
+  ])("rejects %s", async (p) => {
     expect((await get(p)).status).toBeGreaterThanOrEqual(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -53,11 +66,15 @@ describe("tile proxy", () => {
     expect(r1.status).toBe(200);
     expect(r1.headers.get("content-type")).toBe("image/png");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toMatch(/^https:\/\/tile\.openstreetmap\.org\/3\/\d\/\d\.png$/);
+    expect(fetchMock.mock.calls[0][0]).toMatch(
+      /^https:\/\/tile\.openstreetmap\.org\/3\/\d\/\d\.png$/,
+    );
     const r2 = await get(p);
     expect(r2.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(Number(/max-age=(\d+)/.exec(r2.headers.get("cache-control")!)![1])).toBeGreaterThan(3000);
+    expect(Number(/max-age=(\d+)/.exec(r2.headers.get("cache-control")!)![1])).toBeGreaterThan(
+      3000,
+    );
   });
 
   it("upstream error → 502 and not cached", async () => {
@@ -69,7 +86,9 @@ describe("tile proxy", () => {
   });
 
   it("non-PNG body → 502", async () => {
-    fetchMock.mockResolvedValueOnce(new Response("<html>", { headers: { "content-type": "image/png" } }));
+    fetchMock.mockResolvedValueOnce(
+      new Response("<html>", { headers: { "content-type": "image/png" } }),
+    );
     expect((await get(tile())).status).toBe(502);
   });
 

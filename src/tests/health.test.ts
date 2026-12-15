@@ -5,10 +5,15 @@ vi.mock("../db/index.js", () => ({ db: { execute: (q: unknown) => execute(q) } }
 const { healthRoutes, withTimeout } = await import("../routes/health.js");
 
 const app = new (await import("hono")).Hono();
-app.use("*", async (c, next) => { (c as unknown as { set(k: string, v: unknown): void }).set("log", { error: vi.fn() }); await next(); });
+app.use("*", async (c, next) => {
+  (c as unknown as { set(k: string, v: unknown): void }).set("log", { error: vi.fn() });
+  await next();
+});
 app.route("/", healthRoutes);
 
-beforeEach(() => { execute.mockReset(); });
+beforeEach(() => {
+  execute.mockReset();
+});
 
 describe("GET /health", () => {
   it("answers ok when the database responds", async () => {
@@ -33,7 +38,8 @@ describe("GET /health", () => {
 });
 
 describe("withTimeout", () => {
-  it("passes the value through", async () => expect(await withTimeout(Promise.resolve(7), 50)).toBe(7));
+  it("passes the value through", async () =>
+    expect(await withTimeout(Promise.resolve(7), 50)).toBe(7));
   it("rejects after the limit", async () => {
     await expect(withTimeout(new Promise(() => {}), 10)).rejects.toThrow("timed out after 10 ms");
   });
