@@ -1645,11 +1645,16 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                 value={n}
                 tone={k === "expired" ? "text-error" : "text-warning"}
                 selected={sel}
-                href={buildListUrl("/members", cur, {
-                  status: sel ? undefined : [k],
-                  page: 1,
-                })}
-                link="filter"
+                // Wie in /members: nur klickbar, wenn die Kachel etwas zählt; die gewählte Kachel hebt den Filter auf.
+                {...(sel || n > 0
+                  ? {
+                      href: buildListUrl("/members", cur, {
+                        status: sel ? undefined : [k],
+                        page: 1,
+                      }),
+                      link: "filter" as const,
+                    }
+                  : {})}
               />
             );
           })}

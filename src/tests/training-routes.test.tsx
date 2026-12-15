@@ -373,10 +373,25 @@ describe("GET /training", () => {
   });
 
   describe("stat tiles", () => {
-    const tiles = async (qs: string) => {
-      selectResults = [[]];
+    const expiredRow = {
+      r: {
+        id: "x",
+        memberId: "m1",
+        title: "Atemschutz",
+        completedAt: "2000-01-01",
+        expiresAt: "2001-01-01",
+        organizer: null,
+      },
+      firstName: "Max",
+      lastName: "Muster",
+      exitDate: null,
+    };
+    const tiles = async (qs: string, rows: (typeof expiredRow)[] = []) => {
+      selectResults = [rows];
       const html = await (await listApp.request(`/training${qs}`)).text();
-      const grid = html.slice(html.indexOf('id="training-stats"'));
+      // Nur das Statistik-Raster, nicht Liste und Pager danach.
+      const start = html.indexOf('id="training-stats"');
+      const grid = html.slice(start, html.indexOf("data-page-search", start));
       const tile = (status: string) =>
         grid.match(new RegExp(`<a href="([^"]*status=${status}[^"]*)"`))?.[1];
       return {
@@ -387,19 +402,28 @@ describe("GET /training", () => {
       };
     };
 
-    it("both tiles stay clickable filters at value 0 (style guide)", async () => {
+    // Wie /members: nur klickbar, wenn die Kachel etwas zählt.
+    it("tiles at value 0 are not filters", async () => {
       const r = await tiles("");
-      expect(r.expired).toBeDefined();
-      expect(r.soon).toBeDefined();
+      expect(r.expired).toBeUndefined();
+      expect(r.soon).toBeUndefined();
+      expect(r.anchors).toHaveLength(0);
     });
 
-    it("the selected tile lifts the filter instead of setting it again", async () => {
+    it("a tile that counts something is a filter, the other one stays plain", async () => {
+      const r = await tiles("", [expiredRow]);
+      expect(r.expired).toBeDefined();
+      expect(r.soon).toBeUndefined();
+    });
+
+    it("the selected tile stays clickable at value 0 and lifts the filter", async () => {
       const r = await tiles("?status=expired");
+      expect(r.anchors).toHaveLength(1);
       expect(r.grid).toContain('aria-current="true"');
-      // Die gewählte Kachel verlinkt ohne Status, die andere setzt den anderen Status.
+      // Die gewählte Kachel verlinkt ohne Status; die andere zählt 0 und bleibt ohne Link.
       const lift = r.grid.match(/<a href="([^"]*)"[^>]*aria-current="true"/)?.[1] ?? "";
       expect(lift).not.toContain("status=");
-      expect(r.soon).toContain("status=soon");
+      expect(r.soon).toBeUndefined();
     });
   });
 });
