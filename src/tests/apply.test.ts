@@ -3,7 +3,7 @@ import { persons, applications, applicationGuardians } from "../db/schema/index.
 import { formBody } from "./test-utils.js";
 
 let idCounter = 0;
-let insertCalls: { table: any; values: any }[] = [];
+const insertCalls: { table: any; values: any }[] = [];
 
 // One tx-scoped insert mock shared by every db.transaction() call — always installed
 // (not queued per-test), so a test that never reaches the transaction (validation

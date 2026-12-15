@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { orgConfig } from "../db/schema/index.js";
 import { formBody } from "./test-utils.js";
 
 const insertCalls: { table: any; values: any }[] = [];

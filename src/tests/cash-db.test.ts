@@ -293,7 +293,7 @@ describe.skipIf(!url)("cash (real DB)", () => {
 
   it("closes, blocks backdating, reopens", async () => {
     // Jahr 1 endet in der Vergangenheit: zurückdatiertes Anlegen schaffen wir per direktem Update.
-    const [y] = await c.listYears();
+    await c.listYears();
     await db.update(s.cashFiscalYears).set({ startDate: `${year - 2}-01-01`, endDate: `${year - 2}-12-31`, label: `${year - 2}` }).execute();
     await db.update(s.cashEntries).set({ bookingDate: `${year - 2}-06-01`, paidDate: `${year - 2}-06-01` });
     // Lücke füllen: Folgejahre entstehen automatisch beim nächsten Buchen.

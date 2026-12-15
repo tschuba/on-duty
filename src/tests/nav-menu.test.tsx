@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
 import { applications, donations } from "../db/schema/index.js";

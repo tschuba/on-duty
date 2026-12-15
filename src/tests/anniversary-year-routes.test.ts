@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   users,
-  sessions,
-  accounts,
   memberRoles,
   memberRoleTypes,
   memberRoleAssignments,
@@ -158,34 +156,12 @@ beforeEach(() => {
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-const localAdmin = { id: "local", name: "Lokaler Admin", email: "admin@localhost.invalid", disabled: false };
-
-function makeUser(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "u2",
-    name: "Ben Bauer",
-    email: "ben@example.com",
-    disabled: false,
-    emailVerified: true,
-    lastLoginAt: new Date("2024-01-01T00:00:00Z"),
-    ...overrides,
-  };
-}
-
 function makeType(overrides: Record<string, unknown> = {}) {
   return { id: "t1", name: "Dienstgrad", allowsActiveStatus: true, sortOrder: 1, isProtected: false, ...overrides };
 }
 
 function makeRole(overrides: Record<string, unknown> = {}) {
   return { id: "r1", title: "Vorstand", typeId: "t1", sortOrder: 1, grantsActiveStatus: true, isProtected: false, ...overrides };
-}
-
-function makeRoleRow(overrides: Record<string, unknown> = {}) {
-  return { ...makeRole(), assignmentCount: 0, ...overrides };
-}
-
-function makeAppRole(overrides: Record<string, unknown> = {}) {
-  return { id: "ar1", name: "editor", isProtected: false, ...overrides };
 }
 
 function makeYear(overrides: Record<string, unknown> = {}) {

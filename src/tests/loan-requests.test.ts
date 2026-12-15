@@ -17,7 +17,7 @@ let personPoolFixture: any[] = [];
 let lendingLoansFixture: any[] = [];
 const updateCalls: { table: string; set: any }[] = [];
 const insertCalls: { table: string; values: any }[] = [];
-let insertedLoanId = "loan-new";
+const insertedLoanId = "loan-new";
 
 const txInsert = vi.fn((table: any) => ({
   values: vi.fn((vals: any) => {
@@ -57,7 +57,7 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-let currentUser = { id: "u1", permissions: new Set(["lending:manage"]), disabled: false };
+const currentUser = { id: "u1", permissions: new Set(["lending:manage"]), disabled: false };
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
     c.set("user", currentUser);
@@ -65,7 +65,7 @@ vi.mock("../middleware/auth.js", () => ({
   },
 }));
 
-let orgConfigFixture: Record<string, string> = {};
+const orgConfigFixture: Record<string, string> = {};
 vi.mock("../lib/org-config.js", () => ({
   loadOrgConfig: vi.fn(() => Promise.resolve(orgConfigFixture)),
 }));

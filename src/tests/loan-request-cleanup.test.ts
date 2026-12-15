@@ -18,7 +18,7 @@ function chainOf(rows: unknown) {
 vi.mock("../db/index.js", () => ({
   db: {
     query: { loanRequests: { findMany: vi.fn(() => Promise.resolve(staleFixture)) } },
-    select: vi.fn((cols: any) => ({
+    select: vi.fn((_cols: any) => ({
       from: vi.fn((table: any) => {
         const name = table?.[Symbol.for("drizzle:Name")] ?? table?._?.name;
         if (name === "members") return chainOf(memberRows);
