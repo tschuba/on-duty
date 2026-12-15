@@ -1440,6 +1440,28 @@ const headCols = [
   ["organizer", "training.form.organizer"],
 ] as const;
 
+/** Leerzustand der Liste: ohne Filter der kurze Text, mit Filter ein Hinweis samt Zurücksetzen-Link (der Zeitraum blendet Einträge ohne Ablauf aus). */
+function EmptyList({
+  filtered,
+  ranged,
+  resetHref,
+}: {
+  filtered: boolean;
+  ranged: boolean;
+  resetHref: string;
+}) {
+  if (!filtered) return <p class="text-center opacity-50 py-8">{t("training.empty")}</p>;
+  return (
+    <div class="text-center opacity-50 py-8 flex flex-col items-center gap-2">
+      <p>{t("training.emptyFiltered")}</p>
+      {ranged && <p class="text-sm">{t("training.emptyFilteredRange")}</p>}
+      <a class="link" href={resetHref}>
+        {t("training.filterReset")}
+      </a>
+    </div>
+  );
+}
+
 export async function renderTraining(c: Context<{ Variables: Variables }>) {
   const user = c.get("user")!;
   const q = c.req.query();
@@ -1535,6 +1557,15 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
     dir: sort ? dir : undefined,
   };
   const pageUrl = (p: number) => buildListUrl("/members", cur, { page: p });
+  const filtered = !!search || statusFilter.length > 0 || ranged;
+  // Zurücksetzen entfernt Suche, Status und Zeitraum; Ansicht, Gruppierung, Seitengröße und „Auch ehemalige“ bleiben.
+  const resetHref = buildListUrl("/members", {
+    view: "training",
+    group,
+    former: withFormer ? "1" : "",
+    range: "all",
+    pageSize,
+  });
 
   return c.html(
     <Layout title={t("training.pageTitle")} user={user}>
@@ -1545,7 +1576,11 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
             <div class="join">
               <HeaderAction
                 icon="icon-[tabler--users]"
-                label={t("training.filter.grouped")}
+                label={t(
+                  group === "member" ? "training.filter.groupedOff" : "training.filter.grouped",
+                )}
+                endIcon={group === "member" ? "icon-[tabler--x]" : undefined}
+                attrs={group === "member" ? { "aria-current": "true" } : undefined}
                 href={buildListUrl("/members", cur, {
                   group: group === "member" ? undefined : "member",
                   page: 1,
@@ -1555,7 +1590,11 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
               />
               <HeaderAction
                 icon="icon-[tabler--certificate]"
-                label={t("training.filter.groupedTitle")}
+                label={t(
+                  byTitle ? "training.filter.groupedTitleOff" : "training.filter.groupedTitle",
+                )}
+                endIcon={byTitle ? "icon-[tabler--x]" : undefined}
+                attrs={byTitle ? { "aria-current": "true" } : undefined}
                 href={buildListUrl("/members", cur, {
                   group: byTitle ? undefined : "title",
                   page: 1,
@@ -1606,6 +1645,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                 value={n}
                 tone={k === "expired" ? "text-error" : "text-warning"}
                 selected={sel}
+                // Wie in /members: nur klickbar, wenn die Kachel etwas zählt; die gewählte Kachel hebt den Filter auf.
                 {...(sel || n > 0
                   ? {
                       href: buildListUrl("/members", cur, {
@@ -1704,12 +1744,52 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
       <div id="training-results" class="flex flex-1 flex-col">
         {grouped ? (
           <div class="flex flex-col gap-4">
-            {unit === 0 && <p class="text-center opacity-50 py-8">{t("training.empty")}</p>}
-            {pageGroups.map((g, i) => {
+            {unit === 0 && <EmptyList filtered={filtered} ranged={ranged} resetHref={resetHref} />}
+            {pageGroups.length > 0 && (
+              <div class="group-head">
+                <table class="table table-fixed w-full">
+                  <colgroup>
+                    <col class="w-2/5" />
+                    <col class="w-1/5" />
+                    <col class="w-1/5" />
+                    <col class="w-1/5" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      {headCols
+                        .filter(([col]) => col !== (byTitle ? "title" : "member"))
+                        .map(([col, key]) => (
+                          <th aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? dir : "desc")}>
+                            <a
+                              href={buildListUrl("/members", cur, {
+                                sort: col,
+                                dir: nextTrainingDir(col, sort, dir),
+                                page: 1,
+                              })}
+                              class="link link-hover"
+                            >
+                              {t(key)}{" "}
+                              <SortIcon
+                                col={col}
+                                active={sort ?? "expiresAt"}
+                                dir={sort ? dir : "desc"}
+                              />
+                            </a>
+                          </th>
+                        ))}
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+            )}
+            {pageGroups.map((g) => {
               const counts = (["expired", "soon"] as const)
                 .map((k) => [k, g.filter((x) => status.get(x.r.id) === k).length] as const)
                 .filter(([, n]) => n > 0);
-              const accent = counts[0]?.[0] === "expired" ? "border-l-4 border-l-error" : "";
+              const accent =
+                counts[0]?.[0] === "expired"
+                  ? "relative before:absolute before:inset-y-0 before:left-0 before:z-1 before:w-1 before:bg-error"
+                  : "";
               return (
                 <section
                   class={`group-card rounded-box border border-base-300 ${accent} bg-base-100 overflow-hidden`}
@@ -1745,11 +1825,6 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                     )}
                     <span class="badge badge-sm badge-ghost">{g.length}</span>
                     <span class="ml-auto flex flex-wrap gap-1">
-                      {counts.length === 0 && (
-                        <span class="badge badge-sm badge-success badge-soft">
-                          {t("training.status.valid")}
-                        </span>
-                      )}
                       {counts.map(([k, n]) => (
                         <span
                           class={`badge badge-sm ${k === "expired" ? "badge-error" : "badge-warning"}`}
@@ -1761,40 +1836,12 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                   </div>
                   <div class="overflow-x-auto">
                     <table class="table table-cards table-fixed w-full">
-                      {i === 0 && (
-                        <thead>
-                          <tr>
-                            {headCols
-                              .filter(([col]) => col !== (byTitle ? "title" : "member"))
-                              .map(([col, key], n) => (
-                                <th
-                                  class={n === 0 ? "w-2/5" : "w-1/5"}
-                                  aria-sort={ariaSort(
-                                    col,
-                                    sort ?? "expiresAt",
-                                    sort ? dir : "desc",
-                                  )}
-                                >
-                                  <a
-                                    href={buildListUrl("/members", cur, {
-                                      sort: col,
-                                      dir: nextTrainingDir(col, sort, dir),
-                                      page: 1,
-                                    })}
-                                    class="link link-hover"
-                                  >
-                                    {t(key)}{" "}
-                                    <SortIcon
-                                      col={col}
-                                      active={sort ?? "expiresAt"}
-                                      dir={sort ? dir : "desc"}
-                                    />
-                                  </a>
-                                </th>
-                              ))}
-                          </tr>
-                        </thead>
-                      )}
+                      <colgroup>
+                        <col class="w-2/5" />
+                        <col class="w-1/5" />
+                        <col class="w-1/5" />
+                        <col class="w-1/5" />
+                      </colgroup>
                       <tbody>
                         {g.map((x) => (
                           <TrainingRow
@@ -1812,7 +1859,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
             })}
           </div>
         ) : unit === 0 ? (
-          <p class="text-center opacity-50 py-8">{t("training.empty")}</p>
+          <EmptyList filtered={filtered} ranged={ranged} resetHref={resetHref} />
         ) : (
           <div class="overflow-x-auto">
             <table class="table table-cards table-zebra w-full">
@@ -1849,11 +1896,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
         )}
         <Pager
           countLabel={t(
-            byTitle
-              ? "training.countGroupedTitle"
-              : grouped
-                ? "training.countGrouped"
-                : "training.count",
+            `${byTitle ? "training.countGroupedTitle" : grouped ? "training.countGrouped" : "training.count"}.${unit === 1 ? "one" : "other"}`,
             { count: unit },
           )}
           page={page}

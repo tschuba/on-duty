@@ -237,7 +237,17 @@ main > * {
   z-index: 10;
   top: calc(var(--nav-h) + var(--header-h));
 }
+/* Gemeinsamer Spaltenkopf der gruppierten Ausbildungsliste (training.tsx): klebt unter dem PageHeader; unter md entfällt er (table-cards). */
+.group-head {
+  position: sticky;
+  z-index: 10;
+  top: calc(var(--nav-h) + var(--header-h));
+  background: var(--color-base-100);
+}
 @media (max-width: 47.99rem) {
+  .group-head {
+    display: none;
+  }
   .filter-bar {
     position: static;
   }

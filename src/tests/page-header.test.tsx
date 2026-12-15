@@ -43,6 +43,50 @@ describe("PageHeader", () => {
     expect(pri).toContain("@max-xl:hidden");
     expect(pri).not.toContain("@max-2xl:hidden");
   });
+  it("endIcon sits behind the label and hides with it; without it nothing extra renders", async () => {
+    const on = await render(
+      <HeaderAction
+        icon="icon-[tabler--users]"
+        label="Nach Mitglied aufheben"
+        href="/x"
+        endIcon="icon-[tabler--x]"
+      />,
+    );
+    const off = await render(
+      <HeaderAction icon="icon-[tabler--users]" label="Nach Mitglied gruppieren" href="/x" />,
+    );
+    expect(on).toContain("tabler--x");
+    expect(on.indexOf("tabler--x")).toBeGreaterThan(on.indexOf("Nach Mitglied aufheben</span>"));
+    // Das × blendet mit dem Label aus (gleiche Container-Query-Klasse).
+    expect(on.match(/@max-2xl:hidden/g)).toHaveLength(2);
+    expect(off).not.toContain("tabler--x");
+    expect(off.match(/@max-2xl:hidden/g)).toHaveLength(1);
+  });
+  it("endIcon follows hideLabel so a toggle stays icon-only in a narrow header", async () => {
+    const html = await render(
+      <HeaderAction
+        icon="icon-[tabler--users]"
+        label="Weg"
+        href="/x"
+        endIcon="icon-[tabler--x]"
+        hideLabel="@max-[1090px]:hidden"
+      />,
+    );
+    expect(html.match(/@max-\[1090px\]:hidden/g)).toHaveLength(2);
+    expect(html).not.toContain("@max-2xl:hidden");
+  });
+  it("attrs reach the link so an active toggle can carry aria-current", async () => {
+    const html = await render(
+      <HeaderAction
+        icon="icon-[tabler--users]"
+        label="Aktiv"
+        href="/x"
+        attrs={{ "aria-current": "true" }}
+      />,
+    );
+    expect(html).toContain('aria-current="true"');
+    expect(html).toContain('href="/x"');
+  });
 });
 
 describe("no freestanding <h1> in routes", () => {
