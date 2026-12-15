@@ -608,7 +608,8 @@ export function nextYearLabel(s: CashSettings, last: { endDate: string }): strin
 
 // Menüzähler: offene Forderungen plus Spenden ohne Kassenbuchung.
 export async function countCashAttention(exec: Exec = db): Promise<number> {
-  return (await countOpenEntries(exec)) + (await countUnbookedDonations(exec));
+  const [open, unbooked] = await Promise.all([countOpenEntries(exec), countUnbookedDonations(exec)]);
+  return open + unbooked;
 }
 
 // ---------- Jahresabschluss (Bericht) ----------
@@ -640,6 +641,10 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
   const links = items.length
     ? await exec.select({ itemId: cashItemTags.itemId, name: cashTags.name, meaning: cashTags.meaning }).from(cashItemTags).innerJoin(cashTags, eq(cashTags.id, cashItemTags.tagId)).where(inArray(cashItemTags.itemId, items.map((i) => i.id)))
     : [];
+  const itemsOf = new Map<string, typeof items>();
+  for (const i of items) { const a = itemsOf.get(i.entryId); if (a) a.push(i); else itemsOf.set(i.entryId, [i]); }
+  const linksOf = new Map<string, typeof links>();
+  for (const l of links) { const a = linksOf.get(l.itemId); if (a) a.push(l); else linksOf.set(l.itemId, [l]); }
   const inSet = new Set(ids);
   const origDesc = new Map<string, string | null>();
   const origIds = entries.flatMap((e) => (e.reversesEntryId && !inSet.has(e.reversesEntryId) ? [e.reversesEntryId] : []));
@@ -653,9 +658,9 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
   for (const e of entries) {
     const reversal = !!e.reversesEntryId;
     const carryNet = reversal && !inSet.has(e.reversesEntryId!);
-    for (const it of items.filter((i) => i.entryId === e.id)) {
+    for (const it of itemsOf.get(e.id) ?? []) {
       const signedAmt = money(it.amount), amt = Math.abs(signedAmt), dir = dirOf(signedAmt);
-      const tg = links.filter((l) => l.itemId === it.id);
+      const tg = linksOf.get(it.id) ?? [];
       if (tg.some((l) => l.meaning === "opening")) { opening += signedAmt; continue; }
       if (tg.some((l) => l.meaning === "deposit")) { deposits += signedAmt; continue; }
       if (dir === "income") income += amt; else expense += amt;
@@ -690,8 +695,8 @@ export async function yearReport(yearId: string, exec: Exec = db): Promise<YearR
     entries: entries.map((e) => ({
       id: e.id, date: (year.basis === "paid" ? e.paidDate : e.bookingDate) ?? e.bookingDate, description: e.description, receiptRef: e.receiptRef,
       total: money(e.total), status: e.status, donationId: e.donationId, lendingLoanId: e.lendingLoanId,
-      tags: [...new Set(items.filter((i) => i.entryId === e.id).flatMap((i) => links.filter((l) => l.itemId === i.id).map((l) => l.name)))],
-      items: items.filter((i) => i.entryId === e.id).map((i) => ({ amount: money(i.amount), description: i.description, tags: links.filter((l) => l.itemId === i.id).map((l) => l.name) })),
+      tags: [...new Set((itemsOf.get(e.id) ?? []).flatMap((i) => (linksOf.get(i.id) ?? []).map((l) => l.name)))],
+      items: (itemsOf.get(e.id) ?? []).map((i) => ({ amount: money(i.amount), description: i.description, tags: (linksOf.get(i.id) ?? []).map((l) => l.name) })),
       carriedFrom: e.originalBookingDate ? labelAt(e.originalBookingDate) : null,
       correctionOf: e.reversesEntryId ? (origDesc.get(e.reversesEntryId) ?? year.label) : null,
     })),
