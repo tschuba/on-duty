@@ -30,7 +30,7 @@ import { FilterDialog } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { parsePagination, buildListUrl, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
 import { formatDate } from "../lib/format.js";
-import { trimmed } from "../lib/forms.js";
+import { parseGender, trimmed } from "../lib/forms.js";
 import { ASSIGNMENT_NOTE_MAX_LENGTH } from "../lib/constants.js";
 import { env } from "../env.js";
 import { inScope, type StatusScope } from "../lib/member-scope.js";
@@ -1579,7 +1579,7 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
       houseNumber: body.houseNumber as string,
       zip: body.zip as string,
       city: body.city as string,
-      gender: (body.gender as any) || null,
+      gender: parseGender(body.gender),
       birthDate,
       entryDate,
       exitDate: (body.exitDate as string) || null,
@@ -1640,7 +1640,7 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
     houseNumber: (body.houseNumber as string) || null,
     zip: (body.zip as string) || null,
     city: (body.city as string) || null,
-    gender: (body.gender as any) || null,
+    gender: parseGender(body.gender),
     birthDate,
     phone: (body.phone as string) || null,
     mobile: (body.mobile as string) || null,
@@ -1965,7 +1965,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
     const m = { ...existing, lastName, firstName, birthDate, entryDate, firstEntryDate, exitDate, deathDate,
       street: body.street as string, houseNumber: body.houseNumber as string,
       zip: body.zip as string, city: body.city as string,
-      gender: (body.gender as any) || null,
+      gender: parseGender(body.gender),
       phone: body.phone as string, mobile: body.mobile as string, email: body.email as string,
       ...(bank && { ...bank, iban: trimmed(body, "iban") }) };
     return c.html(
@@ -2014,7 +2014,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
         <form id="member-form" method="post" action={`/members/${id}`} class="space-y-4 max-w-4xl"><ReturnToField returnTo={returnTo} />
           <MemberFormFields m={{ ...existing, lastName, firstName, birthDate, entryDate, firstEntryDate, exitDate, deathDate,
             street: body.street as string, houseNumber: body.houseNumber as string,
-            zip: body.zip as string, city: body.city as string, gender: (body.gender as any) || null,
+            zip: body.zip as string, city: body.city as string, gender: parseGender(body.gender),
             phone: body.phone as string, mobile: body.mobile as string, email: body.email as string }} />
           <Section title={t("members.form.assignments")} open actions={!(existing.exitDate || existing.deathDate) && <AssignmentAddButton memberId={id} />}>
         <AssignmentsBox rows={existing.assignments.map(toRowData)} memberId={id} readOnly={!!(existing.exitDate || existing.deathDate)} />
@@ -2034,7 +2034,7 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
       houseNumber: (body.houseNumber as string) || null,
       zip: (body.zip as string) || null,
       city: (body.city as string) || null,
-      gender: (body.gender as any) || null,
+      gender: parseGender(body.gender),
       birthDate,
       phone: (body.phone as string) || null,
       mobile: (body.mobile as string) || null,

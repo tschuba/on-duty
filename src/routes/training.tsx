@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { RowLink, rowClick } from "../components/row-link.js";
 import { and, asc, eq, ilike, isNull, or, sql } from "drizzle-orm";
-import { db } from "../db/index.js";
+import { db, type DbOrTx } from "../db/index.js";
 import { members, persons, trainingRecords, trainings } from "../db/schema/index.js";
 import { requireAuth, type AuthedUser, type Variables } from "../middleware/auth.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
@@ -39,7 +39,7 @@ export const recordCols = { id: trainingRecords.id, memberId: trainingRecords.me
 export type Record_ = { id: string; memberId: string; trainingId: string; title: string; completedAt: string | null; expiresAt: string | null; organizer: string | null; notes: string | null };
 export const selectRecords = () => db.select(recordCols).from(trainingRecords).innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId));
 
-type Tx = Pick<typeof db, "select" | "insert">;
+type Tx = Pick<DbOrTx, "select" | "insert">;
 /** Katalogeintrag zur Bezeichnung (ohne Groß-/Kleinschreibung) finden oder anlegen. */
 export async function ensureTraining(tx: Tx, title: string): Promise<string> {
   const [ex] = await tx.select({ id: trainings.id }).from(trainings).where(sql`lower(${trainings.title}) = ${title.trim().toLowerCase()}`);
