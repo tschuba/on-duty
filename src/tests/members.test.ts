@@ -729,6 +729,20 @@ describe("POST /new", () => {
     expect(insert).toHaveBeenCalled();
   });
 
+  it("passes assignments to the store index-aligned and skips rows without role", async () => {
+    const res = await memberRoutes.request("/new", {
+      method: "POST",
+      body: formBody({
+        lastName: "Bauer", firstName: "Anna", birthDate: "1990-01-01", entryDate: "2020-01-01",
+        "assignment_role[]": ["", roleAktiv.id], "assignment_from[]": ["", "2020-01-01"],
+        "assignment_to[]": ["", "2021-01-01"], "assignment_note[]": ["x", "Notiz"],
+      }),
+    });
+    expect(res.status).not.toBe(422);
+    const rows = insertCalls.filter((x) => x.table === memberRoleAssignments).map((x) => x.values);
+    expect(rows).toEqual([expect.objectContaining({ memberRoleId: roleAktiv.id, from: "2020-01-01", to: "2021-01-01", note: "Notiz" })]);
+  });
+
   it("rejects a role assignment missing its role", async () => {
     const res = await memberRoutes.request("/new", {
       method: "POST",

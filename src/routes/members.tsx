@@ -27,6 +27,7 @@ import { RoleChip, sortRoleItems, type RoleItem } from "../components/role-chip.
 import { memberStatus, explainMember } from "../lib/member-status.js";
 import { AGE_GROUPS, ageGroupOf, ageLimitDate, isFormer, type AgeGroup, type MemberStatus } from "../lib/status.js";
 import { setFlash } from "../lib/flash.js";
+import { createMember, updateMember } from "../lib/members-store.js";
 import { FilterDialog } from "../components/filter-dialog.js";
 import { PageSearch } from "../components/page-search.js";
 import { parsePagination, buildListUrl, PAGE_SIZE_OPTIONS } from "../lib/list-query.js";
@@ -1656,59 +1657,24 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
     birthDate,
   };
 
-  const [{ id: newMemberId }] = await db.transaction(async (tx) => {
-    let pid = personId;
-    let memberId: string;
-
-    if (linkMemberId && targetPersonId) {
-      pid = targetPersonId;
-      await tx.update(persons).set(personFields).where(eq(persons.id, pid));
-      await tx.update(members).set({
-        entryDate,
-        firstEntryDate,
-        exitDate: (body.exitDate as string) || null,
-        deathDate: (body.deathDate as string) || null,
-      }).where(eq(members.id, linkMemberId));
-      memberId = linkMemberId;
-    } else {
-      if (pid) {
-        await tx.update(persons).set(personFields).where(eq(persons.id, pid));
-      } else {
-        const [person] = await tx.insert(persons).values(personFields).returning();
-        pid = person.id;
-      }
-
-      const [m] = await tx.insert(members).values({
-        personId: pid,
-        entryDate,
-        firstEntryDate,
-        exitDate: (body.exitDate as string) || null,
-        deathDate: (body.deathDate as string) || null,
-        ...bank,
-      }).returning();
-      memberId = m.id;
-    }
-
-    for (let i = 0; i < assignmentRoles.length; i++) {
-      if (!assignmentRoles[i]) continue;
-      await tx.insert(memberRoleAssignments).values({
-        memberId,
-        memberRoleId: assignmentRoles[i],
-        from: assignmentFroms[i] || null,
-        to: assignmentTos[i] || null,
-        note: normalizeNote(assignmentNotes[i]),
-      });
-    }
-
-    // Guarded by status="open" so a double-submit (e.g. two tabs) can't re-approve
-    // an application that already went through this once.
-    if (applicationId) {
-      await tx.update(applications)
-        .set({ status: "approved", reviewedAt: new Date(), reviewedBy: user.id })
-        .where(and(eq(applications.id, applicationId), eq(applications.status, "open")));
-    }
-
-    return [{ id: memberId }];
+  const { id: newMemberId } = await createMember({
+    person: personFields,
+    personId,
+    dates: {
+      entryDate,
+      firstEntryDate,
+      exitDate: (body.exitDate as string) || null,
+      deathDate: (body.deathDate as string) || null,
+    },
+    bank,
+    link: linkMemberId && targetPersonId ? { memberId: linkMemberId, personId: targetPersonId } : undefined,
+    assignments: assignmentRoles.flatMap((memberRoleId, i) => memberRoleId ? [{
+      memberRoleId,
+      from: assignmentFroms[i] || null,
+      to: assignmentTos[i] || null,
+      note: normalizeNote(assignmentNotes[i]),
+    }] : []),
+    approve: applicationId ? { applicationId, reviewerId: user.id } : undefined,
   });
 
   if (applicationId && notifyApplicant && personFields.email) {
@@ -2030,35 +1996,14 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
     );
   }
 
-  await db.transaction(async (tx) => {
-    // Update person + member fields
-    await tx.update(persons).set({
-      lastName, firstName,
-      ...personContactFromBody(body),
-      birthDate,
-    }).where(eq(persons.id, existing.personId));
-
-    await tx.update(members).set({
-      entryDate,
-      firstEntryDate,
-      exitDate: exitDate || null,
-      deathDate: deathDate || null,
-      ...bank,
-    }).where(eq(members.id, id));
-
-    // Archive: close open assignments when exitDate or deathDate set
-    if ((exitDate || deathDate) && !(existing.exitDate || existing.deathDate)) {
-      await tx.update(memberRoleAssignments)
-        .set({ to: (exitDate || deathDate)!, autoClosed: true })
-        .where(eq(memberRoleAssignments.memberId, id));
-    }
-
-    // Reactivation: reopen auto_closed if requested
-    if (isReactivation && reactivateParam === "1") {
-      await tx.update(memberRoleAssignments)
-        .set({ to: null, autoClosed: false })
-        .where(eq(memberRoleAssignments.memberId, id));
-    }
+  await updateMember({
+    memberId: id,
+    personId: existing.personId,
+    person: { lastName, firstName, ...personContactFromBody(body), birthDate },
+    dates: { entryDate, firstEntryDate, exitDate: exitDate || null, deathDate: deathDate || null },
+    bank,
+    wasArchived: !!(existing.exitDate || existing.deathDate),
+    reopenAutoClosed: isReactivation && reactivateParam === "1",
   });
 
   if (body.eventMailsForm) {
