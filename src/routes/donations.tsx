@@ -644,7 +644,7 @@ donationRoutes.post("/", requireAuth("donations:record"), async (c) => {
       const [person] = await tx.insert(persons).values(donorFields.values).returning();
       pid = person.id;
     }
-    const donor = await getOrCreateDonor(tx as unknown as typeof db, pid);
+    const donor = await getOrCreateDonor(tx, pid);
     const [row] = await tx.insert(donations).values({
       donorId: donor.id,
       amount: donationFields.values.amount.replace(",", "."),

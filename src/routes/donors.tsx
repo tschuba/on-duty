@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { Address, AddressFields, AddressView } from "../components/address.js";
 import { eq, or, ilike, asc, desc, and, exists, sql } from "drizzle-orm";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
-import { db } from "../db/index.js";
+import { db, type DbOrTx } from "../db/index.js";
 import { persons, donors, donations, members } from "../db/schema/index.js";
 import { readableMemberIds } from "../lib/member-scope.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
@@ -86,7 +86,7 @@ export async function duplicatePersonError(body: Record<string, any>, values: Pe
 
 // Get-or-create by personId — keeps every donation for a person under one
 // `donors` row (donors.personId is UNIQUE).
-export async function getOrCreateDonor(tx: typeof db, personId: string): Promise<DonorRow> {
+export async function getOrCreateDonor(tx: DbOrTx, personId: string): Promise<DonorRow> {
   const [existing] = await tx.select().from(donors).where(eq(donors.personId, personId));
   if (existing) return existing;
   const [created] = await tx.insert(donors).values({ personId }).returning();
@@ -266,7 +266,7 @@ donorRoutes.post("/new", requireAuth("donations:record"), async (c) => {
       const [person] = await tx.insert(persons).values(values).returning();
       pid = person.id;
     }
-    return getOrCreateDonor(tx as unknown as typeof db, pid);
+    return getOrCreateDonor(tx, pid);
   });
 
   setFlash(c, t("donors.flash.created"), "success");
