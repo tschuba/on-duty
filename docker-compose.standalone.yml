@@ -107,7 +107,7 @@ services:
       timeout: 10s
       retries: 5
 
-  # One-shot: imports docs/observability/dashboard.json once (skipped when a dashboard with the same title exists).
+  # One-shot: imports docs/observability/*dashboard.json once (skipped when a dashboard with the same title exists).
   openobserve-init:
     image: ghcr.io/tschuba/on-duty:${APP_VERSION:-latest}
     profiles: [observability]
