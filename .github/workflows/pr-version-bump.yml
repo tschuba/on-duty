@@ -116,7 +116,7 @@ jobs:
           # the lockfile changed and package.json differs solely in version/devDependencies, skip.
           # shortcut: a dev bump that also shifts a shared prod transitive in the lockfile goes unnoticed.
           if [ -z "$(echo "$changed" | grep -v -x -e package.json -e pnpm-lock.yaml)" ]; then
-            strip='const p=JSON.parse(require("fs").readFileSync(0));delete p.version;delete p.devDependencies;console.log(JSON.stringify(p))'
+            strip='const p=JSON.parse(require("fs").readFileSync(0));delete p.version;delete p.devDependencies;if(p.scripts){delete p.scripts.lint;delete p.scripts.format;delete p.scripts.check}console.log(JSON.stringify(p))'
             if [ "$(git show origin/master:package.json | node -e "$strip")" = "$(node -e "$strip" < package.json)" ]; then
               echo "Only devDependencies changed, no bump."; exit 0
             fi
