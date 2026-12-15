@@ -28,7 +28,7 @@
     "db:studio": "drizzle-kit studio",
     "icons:favicons": "node scripts/build-favicons.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src scripts && biome format src scripts",
+    "check": "biome lint src scripts && biome format src scripts",
     "format": "biome format --write src scripts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

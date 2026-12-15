@@ -113,10 +113,10 @@ Vor jedem PR (CI prüft zusätzlich beides):
 ```bash
 pnpm typecheck
 pnpm test
-pnpm lint
+pnpm check
 ```
 
-Biome prüft Lint und Format (`pnpm lint`); beides sind Fehler im CI-Job `lint`, einem Pflicht-Check. Formatieren mit `pnpm format`. Der Format-Lauf von #468 steht in `.git-blame-ignore-revs`.
+Biome prüft Lint und Format (`pnpm check`); beides sind Fehler im CI-Job `lint`, einem Pflicht-Check. Formatieren mit `pnpm format`. Der Format-Lauf von #468 steht in `.git-blame-ignore-revs`.
 
 Geteilte Test-Helper (z. B. Request-Builder) gehören nach `src/tests/test-utils.ts`, geteilte Daten-Fixtures nach `src/tests/fixtures.ts`, nicht pro Testdatei neu definieren.
 
