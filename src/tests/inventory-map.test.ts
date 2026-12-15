@@ -6,6 +6,7 @@ function makeMap() {
 let map: ReturnType<typeof makeMap>;
 let tileLayer: { addTo: ReturnType<typeof vi.fn> };
 let cluster: { addLayer: ReturnType<typeof vi.fn>; zoomToShowLayer: ReturnType<typeof vi.fn> };
+let resetView: () => void;
 let iconCreateFunction: (c: any) => any;
 const markerInstances: any[] = [];
 
@@ -36,6 +37,9 @@ function setup(markers: unknown[], search = "") {
     };
     return { default: L };
   });
+  vi.doMock("../browser/reset-view-control.js", () => ({
+    addResetViewControl: (_m: unknown, _l: string, fn: () => void) => (resetView = fn),
+  }));
   vi.doMock("leaflet.markercluster", () => ({
     MarkerClusterGroup: vi.fn(function (opts: any) {
       iconCreateFunction = opts.iconCreateFunction;
@@ -128,5 +132,23 @@ describe("browser inventory map", () => {
     const openPopup = (markerInstances[1].openPopup = vi.fn());
     cluster.zoomToShowLayer.mock.calls[0][1]();
     expect(openPopup).toHaveBeenCalled();
+  });
+
+  it("reset returns to the load view: fit all markers, or the ?focus marker", async () => {
+    const two = [
+      { id: "a", name: "Pumpe", lat: 1, lng: 2, status: "ok", icon: "", popup: "" },
+      { id: "b", name: "Helm", lat: 3, lng: 4, status: "ok", icon: "", popup: "" },
+    ];
+    setup(two);
+    await import("../browser/inventory-map.js");
+    map.fitBounds.mockClear();
+    resetView();
+    expect(map.fitBounds).toHaveBeenCalledTimes(1);
+    setup(two, "?focus=b");
+    await import("../browser/inventory-map.js");
+    map.setView.mockClear();
+    resetView();
+    expect(map.setView).toHaveBeenCalledWith({ lat: 3, lng: 4 }, 17);
+    expect(map.fitBounds).not.toHaveBeenCalled();
   });
 });

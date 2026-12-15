@@ -2,6 +2,7 @@
 // Ohne JS bleibt das Textfeld; der Picker ist bis hierher ausgeblendet.
 import L from "leaflet";
 import { parseCoordinates } from "../lib/coordinates.js";
+import { addResetViewControl } from "./reset-view-control.js";
 
 const picker = document.getElementById("location-picker")!;
 const input = document.getElementById("coordinates") as HTMLInputElement;
@@ -95,6 +96,11 @@ const Locate = L.Control.extend({
   },
 });
 new Locate({ position: "topleft" }).addTo(map);
+// Nur die Ansicht: aktueller Marker (Zoom 17) oder Deutschland; Marker und Feld bleiben unberührt.
+addResetViewControl(map, picker.dataset.resetLabel ?? "", () => {
+  if (marker) map.setView(marker.getLatLng(), 17);
+  else map.setView(GERMANY, 6);
+});
 
 function locate() {
   status.textContent = "";

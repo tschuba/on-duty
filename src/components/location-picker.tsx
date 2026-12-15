@@ -15,6 +15,7 @@ export function LocationPicker({
     hint: string;
     geoError: string;
     useLocation: string;
+    resetView: string;
     attribution: string;
     mapAria: string;
     apply: string;
@@ -40,6 +41,7 @@ export function LocationPicker({
         class="hidden flex-col gap-2"
         data-geo-error={labels.geoError}
         data-locate-label={labels.useLocation}
+        data-reset-label={labels.resetView}
         data-attribution={labels.attribution}
       >
         <template>
