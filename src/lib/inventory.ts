@@ -1,4 +1,7 @@
+import { and, count, eq, isNull, lte } from "drizzle-orm";
 import { db } from "../db/index.js";
+import { inventoryInspections, inventoryItems } from "../db/schema/index.js";
+import { todayInAppZone } from "./datetime.js";
 import { addDays, addMonths } from "./quick-range.js";
 import { t } from "../i18n/index.js";
 import { formatDate } from "./format.js";
@@ -42,12 +45,12 @@ export function generateInspectionDueItems(items: InventoryItemInput[], start: s
 // Same db.query.inventoryItems.findMany shape routes/inventory.tsx uses, so it
 // goes through the same mock in tests.
 export async function countOverdueInspections(): Promise<number> {
-  const rows = (await db.query.inventoryItems.findMany({
-    columns: { id: true, name: true, retiredAt: true },
-    with: { inspections: { columns: { id: true, name: true, dueDate: true } } },
-  })) as InventoryItemInput[];
-  const today = new Date().toISOString().slice(0, 10);
-  return generateInspectionDueItems(rows, "0000-01-01", today).length;
+  const [row] = await db
+    .select({ n: count() })
+    .from(inventoryInspections)
+    .innerJoin(inventoryItems, eq(inventoryItems.id, inventoryInspections.inventoryItemId))
+    .where(and(isNull(inventoryItems.retiredAt), lte(inventoryInspections.dueDate, todayInAppZone())));
+  return row?.n ?? 0;
 }
 
 // Neue Fälligkeit nach "Als geprüft markieren": alte Fälligkeit + Intervall (die Frist driftet nicht);

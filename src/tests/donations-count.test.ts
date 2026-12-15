@@ -3,7 +3,7 @@ import { donations } from "../db/schema/index.js";
 
 const whereArg = vi.fn();
 vi.mock("../db/index.js", () => ({
-  db: { select: () => ({ from: () => ({ where: (w: unknown) => { whereArg(w); return Promise.resolve([{ id: "1" }, { id: "2" }]); } }) }) },
+  db: { select: () => ({ from: () => ({ where: (w: unknown) => { whereArg(w); return Promise.resolve([{ n: 2 }]); } }) }) },
 }));
 
 import { countOpenReceipts } from "../lib/donations.js";

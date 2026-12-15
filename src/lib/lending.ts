@@ -1,6 +1,7 @@
-import { and, eq, lt } from "drizzle-orm";
+import { and, count, eq, isNull, lt } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { donors, lendingLoans, loanRequests, members, persons } from "../db/schema/index.js";
+import { todayInAppZone } from "./datetime.js";
 import { normalizePhone } from "./contact.js";
 
 // "Überfällig" = geplantBis in der Vergangenheit und zurückgegebenAm leer —
@@ -8,8 +9,8 @@ import { normalizePhone } from "./contact.js";
 // am Verleih-Tab (siehe InventoryTabs in routes/inventory.tsx).
 // Analog countOpenApplications (lib/applications.ts) für den Inventar-Tab/Nav-Badge.
 export async function countOpenLoanRequests(): Promise<number> {
-  const rows = await db.select({ id: loanRequests.id }).from(loanRequests).where(eq(loanRequests.status, "open"));
-  return rows.length;
+  const [row] = await db.select({ n: count() }).from(loanRequests).where(eq(loanRequests.status, "open"));
+  return row?.n ?? 0;
 }
 
 // Löscht abgelehnte Anfragen älter als retentionDays; die Person nur, wenn sie sonst nirgends
@@ -44,11 +45,11 @@ async function personUsedElsewhere(personId: string): Promise<boolean> {
 }
 
 export async function countOverdueLoans(): Promise<number> {
-  const today = new Date().toISOString().slice(0, 10);
-  const loans = await db.query.lendingLoans.findMany({
-    columns: { plannedTo: true, returnedAt: true },
-  });
-  return loans.filter((l) => l.plannedTo && l.plannedTo < today && !l.returnedAt).length;
+  const [row] = await db
+    .select({ n: count() })
+    .from(lendingLoans)
+    .where(and(lt(lendingLoans.plannedTo, todayInAppZone()), isNull(lendingLoans.returnedAt)));
+  return row?.n ?? 0;
 }
 
 // Zeiten optional ("HH:MM" oder "HH:MM:SS" aus der DB) — fehlend = ganzer Tag.

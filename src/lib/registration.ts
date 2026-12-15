@@ -1,4 +1,4 @@
-import { eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users, userAppRoles, appRolePermissions } from "../db/schema/index.js";
 import { env } from "../env.js";
@@ -55,10 +55,18 @@ export function isPendingUser(
 }
 
 export async function countPendingUsers(): Promise<number> {
-  const rows = await db
-    .select({ email: users.email, disabled: users.disabled, emailVerified: users.emailVerified, lastLoginAt: users.lastLoginAt })
+  // Gleiche Regel wie isPendingUser(u, false), als SQL.
+  const [row] = await db
+    .select({ n: count(sql`distinct ${users.id}`) })
     .from(users)
     .leftJoin(userAppRoles, eq(userAppRoles.userId, users.id))
-    .where(isNull(userAppRoles.userId));
-  return rows.filter((u) => isPendingUser(u, false)).length;
+    .where(
+      and(
+        isNull(userAppRoles.userId),
+        eq(users.disabled, false),
+        ne(users.email, LOCAL_ADMIN_EMAIL),
+        or(isNotNull(users.lastLoginAt), eq(users.emailVerified, false)),
+      ),
+    );
+  return row?.n ?? 0;
 }
