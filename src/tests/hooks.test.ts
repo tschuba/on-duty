@@ -6,11 +6,25 @@ import { join } from "node:path";
 let file: string | undefined;
 const handle = vi.fn();
 const verify = vi.fn();
-vi.mock("../env.js", () => ({ env: { get ZITADEL_WEBHOOK_SECRET_FILE() { return file; } } }));
-vi.mock("../lib/zitadel-webhook.js", () => ({ handleZitadelEvent: (...a: unknown[]) => handle(...a), verifySignature: (...a: unknown[]) => verify(...a) }));
+vi.mock("../env.js", () => ({
+  env: {
+    get ZITADEL_WEBHOOK_SECRET_FILE() {
+      return file;
+    },
+  },
+}));
+vi.mock("../lib/zitadel-webhook.js", () => ({
+  handleZitadelEvent: (...a: unknown[]) => handle(...a),
+  verifySignature: (...a: unknown[]) => verify(...a),
+}));
 
 const { hookRoutes } = await import("../routes/hooks.js");
-const post = () => hookRoutes.request("/zitadel", { method: "POST", body: "{}", headers: { "zitadel-signature": "s" } });
+const post = () =>
+  hookRoutes.request("/zitadel", {
+    method: "POST",
+    body: "{}",
+    headers: { "zitadel-signature": "s" },
+  });
 
 beforeEach(() => {
   handle.mockReset();

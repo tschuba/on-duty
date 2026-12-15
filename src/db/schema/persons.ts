@@ -22,6 +22,8 @@ export const persons = pgTable("persons", {
   mobile: text("mobile"),
   email: text("email"),
   // Optional login link; set only by admins in the user form.
-  userId: text("user_id").unique().references(() => users.id, { onDelete: "set null" }),
+  userId: text("user_id")
+    .unique()
+    .references(() => users.id, { onDelete: "set null" }),
 });
 /* v8 ignore stop */

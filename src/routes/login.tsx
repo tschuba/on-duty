@@ -62,7 +62,7 @@ loginRoutes.get("/login", async (c) => {
           </div>
         </div>
       </div>
-    </Layout>
+    </Layout>,
   );
 });
 
@@ -157,10 +157,7 @@ loginRoutes.post("/admin/login", async (c) => {
   const ip = clientIp(c);
 
   if (!checkRateLimit(ip).allowed) {
-    return c.html(
-      adminLoginPage(t("login.admin.error.tooManyAttempts")),
-      429
-    );
+    return c.html(adminLoginPage(t("login.admin.error.tooManyAttempts")), 429);
   }
 
   const body = await c.req.parseBody();
@@ -169,7 +166,10 @@ loginRoutes.post("/admin/login", async (c) => {
 
   if (username !== LOCAL_ADMIN_ACCOUNT_ID) {
     recordFailedAttempt(ip);
-    return c.html(adminLoginPage(t("login.admin.error.invalidCredentials")), HTTP_STATUS.UNAUTHORIZED);
+    return c.html(
+      adminLoginPage(t("login.admin.error.invalidCredentials")),
+      HTTP_STATUS.UNAUTHORIZED,
+    );
   }
 
   // Master override: if ADMIN_PASSWORD matches directly, re-sync hash so Better Auth accepts it
@@ -179,7 +179,9 @@ loginRoutes.post("/admin/login", async (c) => {
     await db
       .update(accounts)
       .set({ password: hash, updatedAt: new Date() })
-      .where(and(eq(accounts.accountId, LOCAL_ADMIN_ACCOUNT_ID), eq(accounts.providerId, "credential")));
+      .where(
+        and(eq(accounts.accountId, LOCAL_ADMIN_ACCOUNT_ID), eq(accounts.providerId, "credential")),
+      );
   }
 
   // Delegate to Better Auth's emailAndPassword handler
@@ -193,7 +195,10 @@ loginRoutes.post("/admin/login", async (c) => {
 
   if (!response.ok) {
     recordFailedAttempt(ip);
-    return c.html(adminLoginPage(t("login.admin.error.invalidCredentials")), HTTP_STATUS.UNAUTHORIZED);
+    return c.html(
+      adminLoginPage(t("login.admin.error.invalidCredentials")),
+      HTTP_STATUS.UNAUTHORIZED,
+    );
   }
 
   resetRateLimit(ip);

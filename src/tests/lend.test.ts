@@ -30,7 +30,9 @@ vi.mock("../db/index.js", () => ({
       lendingLoans: { findMany: vi.fn(() => Promise.resolve(lendingLoansFixture)) },
     },
     transaction: vi.fn(async (cb: any) => cb({ insert: txInsert })),
-    update: vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(undefined)) })) })),
+    update: vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(undefined)) })),
+    })),
   },
 }));
 
@@ -47,8 +49,11 @@ const { lendRoutes } = await import("../routes/lend.js");
 
 function requestableItem(overrides: Record<string, any> = {}) {
   return {
-    id: "item-1", individualTracking: true, publicRequestable: true,
-    maxRequestQuantity: 1, timesRequired: false,
+    id: "item-1",
+    individualTracking: true,
+    publicRequestable: true,
+    maxRequestQuantity: 1,
+    timesRequired: false,
     inventoryItem: { name: "Anhänger", retiredAt: null, quantity: 1, retiredQuantity: 0 },
     ...overrides,
   };
@@ -56,8 +61,13 @@ function requestableItem(overrides: Record<string, any> = {}) {
 
 function validBody(overrides: Record<string, string> = {}) {
   return {
-    firstName: "Max", lastName: "Muster", organization: "FF Beispiel", email: "max@example.com",
-    plannedFrom: FUTURE_FROM, plannedTo: FUTURE_TO, message: "Brauche den Anhänger.",
+    firstName: "Max",
+    lastName: "Muster",
+    organization: "FF Beispiel",
+    email: "max@example.com",
+    plannedFrom: FUTURE_FROM,
+    plannedTo: FUTURE_TO,
+    message: "Brauche den Anhänger.",
     ...overrides,
   };
 }
@@ -81,7 +91,17 @@ describe("GET /lend/:itemId/blocked", () => {
 
   it("returns fully booked days for an individually tracked item", async () => {
     lendingItemFixture = requestableItem();
-    lendingLoansFixture = [{ plannedFrom: FUTURE_FROM, plannedTo: FUTURE_FROM, pickedUpAt: null, returnedAt: null, plannedFromTime: null, plannedToTime: null, quantity: 1 }];
+    lendingLoansFixture = [
+      {
+        plannedFrom: FUTURE_FROM,
+        plannedTo: FUTURE_FROM,
+        pickedUpAt: null,
+        returnedAt: null,
+        plannedFromTime: null,
+        plannedToTime: null,
+        quantity: 1,
+      },
+    ];
     const res = await lendRoutes.request("/item-1/blocked");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([FUTURE_FROM]);
@@ -93,13 +113,31 @@ describe("GET /lend/:itemId/blocked", () => {
       vi.setSystemTime(new Date("2026-06-15T23:30:00Z"));
       lendingItemFixture = requestableItem();
       lendingLoansFixture = [
-        { plannedFrom: "2026-06-15", plannedTo: "2026-06-15", pickedUpAt: null, returnedAt: null, plannedFromTime: null, plannedToTime: null, quantity: 1 },
-        { plannedFrom: "2026-06-16", plannedTo: "2026-06-16", pickedUpAt: null, returnedAt: null, plannedFromTime: null, plannedToTime: null, quantity: 1 },
+        {
+          plannedFrom: "2026-06-15",
+          plannedTo: "2026-06-15",
+          pickedUpAt: null,
+          returnedAt: null,
+          plannedFromTime: null,
+          plannedToTime: null,
+          quantity: 1,
+        },
+        {
+          plannedFrom: "2026-06-16",
+          plannedTo: "2026-06-16",
+          pickedUpAt: null,
+          returnedAt: null,
+          plannedFromTime: null,
+          plannedToTime: null,
+          quantity: 1,
+        },
       ];
       const days = await (await lendRoutes.request("/item-1/blocked")).json();
       expect(days).toContain("2026-06-16");
       expect(days).not.toContain("2026-06-15");
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -117,7 +155,9 @@ describe("GET /lend/:itemId", () => {
   });
 
   it("404s when the item is retired", async () => {
-    lendingItemFixture = requestableItem({ inventoryItem: { name: "x", retiredAt: "2020-01-01", quantity: 1, retiredQuantity: 0 } });
+    lendingItemFixture = requestableItem({
+      inventoryItem: { name: "x", retiredAt: "2020-01-01", quantity: 1, retiredQuantity: 0 },
+    });
     const res = await lendRoutes.request("/item-1");
     expect(res.status).toBe(404);
   });
@@ -142,7 +182,10 @@ describe("POST /lend/:itemId", () => {
     lendingItemFixture = requestableItem();
     const res = await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody({ ...validBody(), website: "spam" }),
     });
     expect(res.status).toBe(302);
@@ -153,7 +196,10 @@ describe("POST /lend/:itemId", () => {
     lendingItemFixture = requestableItem();
     const res = await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validBody({ lastName: "" })),
     });
     expect(res.status).toBe(422);
@@ -162,10 +208,23 @@ describe("POST /lend/:itemId", () => {
 
   it("rejects a conflicting period for an individually tracked item", async () => {
     lendingItemFixture = requestableItem();
-    lendingLoansFixture = [{ plannedFrom: FUTURE_FROM, plannedTo: FUTURE_TO, pickedUpAt: null, returnedAt: null, plannedFromTime: null, plannedToTime: null, quantity: 1 }];
+    lendingLoansFixture = [
+      {
+        plannedFrom: FUTURE_FROM,
+        plannedTo: FUTURE_TO,
+        pickedUpAt: null,
+        returnedAt: null,
+        plannedFromTime: null,
+        plannedToTime: null,
+        quantity: 1,
+      },
+    ];
     const res = await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validBody()),
     });
     expect(res.status).toBe(422);
@@ -176,7 +235,10 @@ describe("POST /lend/:itemId", () => {
     lendingItemFixture = requestableItem();
     const res = await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validBody()),
     });
     expect(res.status).toBe(302);
@@ -189,10 +251,15 @@ describe("POST /lend/:itemId", () => {
     orgConfigFixture = { orgName: "Test Feuerwehr", notificationEmail: "verwalter@example.com" };
     await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validBody()),
     });
-    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "verwalter@example.com", key: "lend-notify" }));
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "verwalter@example.com", key: "lend-notify" }),
+    );
   });
 
   it("skips the manager mail when notificationEmail is unset", async () => {
@@ -200,27 +267,40 @@ describe("POST /lend/:itemId", () => {
     orgConfigFixture = { orgName: "Test Feuerwehr" };
     await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validBody()),
     });
-    expect(sendMail).not.toHaveBeenCalledWith(expect.objectContaining({ to: "verwalter@example.com" }));
+    expect(sendMail).not.toHaveBeenCalledWith(
+      expect.objectContaining({ to: "verwalter@example.com" }),
+    );
   });
 
   it("sends a submission confirmation to the applicant's email", async () => {
     lendingItemFixture = requestableItem();
     await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validBody()),
     });
-    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "max@example.com", key: "lend-submitted" }));
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "max@example.com", key: "lend-submitted" }),
+    );
   });
 
   it("skips the confirmation mail when no email was given", async () => {
     lendingItemFixture = requestableItem();
     await lendRoutes.request("/item-1", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody({ ...validBody(), email: "", phone: "09281123456" }),
     });
     expect(sendMail).not.toHaveBeenCalled();
@@ -236,9 +316,13 @@ describe("GET /lend/status/:token", () => {
 
   it("shows the request status with no-index headers", async () => {
     loanRequestFixture = {
-      statusToken: "abc", status: "open", quantity: 1,
-      plannedFrom: FUTURE_FROM, plannedTo: FUTURE_TO,
-      submittedAt: new Date("2099-01-01"), reviewedAt: null,
+      statusToken: "abc",
+      status: "open",
+      quantity: 1,
+      plannedFrom: FUTURE_FROM,
+      plannedTo: FUTURE_TO,
+      submittedAt: new Date("2099-01-01"),
+      reviewedAt: null,
       lendingItem: { inventoryItem: { name: "Anhänger" } },
     };
     const res = await lendRoutes.request("/status/abc");

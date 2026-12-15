@@ -1,5 +1,18 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { members } from "./members";
 import { persons } from "./persons";
@@ -64,7 +77,10 @@ export const inventoryItemNumbers = pgTable(
       .references(() => inventoryItems.id, { onDelete: "cascade" }),
     number: text("number").notNull(),
   },
-  (t) => [uniqueIndex("inventory_item_numbers_number_idx").on(t.number), index("inventory_item_numbers_item_idx").on(t.inventoryItemId)],
+  (t) => [
+    uniqueIndex("inventory_item_numbers_number_idx").on(t.number),
+    index("inventory_item_numbers_item_idx").on(t.inventoryItemId),
+  ],
 );
 
 // Seriennummern (Hersteller): pro Stück eine, bewusst nicht eindeutig — verschiedene
@@ -81,7 +97,13 @@ export const inventoryItemSerials = pgTable(
   (t) => [uniqueIndex("inventory_item_serials_item_serial_idx").on(t.inventoryItemId, t.serial)],
 );
 
-export const inventoryFieldTypeEnum = pgEnum("inventory_field_type", ["text", "number", "date", "boolean", "select"]);
+export const inventoryFieldTypeEnum = pgEnum("inventory_field_type", [
+  "text",
+  "number",
+  "date",
+  "boolean",
+  "select",
+]);
 
 // Freie Felder: zentral definiert, Werte pro Posten. Typ ist nach dem Anlegen fix.
 export const inventoryFieldDefs = pgTable("inventory_field_defs", {
@@ -121,7 +143,9 @@ export const inventoryInspections = pgTable(
     inspectedAt: date("inspected_at"),
     dueDate: date("due_date"),
   },
-  (t) => [uniqueIndex("inventory_inspections_item_name_idx").on(t.inventoryItemId, sql`lower(${t.name})`)],
+  (t) => [
+    uniqueIndex("inventory_inspections_item_name_idx").on(t.inventoryItemId, sql`lower(${t.name})`),
+  ],
 );
 
 // Verlauf: eine Zeile je durchgeführter Prüfung (Nachweis). inventory_inspections cached nur den letzten Stand.
@@ -132,7 +156,9 @@ export const inventoryInspectionRecords = pgTable("inventory_inspection_records"
     .references(() => inventoryInspections.id, { onDelete: "restrict" }),
   inspectedAt: date("inspected_at").notNull(),
   result: text("result", { enum: ["passed", "failed"] }),
-  inspectorPersonId: uuid("inspector_person_id").references(() => persons.id, { onDelete: "restrict" }),
+  inspectorPersonId: uuid("inspector_person_id").references(() => persons.id, {
+    onDelete: "restrict",
+  }),
   note: text("note"),
   recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -165,8 +191,12 @@ export const inventoryTemplates = pgTable(
 export const inventoryTemplateFieldDefs = pgTable(
   "inventory_template_field_defs",
   {
-    templateId: uuid("template_id").notNull().references(() => inventoryTemplates.id, { onDelete: "cascade" }),
-    fieldDefId: uuid("field_def_id").notNull().references(() => inventoryFieldDefs.id, { onDelete: "cascade" }),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => inventoryTemplates.id, { onDelete: "cascade" }),
+    fieldDefId: uuid("field_def_id")
+      .notNull()
+      .references(() => inventoryFieldDefs.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.templateId, t.fieldDefId] })],
 );
@@ -174,8 +204,12 @@ export const inventoryTemplateFieldDefs = pgTable(
 export const inventoryTemplateInspections = pgTable(
   "inventory_template_inspections",
   {
-    templateId: uuid("template_id").notNull().references(() => inventoryTemplates.id, { onDelete: "cascade" }),
-    inspectionTemplateId: uuid("inspection_template_id").notNull().references(() => inventoryInspectionTemplates.id, { onDelete: "cascade" }),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => inventoryTemplates.id, { onDelete: "cascade" }),
+    inspectionTemplateId: uuid("inspection_template_id")
+      .notNull()
+      .references(() => inventoryInspectionTemplates.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.templateId, t.inspectionTemplateId] })],
 );

@@ -3,7 +3,8 @@ import { sanitizeRichText } from "../lib/sanitize.js";
 
 describe("sanitizeRichText", () => {
   it("keeps Trix's standard markup", () => {
-    const html = "<h1>Titel</h1><p>Text <strong>fett</strong> <em>kursiv</em></p><ul><li>a</li></ul>";
+    const html =
+      "<h1>Titel</h1><p>Text <strong>fett</strong> <em>kursiv</em></p><ul><li>a</li></ul>";
     expect(sanitizeRichText(html)).toBe(html);
   });
 

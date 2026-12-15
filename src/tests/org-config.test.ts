@@ -6,14 +6,26 @@ process.env.BETTER_AUTH_SECRET = "test-secret";
 process.env.DATABASE_URL = "postgres://test";
 
 let rows: { key: string; value: string }[] = [];
-vi.mock("../db/index.js", () => ({ db: { select: vi.fn(() => ({ from: vi.fn(async () => rows) })) } }));
+vi.mock("../db/index.js", () => ({
+  db: { select: vi.fn(() => ({ from: vi.fn(async () => rows) })) },
+}));
 
-const { isOrgConfigCompleteForReceipts, missingReceiptFields, loadOrgConfig } = await import("../lib/org-config.js");
+const { isOrgConfigCompleteForReceipts, missingReceiptFields, loadOrgConfig } = await import(
+  "../lib/org-config.js"
+);
 
 const COMPLETE = {
-  orgName: "FF Altenhammer", orgStreet: "Hauptstr.", orgHouseNumber: "1", orgZip: "12345", orgCity: "Altenhammer",
-  taxExemptionDate: "2020-01-01", taxExemptionNumber: "123", taxOffice: "FA Musterstadt",
-  taxAssessmentPeriodFrom: "2020", taxAssessmentPeriodTo: "2022", charitablePurpose: "Brandschutz",
+  orgName: "FF Altenhammer",
+  orgStreet: "Hauptstr.",
+  orgHouseNumber: "1",
+  orgZip: "12345",
+  orgCity: "Altenhammer",
+  taxExemptionDate: "2020-01-01",
+  taxExemptionNumber: "123",
+  taxOffice: "FA Musterstadt",
+  taxAssessmentPeriodFrom: "2020",
+  taxAssessmentPeriodTo: "2022",
+  charitablePurpose: "Brandschutz",
 };
 
 describe("isOrgConfigCompleteForReceipts", () => {
@@ -28,7 +40,11 @@ describe("isOrgConfigCompleteForReceipts", () => {
 
 describe("missingReceiptFields", () => {
   it("groups missing keys by tab", () => {
-    expect(missingReceiptFields({ ...COMPLETE, orgCity: "", taxOffice: "" })).toEqual({ master: ["orgCity"], privacy: [], tax: ["taxOffice"] });
+    expect(missingReceiptFields({ ...COMPLETE, orgCity: "", taxOffice: "" })).toEqual({
+      master: ["orgCity"],
+      privacy: [],
+      tax: ["taxOffice"],
+    });
   });
 
   it("is empty when complete", () => {

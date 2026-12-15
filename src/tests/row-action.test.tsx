@@ -13,12 +13,25 @@ describe("RowAction", () => {
   });
 
   it("renders <a> with href, <button> otherwise", () => {
-    expect(render(<RowAction icon="icon-[tabler--pencil]" label="x" href="/a" />)).toMatch(/^<a href="\/a"/);
-    expect(render(<RowAction icon="icon-[tabler--pencil]" label="x" />)).toMatch(/^<button type="button"/);
+    expect(render(<RowAction icon="icon-[tabler--pencil]" label="x" href="/a" />)).toMatch(
+      /^<a href="\/a"/,
+    );
+    expect(render(<RowAction icon="icon-[tabler--pencil]" label="x" />)).toMatch(
+      /^<button type="button"/,
+    );
   });
 
   it("keeps disabled, custom title, class and attrs", () => {
-    const html = render(<RowAction icon="icon-[tabler--trash]" label="Löschen" class="btn-outline btn-error join-item" disabled title="Grund" attrs={{ "hx-post": "/d" }} />);
+    const html = render(
+      <RowAction
+        icon="icon-[tabler--trash]"
+        label="Löschen"
+        class="btn-outline btn-error join-item"
+        disabled
+        title="Grund"
+        attrs={{ "hx-post": "/d" }}
+      />,
+    );
     expect(html).toContain("disabled");
     expect(html).toContain('title="Grund"');
     expect(html).toContain('aria-label="Löschen"');

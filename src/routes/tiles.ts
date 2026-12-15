@@ -24,7 +24,11 @@ tilesRoutes.use("*", async (c, next) => {
 tilesRoutes.use("*", requireAuth("inventory:read"));
 
 tilesRoutes.get("/:z/:x/:y{[0-9]+\\.png}", async (c) => {
-  const tile = validTile(c.req.param("z"), c.req.param("x"), c.req.param("y").replace(/\.png$/, ""));
+  const tile = validTile(
+    c.req.param("z"),
+    c.req.param("x"),
+    c.req.param("y").replace(/\.png$/, ""),
+  );
   if (!tile) return c.body(null, 400);
   if (tilesRateLimited(c.get("user").id)) return c.body(null, 429);
   const res = await getTile(tile.z, tile.x, tile.y);
@@ -36,7 +40,8 @@ tilesRoutes.get("/:z/:x/:y{[0-9]+\\.png}", async (c) => {
 });
 
 export function startTilePruning(): void {
-  const run = () => pruneTileCache().catch((err) => logger.warn({ err: String(err) }, "tile cache prune failed"));
+  const run = () =>
+    pruneTileCache().catch((err) => logger.warn({ err: String(err) }, "tile cache prune failed"));
   run();
   setInterval(run, 6 * 3600 * 1000).unref();
 }

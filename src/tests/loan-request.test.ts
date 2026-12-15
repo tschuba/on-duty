@@ -3,8 +3,17 @@ import { parseRequestValues, validateRequest } from "../lib/loan-request.js";
 
 const now = new Date(2026, 5, 10, 12, 0);
 const rules = { individualTracking: true, timesRequired: false, maxQuantity: 1 };
-const ok = { firstName: "A", lastName: "B", organization: "FF", email: "a@b.de", plannedFrom: "2026-06-12", plannedTo: "2026-06-13", message: "hi" };
-const run = (o: Record<string, string> = {}, r = rules) => validateRequest(parseRequestValues({ ...ok, ...o }), r, now);
+const ok = {
+  firstName: "A",
+  lastName: "B",
+  organization: "FF",
+  email: "a@b.de",
+  plannedFrom: "2026-06-12",
+  plannedTo: "2026-06-13",
+  message: "hi",
+};
+const run = (o: Record<string, string> = {}, r = rules) =>
+  validateRequest(parseRequestValues({ ...ok, ...o }), r, now);
 
 describe("validateRequest", () => {
   it("accepts a valid request", () => expect(run().errors).toEqual({}));
@@ -30,9 +39,18 @@ describe("validateRequest", () => {
   it("handles times: both-or-none, required, same-day order, past today", () => {
     expect(run({ plannedFromTime: "10:00" }).errors.times).toBeDefined();
     expect(run({}, { ...rules, timesRequired: true }).errors.times).toBeDefined();
-    expect(run({ plannedTo: "2026-06-12", plannedFromTime: "10:00", plannedToTime: "10:00" }).errors.times).toBeDefined();
-    expect(run({ plannedTo: "2026-06-12", plannedFromTime: "10:00", plannedToTime: "11:00" }).errors.times).toBeUndefined();
-    expect(run({ plannedFrom: "2026-06-10", plannedFromTime: "11:00", plannedToTime: "13:00" }).errors.times).toBeDefined();
+    expect(
+      run({ plannedTo: "2026-06-12", plannedFromTime: "10:00", plannedToTime: "10:00" }).errors
+        .times,
+    ).toBeDefined();
+    expect(
+      run({ plannedTo: "2026-06-12", plannedFromTime: "10:00", plannedToTime: "11:00" }).errors
+        .times,
+    ).toBeUndefined();
+    expect(
+      run({ plannedFrom: "2026-06-10", plannedFromTime: "11:00", plannedToTime: "13:00" }).errors
+        .times,
+    ).toBeDefined();
   });
   it("limits quantity", () => {
     const r = { individualTracking: false, timesRequired: false, maxQuantity: 3 };

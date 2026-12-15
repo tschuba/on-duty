@@ -7,7 +7,18 @@ import { Icon } from "../components/icon.js";
 import { Layout } from "../components/layout.js";
 import { PageHeader } from "../components/page-header.js";
 import { Field, PublicDescription, EmailField, PhoneField } from "../components/field.js";
-import { FormCard, FormSection, SubmitButton, ContactFooter, PublicFooter, Honeypot, PrivacyNotice, CapWidget, capError, clientIp } from "../components/public-form.js";
+import {
+  FormCard,
+  FormSection,
+  SubmitButton,
+  ContactFooter,
+  PublicFooter,
+  Honeypot,
+  PrivacyNotice,
+  CapWidget,
+  capError,
+  clientIp,
+} from "../components/public-form.js";
 import { t } from "../i18n/index.js";
 import { checkRateLimit, recordFailedAttempt } from "../lib/ratelimit.js";
 import { loadOrgConfig, notificationRecipient } from "../lib/org-config.js";
@@ -35,7 +46,12 @@ async function fetchRequestableItem(itemId: string) {
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
-function RequestForm({ item, values, errors, maxQuantity }: {
+function RequestForm({
+  item,
+  values,
+  errors,
+  maxQuantity,
+}: {
   item: Awaited<ReturnType<typeof fetchRequestableItem>>;
   values: RequestValues;
   errors: Record<string, string>;
@@ -46,57 +62,136 @@ function RequestForm({ item, values, errors, maxQuantity }: {
     <form id="lend-form" method="post" class="space-y-6">
       <Honeypot />
       <FormSection title={t("lend.section.applicant")}>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label={t("apply.form.firstName")} required>
-          <input placeholder={t("apply.form.firstName")} type="text" name="firstName" value={values.firstName} class={`input w-full${errors.firstName ? " input-error" : ""}`} />
-        </Field>
-        <Field label={t("apply.form.lastName")} required>
-          <input placeholder={t("apply.form.lastName")} type="text" name="lastName" value={values.lastName} class={`input w-full${errors.lastName ? " input-error" : ""}`} />
-        </Field>
-      </div>
-      <Field label={t("lend.form.applicantType")} floating={false}>
-        <div class="join w-full" role="radiogroup"
-          onchange="var p=this.querySelector('input:checked').value==='1',w=document.getElementById('lend-org-wrap'),o=document.getElementById('lend-organization');w.hidden=p;o.disabled=p;if(p)o.value=''">
-          <input type="radio" name="isPrivate" value="1" class="join-item btn flex-1" aria-label={t("lend.form.private")} checked={values.isPrivate} />
-          <input type="radio" name="isPrivate" value="" class="join-item btn flex-1" aria-label={t("lend.form.organizationType")} checked={!values.isPrivate} />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label={t("apply.form.firstName")} required>
+            <input
+              placeholder={t("apply.form.firstName")}
+              type="text"
+              name="firstName"
+              value={values.firstName}
+              class={`input w-full${errors.firstName ? " input-error" : ""}`}
+            />
+          </Field>
+          <Field label={t("apply.form.lastName")} required>
+            <input
+              placeholder={t("apply.form.lastName")}
+              type="text"
+              name="lastName"
+              value={values.lastName}
+              class={`input w-full${errors.lastName ? " input-error" : ""}`}
+            />
+          </Field>
         </div>
-      </Field>
-      <div id="lend-org-wrap" hidden={values.isPrivate}>
-        <Field label={t("lend.form.organization")} required>
-          <input placeholder={t("lend.form.organization")} type="text" id="lend-organization" name="organization" value={values.organization} class={`input w-full${errors.organization ? " input-error" : ""}`} disabled={values.isPrivate} />
+        <Field label={t("lend.form.applicantType")} floating={false}>
+          <div
+            class="join w-full"
+            role="radiogroup"
+            onchange="var p=this.querySelector('input:checked').value==='1',w=document.getElementById('lend-org-wrap'),o=document.getElementById('lend-organization');w.hidden=p;o.disabled=p;if(p)o.value=''"
+          >
+            <input
+              type="radio"
+              name="isPrivate"
+              value="1"
+              class="join-item btn flex-1"
+              aria-label={t("lend.form.private")}
+              checked={values.isPrivate}
+            />
+            <input
+              type="radio"
+              name="isPrivate"
+              value=""
+              class="join-item btn flex-1"
+              aria-label={t("lend.form.organizationType")}
+              checked={!values.isPrivate}
+            />
+          </div>
         </Field>
-      </div>
-      <p class="text-sm opacity-70">{t("lend.form.contactHint")}</p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <EmailField label={t("apply.form.email")} name="email" value={values.email} error={!!errors.contact} />
-        <PhoneField label={t("apply.form.phone")} name="phone" value={values.phone} error={!!errors.contact} />
-      </div>
-      {errors.contact && <p class="text-error text-sm">{errors.contact}</p>}
+        <div id="lend-org-wrap" hidden={values.isPrivate}>
+          <Field label={t("lend.form.organization")} required>
+            <input
+              placeholder={t("lend.form.organization")}
+              type="text"
+              id="lend-organization"
+              name="organization"
+              value={values.organization}
+              class={`input w-full${errors.organization ? " input-error" : ""}`}
+              disabled={values.isPrivate}
+            />
+          </Field>
+        </div>
+        <p class="text-sm opacity-70">{t("lend.form.contactHint")}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <EmailField
+            label={t("apply.form.email")}
+            name="email"
+            value={values.email}
+            error={!!errors.contact}
+          />
+          <PhoneField
+            label={t("apply.form.phone")}
+            name="phone"
+            value={values.phone}
+            error={!!errors.contact}
+          />
+        </div>
+        {errors.contact && <p class="text-error text-sm">{errors.contact}</p>}
       </FormSection>
       <FormSection title={t("lend.section.period")}>
-      <div id="lend-calendar" data-item-id={item.id} data-quantity={values.quantity || "1"}></div>
-      <input type="hidden" id="lend-plannedFrom" name="plannedFrom" value={values.plannedFrom} />
-      <input type="hidden" id="lend-plannedTo" name="plannedTo" value={values.plannedTo} />
-      {errors.dates && <p class="text-error text-sm">{errors.dates}</p>}
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label={t("lend.form.plannedFromTime")} required={item.timesRequired}>
-          <input placeholder={t("lend.form.plannedFromTime")} type="time" name="plannedFromTime" value={values.plannedFromTime} class={`input w-full${errors.times ? " input-error" : ""}`} />
-        </Field>
-        <Field label={t("lend.form.plannedToTime")} required={item.timesRequired}>
-          <input placeholder={t("lend.form.plannedToTime")} type="time" name="plannedToTime" value={values.plannedToTime} class={`input w-full${errors.times ? " input-error" : ""}`} />
-        </Field>
-      </div>
-      {errors.times && <p class="text-error text-sm">{errors.times}</p>}
-      <p id="lend-summary" class="text-sm font-medium" data-label={t("lend.form.summary")} hidden></p>
-      {!item.individualTracking && maxQuantity > 1 && (
-        <Field label={t("lending.loans.form.quantity")} class="max-w-32" required>
-          <input placeholder={t("lending.loans.form.quantity")} type="number" name="quantity" min="1" max={maxQuantity} value={values.quantity || "1"} class={`input w-full${errors.quantity ? " input-error" : ""}`} />
-          {errors.quantity && <span class="text-error text-sm mt-1">{errors.quantity}</span>}
-        </Field>
-      )}
+        <div id="lend-calendar" data-item-id={item.id} data-quantity={values.quantity || "1"}></div>
+        <input type="hidden" id="lend-plannedFrom" name="plannedFrom" value={values.plannedFrom} />
+        <input type="hidden" id="lend-plannedTo" name="plannedTo" value={values.plannedTo} />
+        {errors.dates && <p class="text-error text-sm">{errors.dates}</p>}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label={t("lend.form.plannedFromTime")} required={item.timesRequired}>
+            <input
+              placeholder={t("lend.form.plannedFromTime")}
+              type="time"
+              name="plannedFromTime"
+              value={values.plannedFromTime}
+              class={`input w-full${errors.times ? " input-error" : ""}`}
+            />
+          </Field>
+          <Field label={t("lend.form.plannedToTime")} required={item.timesRequired}>
+            <input
+              placeholder={t("lend.form.plannedToTime")}
+              type="time"
+              name="plannedToTime"
+              value={values.plannedToTime}
+              class={`input w-full${errors.times ? " input-error" : ""}`}
+            />
+          </Field>
+        </div>
+        {errors.times && <p class="text-error text-sm">{errors.times}</p>}
+        <p
+          id="lend-summary"
+          class="text-sm font-medium"
+          data-label={t("lend.form.summary")}
+          hidden
+        ></p>
+        {!item.individualTracking && maxQuantity > 1 && (
+          <Field label={t("lending.loans.form.quantity")} class="max-w-32" required>
+            <input
+              placeholder={t("lending.loans.form.quantity")}
+              type="number"
+              name="quantity"
+              min="1"
+              max={maxQuantity}
+              value={values.quantity || "1"}
+              class={`input w-full${errors.quantity ? " input-error" : ""}`}
+            />
+            {errors.quantity && <span class="text-error text-sm mt-1">{errors.quantity}</span>}
+          </Field>
+        )}
       </FormSection>
       <Field label={t("lend.form.message")}>
-        <textarea placeholder={t("lend.form.message")} name="message" class={`textarea w-full${errors.message ? " textarea-error" : ""}`} rows={3}>{values.message}</textarea>
+        <textarea
+          placeholder={t("lend.form.message")}
+          name="message"
+          class={`textarea w-full${errors.message ? " textarea-error" : ""}`}
+          rows={3}
+        >
+          {values.message}
+        </textarea>
       </Field>
       <PrivacyNotice />
       <CapWidget error={errors._cap} />
@@ -105,7 +200,13 @@ function RequestForm({ item, values, errors, maxQuantity }: {
   );
 }
 
-function RequestPage({ item, orgName, values, errors, maxQuantity }: {
+function RequestPage({
+  item,
+  orgName,
+  values,
+  errors,
+  maxQuantity,
+}: {
   item: NonNullable<Awaited<ReturnType<typeof fetchRequestableItem>>>;
   orgName: string;
   values: RequestValues;
@@ -115,18 +216,33 @@ function RequestPage({ item, orgName, values, errors, maxQuantity }: {
   return (
     <Layout title={t("lend.title", { name: item.inventoryItem.name })}>
       <div class="max-w-xl mx-auto">
-        <PageHeader title={item.inventoryItem.name} subtitle={t("lend.form.subtitle", { org: orgName })} />
+        <PageHeader
+          title={item.inventoryItem.name}
+          subtitle={t("lend.form.subtitle", { org: orgName })}
+        />
         <PublicDescription html={item.publicDescription} class="mb-4" />
-        {errors._global && <div role="alert" class="alert alert-error mb-4">{errors._global}</div>}
-        {maxQuantity > 1 && !item.individualTracking && (
-          <p class="text-sm opacity-70 mb-4">{t("lend.form.maxQuantityHint", { max: maxQuantity })}</p>
+        {errors._global && (
+          <div role="alert" class="alert alert-error mb-4">
+            {errors._global}
+          </div>
         )}
-        <FormCard><RequestForm item={item} values={values} errors={errors} maxQuantity={maxQuantity} /></FormCard>
+        {maxQuantity > 1 && !item.individualTracking && (
+          <p class="text-sm opacity-70 mb-4">
+            {t("lend.form.maxQuantityHint", { max: maxQuantity })}
+          </p>
+        )}
+        <FormCard>
+          <RequestForm item={item} values={values} errors={errors} maxQuantity={maxQuantity} />
+        </FormCard>
         <ContactFooter />
         <PublicFooter />
       </div>
       <link rel="stylesheet" href="/css/vanilla-calendar.css" />
-      <style>{"#lend-calendar [data-blocked] [data-vc-date-btn]{background:color-mix(in oklab,var(--color-error) 15%,transparent);color:var(--color-error);text-decoration:line-through;opacity:1}#lend-calendar{--vc-date-weekend-bg-hover:var(--color-base-200);--vc-date-weekend-hover-edge-bg:var(--color-base-200);--vc-date-weekend-outside-bg:transparent;--vc-date-weekend-outside-bg-hover:var(--color-base-200);--vc-date-weekend-outside-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-weekend-outside-color-hover:var(--color-base-content);--vc-date-range-middle-outside-bg:color-mix(in oklab,var(--color-primary) 10%,transparent);--vc-date-selected-outside-bg:var(--color-primary);--vc-bg:var(--color-base-100);--vc-color:var(--color-base-content);--vc-header-color:var(--color-base-content);--vc-week-day-color:color-mix(in oklab,var(--color-base-content) 60%,transparent);--vc-date-color:var(--color-base-content);--vc-date-color-hover:var(--color-base-content);--vc-date-hover-bg:var(--color-base-200);--vc-date-hover-edge-bg:var(--color-base-200);--vc-date-disabled-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-today-color:var(--color-primary);--vc-date-selected-bg:var(--color-primary);--vc-date-selected-color:var(--color-primary-content);--vc-date-range-middle-bg:color-mix(in oklab,var(--color-primary) 20%,transparent);--vc-date-range-middle-color:var(--color-base-content);--vc-date-weekend-color:var(--color-base-content);--vc-date-weekend-disabled-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-weekend-selected-bg:var(--color-primary);--vc-date-weekend-selected-color:var(--color-primary-content);--vc-date-weekend-hover-bg:var(--color-base-200);--vc-date-weekend-today-color:var(--color-primary);--vc-date-range-middle-weekend-bg:color-mix(in oklab,var(--color-primary) 20%,transparent);--vc-date-range-middle-weekend-color:var(--color-base-content);--vc-week-day-off-color:color-mix(in oklab,var(--color-base-content) 60%,transparent);--vc-months-years-bg:var(--color-base-100);--vc-months-years-color:var(--color-base-content);--vc-months-years-bg-hover:var(--color-base-200);--vc-months-years-bg-selected:var(--color-primary);--vc-months-years-color-selected:var(--color-primary-content);--vc-title-color:var(--color-base-content);--vc-title-color-hover:var(--color-primary);--vc-focus-outline-color:var(--color-primary)}"}</style>
+      <style>
+        {
+          "#lend-calendar [data-blocked] [data-vc-date-btn]{background:color-mix(in oklab,var(--color-error) 15%,transparent);color:var(--color-error);text-decoration:line-through;opacity:1}#lend-calendar{--vc-date-weekend-bg-hover:var(--color-base-200);--vc-date-weekend-hover-edge-bg:var(--color-base-200);--vc-date-weekend-outside-bg:transparent;--vc-date-weekend-outside-bg-hover:var(--color-base-200);--vc-date-weekend-outside-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-weekend-outside-color-hover:var(--color-base-content);--vc-date-range-middle-outside-bg:color-mix(in oklab,var(--color-primary) 10%,transparent);--vc-date-selected-outside-bg:var(--color-primary);--vc-bg:var(--color-base-100);--vc-color:var(--color-base-content);--vc-header-color:var(--color-base-content);--vc-week-day-color:color-mix(in oklab,var(--color-base-content) 60%,transparent);--vc-date-color:var(--color-base-content);--vc-date-color-hover:var(--color-base-content);--vc-date-hover-bg:var(--color-base-200);--vc-date-hover-edge-bg:var(--color-base-200);--vc-date-disabled-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-today-color:var(--color-primary);--vc-date-selected-bg:var(--color-primary);--vc-date-selected-color:var(--color-primary-content);--vc-date-range-middle-bg:color-mix(in oklab,var(--color-primary) 20%,transparent);--vc-date-range-middle-color:var(--color-base-content);--vc-date-weekend-color:var(--color-base-content);--vc-date-weekend-disabled-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-weekend-selected-bg:var(--color-primary);--vc-date-weekend-selected-color:var(--color-primary-content);--vc-date-weekend-hover-bg:var(--color-base-200);--vc-date-weekend-today-color:var(--color-primary);--vc-date-range-middle-weekend-bg:color-mix(in oklab,var(--color-primary) 20%,transparent);--vc-date-range-middle-weekend-color:var(--color-base-content);--vc-week-day-off-color:color-mix(in oklab,var(--color-base-content) 60%,transparent);--vc-months-years-bg:var(--color-base-100);--vc-months-years-color:var(--color-base-content);--vc-months-years-bg-hover:var(--color-base-200);--vc-months-years-bg-selected:var(--color-primary);--vc-months-years-color-selected:var(--color-primary-content);--vc-title-color:var(--color-base-content);--vc-title-color-hover:var(--color-primary);--vc-focus-outline-color:var(--color-primary)}"
+        }
+      </style>
       <script type="module" dangerouslySetInnerHTML={{ __html: CALENDAR_SCRIPT }} />
     </Layout>
   );
@@ -204,7 +320,11 @@ const CALENDAR_SCRIPT = `
   }
 `;
 
-const REQUEST_STATUS_LABEL = { open: t("lend.status.open"), approved: t("lend.status.approved"), rejected: t("lend.status.rejected") } as const;
+const REQUEST_STATUS_LABEL = {
+  open: t("lend.status.open"),
+  approved: t("lend.status.approved"),
+  rejected: t("lend.status.rejected"),
+} as const;
 
 type RequestWithItem = NonNullable<Awaited<ReturnType<typeof fetchRequestDetail>>>;
 
@@ -218,14 +338,27 @@ async function fetchRequestDetail(token: string) {
 const fmtDate = (iso: string) => iso.split("-").reverse().join(".");
 
 // Zeitraum und Dauer wie die Zusammenfassung im Antragsformular (siehe updateSummary).
-export function formatPeriod(r: Pick<RequestWithItem, "plannedFrom" | "plannedTo" | "plannedFromTime" | "plannedToTime">): string {
-  const part = (d: string, time: string | null) => fmtDate(d) + (time ? `, ${time.slice(0, 5)} Uhr` : "");
-  const from = part(r.plannedFrom, r.plannedFromTime), to = part(r.plannedTo, r.plannedToTime);
-  const d0 = Date.parse(r.plannedFrom), d1 = Date.parse(r.plannedTo);
-  const mins = r.plannedFromTime && r.plannedToTime
-    ? (d1 - d0) / 60000 + (Number(r.plannedToTime.slice(0, 2)) - Number(r.plannedFromTime.slice(0, 2))) * 60 + (Number(r.plannedToTime.slice(3, 5)) - Number(r.plannedFromTime.slice(3, 5)))
-    : ((d1 - d0) / 86400000 + 1) * 1440;
-  const units: [number, string, string][] = [[10080, "Woche", "Wochen"], [1440, "Tag", "Tage"], [60, "Std.", "Std."], [1, "Min.", "Min."]];
+export function formatPeriod(
+  r: Pick<RequestWithItem, "plannedFrom" | "plannedTo" | "plannedFromTime" | "plannedToTime">,
+): string {
+  const part = (d: string, time: string | null) =>
+    fmtDate(d) + (time ? `, ${time.slice(0, 5)} Uhr` : "");
+  const from = part(r.plannedFrom, r.plannedFromTime),
+    to = part(r.plannedTo, r.plannedToTime);
+  const d0 = Date.parse(r.plannedFrom),
+    d1 = Date.parse(r.plannedTo);
+  const mins =
+    r.plannedFromTime && r.plannedToTime
+      ? (d1 - d0) / 60000 +
+        (Number(r.plannedToTime.slice(0, 2)) - Number(r.plannedFromTime.slice(0, 2))) * 60 +
+        (Number(r.plannedToTime.slice(3, 5)) - Number(r.plannedFromTime.slice(3, 5)))
+      : ((d1 - d0) / 86400000 + 1) * 1440;
+  const units: [number, string, string][] = [
+    [10080, "Woche", "Wochen"],
+    [1440, "Tag", "Tage"],
+    [60, "Std.", "Std."],
+    [1, "Min.", "Min."],
+  ];
   let rest = Math.max(0, Math.round(mins));
   const parts: string[] = [];
   for (const [size, one, many] of units) {
@@ -236,31 +369,61 @@ export function formatPeriod(r: Pick<RequestWithItem, "plannedFrom" | "plannedTo
   return (from === to ? from : `${from} – ${to}`) + (parts.length ? ` (${parts.join(", ")})` : "");
 }
 
-const STATUS_BADGE = { open: "badge-info", approved: "badge-success", rejected: "badge-error" } as const;
+const STATUS_BADGE = {
+  open: "badge-info",
+  approved: "badge-success",
+  rejected: "badge-error",
+} as const;
 
-function StatusPage({ request, justSubmitted }: { request: RequestWithItem; justSubmitted: boolean }) {
+function StatusPage({
+  request,
+  justSubmitted,
+}: {
+  request: RequestWithItem;
+  justSubmitted: boolean;
+}) {
   const statusUrl = `${env.OIDC_APP_URL}/lend/status/${request.statusToken}`;
-  const date = (d: Date) => d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const date = (d: Date) =>
+    d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
   return (
     <Layout title={t("lend.status.title")}>
       <div class="max-w-xl mx-auto space-y-4">
         <PageHeader title={t("lend.status.title")} />
-        {justSubmitted && <div role="alert" class="alert alert-success">{t("lend.success.body")}</div>}
+        {justSubmitted && (
+          <div role="alert" class="alert alert-success">
+            {t("lend.success.body")}
+          </div>
+        )}
 
         <section class="card bg-base-100 border border-base-300">
           <div class="card-body gap-2">
-            <span class={`badge ${STATUS_BADGE[request.status]}`}>{REQUEST_STATUS_LABEL[request.status]}</span>
+            <span class={`badge ${STATUS_BADGE[request.status]}`}>
+              {REQUEST_STATUS_LABEL[request.status]}
+            </span>
             <p>{t(`lend.status.text.${request.status}`)}</p>
           </div>
         </section>
 
         <section class="card bg-base-100 border border-base-300">
           <dl class="card-body grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-            <dt class="opacity-60">{t("lending.loans.form.item")}</dt><dd>{request.lendingItem.inventoryItem.name}</dd>
-            {request.quantity > 1 && <><dt class="opacity-60">{t("lending.loans.form.quantity")}</dt><dd>{request.quantity}</dd></>}
-            <dt class="opacity-60">{t("lend.form.summary")}</dt><dd>{formatPeriod(request)}</dd>
-            <dt class="opacity-60">{t("lend.status.submittedAt")}</dt><dd>{date(request.submittedAt)}</dd>
-            {request.reviewedAt && <><dt class="opacity-60">{t("lend.status.reviewedAt")}</dt><dd>{date(request.reviewedAt)}</dd></>}
+            <dt class="opacity-60">{t("lending.loans.form.item")}</dt>
+            <dd>{request.lendingItem.inventoryItem.name}</dd>
+            {request.quantity > 1 && (
+              <>
+                <dt class="opacity-60">{t("lending.loans.form.quantity")}</dt>
+                <dd>{request.quantity}</dd>
+              </>
+            )}
+            <dt class="opacity-60">{t("lend.form.summary")}</dt>
+            <dd>{formatPeriod(request)}</dd>
+            <dt class="opacity-60">{t("lend.status.submittedAt")}</dt>
+            <dd>{date(request.submittedAt)}</dd>
+            {request.reviewedAt && (
+              <>
+                <dt class="opacity-60">{t("lend.status.reviewedAt")}</dt>
+                <dd>{date(request.reviewedAt)}</dd>
+              </>
+            )}
           </dl>
         </section>
 
@@ -270,7 +433,14 @@ function StatusPage({ request, justSubmitted }: { request: RequestWithItem; just
             <p class="text-sm opacity-70">{t("lend.status.link.hint")}</p>
             <div class="flex items-center gap-2">
               <code class="flex-1 text-xs break-all select-all">{statusUrl}</code>
-              <button type="button" class="btn min-h-11 min-w-11" aria-label={t("common.copy")} title={t("common.copy")} data-url={statusUrl} onclick="navigator.clipboard.writeText(this.dataset.url)">
+              <button
+                type="button"
+                class="btn min-h-11 min-w-11"
+                aria-label={t("common.copy")}
+                title={t("common.copy")}
+                data-url={statusUrl}
+                onclick="navigator.clipboard.writeText(this.dataset.url)"
+              >
                 <Icon name="icon-[tabler--copy]" class="h-5 w-5 shrink-0" />
                 <span class="max-sm:hidden">{t("common.copy")}</span>
               </button>
@@ -280,8 +450,16 @@ function StatusPage({ request, justSubmitted }: { request: RequestWithItem; just
 
         <ContactFooter
           hint={request.status === "open" ? t("lend.form.noWithdraw") : undefined}
-          subject={request.status === "open" ? `Leih-Anfrage ${request.lendingItem.inventoryItem.name}, ${formatPeriod(request)}` : undefined}
-          body={request.status === "open" ? `Zu meiner Leih-Anfrage:\n${request.lendingItem.inventoryItem.name}${request.quantity > 1 ? ` (${request.quantity}x)` : ""}\n${formatPeriod(request)}\n${statusUrl}\n\n` : undefined}
+          subject={
+            request.status === "open"
+              ? `Leih-Anfrage ${request.lendingItem.inventoryItem.name}, ${formatPeriod(request)}`
+              : undefined
+          }
+          body={
+            request.status === "open"
+              ? `Zu meiner Leih-Anfrage:\n${request.lendingItem.inventoryItem.name}${request.quantity > 1 ? ` (${request.quantity}x)` : ""}\n${formatPeriod(request)}\n${statusUrl}\n\n`
+              : undefined
+          }
         />
         <PrivacyNotice />
         <PublicFooter />
@@ -293,34 +471,76 @@ function StatusPage({ request, justSubmitted }: { request: RequestWithItem; just
 // ── Routes ───────────────────────────────────────────────────────────────────
 
 async function emptyValues(): Promise<RequestValues> {
-  return { firstName: "", lastName: "", email: "", phone: "", organization: "", isPrivate: false, plannedFrom: "", plannedTo: "", plannedFromTime: "", plannedToTime: "", quantity: "1", message: "" };
+  return {
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    organization: "",
+    isPrivate: false,
+    plannedFrom: "",
+    plannedTo: "",
+    plannedFromTime: "",
+    plannedToTime: "",
+    quantity: "1",
+    message: "",
+  };
 }
 
-function maxQuantityFor(item: NonNullable<Awaited<ReturnType<typeof fetchRequestableItem>>>): number {
+function maxQuantityFor(
+  item: NonNullable<Awaited<ReturnType<typeof fetchRequestableItem>>>,
+): number {
   const stock = item.inventoryItem.quantity - item.inventoryItem.retiredQuantity;
   if (item.maxRequestQuantity <= 0) return Math.max(1, stock);
-  return Math.max(1, Math.min(item.maxRequestQuantity, stock > 0 ? stock : item.maxRequestQuantity));
+  return Math.max(
+    1,
+    Math.min(item.maxRequestQuantity, stock > 0 ? stock : item.maxRequestQuantity),
+  );
 }
 
 lendRoutes.get("/:itemId", async (c) => {
   const item = await fetchRequestableItem(c.req.param("itemId"));
   if (!item) return c.notFound();
   const config = await loadOrgConfig();
-  return c.html(<RequestPage item={item} orgName={config.orgName} values={await emptyValues()} errors={{}} maxQuantity={maxQuantityFor(item)} />);
+  return c.html(
+    <RequestPage
+      item={item}
+      orgName={config.orgName}
+      values={await emptyValues()}
+      errors={{}}
+      maxQuantity={maxQuantityFor(item)}
+    />,
+  );
 });
 
 async function notifyManager(itemName: string, requestId: string) {
   const config = await loadOrgConfig();
   const to = notificationRecipient(config);
   if (!to) return;
-  await sendMail({ key: "lend-notify", to, vars: buildVars("lend-notify", { itemName, requestUrl: `${env.OIDC_APP_URL}/inventory/requests/${requestId}` }, []) });
+  await sendMail({
+    key: "lend-notify",
+    to,
+    vars: buildVars(
+      "lend-notify",
+      { itemName, requestUrl: `${env.OIDC_APP_URL}/inventory/requests/${requestId}` },
+      [],
+    ),
+  });
 }
 
 // Eingangsbestätigung an den Antragsteller — nur mit E-Mail und SMTP; ohne Mail bleibt notifiedAt null (Admin-Hinweis auf der Detailseite).
-async function notifyApplicant(applicant: { firstName: string; lastName: string; email: string | null }, itemName: string, token: string): Promise<Date | null> {
+async function notifyApplicant(
+  applicant: { firstName: string; lastName: string; email: string | null },
+  itemName: string,
+  token: string,
+): Promise<Date | null> {
   if (!applicant.email) return null;
   const { orgContactEmail } = await loadOrgConfig();
-  const vars = buildVars("lend-submitted", { itemName, statusUrl: `${env.OIDC_APP_URL}/lend/status/${token}`, orgContactEmail }, [{ ...applicant, email: applicant.email }]);
+  const vars = buildVars(
+    "lend-submitted",
+    { itemName, statusUrl: `${env.OIDC_APP_URL}/lend/status/${token}`, orgContactEmail },
+    [{ ...applicant, email: applicant.email }],
+  );
   const result = await sendMail({ key: "lend-submitted", to: applicant.email, vars });
   return result.sent ? new Date() : null;
 }
@@ -334,7 +554,16 @@ lendRoutes.post("/:itemId", async (c) => {
   const ip = clientIp(c);
   if (!checkRateLimit(ip).allowed) {
     const values = parseRequestValues(await c.req.parseBody());
-    return c.html(<RequestPage item={item} orgName={config.orgName} values={values} errors={{ _global: t("apply.error.rateLimited") }} maxQuantity={maxQuantity} />, HTTP_STATUS.TOO_MANY_REQUESTS);
+    return c.html(
+      <RequestPage
+        item={item}
+        orgName={config.orgName}
+        values={values}
+        errors={{ _global: t("apply.error.rateLimited") }}
+        maxQuantity={maxQuantity}
+      />,
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+    );
   }
   recordFailedAttempt(ip);
 
@@ -343,50 +572,88 @@ lendRoutes.post("/:itemId", async (c) => {
 
   const cap = await verifyCap(body["cap-token"]);
   const values = parseRequestValues(body);
-  const { errors, quantity } = validateRequest(values, { individualTracking: item.individualTracking, timesRequired: item.timesRequired, maxQuantity });
+  const { errors, quantity } = validateRequest(values, {
+    individualTracking: item.individualTracking,
+    timesRequired: item.timesRequired,
+    maxQuantity,
+  });
   if (Object.keys(errors).length === 0) {
     const stock = item.inventoryItem.quantity - item.inventoryItem.retiredQuantity;
-    const existingLoans = await db.query.lendingLoans.findMany({ where: eq(lendingLoans.lendingItemId, item.id) });
+    const existingLoans = await db.query.lendingLoans.findMany({
+      where: eq(lendingLoans.lendingItemId, item.id),
+    });
     const candidate = {
-      plannedFrom: values.plannedFrom, plannedTo: values.plannedTo,
-      plannedFromTime: values.plannedFromTime || null, plannedToTime: values.plannedToTime || null,
-      pickedUpAt: null, returnedAt: null, quantity,
+      plannedFrom: values.plannedFrom,
+      plannedTo: values.plannedTo,
+      plannedFromTime: values.plannedFromTime || null,
+      plannedToTime: values.plannedToTime || null,
+      pickedUpAt: null,
+      returnedAt: null,
+      quantity,
     };
-    const availability = checkAvailability({ individualTracking: item.individualTracking, stock }, existingLoans, candidate);
+    const availability = checkAvailability(
+      { individualTracking: item.individualTracking, stock },
+      existingLoans,
+      candidate,
+    );
     if (availability.conflict) {
-      errors.dates = availability.freeFrom ? t("lend.error.conflictFreeFrom", { time: availability.freeFrom }) : t("lend.error.conflict");
+      errors.dates = availability.freeFrom
+        ? t("lend.error.conflictFreeFrom", { time: availability.freeFrom })
+        : t("lend.error.conflict");
     }
   }
   if (cap !== "ok") errors._cap = capError(cap);
   if (Object.keys(errors).length > 0) {
-    return c.html(<RequestPage item={item} orgName={config.orgName} values={values} errors={errors} maxQuantity={maxQuantity} />, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    return c.html(
+      <RequestPage
+        item={item}
+        orgName={config.orgName}
+        values={values}
+        errors={errors}
+        maxQuantity={maxQuantity}
+      />,
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    );
   }
 
   const token = randomBytes(16).toString("hex");
   let requestId = "";
   await db.transaction(async (tx) => {
-    const [person] = await tx.insert(persons).values({
-      firstName: values.firstName, lastName: values.lastName,
-      email: values.email || null, phone: values.phone || null,
-      companyName: values.isPrivate ? "Privat" : values.organization,
-    }).returning({ id: persons.id });
-    const [req] = await tx.insert(loanRequests).values({
-      lendingItemId: item.id,
-      personId: person.id,
-      quantity,
-      plannedFrom: values.plannedFrom,
-      plannedTo: values.plannedTo,
-      plannedFromTime: values.plannedFromTime || null,
-      plannedToTime: values.plannedToTime || null,
-      message: values.message || null,
-      statusToken: token,
-    }).returning({ id: loanRequests.id });
+    const [person] = await tx
+      .insert(persons)
+      .values({
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: values.email || null,
+        phone: values.phone || null,
+        companyName: values.isPrivate ? "Privat" : values.organization,
+      })
+      .returning({ id: persons.id });
+    const [req] = await tx
+      .insert(loanRequests)
+      .values({
+        lendingItemId: item.id,
+        personId: person.id,
+        quantity,
+        plannedFrom: values.plannedFrom,
+        plannedTo: values.plannedTo,
+        plannedFromTime: values.plannedFromTime || null,
+        plannedToTime: values.plannedToTime || null,
+        message: values.message || null,
+        statusToken: token,
+      })
+      .returning({ id: loanRequests.id });
     requestId = req.id;
   });
 
   await notifyManager(item.inventoryItem.name, requestId);
-  const notifiedAt = await notifyApplicant({ firstName: values.firstName, lastName: values.lastName, email: values.email || null }, item.inventoryItem.name, token);
-  if (notifiedAt) await db.update(loanRequests).set({ notifiedAt }).where(eq(loanRequests.id, requestId));
+  const notifiedAt = await notifyApplicant(
+    { firstName: values.firstName, lastName: values.lastName, email: values.email || null },
+    item.inventoryItem.name,
+    token,
+  );
+  if (notifiedAt)
+    await db.update(loanRequests).set({ notifiedAt }).where(eq(loanRequests.id, requestId));
   return c.redirect(`/lend/status/${token}?submitted=1`);
 });
 
@@ -397,13 +664,21 @@ lendRoutes.get("/:itemId/blocked", async (c) => {
   const quantity = Math.max(1, Math.round(Number(c.req.query("quantity") ?? "1")) || 1);
   const stock = item.inventoryItem.quantity - item.inventoryItem.retiredQuantity;
 
-  const loans = await db.query.lendingLoans.findMany({ where: eq(lendingLoans.lendingItemId, item.id) });
+  const loans = await db.query.lendingLoans.findMany({
+    where: eq(lendingLoans.lendingItemId, item.id),
+  });
   const from = todayInAppZone();
   const limit = new Date(`${from}T00:00:00Z`);
   limit.setUTCFullYear(limit.getUTCFullYear() + 1);
   const to = limit.toISOString().slice(0, 10);
 
-  const days = blockedDays({ individualTracking: item.individualTracking, stock }, loans, quantity, from, to);
+  const days = blockedDays(
+    { individualTracking: item.individualTracking, stock },
+    loans,
+    quantity,
+    from,
+    to,
+  );
   return c.json(days);
 });
 
@@ -411,7 +686,8 @@ lendRoutes.get("/:itemId/blocked", async (c) => {
 lendRoutes.get("/status/:token", async (c) => {
   const token = c.req.param("token");
   const ip = clientIp(c);
-  if (!checkRateLimit(ip).allowed) return c.text(t("apply.error.rateLimited"), HTTP_STATUS.TOO_MANY_REQUESTS);
+  if (!checkRateLimit(ip).allowed)
+    return c.text(t("apply.error.rateLimited"), HTTP_STATUS.TOO_MANY_REQUESTS);
 
   const request = await fetchRequestDetail(token);
   if (!request) {

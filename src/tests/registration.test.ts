@@ -6,7 +6,9 @@ const { deleteBlock } = await import("../lib/account.js");
 
 describe("registrationRejection", () => {
   it("rejects when registration is off", () => {
-    expect(registrationRejection({ registrationEnabled: "false" }, true)).toBe("registration_disabled");
+    expect(registrationRejection({ registrationEnabled: "false" }, true)).toBe(
+      "registration_disabled",
+    );
   });
   it("rejects unverified email even when registration is on", () => {
     expect(registrationRejection({ registrationEnabled: "true" }, false)).toBe("email_unverified");
@@ -31,7 +33,12 @@ describe("deleteBlock", () => {
 
 const { isPendingUser } = await import("../lib/registration.js");
 describe("isPendingUser", () => {
-  const base = { email: "a@b.de", disabled: false, emailVerified: true, lastLoginAt: new Date() as Date | null };
+  const base = {
+    email: "a@b.de",
+    disabled: false,
+    emailVerified: true,
+    lastLoginAt: new Date() as Date | null,
+  };
   it("is pending with a login but no role", () => expect(isPendingUser(base, false)).toBe(true));
   it("is pending with unverified email and no role, even before any login", () =>
     expect(isPendingUser({ ...base, emailVerified: false, lastLoginAt: null }, false)).toBe(true));

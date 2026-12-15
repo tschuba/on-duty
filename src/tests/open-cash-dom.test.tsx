@@ -4,11 +4,16 @@ import { OpenCashWizard } from "../components/open-cash-wizard.js";
 
 const settings = { mode: "calendar" as const, cutoff: "", basis: "paid" as const };
 // Der Server belegt das Datum mit "heute" vor; data-today muss dasselbe Datum tragen, sonst gilt es als Zukunft.
-const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: process.env.APP_TIMEZONE ?? "Europe/Berlin" }).format(new Date());
+const TODAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: process.env.APP_TIMEZONE ?? "Europe/Berlin",
+}).format(new Date());
 
 const added: Array<[EventTarget, string, any]> = [];
 const orig = document.addEventListener.bind(document);
-document.addEventListener = ((n: string, l: any, o?: any) => { added.push([document, n, l]); orig(n, l, o); }) as any;
+document.addEventListener = ((n: string, l: any, o?: any) => {
+  added.push([document, n, l]);
+  orig(n, l, o);
+}) as any;
 
 async function mount(error?: { field?: any; message: string }) {
   added.splice(0).forEach(([t, n, l]) => t.removeEventListener(n, l));
@@ -20,14 +25,23 @@ async function mount(error?: { field?: any; message: string }) {
 const q = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const pane = (i: number) => q(`[data-pane="${i}"]`);
 const hidden = (el: Element) => el.classList.contains("hidden");
-const click = (el: Element) => el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+const click = (el: Element) =>
+  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const choose = (name: string, value: string) => {
   const r = document.querySelector<HTMLInputElement>(`input[name=${name}][value="${value}"]`)!;
   r.checked = true;
   r.dispatchEvent(new Event("change", { bubbles: true }));
 };
-const setDate = (v: string) => { const d = q<HTMLInputElement>("[data-date]"); d.value = v; d.dispatchEvent(new Event("change", { bubbles: true })); };
-const setAmount = (v: string) => { const a = q<HTMLInputElement>("[data-amount]"); a.value = v; a.dispatchEvent(new Event("input", { bubbles: true })); };
+const setDate = (v: string) => {
+  const d = q<HTMLInputElement>("[data-date]");
+  d.value = v;
+  d.dispatchEvent(new Event("change", { bubbles: true }));
+};
+const setAmount = (v: string) => {
+  const a = q<HTMLInputElement>("[data-amount]");
+  a.value = v;
+  a.dispatchEvent(new Event("input", { bubbles: true }));
+};
 const next = () => click(q("[data-wz-next]"));
 
 beforeEach(() => mount());
@@ -61,16 +75,20 @@ describe("Kasse eröffnen: Assistent", () => {
   });
 
   it("verlangt in Schritt 2 die Grundlage", () => {
-    choose("mode", "calendar"); next();
+    choose("mode", "calendar");
+    next();
     next();
     expect(q("[data-err=basis]").textContent).not.toBe("");
-    choose("basis", "paid"); next();
+    choose("basis", "paid");
+    next();
     expect(hidden(pane(2))).toBe(false);
   });
 
   it("sperrt „Kasse eröffnen“ bis ein Anfangsbestand eingegeben ist, auch 0", () => {
-    choose("mode", "calendar"); next();
-    choose("basis", "booked"); next();
+    choose("mode", "calendar");
+    next();
+    choose("basis", "booked");
+    next();
     expect(q<HTMLButtonElement>("[data-submit]").disabled).toBe(true);
     expect(hidden(q("[data-lock-hint]"))).toBe(false);
     setAmount("0");
@@ -84,8 +102,10 @@ describe("Kasse eröffnen: Assistent", () => {
   });
 
   it("lehnt ein Datum in der Zukunft ab und setzt den Betrag bei neuem Datum zurück", () => {
-    choose("mode", "calendar"); next();
-    choose("basis", "paid"); next();
+    choose("mode", "calendar");
+    next();
+    choose("basis", "paid");
+    next();
     setAmount("10");
     setDate("2026-12-01");
     expect(q<HTMLInputElement>("[data-amount]").value).toBe("");
@@ -95,8 +115,11 @@ describe("Kasse eröffnen: Assistent", () => {
   });
 
   it("zeigt die Zusammenfassung und das erste Geschäftsjahr", () => {
-    choose("mode", "custom"); choose("start", "05-16"); next();
-    choose("basis", "paid"); next();
+    choose("mode", "custom");
+    choose("start", "05-16");
+    next();
+    choose("basis", "paid");
+    next();
     setDate("2026-12-01");
     expect(q("[data-sum=mode]").textContent).toContain("16. Mai");
     expect(q("[data-sum=basis]").textContent).not.toBe("");
@@ -105,14 +128,17 @@ describe("Kasse eröffnen: Assistent", () => {
   });
 
   it("springt über „Ändern“ in der Zusammenfassung zurück", () => {
-    choose("mode", "calendar"); next();
-    choose("basis", "paid"); next();
+    choose("mode", "calendar");
+    next();
+    choose("basis", "paid");
+    next();
     click(q('[data-pane="2"] [data-goto="0"]'));
     expect(hidden(pane(0))).toBe(false);
   });
 
   it("geht mit „Zurück“ einen Schritt zurück", () => {
-    choose("mode", "calendar"); next();
+    choose("mode", "calendar");
+    next();
     click(q("[data-back]"));
     expect(hidden(pane(0))).toBe(false);
   });
@@ -126,8 +152,10 @@ describe("Kasse eröffnen: Assistent", () => {
   });
 
   it("sendet mit vollständigen Angaben und sperrt danach die Schaltfläche", () => {
-    choose("mode", "calendar"); next();
-    choose("basis", "paid"); next();
+    choose("mode", "calendar");
+    next();
+    choose("basis", "paid");
+    next();
     setAmount("5");
     const e = new Event("submit", { cancelable: true, bubbles: true });
     q<HTMLFormElement>("[data-wizard-form]").dispatchEvent(e);

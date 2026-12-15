@@ -10,10 +10,25 @@ impressumRoutes.get("/", async (c) => {
   const cfg = await loadOrgConfig();
   if (!isImpressumComplete(cfg)) return c.notFound();
   c.header("Cache-Control", "public, max-age=60");
-  return c.html(<LegalPage title={t("impressum.title")} current="impressum">
-    <OrgAddress cfg={cfg} />
-    <LegalSection label={t("impressum.represented")}><p>{cfg.orgRepresentative.trim()}</p></LegalSection>
-    {cfg.orgRegisterNumber?.trim() && <LegalSection label={t("impressum.register")}><p>{[cfg.orgRegisterCourt, cfg.orgRegisterNumber].map((x) => x?.trim()).filter(Boolean).join(" ")}</p></LegalSection>}
-    <LegalSection label={t("impressum.contact")}><OrgContact cfg={cfg} /></LegalSection>
-  </LegalPage>);
+  return c.html(
+    <LegalPage title={t("impressum.title")} current="impressum">
+      <OrgAddress cfg={cfg} />
+      <LegalSection label={t("impressum.represented")}>
+        <p>{cfg.orgRepresentative.trim()}</p>
+      </LegalSection>
+      {cfg.orgRegisterNumber?.trim() && (
+        <LegalSection label={t("impressum.register")}>
+          <p>
+            {[cfg.orgRegisterCourt, cfg.orgRegisterNumber]
+              .map((x) => x?.trim())
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        </LegalSection>
+      )}
+      <LegalSection label={t("impressum.contact")}>
+        <OrgContact cfg={cfg} />
+      </LegalSection>
+    </LegalPage>,
+  );
 });

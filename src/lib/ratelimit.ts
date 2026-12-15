@@ -1,4 +1,10 @@
-import { DEFAULT_MAX_KEYS, FULL_SWEEP_RETRY_MS, countEviction, registerSize, timedSweep } from "./rate-window.js";
+import {
+  DEFAULT_MAX_KEYS,
+  FULL_SWEEP_RETRY_MS,
+  countEviction,
+  registerSize,
+  timedSweep,
+} from "./rate-window.js";
 
 type Entry = { count: number; lockedUntil: number; lastAttempt: number };
 // Insertion order = order of last attempt (entries are re-inserted on every attempt), so the oldest come first.
@@ -11,7 +17,8 @@ const COUNTER_TTL_MS = 15 * 60 * 1000;
 // shortcut: in-memory per process, counted per instance when running several; upgrade to a shared store then.
 registerSize("failed-logins", () => store.size);
 
-const expired = (e: Entry, now: number) => (e.lockedUntil > 0 ? e.lockedUntil <= now : e.lastAttempt + COUNTER_TTL_MS <= now);
+const expired = (e: Entry, now: number) =>
+  e.lockedUntil > 0 ? e.lockedUntil <= now : e.lastAttempt + COUNTER_TTL_MS <= now;
 
 let lastSweep = 0;
 function sweep(now: number): void {
@@ -27,7 +34,11 @@ function makeRoom(now: number): void {
   if (now - lastSweep >= FULL_SWEEP_RETRY_MS) sweep(now); // a full store of live keys stays full; do not sweep on every insert
   if (store.size < DEFAULT_MAX_KEYS) return;
   for (const [k, e] of store) {
-    if (e.lockedUntil <= now) { store.delete(k); countEviction("failed-logins"); return; }
+    if (e.lockedUntil <= now) {
+      store.delete(k);
+      countEviction("failed-logins");
+      return;
+    }
   }
   const oldest = store.keys().next().value as string;
   store.delete(oldest);
@@ -52,7 +63,10 @@ export function recordFailedAttempt(ip: string, now = Date.now()): void {
   // entry, where lockedUntil defaults to 0 and is always "in the past" relative to
   // now, which used to reset count on every single call and made the lockout
   // (entry.count >= MAX_ATTEMPTS below) unreachable.
-  if (entry.lockedUntil > 0 && entry.lockedUntil < now) { entry.count = 0; entry.lockedUntil = 0; }
+  if (entry.lockedUntil > 0 && entry.lockedUntil < now) {
+    entry.count = 0;
+    entry.lockedUntil = 0;
+  }
   // A stale counter (no attempt for COUNTER_TTL_MS) starts over.
   else if (entry.lockedUntil === 0 && entry.lastAttempt + COUNTER_TTL_MS <= now) entry.count = 0;
   entry.count++;
@@ -70,9 +84,14 @@ export function takeAddressSlot(address: string, now = Date.now()): boolean {
   if (sentTo.size >= DEFAULT_MAX_KEYS) {
     if (now - lastMailSweep >= FULL_SWEEP_RETRY_MS) {
       lastMailSweep = now;
-      timedSweep("mail-slots", () => { for (const [k, at] of sentTo) if (at + ADDRESS_WINDOW_MS < now) sentTo.delete(k); });
+      timedSweep("mail-slots", () => {
+        for (const [k, at] of sentTo) if (at + ADDRESS_WINDOW_MS < now) sentTo.delete(k);
+      });
     }
-    if (sentTo.size >= DEFAULT_MAX_KEYS) { sentTo.delete(sentTo.keys().next().value as string); countEviction("mail-slots"); }
+    if (sentTo.size >= DEFAULT_MAX_KEYS) {
+      sentTo.delete(sentTo.keys().next().value as string);
+      countEviction("mail-slots");
+    }
   }
   const at = sentTo.get(address);
   if (at !== undefined && at + ADDRESS_WINDOW_MS >= now) return false;

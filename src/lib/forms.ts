@@ -17,5 +17,12 @@ export function parseList(body: Record<string, any>, key: string): string[] {
 
 // Tags: chips may still carry commas from older clients — split, then dedupe.
 export function parseTags(body: Record<string, any>, key: string): string[] {
-  return [...new Set(parseList(body, key).flatMap((s) => s.split(",")).map((s) => s.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      parseList(body, key)
+        .flatMap((s) => s.split(","))
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ];
 }

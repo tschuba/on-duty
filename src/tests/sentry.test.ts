@@ -3,7 +3,13 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 
-import { initSentry, captureServerError, closeSentry, isDbUnavailable, isAuthSessionError } from "../lib/sentry.js";
+import {
+  initSentry,
+  captureServerError,
+  closeSentry,
+  isDbUnavailable,
+  isAuthSessionError,
+} from "../lib/sentry.js";
 
 // Envelope shape: [header, [[itemHeader, event]]].
 function eventOf(envelope: string) {
@@ -74,7 +80,8 @@ describe("sentry", () => {
     expect(e).toContain("req-1");
     expect(e).toContain("/members/:id");
     expect(e).toMatch(/"release"/);
-    for (const leak of ["DE123", "a@b.de", "s3cret", "1.2.3.4", "ip_address"]) expect(e).not.toContain(leak);
+    for (const leak of ["DE123", "a@b.de", "s3cret", "1.2.3.4", "ip_address"])
+      expect(e).not.toContain(leak);
   });
 
   it("regroups and retitles db outages, tagged via ctx.dbDown", async () => {
@@ -126,12 +133,14 @@ describe("isDbUnavailable", () => {
     "detects %s on the error itself",
     (code) => {
       expect(isDbUnavailable(Object.assign(new Error("x"), { code }))).toBe(true);
-    }
+    },
   );
 
   it("walks the cause chain", () => {
     const inner = Object.assign(new Error("x"), { code: "57P01" });
-    expect(isDbUnavailable(new Error("outer", { cause: new Error("mid", { cause: inner }) }))).toBe(true);
+    expect(isDbUnavailable(new Error("outer", { cause: new Error("mid", { cause: inner }) }))).toBe(
+      true,
+    );
   });
 
   it("walks aggregate errors via .errors[0]", () => {

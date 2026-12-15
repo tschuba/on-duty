@@ -21,9 +21,18 @@ const insertedLoanId = "loan-new";
 
 const txInsert = vi.fn((table: any) => ({
   values: vi.fn((vals: any) => {
-    const table_ = table?.toString?.().includes("lending_loans") || "borrowerPersonId" in vals ? "lendingLoans" : "persons";
+    const table_ =
+      table?.toString?.().includes("lending_loans") || "borrowerPersonId" in vals
+        ? "lendingLoans"
+        : "persons";
     insertCalls.push({ table: table_, values: vals });
-    return { returning: vi.fn(() => Promise.resolve([{ id: table_ === "lendingLoans" ? insertedLoanId : "person-new", ...vals }])) };
+    return {
+      returning: vi.fn(() =>
+        Promise.resolve([
+          { id: table_ === "lendingLoans" ? insertedLoanId : "person-new", ...vals },
+        ]),
+      ),
+    };
   }),
 }));
 const txUpdate = vi.fn(() => ({
@@ -81,13 +90,31 @@ const { loanRequestRoutes } = await import("../routes/loan-requests.js");
 
 function makeRequest(overrides: Record<string, any> = {}) {
   return {
-    id: "req-1", status: "open", quantity: 1,
-    plannedFrom: "2099-01-10", plannedTo: "2099-01-11",
-    plannedFromTime: null, plannedToTime: null,
-    message: "Bitte", submittedAt: new Date("2099-01-01"), reviewedAt: null,
-    notifiedAt: null, rejectedReason: null, statusToken: "tok",
-    person: { id: "person-1", firstName: "Max", lastName: "Muster", email: "max@example.com", phone: null },
-    lendingItem: { id: "item-1", individualTracking: true, inventoryItem: { name: "Anhänger", quantity: 1, retiredQuantity: 0 } },
+    id: "req-1",
+    status: "open",
+    quantity: 1,
+    plannedFrom: "2099-01-10",
+    plannedTo: "2099-01-11",
+    plannedFromTime: null,
+    plannedToTime: null,
+    message: "Bitte",
+    submittedAt: new Date("2099-01-01"),
+    reviewedAt: null,
+    notifiedAt: null,
+    rejectedReason: null,
+    statusToken: "tok",
+    person: {
+      id: "person-1",
+      firstName: "Max",
+      lastName: "Muster",
+      email: "max@example.com",
+      phone: null,
+    },
+    lendingItem: {
+      id: "item-1",
+      individualTracking: true,
+      inventoryItem: { name: "Anhänger", quantity: 1, retiredQuantity: 0 },
+    },
     ...overrides,
   };
 }
@@ -142,13 +169,25 @@ describe("returnTo (Zurück zum Aufrufer)", () => {
     const page = await (await loanRequestRoutes.request(`/req-1/approve?returnTo=${RT}`)).text();
     expect(page).toContain(`href="/inventory/requests/req-1?returnTo=${RT}"`);
     expect(page).toContain(`action="/inventory/requests/req-1/approve?returnTo=${RT}"`);
-    const approved = await loanRequestRoutes.request(`/req-1/approve?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ personId: "" }) });
+    const approved = await loanRequestRoutes.request(`/req-1/approve?returnTo=${RT}`, {
+      method: "POST",
+      headers: form,
+      body: formBody({ personId: "" }),
+    });
     expect(approved.headers.get("location")).toBe(`/inventory/requests/req-1?returnTo=${RT}`);
     requestsFixture = [makeRequest()];
-    const rejected = await loanRequestRoutes.request(`/req-1/reject?returnTo=${RT}`, { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    const rejected = await loanRequestRoutes.request(`/req-1/reject?returnTo=${RT}`, {
+      method: "POST",
+      headers: form,
+      body: formBody({ rejectedReason: "x" }),
+    });
     expect(rejected.headers.get("location")).toBe(`/inventory/requests/req-1?returnTo=${RT}`);
     requestsFixture = [makeRequest()];
-    const bad = await loanRequestRoutes.request("/req-1/reject?returnTo=//evil.example", { method: "POST", headers: form, body: formBody({ rejectedReason: "x" }) });
+    const bad = await loanRequestRoutes.request("/req-1/reject?returnTo=//evil.example", {
+      method: "POST",
+      headers: form,
+      body: formBody({ rejectedReason: "x" }),
+    });
     expect(bad.headers.get("location")).toBe("/inventory/requests/req-1");
   });
 });
@@ -169,7 +208,18 @@ describe("POST /inventory/requests/:id/approve", () => {
 
   it("refuses to approve when availability now conflicts", async () => {
     requestsFixture = [makeRequest()];
-    lendingLoansFixture = [{ id: "other", plannedFrom: "2099-01-10", plannedTo: "2099-01-11", plannedFromTime: null, plannedToTime: null, pickedUpAt: null, returnedAt: null, quantity: 1 }];
+    lendingLoansFixture = [
+      {
+        id: "other",
+        plannedFrom: "2099-01-10",
+        plannedTo: "2099-01-11",
+        plannedFromTime: null,
+        plannedToTime: null,
+        pickedUpAt: null,
+        returnedAt: null,
+        quantity: 1,
+      },
+    ];
     const res = await loanRequestRoutes.request("/req-1/approve", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -186,7 +236,9 @@ describe("POST /inventory/requests/:id/approve", () => {
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: formBody({ personId: "" }),
     });
-    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "max@example.com", key: "lend-approved" }));
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "max@example.com", key: "lend-approved" }),
+    );
   });
 });
 

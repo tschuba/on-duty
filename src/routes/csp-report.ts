@@ -26,13 +26,23 @@ export function parseCspReports(payload: unknown): Report[] {
     const o = item as Record<string, unknown>;
     const r = (o["csp-report"] ?? o.body) as Report | undefined;
     if (!r || typeof r !== "object") return [];
-    return [{
-      directive: str(r["effective-directive"] ?? r.effectiveDirective ?? r["violated-directive"] ?? r.violatedDirective),
-      blocked: str(r["blocked-uri"] ?? r.blockedURL ?? r.blockedUri),
-      document: str(r["document-uri"] ?? r.documentURL ?? r.documentUri),
-      source: str(r["source-file"] ?? r.sourceFile),
-      line: typeof (r["line-number"] ?? r.lineNumber) === "number" ? (r["line-number"] ?? r.lineNumber) : undefined,
-    }];
+    return [
+      {
+        directive: str(
+          r["effective-directive"] ??
+            r.effectiveDirective ??
+            r["violated-directive"] ??
+            r.violatedDirective,
+        ),
+        blocked: str(r["blocked-uri"] ?? r.blockedURL ?? r.blockedUri),
+        document: str(r["document-uri"] ?? r.documentURL ?? r.documentUri),
+        source: str(r["source-file"] ?? r.sourceFile),
+        line:
+          typeof (r["line-number"] ?? r.lineNumber) === "number"
+            ? (r["line-number"] ?? r.lineNumber)
+            : undefined,
+      },
+    ];
   });
 }
 
@@ -49,6 +59,7 @@ cspReportRoutes.post("/csp-report", async (c) => {
   } catch {
     return c.body(null, 400);
   }
-  for (const report of parseCspReports(payload)) logger.warn({ csp: report }, "[csp] report-only violation");
+  for (const report of parseCspReports(payload))
+    logger.warn({ csp: report }, "[csp] report-only violation");
   return c.body(null, 204);
 });

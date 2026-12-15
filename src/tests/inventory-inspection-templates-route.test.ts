@@ -14,12 +14,33 @@ const deletes: any[] = [];
 vi.mock("../db/index.js", () => ({
   db: {
     query: {
-      inventoryInspectionTemplates: { findFirst: vi.fn(() => Promise.resolve(findFirstResult)), findMany: vi.fn(() => Promise.resolve([{ id: "t1", name: "HU", defaultIntervalMonths: 24 }])) },
+      inventoryInspectionTemplates: {
+        findFirst: vi.fn(() => Promise.resolve(findFirstResult)),
+        findMany: vi.fn(() =>
+          Promise.resolve([{ id: "t1", name: "HU", defaultIntervalMonths: 24 }]),
+        ),
+      },
       inventoryTemplateInspections: { findMany: vi.fn(() => Promise.resolve(usage)) },
     },
-    insert: vi.fn((table: any) => ({ values: vi.fn((v: any) => { inserts.push({ table, v }); return { returning: () => (insertError ? Promise.reject(insertError) : Promise.resolve([{ id: "new-id" }])) }; }) })),
-    update: vi.fn(() => ({ set: vi.fn((v: any) => { updates.push(v); return { where: vi.fn(() => Promise.resolve()) }; }) })),
-    delete: vi.fn((table: any) => { deletes.push(table); return { where: vi.fn(() => Promise.resolve()) }; }),
+    insert: vi.fn((table: any) => ({
+      values: vi.fn((v: any) => {
+        inserts.push({ table, v });
+        return {
+          returning: () =>
+            insertError ? Promise.reject(insertError) : Promise.resolve([{ id: "new-id" }]),
+        };
+      }),
+    })),
+    update: vi.fn(() => ({
+      set: vi.fn((v: any) => {
+        updates.push(v);
+        return { where: vi.fn(() => Promise.resolve()) };
+      }),
+    })),
+    delete: vi.fn((table: any) => {
+      deletes.push(table);
+      return { where: vi.fn(() => Promise.resolve()) };
+    }),
   },
 }));
 vi.mock("../middleware/auth.js", () => ({
@@ -33,9 +54,12 @@ vi.mock("../lib/org-config.js", async () => ({
   loadOrgConfig: vi.fn(() => Promise.resolve({})),
 }));
 
-const { inventoryInspectionTemplateRoutes } = await import("../routes/inventory-inspection-templates.js");
+const { inventoryInspectionTemplateRoutes } = await import(
+  "../routes/inventory-inspection-templates.js"
+);
 const get = (path: string) => inventoryInspectionTemplateRoutes.request(path);
-const post = (path: string, fields: Record<string, string>) => inventoryInspectionTemplateRoutes.request(path, { method: "POST", body: formBody(fields) });
+const post = (path: string, fields: Record<string, string>) =>
+  inventoryInspectionTemplateRoutes.request(path, { method: "POST", body: formBody(fields) });
 
 beforeEach(() => {
   inserts.length = updates.length = deletes.length = 0;
@@ -53,7 +77,10 @@ describe("inspection templates", () => {
   it("lists templates sorted, each row linking to its detail page", async () => {
     const { renderTemplateList } = await import("../routes/inventory-inspection-templates.js");
     const app = new (await import("hono")).Hono();
-    app.use("*", async (c, next) => { c.set("user" as never, { id: "u1", permissions: new Set(["inventory:configure"]) } as never); await next(); });
+    app.use("*", async (c, next) => {
+      c.set("user" as never, { id: "u1", permissions: new Set(["inventory:configure"]) } as never);
+      await next();
+    });
     app.get("/", renderTemplateList);
     const html = await (await app.request("/")).text();
     expect(html).toContain("/inventory/inspection-templates/t1");
@@ -69,7 +96,9 @@ describe("inspection templates", () => {
     expect(view).not.toContain("<form id=");
     expect(view).toContain('href="/inventory/templates/p1"');
     expect(view).toContain("Wird aus 1 Gegenstandsvorlagen entfernt.");
-    expect(await (await get("/t1/edit")).text()).toMatch(/name="name"[^>]*value="HU"|value="HU"[^>]*name="name"/);
+    expect(await (await get("/t1/edit")).text()).toMatch(
+      /name="name"[^>]*value="HU"|value="HU"[^>]*name="name"/,
+    );
   });
 
   it("creates a template with and without a default interval", async () => {
@@ -77,7 +106,10 @@ describe("inspection templates", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/inventory/inspection-templates/new-id");
     expect((await post("/", { name: "Prüfung", interval: "" })).status).toBe(302);
-    expect(inserts.map((i) => i.v)).toEqual([{ name: "HU", defaultIntervalMonths: 24 }, { name: "Prüfung", defaultIntervalMonths: null }]);
+    expect(inserts.map((i) => i.v)).toEqual([
+      { name: "HU", defaultIntervalMonths: 24 },
+      { name: "Prüfung", defaultIntervalMonths: null },
+    ]);
     expect(inserts[0].table).toBe(inventoryInspectionTemplates);
   });
 

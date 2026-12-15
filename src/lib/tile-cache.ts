@@ -11,7 +11,11 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];
 
 export type Tile = { body: Buffer; freshFor: number };
 
-export function validTile(z: string, x: string, y: string): { z: number; x: number; y: number } | null {
+export function validTile(
+  z: string,
+  x: string,
+  y: string,
+): { z: number; x: number; y: number } | null {
   if (![z, x, y].every((s) => /^\d{1,8}$/.test(s))) return null;
   const [Z, X, Y] = [Number(z), Number(x), Number(y)];
   if (Z > 19 || X >= 2 ** Z || Y >= 2 ** Z) return null;
@@ -26,7 +30,11 @@ const inflight = new Map<string, Promise<Tile | null>>();
 const failedUntil = new Map<string, number>();
 
 /** Seconds the upstream allows caching, clamped to [0, 30 d]; 24 h if no usable header. */
-export function ttlSeconds(cacheControl: string | null, expires: string | null, now = Date.now()): number {
+export function ttlSeconds(
+  cacheControl: string | null,
+  expires: string | null,
+  now = Date.now(),
+): number {
   const m = /max-age=(\d+)/i.exec(cacheControl ?? "");
   let s = m ? Number(m[1]) : NaN;
   if (Number.isNaN(s) && expires) {
@@ -39,7 +47,10 @@ export function ttlSeconds(cacheControl: string | null, expires: string | null, 
 
 async function readCached(base: string): Promise<{ body: Buffer; meta: Meta } | null> {
   try {
-    const [body, meta] = await Promise.all([readFile(`${base}.png`), readFile(`${base}.json`, "utf8")]);
+    const [body, meta] = await Promise.all([
+      readFile(`${base}.png`),
+      readFile(`${base}.json`, "utf8"),
+    ]);
     return { body, meta: JSON.parse(meta) };
   } catch {
     return null;
@@ -51,7 +62,8 @@ async function fetchTile(z: number, x: number, y: number): Promise<Tile | null> 
   const key = `${z}/${x}/${y}`;
   const cached = await readCached(base);
   const now = Date.now();
-  if (cached && cached.meta.expires > now) return { body: cached.body, freshFor: Math.floor((cached.meta.expires - now) / 1000) };
+  if (cached && cached.meta.expires > now)
+    return { body: cached.body, freshFor: Math.floor((cached.meta.expires - now) / 1000) };
   if ((failedUntil.get(key) ?? 0) > now) return cached ? { body: cached.body, freshFor: 0 } : null;
 
   try {
@@ -67,13 +79,20 @@ async function fetchTile(z: number, x: number, y: number): Promise<Tile | null> 
     if (res.status === 304 && cached) body = cached.body;
     else if (res.ok && res.headers.get("content-type")?.startsWith("image/png")) {
       body = Buffer.from(await res.arrayBuffer());
-      if (body.length > MAX_TILE_BYTES || !PNG_MAGIC.every((b, i) => body[i] === b)) throw new Error("invalid tile body");
+      if (body.length > MAX_TILE_BYTES || !PNG_MAGIC.every((b, i) => body[i] === b))
+        throw new Error("invalid tile body");
     } else throw new Error(`upstream status ${res.status}`);
 
     const ttl = ttlSeconds(res.headers.get("cache-control"), res.headers.get("expires"));
     await mkdir(join(dir(), String(z), String(x)), { recursive: true });
-    const meta: Meta = { etag: res.headers.get("etag") ?? cached?.meta.etag, expires: Date.now() + ttl * 1000 };
-    await Promise.all([writeFile(`${base}.png`, body), writeFile(`${base}.json`, JSON.stringify(meta))]);
+    const meta: Meta = {
+      etag: res.headers.get("etag") ?? cached?.meta.etag,
+      expires: Date.now() + ttl * 1000,
+    };
+    await Promise.all([
+      writeFile(`${base}.png`, body),
+      writeFile(`${base}.json`, JSON.stringify(meta)),
+    ]);
     return { body, freshFor: ttl };
   } catch (err) {
     logger.warn({ err: String(err), z, x, y }, "tile fetch failed");
@@ -100,7 +119,10 @@ export async function pruneTileCache(maxBytes = MAX_CACHE_BYTES): Promise<void> 
     for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
       const p = join(d, e.name);
       if (e.isDirectory()) await walk(p);
-      else { const s = await stat(p); files.push({ path: p, size: s.size, mtime: s.mtimeMs }); }
+      else {
+        const s = await stat(p);
+        files.push({ path: p, size: s.size, mtime: s.mtimeMs });
+      }
     }
   };
   await walk(dir());

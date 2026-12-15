@@ -15,17 +15,31 @@ async function setup(value = "") {
   status = { textContent: "" };
   mapEl = { clientWidth: 100 };
   form = { addEventListener: (_: string, h: Handler) => (handlers.reset = h) };
-  input = { value, form, addEventListener: (_: string, h: Handler) => (handlers.change = h), dispatchEvent: vi.fn() };
+  input = {
+    value,
+    form,
+    addEventListener: (_: string, h: Handler) => (handlers.change = h),
+    dispatchEvent: vi.fn(),
+  };
   picker = {
     dataset: { attribution: "© OSM", geoError: "geo failed", locateLabel: "Locate" },
     classList: { remove: (c: string) => classes.delete(c), add: (c: string) => classes.add(c) },
-    querySelector: (s: string) => (s.includes("status") ? status : s.includes("apply") ? apply : { innerHTML: "<svg/>" }),
+    querySelector: (s: string) =>
+      s.includes("status") ? status : s.includes("apply") ? apply : { innerHTML: "<svg/>" },
   };
   map = {
-    setView: vi.fn(() => map), getZoom: () => 6, invalidateSize: vi.fn(),
+    setView: vi.fn(() => map),
+    getZoom: () => 6,
+    invalidateSize: vi.fn(),
     on: vi.fn((ev: string, h: Handler) => (handlers[`map:${ev}`] = h)),
   };
-  marker = { setLatLng: vi.fn(), remove: vi.fn(), addTo: vi.fn(() => marker), on: vi.fn((_: string, h: Handler) => (handlers.dragend = h)), getLatLng: () => ({ lat: 1, lng: 2 }) };
+  marker = {
+    setLatLng: vi.fn(),
+    remove: vi.fn(),
+    addTo: vi.fn(() => marker),
+    on: vi.fn((_: string, h: Handler) => (handlers.dragend = h)),
+    getLatLng: () => ({ lat: 1, lng: 2 }),
+  };
   circle = { remove: vi.fn(), addTo: vi.fn(() => circle) };
   vi.doMock("leaflet", () => {
     const L: any = {
@@ -35,17 +49,51 @@ async function setup(value = "") {
       marker: vi.fn(() => marker),
       circle: vi.fn(() => circle),
       latLng: (lat: number, lng: number) => ({ lat, lng }),
-      Control: { extend: (def: any) => function (this: any) { this.addTo = () => { lastControl = def.onAdd(); }; } },
-      DomUtil: { create: () => { const b: any = { addEventListener: (_: string, h: Handler) => (handlers.locate = h) }; return b; } },
+      Control: {
+        extend: (def: any) =>
+          function (this: any) {
+            this.addTo = () => {
+              lastControl = def.onAdd();
+            };
+          },
+      },
+      DomUtil: {
+        create: () => {
+          const b: any = { addEventListener: (_: string, h: Handler) => (handlers.locate = h) };
+          return b;
+        },
+      },
       DomEvent: { disableClickPropagation: vi.fn() },
     };
     return { default: L };
   });
-  vi.stubGlobal("document", { getElementById: (id: string) => (id === "location-picker" ? picker : id === "coordinates" ? input : id === "location-map" ? mapEl : {}) });
-  vi.stubGlobal("ResizeObserver", class { constructor(cb: Handler) { resize = cb; } observe() {} });
+  vi.stubGlobal("document", {
+    getElementById: (id: string) =>
+      id === "location-picker"
+        ? picker
+        : id === "coordinates"
+          ? input
+          : id === "location-map"
+            ? mapEl
+            : {},
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: Handler) {
+        resize = cb;
+      }
+      observe() {}
+    },
+  );
   geo = { getCurrentPosition: vi.fn() };
   vi.stubGlobal("navigator", { geolocation: geo });
-  vi.stubGlobal("Event", class { constructor(public type: string) {} });
+  vi.stubGlobal(
+    "Event",
+    class {
+      constructor(public type: string) {}
+    },
+  );
   await import("../browser/location-picker.js");
 }
 
@@ -91,7 +139,9 @@ describe("browser location picker", () => {
     await setup("");
     expect(lastControl.title).toBe("Locate");
     handlers.locate();
-    geo!.getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 5, longitude: 6, accuracy: 30 } });
+    geo!.getCurrentPosition.mock.calls[0][0]({
+      coords: { latitude: 5, longitude: 6, accuracy: 30 },
+    });
     expect(circle.addTo).toHaveBeenCalled();
     expect(map.setView).toHaveBeenLastCalledWith({ lat: 5, lng: 6 }, 17);
     geo!.getCurrentPosition.mock.calls[0][1]();

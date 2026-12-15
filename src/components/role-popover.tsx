@@ -19,7 +19,15 @@ if (!window.__rolePopoverBound) {
   document.addEventListener('focusout', (e) => toggle(e, false));
 }`;
 
-export function RolePopover({ roles, label, class: cls }: { roles: (string | RoleItem)[]; label: string; class?: string }) {
+export function RolePopover({
+  roles,
+  label,
+  class: cls,
+}: {
+  roles: (string | RoleItem)[];
+  label: string;
+  class?: string;
+}) {
   const id = `role-popover-${++popoverSeq}`;
   return (
     <div class={cls} onclick="event.stopPropagation()">
@@ -32,9 +40,22 @@ export function RolePopover({ roles, label, class: cls }: { roles: (string | Rol
       >
         {label}
       </div>
-      <div id={id} popover="manual" class="role-popover bg-base-100 border border-base-300 rounded-box shadow p-2" style={`position-anchor:--${id}`}>
+      <div
+        id={id}
+        popover="manual"
+        class="role-popover bg-base-100 border border-base-300 rounded-box shadow p-2"
+        style={`position-anchor:--${id}`}
+      >
         <div class="flex flex-wrap gap-1 max-w-[min(20rem,90vw)]">
-          {roles.map((r) => typeof r === "string" ? <span class="badge badge-outline badge-sm h-auto py-0.5 whitespace-normal text-left">{r}</span> : <RoleChip item={r} />)}
+          {roles.map((r) =>
+            typeof r === "string" ? (
+              <span class="badge badge-outline badge-sm h-auto py-0.5 whitespace-normal text-left">
+                {r}
+              </span>
+            ) : (
+              <RoleChip item={r} />
+            ),
+          )}
         </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: HOVER_SCRIPT }} />

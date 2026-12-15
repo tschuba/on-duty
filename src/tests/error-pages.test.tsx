@@ -13,12 +13,16 @@ function chainOf(rows: unknown) {
 vi.mock("../db/index.js", () => ({
   db: {
     select: vi.fn(() => ({
-      from: vi.fn((table: any) => (table === applications || table === donations ? chainOf([]) : chainOf([]))),
+      from: vi.fn((table: any) =>
+        table === applications || table === donations ? chainOf([]) : chainOf([]),
+      ),
     })),
   },
 }));
 
-const { forbiddenPage, notFoundPage, serverErrorPage } = await import("../components/error-pages.js");
+const { forbiddenPage, notFoundPage, serverErrorPage } = await import(
+  "../components/error-pages.js"
+);
 
 describe("forbiddenPage", () => {
   it("renders the 403 page inside the normal layout", async () => {

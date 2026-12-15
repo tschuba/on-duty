@@ -69,10 +69,12 @@ const select = vi.fn(() => ({
     if (table === users) return chainOf(nextRows(users, usersFixture));
     if (table === memberRoles) return chainOf(nextRows(memberRoles, rolesFixture));
     if (table === memberRoleTypes) return chainOf(nextRows(memberRoleTypes, typesFixture));
-    if (table === memberRoleAssignments) return chainOf(nextRows(memberRoleAssignments, assignmentCountFixture));
+    if (table === memberRoleAssignments)
+      return chainOf(nextRows(memberRoleAssignments, assignmentCountFixture));
     if (table === anniversaryYears) return chainOf(nextRows(anniversaryYears, yearsFixture));
     if (table === appRoles) return chainOf(nextRows(appRoles, appRolesFixture));
-    if (table === appRolePermissions) return chainOf(nextRows(appRolePermissions, appRolePermissionsFixture));
+    if (table === appRolePermissions)
+      return chainOf(nextRows(appRolePermissions, appRolePermissionsFixture));
     if (table === userAppRoles) return chainOf(nextRows(userAppRoles, userAppRolesFixture));
     if (table === orgConfig) return chainOf(nextRows(orgConfig, orgConfigFixture));
     return chainOf([]);
@@ -117,7 +119,22 @@ vi.mock("../db/index.js", () => ({
   db: { select, insert, update, delete: del, transaction },
 }));
 
-let currentUser: any = { id: "u1", disabled: false, permissions: new Set(["system:admin", "member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete", "anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+let currentUser: any = {
+  id: "u1",
+  disabled: false,
+  permissions: new Set([
+    "system:admin",
+    "member-roles:read",
+    "member-roles:write",
+    "member-roles:delete",
+    "member-role-types:read",
+    "member-role-types:write",
+    "member-role-types:delete",
+    "anniversary-years:read",
+    "anniversary-years:write",
+    "anniversary-years:delete",
+  ]),
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -126,10 +143,11 @@ vi.mock("../middleware/auth.js", () => ({
   },
 }));
 
-
 // Layout badge count is a separate DB query; keep it out of the per-route select-call assertions.
-vi.mock("../lib/registration.js", async (orig) => ({ ...(await orig<typeof import("../lib/registration.js")>()), countPendingUsers: async () => 0 }));
-
+vi.mock("../lib/registration.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/registration.js")>()),
+  countPendingUsers: async () => 0,
+}));
 
 const { yearRoutes: yearRoutes } = await import("../routes/anniversary-years.js");
 const { anniversaryRoutes } = await import("../routes/anniversaries.js");
@@ -151,13 +169,35 @@ beforeEach(() => {
   appRolePermissionsFixture = [];
   userAppRolesFixture = [];
   orgConfigFixture = [];
-  currentUser = { id: "u1", disabled: false, permissions: new Set(["system:admin", "member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete", "anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+  currentUser = {
+    id: "u1",
+    disabled: false,
+    permissions: new Set([
+      "system:admin",
+      "member-roles:read",
+      "member-roles:write",
+      "member-roles:delete",
+      "member-role-types:read",
+      "member-role-types:write",
+      "member-role-types:delete",
+      "anniversary-years:read",
+      "anniversary-years:write",
+      "anniversary-years:delete",
+    ]),
+  };
 });
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
 function makeType(overrides: Record<string, unknown> = {}) {
-  return { id: "t1", name: "Dienstgrad", allowsActiveStatus: true, sortOrder: 1, isProtected: false, ...overrides };
+  return {
+    id: "t1",
+    name: "Dienstgrad",
+    allowsActiveStatus: true,
+    sortOrder: 1,
+    isProtected: false,
+    ...overrides,
+  };
 }
 
 function makeYear(overrides: Record<string, unknown> = {}) {
@@ -173,7 +213,10 @@ describe("GET /anniversaries?view=years", () => {
   });
 
   it("renders one row per year with a badge per kind and its delete confirmation", async () => {
-    yearsFixture = [makeYear({ year: 25, title: "Silber" }), makeYear({ kind: "membership", year: 25, title: "Silber" })];
+    yearsFixture = [
+      makeYear({ year: 25, title: "Silber" }),
+      makeYear({ kind: "membership", year: 25, title: "Silber" }),
+    ];
     const html = await (await yearsList()).text();
     expect(html.match(/<tr[^>]*hx-get="\/anniversary-years\/25\/edit"/g)).toHaveLength(1);
     expect(html).toContain("badge-primary");
@@ -182,7 +225,10 @@ describe("GET /anniversaries?view=years", () => {
   });
 
   it("marks kinds without a title as outline badges", async () => {
-    yearsFixture = [makeYear({ year: 25, title: "Silber" }), makeYear({ kind: "membership", year: 25, title: null })];
+    yearsFixture = [
+      makeYear({ year: 25, title: "Silber" }),
+      makeYear({ kind: "membership", year: 25, title: null }),
+    ];
     const html = await (await yearsList()).text();
     expect(html).toContain(`Dienst, ${t("admin.anniversaries.badge.withTitle")}`);
     expect(html).toContain(`Mitgliedschaft, ${t("admin.anniversaries.badge.noTitle")}`);
@@ -191,14 +237,20 @@ describe("GET /anniversaries?view=years", () => {
   });
 
   it("shows differing titles per kind", async () => {
-    yearsFixture = [makeYear({ year: 25, title: "Dienst25" }), makeYear({ kind: "membership", year: 25, title: "Mitgl25" })];
+    yearsFixture = [
+      makeYear({ year: 25, title: "Dienst25" }),
+      makeYear({ kind: "membership", year: 25, title: "Mitgl25" }),
+    ];
     const html = await (await yearsList()).text();
     expect(html).toContain("Dienst: Dienst25");
     expect(html).toContain("Mitgliedschaft: Mitgl25");
   });
 
   it("filters rows by kind", async () => {
-    yearsFixture = [makeYear({ kind: "service", year: 25, title: "Dienst25" }), makeYear({ kind: "membership", year: 10, title: "Mitgl10" })];
+    yearsFixture = [
+      makeYear({ kind: "service", year: 25, title: "Dienst25" }),
+      makeYear({ kind: "membership", year: 10, title: "Mitgl10" }),
+    ];
     const html = await (await yearsList("kind=membership")).text();
     expect(html).toContain("Mitgl10");
     expect(html).not.toContain("Dienst25");
@@ -235,7 +287,8 @@ describe("GET /anniversary-years/new and /:year/edit", () => {
 });
 
 describe("POST /anniversary-years", () => {
-  const post = (b: Record<string, string>) => yearRoutes.request("/", { method: "POST", body: formBody(b) });
+  const post = (b: Record<string, string>) =>
+    yearRoutes.request("/", { method: "POST", body: formBody(b) });
   it.each([0, -1, 300])("rejects an out-of-range year (%d)", async (year) => {
     expect((await post({ service: "1", year: String(year) })).status).toBe(302);
     expect(insert).not.toHaveBeenCalled();
@@ -247,9 +300,18 @@ describe("POST /anniversary-years", () => {
   });
 
   it("creates one row per selected kind with its own title", async () => {
-    await post({ year: "25", service: "1", membership: "1", title_service: "Silber", title_membership: "" });
+    await post({
+      year: "25",
+      service: "1",
+      membership: "1",
+      title_service: "Silber",
+      title_membership: "",
+    });
     const rows = insertCalls.find((c) => c.table === anniversaryYears)!.values;
-    expect(rows).toEqual([{ kind: "service", year: 25, title: "Silber" }, { kind: "membership", year: 25, title: null }]);
+    expect(rows).toEqual([
+      { kind: "service", year: 25, title: "Silber" },
+      { kind: "membership", year: 25, title: null },
+    ]);
   });
 
   it("rejects an already-used year", async () => {
@@ -260,7 +322,8 @@ describe("POST /anniversary-years", () => {
 });
 
 describe("POST /anniversary-years/:year", () => {
-  const post = (y: number, b: Record<string, string>) => yearRoutes.request(`/${y}`, { method: "POST", body: formBody(b) });
+  const post = (y: number, b: Record<string, string>) =>
+    yearRoutes.request(`/${y}`, { method: "POST", body: formBody(b) });
   it("404s for an unknown year", async () => {
     yearsFixture = [];
     expect((await post(10, { year: "10", service: "1" })).status).toBe(404);
@@ -278,7 +341,9 @@ describe("POST /anniversary-years/:year", () => {
     const res = await post(10, { year: "10", membership: "1", title_membership: "Neu" });
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === anniversaryYears)).toBe(true);
-    expect(insertCalls.find((c) => c.table === anniversaryYears)!.values).toEqual([{ kind: "membership", year: 10, title: "Neu" }]);
+    expect(insertCalls.find((c) => c.table === anniversaryYears)!.values).toEqual([
+      { kind: "membership", year: 10, title: "Neu" },
+    ]);
   });
 
   it("rejects renaming onto an already-used year", async () => {
@@ -304,7 +369,15 @@ describe("anniversary-year permissions", () => {
     expect(ro).not.toContain(t("admin.anniversaries.newYear"));
     expect(ro).not.toContain("/edit");
     expect(ro).not.toContain("delete-year-");
-    currentUser = { id: "u1", disabled: false, permissions: new Set(["anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+    currentUser = {
+      id: "u1",
+      disabled: false,
+      permissions: new Set([
+        "anniversary-years:read",
+        "anniversary-years:write",
+        "anniversary-years:delete",
+      ]),
+    };
     const rw = await (await yearsList()).text();
     expect(rw).toContain(t("admin.anniversaries.newYear"));
     expect(rw).toContain("delete-year-");
@@ -312,7 +385,8 @@ describe("anniversary-year permissions", () => {
 });
 
 describe("GET /anniversaries?view=years kind filter", () => {
-  const checkedKinds = (html: string) => html.match(/<input[^>]*name="kind"[^>]*checked[^>]*>/g)?.length ?? 0;
+  const checkedKinds = (html: string) =>
+    html.match(/<input[^>]*name="kind"[^>]*checked[^>]*>/g)?.length ?? 0;
 
   it("renders two kind chips, both checked without filter", async () => {
     const html = await (await yearsList()).text();
@@ -321,7 +395,10 @@ describe("GET /anniversaries?view=years kind filter", () => {
   });
 
   it("checks only the selected kind; both count as no filter", async () => {
-    yearsFixture = [makeYear({ kind: "service", year: 25, title: "Dienst25" }), makeYear({ kind: "membership", year: 10, title: "Mitgl10" })];
+    yearsFixture = [
+      makeYear({ kind: "service", year: 25, title: "Dienst25" }),
+      makeYear({ kind: "membership", year: 10, title: "Mitgl10" }),
+    ];
     expect(checkedKinds(await (await yearsList("kind=service")).text())).toBe(1);
     const both = await (await yearsList("kind=service&kind=membership")).text();
     expect(checkedKinds(both)).toBe(2);

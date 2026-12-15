@@ -22,7 +22,10 @@ const guard = requireAuth(undefined, { allowPending: true });
 function DeleteAccount({ email, back }: { email: string; back: "/account" | "/pending" }) {
   return (
     <>
-      <button class="btn btn-outline btn-error" onclick="document.getElementById('delete-account').showModal()">
+      <button
+        class="btn btn-outline btn-error"
+        onclick="document.getElementById('delete-account').showModal()"
+      >
         {t("account.delete.heading")}
       </button>
       <dialog id="delete-account" class="modal">
@@ -31,7 +34,9 @@ function DeleteAccount({ email, back }: { email: string; back: "/account" | "/pe
           <p class="py-2 opacity-70">{t("account.delete.confirmBody")}</p>
           <form method="post" action="/account/delete" id="delete-account-form">
             <input type="hidden" name="back" value={back} />
-            <label class="label" for="delete-account-email">{t("account.delete.emailLabel")}</label>
+            <label class="label" for="delete-account-email">
+              {t("account.delete.emailLabel")}
+            </label>
             <input
               id="delete-account-email"
               name="email"
@@ -46,7 +51,15 @@ function DeleteAccount({ email, back }: { email: string; back: "/account" | "/pe
             <form method="dialog">
               <button class="btn">{t("common.cancel")}</button>
             </form>
-            <button id="delete-account-submit" type="submit" form="delete-account-form" class="btn btn-error" disabled>{t("account.delete.heading")}</button>
+            <button
+              id="delete-account-submit"
+              type="submit"
+              form="delete-account-form"
+              class="btn btn-error"
+              disabled
+            >
+              {t("account.delete.heading")}
+            </button>
           </div>
         </div>
       </dialog>
@@ -60,32 +73,76 @@ const NAME_SWAP = { "hx-target": "#account-name", "hx-swap": "outerHTML" };
 function NameActions({ editing = false, oob = false }: { editing?: boolean; oob?: boolean }) {
   return (
     <div id="account-actions" class="contents" hx-swap-oob={oob ? "true" : undefined}>
-      {editing ? (<>
-        <HeaderAction icon="icon-[tabler--x]" label={t("common.cancel")} class="btn-outline" attrs={{ "hx-get": "/account/name", ...NAME_SWAP }} />
-        <HeaderAction variant="primary" icon="icon-[tabler--check]" label={t("common.save")} form="account-name-form" class="btn-primary" />
-      </>) : (
-        <HeaderAction variant="primary" icon="icon-[tabler--pencil]" label={t("common.edit")} class="btn-primary" attrs={{ "hx-get": "/account/name/edit", ...NAME_SWAP }} />
+      {editing ? (
+        <>
+          <HeaderAction
+            icon="icon-[tabler--x]"
+            label={t("common.cancel")}
+            class="btn-outline"
+            attrs={{ "hx-get": "/account/name", ...NAME_SWAP }}
+          />
+          <HeaderAction
+            variant="primary"
+            icon="icon-[tabler--check]"
+            label={t("common.save")}
+            form="account-name-form"
+            class="btn-primary"
+          />
+        </>
+      ) : (
+        <HeaderAction
+          variant="primary"
+          icon="icon-[tabler--pencil]"
+          label={t("common.edit")}
+          class="btn-primary"
+          attrs={{ "hx-get": "/account/name/edit", ...NAME_SWAP }}
+        />
       )}
     </div>
   );
 }
 
 // The <dd> is swapped as a whole (the <dl> is a dt/dd grid); the local admin's name stays plain text.
-function NameRow({ name, editing = false, error = false, readOnly = false, oob = false }: { name: string; editing?: boolean; error?: boolean; readOnly?: boolean; oob?: boolean }) {
+function NameRow({
+  name,
+  editing = false,
+  error = false,
+  readOnly = false,
+  oob = false,
+}: {
+  name: string;
+  editing?: boolean;
+  error?: boolean;
+  readOnly?: boolean;
+  oob?: boolean;
+}) {
   if (readOnly) return <dd>{name}</dd>;
-  return (<>
-    {editing ? (
-      <dd id="account-name" hx-target="this" hx-swap="outerHTML">
-        <form id="account-name-form" hx-post="/account/name" class="flex flex-wrap items-center gap-2">
-          <input name="name" value={name} required maxlength={100} class={`input input-sm ${error ? "input-error" : ""}`} aria-label={t("account.profile.name")} />
-          {error && <p class="text-error text-sm w-full">{t("account.name.error")}</p>}
-        </form>
-      </dd>
-    ) : (
-      <dd id="account-name">{name}</dd>
-    )}
-    {oob && <NameActions editing={editing} oob />}
-  </>);
+  return (
+    <>
+      {editing ? (
+        <dd id="account-name" hx-target="this" hx-swap="outerHTML">
+          <form
+            id="account-name-form"
+            hx-post="/account/name"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <input
+              name="name"
+              value={name}
+              required
+              maxlength={100}
+              class={`input input-sm ${error ? "input-error" : ""}`}
+              aria-label={t("account.profile.name")}
+            />
+            {error && <p class="text-error text-sm w-full">{t("account.name.error")}</p>}
+          </form>
+        </dd>
+      ) : (
+        <dd id="account-name">{name}</dd>
+      )}
+      {oob && <NameActions editing={editing} oob />}
+    </>
+  );
 }
 
 // Users without a role see this instead of the app. Rendered without nav (no `user` passed): they have no permissions.
@@ -100,10 +157,14 @@ pendingRoutes.get("/", guard, (c) => {
       <div class="max-w-md mx-auto text-center mt-16">
         <PageHeader title={t(unverified ? "pending.unverified.title" : "pending.title")} />
         <p class="opacity-70 mb-2">{t(unverified ? "pending.unverified.body" : "pending.body")}</p>
-        <p class="text-sm opacity-70 mb-6">{t("pending.signedInAs")} <strong>{user.email}</strong></p>
+        <p class="text-sm opacity-70 mb-6">
+          {t("pending.signedInAs")} <strong>{user.email}</strong>
+        </p>
         <div class="flex gap-2 justify-center">
           <form method="post" action="/logout">
-            <button type="submit" class="btn">{t("pending.logout")}</button>
+            <button type="submit" class="btn">
+              {t("pending.logout")}
+            </button>
           </form>
           <DeleteAccount email={user.email} back="/pending" />
         </div>
@@ -121,7 +182,10 @@ accountRoutes.get("/", guard, async (c) => {
     .innerJoin(appRoles, eq(appRoles.id, userAppRoles.roleId))
     .where(eq(userAppRoles.userId, user.id));
   const isLocalAdmin = user.id === LOCAL_ADMIN_ACCOUNT_ID;
-  const [person] = await db.select({ id: persons.id }).from(persons).where(eq(persons.userId, user.id));
+  const [person] = await db
+    .select({ id: persons.id })
+    .from(persons)
+    .where(eq(persons.userId, user.id));
   const prefs = person ? await topicPrefs(person.id) : [];
   const eventMails = person ? !(await isOptedOut(person.id)) : null;
   const accountUrl = resolveAccountUrl(env.OIDC_ACCOUNT_URL, env.OIDC_PROVIDER);
@@ -138,18 +202,38 @@ accountRoutes.get("/", guard, async (c) => {
           <dd>{user.email}</dd>
           <dt class="opacity-60">{t("account.profile.roles")}</dt>
           <dd class="flex flex-wrap gap-1">
-            {roles.length === 0 ? <span class="opacity-40">—</span> : roles.map((r) => <span class="badge badge-outline badge-sm">{r.name}</span>)}
+            {roles.length === 0 ? (
+              <span class="opacity-40">—</span>
+            ) : (
+              roles.map((r) => <span class="badge badge-outline badge-sm">{r.name}</span>)
+            )}
           </dd>
           <dt class="opacity-60">{t("account.profile.permissions")}</dt>
-          <dd>{user.permissions.size === 0 ? <span class="opacity-40">—</span> : <PermissionBadges permissions={[...user.permissions]} />}</dd>
+          <dd>
+            {user.permissions.size === 0 ? (
+              <span class="opacity-40">—</span>
+            ) : (
+              <PermissionBadges permissions={[...user.permissions]} />
+            )}
+          </dd>
         </dl>
-        <script dangerouslySetInnerHTML={{ __html: `document.body.addEventListener('htmx:beforeSwap', function (e) {
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.body.addEventListener('htmx:beforeSwap', function (e) {
           if (e.detail.xhr.status === 422 && e.detail.requestConfig.elt.id === 'account-name-form') { e.detail.shouldSwap = true; e.detail.isError = false; }
-        });` }} />
+        });`,
+          }}
+        />
         {eventMails !== null && (
           <form method="post" action="/account/mail-prefs" class="mb-6">
             <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" name="events" class="checkbox" checked={eventMails} onchange="this.form.requestSubmit()" />
+              <input
+                type="checkbox"
+                name="events"
+                class="checkbox"
+                checked={eventMails}
+                onchange="this.form.requestSubmit()"
+              />
               <span>{t("mail.prefs.events")}</span>
             </label>
             <TopicPrefs name="topics" prefs={prefs} onchange="this.form.requestSubmit()" />
@@ -177,7 +261,10 @@ accountRoutes.get("/", guard, async (c) => {
 });
 
 accountRoutes.post("/mail-prefs", guard, async (c) => {
-  const [person] = await db.select({ id: persons.id }).from(persons).where(eq(persons.userId, c.get("user").id));
+  const [person] = await db
+    .select({ id: persons.id })
+    .from(persons)
+    .where(eq(persons.userId, c.get("user").id));
   if (person) {
     const body = await c.req.parseBody({ all: true });
     await setEventMailsEnabled(person.id, body.events === "on", "account");
@@ -190,13 +277,23 @@ accountRoutes.post("/delete", guard, async (c) => {
   const user = c.get("user");
   const form = await c.req.parseBody();
   const back = form.back === "/pending" ? "/pending" : "/account";
-  if (String(form.email ?? "").trim().toLowerCase() !== user.email.toLowerCase()) {
+  if (
+    String(form.email ?? "")
+      .trim()
+      .toLowerCase() !== user.email.toLowerCase()
+  ) {
     setFlash(c, t("account.delete.errorEmail"), "error");
     return c.redirect(back);
   }
   const block = await deleteOwnAccount(user.id, user.permissions.has("system:admin"));
   if (block) {
-    setFlash(c, t(block === "localAdmin" ? "account.delete.errorLocalAdmin" : "account.delete.errorLastAdmin"), "error");
+    setFlash(
+      c,
+      t(
+        block === "localAdmin" ? "account.delete.errorLocalAdmin" : "account.delete.errorLastAdmin",
+      ),
+      "error",
+    );
     return c.redirect(back);
   }
   await auth.api.signOut({ headers: c.req.raw.headers }).catch(() => undefined);
@@ -204,14 +301,17 @@ accountRoutes.post("/delete", guard, async (c) => {
 });
 
 accountRoutes.get("/name", guard, (c) => c.html(<NameRow name={c.get("user").name} oob />));
-accountRoutes.get("/name/edit", guard, (c) => c.html(<NameRow name={c.get("user").name} editing oob />));
+accountRoutes.get("/name/edit", guard, (c) =>
+  c.html(<NameRow name={c.get("user").name} editing oob />),
+);
 
 accountRoutes.post("/name", guard, async (c) => {
   const user = c.get("user");
   if (user.id === LOCAL_ADMIN_ACCOUNT_ID) return c.text("", HTTP_STATUS.FORBIDDEN);
   const raw = String((await c.req.parseBody()).name ?? "");
   const name = normalizeName(raw);
-  if (!name) return c.html(<NameRow name={raw} editing error oob />, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+  if (!name)
+    return c.html(<NameRow name={raw} editing error oob />, HTTP_STATUS.UNPROCESSABLE_ENTITY);
   await db.update(users).set({ name, updatedAt: new Date() }).where(eq(users.id, user.id));
   setFlash(c, t("account.name.saved"), "success");
   c.header("HX-Redirect", "/account");

@@ -6,10 +6,14 @@ type TagSource = Pick<typeof db, "select">;
 
 // Pro Schreibweise (ohne Beachtung der Groß-/Kleinschreibung) gewinnt die häufigste, bei Gleichstand die alphabetisch erste.
 export async function tagVocabulary(source: TagSource = db): Promise<string[]> {
-  const rows = await source.select({ tag: inventoryItemTags.tag, n: count() }).from(inventoryItemTags).groupBy(inventoryItemTags.tag);
+  const rows = await source
+    .select({ tag: inventoryItemTags.tag, n: count() })
+    .from(inventoryItemTags)
+    .groupBy(inventoryItemTags.tag);
   const best = new Map<string, { tag: string; n: number }>();
   for (const r of rows) {
-    const k = r.tag.toLowerCase(), cur = best.get(k);
+    const k = r.tag.toLowerCase(),
+      cur = best.get(k);
     if (!cur || r.n > cur.n || (r.n === cur.n && r.tag < cur.tag)) best.set(k, r);
   }
   return [...best.values()].map((r) => r.tag).sort((a, b) => a.localeCompare(b, "de"));

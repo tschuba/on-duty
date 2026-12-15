@@ -2,7 +2,11 @@ import { mkdir, readFile, rm, writeFile, access, constants } from "node:fs/promi
 import { join } from "node:path";
 
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
-export const RECEIPT_EXT: Record<string, string> = { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png" };
+export const RECEIPT_EXT: Record<string, string> = {
+  "application/pdf": ".pdf",
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+};
 
 const MAGIC: [string, number[]][] = [
   ["application/pdf", [0x25, 0x50, 0x44, 0x46, 0x2d]],

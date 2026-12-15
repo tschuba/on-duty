@@ -19,7 +19,21 @@ describe("parseEventForm", () => {
 });
 
 describe("validateEventForm", () => {
-  const base = { title: "Übung", location: "", coordinates: "", description: "", allDay: false, startsAt: "2026-07-15T18:00", endsAt: "2026-07-15T20:00", visibility: "loggedIn" as const, tags: [], memberIds: [], rsvpEnabled: false, maxParticipants: "", rsvpDeadline: "" };
+  const base = {
+    title: "Übung",
+    location: "",
+    coordinates: "",
+    description: "",
+    allDay: false,
+    startsAt: "2026-07-15T18:00",
+    endsAt: "2026-07-15T20:00",
+    visibility: "loggedIn" as const,
+    tags: [],
+    memberIds: [],
+    rsvpEnabled: false,
+    maxParticipants: "",
+    rsvpDeadline: "",
+  };
 
   it("accepts a valid timed event", () => {
     const r = validateEventForm(base, TZ);
@@ -30,7 +44,9 @@ describe("validateEventForm", () => {
       const r = validateEventForm({ ...base, coordinates }, TZ);
       expect("errors" in r && r.errors.coordinates).toBeTruthy();
     }
-    expect("errors" in validateEventForm({ ...base, coordinates: "48.137154, 11.576124" }, TZ)).toBe(false);
+    expect(
+      "errors" in validateEventForm({ ...base, coordinates: "48.137154, 11.576124" }, TZ),
+    ).toBe(false);
   });
   it("validates RSVP limit and deadline only when enabled", () => {
     const on = { ...base, rsvpEnabled: true };
@@ -41,20 +57,32 @@ describe("validateEventForm", () => {
     expect("errors" in validateEventForm({ ...base, maxParticipants: "0" }, TZ)).toBe(false);
     const late = validateEventForm({ ...on, rsvpDeadline: "2026-07-15T18:01" }, TZ);
     expect("errors" in late && late.errors.rsvpDeadline).toBeTruthy();
-    const ok = validateEventForm({ ...on, maxParticipants: "20", rsvpDeadline: "2026-07-15T12:00" }, TZ);
+    const ok = validateEventForm(
+      { ...on, maxParticipants: "20", rsvpDeadline: "2026-07-15T12:00" },
+      TZ,
+    );
     expect("errors" in ok).toBe(false);
-    if (!("errors" in ok)) { expect(ok.maxParticipants).toBe(20); expect(ok.rsvpDeadline?.toISOString()).toBe("2026-07-15T10:00:00.000Z"); }
+    if (!("errors" in ok)) {
+      expect(ok.maxParticipants).toBe(20);
+      expect(ok.rsvpDeadline?.toISOString()).toBe("2026-07-15T10:00:00.000Z");
+    }
   });
   it("rejects missing title", () => {
     const r = validateEventForm({ ...base, title: "" }, TZ);
     expect("errors" in r && r.errors.title).toBeTruthy();
   });
   it("rejects end before start", () => {
-    const r = validateEventForm({ ...base, startsAt: "2026-07-15T20:00", endsAt: "2026-07-15T18:00" }, TZ);
+    const r = validateEventForm(
+      { ...base, startsAt: "2026-07-15T20:00", endsAt: "2026-07-15T18:00" },
+      TZ,
+    );
     expect("errors" in r && r.errors.dates).toBeTruthy();
   });
   it("allDay uses day bounds", () => {
-    const r = validateEventForm({ ...base, allDay: true, startsAt: "2026-07-15", endsAt: "2026-07-16" }, TZ);
+    const r = validateEventForm(
+      { ...base, allDay: true, startsAt: "2026-07-15", endsAt: "2026-07-16" },
+      TZ,
+    );
     expect("errors" in r).toBe(false);
     if (!("errors" in r)) {
       expect(r.startsAt.toISOString()).toBe("2026-07-14T22:00:00.000Z");
@@ -64,5 +92,9 @@ describe("validateEventForm", () => {
 });
 
 it("normalizeEventTags maps labels to keys and dedupes", () => {
-  expect(normalizeEventTags(["übung", "drill", "Pflichttermin", "Grillen"])).toEqual(["drill", "mandatory", "Grillen"]);
+  expect(normalizeEventTags(["übung", "drill", "Pflichttermin", "Grillen"])).toEqual([
+    "drill",
+    "mandatory",
+    "Grillen",
+  ]);
 });

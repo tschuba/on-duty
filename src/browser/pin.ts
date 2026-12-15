@@ -3,7 +3,12 @@ import L from "leaflet";
 
 export type Status = "none" | "ok" | "soon" | "overdue";
 
-export const COLOR: Record<Status, string> = { none: "var(--color-neutral)", ok: "var(--color-success)", soon: "var(--color-warning)", overdue: "var(--color-error)" };
+export const COLOR: Record<Status, string> = {
+  none: "var(--color-neutral)",
+  ok: "var(--color-success)",
+  soon: "var(--color-warning)",
+  overdue: "var(--color-error)",
+};
 const SIGN: Record<Status, string> = { none: "", ok: "✓", soon: "!", overdue: "⚠" };
 
 export const pin = (status: Status, icon: string) =>

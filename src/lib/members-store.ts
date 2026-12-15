@@ -4,7 +4,12 @@ import { applications, memberRoleAssignments, members, persons } from "../db/sch
 
 type PersonFields = Omit<typeof persons.$inferInsert, "id">;
 type BankFields = { iban: string | null; bic: string | null; accountHolder: string | null } | null;
-type NewAssignment = { memberRoleId: string; from: string | null; to: string | null; note: string | null };
+type NewAssignment = {
+  memberRoleId: string;
+  from: string | null;
+  to: string | null;
+  note: string | null;
+};
 
 export type MemberDates = {
   entryDate: string;
@@ -45,7 +50,10 @@ export async function createMember(input: CreateMemberInput): Promise<{ id: stri
         const [created] = await tx.insert(persons).values(person).returning();
         pid = created.id;
       }
-      const [m] = await tx.insert(members).values({ personId: pid, ...dates, ...bank }).returning();
+      const [m] = await tx
+        .insert(members)
+        .values({ personId: pid, ...dates, ...bank })
+        .returning();
       memberId = m.id;
     }
 
@@ -56,7 +64,8 @@ export async function createMember(input: CreateMemberInput): Promise<{ id: stri
     // Guarded by status="open" so a double-submit (e.g. two tabs) can't re-approve
     // an application that already went through this once.
     if (approve) {
-      await tx.update(applications)
+      await tx
+        .update(applications)
         .set({ status: "approved", reviewedAt: new Date(), reviewedBy: approve.reviewerId })
         .where(and(eq(applications.id, approve.applicationId), eq(applications.status, "open")));
     }
@@ -83,17 +92,22 @@ export async function updateMember(input: UpdateMemberInput): Promise<void> {
   const { memberId, personId, person, dates, bank, wasArchived, reopenAutoClosed } = input;
   await db.transaction(async (tx) => {
     await tx.update(persons).set(person).where(eq(persons.id, personId));
-    await tx.update(members).set({ ...dates, ...bank }).where(eq(members.id, memberId));
+    await tx
+      .update(members)
+      .set({ ...dates, ...bank })
+      .where(eq(members.id, memberId));
 
     const closeAt = dates.exitDate || dates.deathDate;
     if (closeAt && !wasArchived) {
-      await tx.update(memberRoleAssignments)
+      await tx
+        .update(memberRoleAssignments)
         .set({ to: closeAt, autoClosed: true })
         .where(eq(memberRoleAssignments.memberId, memberId));
     }
 
     if (reopenAutoClosed) {
-      await tx.update(memberRoleAssignments)
+      await tx
+        .update(memberRoleAssignments)
         .set({ to: null, autoClosed: false })
         .where(eq(memberRoleAssignments.memberId, memberId));
     }

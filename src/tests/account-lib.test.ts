@@ -7,7 +7,8 @@ vi.mock("../db/index.js", () => {
   const chain = (op: string): any => {
     const c: any = new Proxy(() => {}, {
       get: (_t, p) => {
-        if (p === "then") return (r: any, j: any) => Promise.resolve(results.shift() ?? []).then(r, j);
+        if (p === "then")
+          return (r: any, j: any) => Promise.resolve(results.shift() ?? []).then(r, j);
         return (...args: unknown[]) => {
           if (p === "values" || p === "set") calls.push({ op: `${op}.${String(p)}`, arg: args[0] });
           return c;
@@ -16,14 +17,32 @@ vi.mock("../db/index.js", () => {
     });
     return c;
   };
-  return { db: { select: () => chain("select"), selectDistinct: () => chain("select"), insert: () => chain("insert"), delete: () => chain("delete") } };
+  return {
+    db: {
+      select: () => chain("select"),
+      selectDistinct: () => chain("select"),
+      insert: () => chain("insert"),
+      delete: () => chain("delete"),
+    },
+  };
 });
 const sendMail = vi.fn();
 vi.mock("../lib/mail.js", () => ({ sendMail: (...a: unknown[]) => sendMail(...a) }));
 
-import { deleteBlock, deleteOwnAccount, countOtherAdmins, resolveAccountUrl, normalizeName } from "../lib/account.js";
+import {
+  deleteBlock,
+  deleteOwnAccount,
+  countOtherAdmins,
+  resolveAccountUrl,
+  normalizeName,
+} from "../lib/account.js";
 import { onUserRegistered, countPendingUsers } from "../lib/registration.js";
-import { checkRole, clearDefaultRoleIfDeleted, setSetting, roleHasPermissions } from "../lib/settings.js";
+import {
+  checkRole,
+  clearDefaultRoleIfDeleted,
+  setSetting,
+  roleHasPermissions,
+} from "../lib/settings.js";
 import { LOCAL_ADMIN_ACCOUNT_ID } from "../lib/constants.js";
 
 beforeEach(() => {
@@ -69,7 +88,15 @@ describe("registration", () => {
     expect(sendMail.mock.calls[0][0]).toMatchObject({ to: "a@x.de", key: "registration-pending" });
   });
   it("countPendingUsers", async () => {
-    results.push([{ email: "a@x.de", disabled: false, emailVerified: true, lastLoginAt: new Date(), roleId: null }]);
+    results.push([
+      {
+        email: "a@x.de",
+        disabled: false,
+        emailVerified: true,
+        lastLoginAt: new Date(),
+        roleId: null,
+      },
+    ]);
     expect(typeof (await countPendingUsers())).toBe("number");
   });
 });
@@ -103,16 +130,21 @@ describe("settings", () => {
 
 describe("resolveAccountUrl", () => {
   it("resolves a path against the provider host", () => {
-    expect(resolveAccountUrl("/ui/console/users/me", "https://auth.example.com/x")).toBe("https://auth.example.com/ui/console/users/me");
+    expect(resolveAccountUrl("/ui/console/users/me", "https://auth.example.com/x")).toBe(
+      "https://auth.example.com/ui/console/users/me",
+    );
   });
   it("keeps absolute URLs and handles unset", () => {
-    expect(resolveAccountUrl("https://other.example/me", "https://auth.example.com")).toBe("https://other.example/me");
+    expect(resolveAccountUrl("https://other.example/me", "https://auth.example.com")).toBe(
+      "https://other.example/me",
+    );
     expect(resolveAccountUrl(undefined, "https://auth.example.com")).toBeUndefined();
   });
 });
 
 describe("normalizeName", () => {
-  it("trims and collapses whitespace", () => expect(normalizeName("  Max   Muster \n")).toBe("Max Muster"));
+  it("trims and collapses whitespace", () =>
+    expect(normalizeName("  Max   Muster \n")).toBe("Max Muster"));
   it("rejects empty", () => expect(normalizeName("  ")).toBeNull());
   it("limits to 100 chars", () => {
     expect(normalizeName("a".repeat(100))).not.toBeNull();

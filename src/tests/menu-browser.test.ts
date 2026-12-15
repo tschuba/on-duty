@@ -14,16 +14,23 @@ const DOM = `<button id="t" popovertarget="m">Menü</button>
 const added: Array<[EventTarget, string, any]> = [];
 for (const t of [document, window] as EventTarget[]) {
   const orig = t.addEventListener.bind(t);
-  t.addEventListener = ((n: string, l: any, o?: any) => { added.push([t, n, l]); orig(n, l, o); }) as any;
+  t.addEventListener = ((n: string, l: any, o?: any) => {
+    added.push([t, n, l]);
+    orig(n, l, o);
+  }) as any;
 }
 
 let open = false;
 const menu = () => document.getElementById("m") as HTMLElement;
 const focusout = (from: string, to: string | null) => {
-  const e = new FocusEvent("focusout", { bubbles: true, relatedTarget: to ? document.getElementById(to) : null });
+  const e = new FocusEvent("focusout", {
+    bubbles: true,
+    relatedTarget: to ? document.getElementById(to) : null,
+  });
   document.getElementById(from)!.dispatchEvent(e);
 };
-const click = (id: string) => document.getElementById(id)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+const click = (id: string) =>
+  document.getElementById(id)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
 beforeEach(async () => {
   added.splice(0).forEach(([t, n, l]) => t.removeEventListener(n, l));
@@ -31,7 +38,9 @@ beforeEach(async () => {
   document.body.innerHTML = DOM;
   open = true;
   const m = menu();
-  (m as any).hidePopover = vi.fn(() => { open = false; });
+  (m as any).hidePopover = vi.fn(() => {
+    open = false;
+  });
   const orig = m.matches.bind(m);
   m.matches = ((s: string) => (s === ":popover-open" ? open : orig(s))) as any;
   await import("../browser/menu.js");

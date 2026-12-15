@@ -25,7 +25,11 @@ describe("withSpan", () => {
   });
 
   it("marks the span as error, rethrows and still ends it", async () => {
-    await expect(withSpan("c", () => { throw new Error("boom"); })).rejects.toThrow("boom");
+    await expect(
+      withSpan("c", () => {
+        throw new Error("boom");
+      }),
+    ).rejects.toThrow("boom");
     expect(span.setStatus).toHaveBeenCalledWith({ code: 2 });
     expect(span.end).toHaveBeenCalledTimes(1);
   });
@@ -37,6 +41,10 @@ describe("withSpan without SDK", () => {
     vi.doUnmock("@opentelemetry/api");
     const { withSpan: real } = await import("../lib/span.js");
     expect(await real("x", async () => 42)).toBe(42);
-    await expect(real("y", () => { throw new Error("e"); })).rejects.toThrow("e");
+    await expect(
+      real("y", () => {
+        throw new Error("e");
+      }),
+    ).rejects.toThrow("e");
   });
 });

@@ -14,6 +14,8 @@ describe("formatRange", () => {
   // Wird per toString() ins Client-Skript eingebettet: darf nichts aus dem Modul-Scope brauchen.
   it("läuft eigenständig (ohne Modul-Scope)", () => {
     const standalone = new Function(`return ${formatRangeCore.toString()}`)();
-    expect(standalone("2026-12-01", "2027-03-15", today, rangeLabels())).toBe(formatRange("2026-12-01", "2027-03-15", today));
+    expect(standalone("2026-12-01", "2027-03-15", today, rangeLabels())).toBe(
+      formatRange("2026-12-01", "2027-03-15", today),
+    );
   });
 });

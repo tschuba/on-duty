@@ -15,7 +15,12 @@ export function firstAdvent(year: number): Date {
 
 /** Kalendertag (YYYY-MM-DD) in der Zeitzone `tz`. */
 export function dayIn(tz: string, now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 /** Aktive Dekoration für einen Kalendertag (YYYY-MM-DD): Schnee vom 1. Advent bis 6. Januar. */

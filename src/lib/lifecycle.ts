@@ -20,13 +20,17 @@ export type LifecycleDeps = {
   graceMs?: number;
 };
 
-const swallow = (what: string) => (err: unknown) => logger.warn({ err, what }, "shutdown step failed");
+const swallow = (what: string) => (err: unknown) =>
+  logger.warn({ err, what }, "shutdown step failed");
 
 /**
  * Orderly stop: no new connections, wait for running requests (at most `graceMs`), then flush Sentry and OTel and
  * close the pool last, because requests still need it until they are done. A second signal exits at once.
  */
-export function installShutdown(deps: LifecycleDeps, proc: Pick<NodeJS.Process, "on"> = process): () => Promise<void> {
+export function installShutdown(
+  deps: LifecycleDeps,
+  proc: Pick<NodeJS.Process, "on"> = process,
+): () => Promise<void> {
   const exit = deps.exit ?? ((code: number) => process.exit(code));
   const graceMs = deps.graceMs ?? SHUTDOWN_GRACE_MS;
   let stopping = false;
@@ -43,17 +47,26 @@ export function installShutdown(deps: LifecycleDeps, proc: Pick<NodeJS.Process, 
     const started = Date.now();
     const drained = new Promise<void>((resolve) => deps.server.close(() => resolve()));
     let timer: NodeJS.Timeout | undefined;
-    const timedOut = new Promise<"timeout">((resolve) => { timer = setTimeout(() => resolve("timeout"), graceMs); });
+    const timedOut = new Promise<"timeout">((resolve) => {
+      timer = setTimeout(() => resolve("timeout"), graceMs);
+    });
     const result = await Promise.race([drained.then(() => "drained" as const), timedOut]);
     clearTimeout(timer);
     if (result === "timeout") {
-      logger.warn({ graceMs }, "requests still running after the grace period, closing connections");
+      logger.warn(
+        { graceMs },
+        "requests still running after the grace period, closing connections",
+      );
       deps.server.closeAllConnections();
     }
 
     // Background mails started by a request still need the pool: wait for them within what is left of the grace period.
     const left = await drainBackground(graceMs - (Date.now() - started));
-    if (left > 0) logger.warn({ pending: left }, "background tasks still running at the end of the grace period");
+    if (left > 0)
+      logger.warn(
+        { pending: left },
+        "background tasks still running at the end of the grace period",
+      );
 
     await closeSentry().catch(swallow("sentry"));
     await deps.otel?.shutdown().catch(swallow("otel"));
@@ -75,7 +88,9 @@ export function installFatalHandlers(
   const fatal = (kind: string) => (err: unknown) => {
     logger.fatal({ err }, kind);
     // Reporting must never keep the process alive or raise a second unhandled rejection.
-    captureFatal(err, FATAL_FLUSH_MS).catch(() => {}).finally(() => exit(1));
+    captureFatal(err, FATAL_FLUSH_MS)
+      .catch(() => {})
+      .finally(() => exit(1));
   };
   proc.on("uncaughtException", fatal("uncaughtException"));
   proc.on("unhandledRejection", fatal("unhandledRejection"));

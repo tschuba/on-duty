@@ -17,13 +17,30 @@ const ADMIN_DIR = "/zitadel/admin";
 const OUT = `${DIR}/oidc.env`;
 const WEBHOOK_SECRET_FILE = `${DIR}/webhook.secret`;
 // Kopie von src/lib/mail-label.ts — synchron halten.
-const mailLabel = (n) => (n ?? "").replace(/[|[\]\r\n]/g, " ").replace(/\s+/g, " ").trim() || "on-duty";
+const mailLabel = (n) =>
+  (n ?? "")
+    .replace(/[|[\]\r\n]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() || "on-duty";
 const PHASE = process.argv[2] ?? "oidc";
 const PAT_FILE = `${ADMIN_DIR}/admin.pat`;
-const { ZITADEL_DOMAIN, APP_DOMAIN, LOGIN_DOMAIN, WEBHOOK_URL, OIDC_CLIENT_ID, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+const {
+  ZITADEL_DOMAIN,
+  APP_DOMAIN,
+  LOGIN_DOMAIN,
+  WEBHOOK_URL,
+  OIDC_CLIENT_ID,
+  SMTP_HOST,
+  SMTP_PORT,
+  SMTP_USER,
+  SMTP_PASS,
+  SMTP_FROM,
+} = process.env;
 
 if (!ZITADEL_DOMAIN || !APP_DOMAIN) {
-  console.error("[zitadel-init] ZITADEL_DOMAIN/APP_DOMAIN missing — set the domains of the zitadel and app services in Coolify.");
+  console.error(
+    "[zitadel-init] ZITADEL_DOMAIN/APP_DOMAIN missing — set the domains of the zitadel and app services in Coolify.",
+  );
   process.exit(1);
 }
 
@@ -82,7 +99,8 @@ function api(method, path, body) {
         let buf = "";
         res.on("data", (c) => (buf += c));
         res.on("end", () => {
-          if (res.statusCode >= 300) return reject(new Error(`${method} ${path} -> ${res.statusCode}: ${buf}`));
+          if (res.statusCode >= 300)
+            return reject(new Error(`${method} ${path} -> ${res.statusCode}: ${buf}`));
           resolve(buf ? JSON.parse(buf) : {});
         });
       },
@@ -128,7 +146,9 @@ if (PHASE === "oidc") {
       new Promise((resolve, reject) => {
         const boundary = "----zitadelinit";
         const body = Buffer.concat([
-          Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n`),
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n`,
+          ),
           readFileSync(new URL(`../branding/${file}`, import.meta.url)),
           Buffer.from(`\r\n--${boundary}--\r\n`),
         ]);
@@ -149,7 +169,11 @@ if (PHASE === "oidc") {
           (res) => {
             let buf = "";
             res.on("data", (c) => (buf += c));
-            res.on("end", () => (res.statusCode >= 300 ? reject(new Error(`${path} upload -> ${res.statusCode}: ${buf}`)) : resolve()));
+            res.on("end", () =>
+              res.statusCode >= 300
+                ? reject(new Error(`${path} upload -> ${res.statusCode}: ${buf}`))
+                : resolve(),
+            );
           },
         );
         req.on("error", reject);
@@ -164,20 +188,35 @@ if (PHASE === "oidc") {
     const texts = {
       de: {
         common: { title: `Anmelden bei ${org}` },
-        accounts: { description: "Wähle das Konto, mit dem du dich anmelden möchtest.", addAnother: "Mit einem anderen Konto anmelden" },
-        loginname: { title: "Willkommen zurück", description: "Melde dich mit deinen Zugangsdaten an." },
+        accounts: {
+          description: "Wähle das Konto, mit dem du dich anmelden möchtest.",
+          addAnother: "Mit einem anderen Konto anmelden",
+        },
+        loginname: {
+          title: "Willkommen zurück",
+          description: "Melde dich mit deinen Zugangsdaten an.",
+        },
         register: { description: `Leg dein Konto bei ${org} an.` },
         logout: { title: "Abmelden", description: "Wähle das Konto, das du abmelden möchtest." },
       },
       en: {
         common: { title: `Sign in to ${org}` },
-        accounts: { description: "Select the account you want to sign in with.", addAnother: "Sign in with another account" },
+        accounts: {
+          description: "Select the account you want to sign in with.",
+          addAnother: "Sign in with another account",
+        },
         loginname: { title: "Welcome back", description: "Sign in with your credentials." },
         register: { description: `Create your account for ${org}.` },
         logout: { title: "Sign out", description: "Select the account you want to sign out." },
       },
     };
-    if (org) for (const [locale, translations] of Object.entries(texts)) await api("PUT", "/v2/settings/hosted_login_translation", { instance: true, locale, translations });
+    if (org)
+      for (const [locale, translations] of Object.entries(texts))
+        await api("PUT", "/v2/settings/hosted_login_translation", {
+          instance: true,
+          locale,
+          translations,
+        });
     console.log("[zitadel-init] Login page branding applied.");
   } catch (e) {
     console.warn("[zitadel-init] Branding konnte nicht gesetzt werden (optional):", e.message);
@@ -186,7 +225,8 @@ if (PHASE === "oidc") {
   const found = await api("POST", "/management/v1/projects/_search", {
     queries: [{ nameQuery: { name: "on-duty", method: "TEXT_QUERY_METHOD_EQUALS" } }],
   });
-  const projectId = found.result?.[0]?.id ?? (await api("POST", "/management/v1/projects", { name: "on-duty" })).id;
+  const projectId =
+    found.result?.[0]?.id ?? (await api("POST", "/management/v1/projects", { name: "on-duty" })).id;
 
   const redirectUris = [`https://${APP_DOMAIN}/auth/callback/oidc`];
   const postLogoutRedirectUris = [`https://${APP_DOMAIN}`];
@@ -205,16 +245,25 @@ if (PHASE === "oidc") {
       appType: "OIDC_APP_TYPE_WEB",
       authMethodType: "OIDC_AUTH_METHOD_TYPE_BASIC", // entspricht "Code" in der Console
     });
-    if (!app.clientId || !app.clientSecret) throw new Error("Zitadel lieferte keine Client-ID/Secret");
-    writeFileSync(OUT, `OIDC_CLIENT_ID='${app.clientId}'\nOIDC_CLIENT_SECRET='${app.clientSecret}'\n`, { mode: 0o600 });
+    if (!app.clientId || !app.clientSecret)
+      throw new Error("Zitadel lieferte keine Client-ID/Secret");
+    writeFileSync(
+      OUT,
+      `OIDC_CLIENT_ID='${app.clientId}'\nOIDC_CLIENT_SECRET='${app.clientSecret}'\n`,
+      { mode: 0o600 },
+    );
     console.log(`[zitadel-init] Application angelegt (Client-ID ${app.clientId}).`);
   } else {
     // Re-sync the domain-dependent parts. The update replaces the whole OIDC config, so resend the current one.
     const { app } = await api("GET", `/management/v1/projects/${projectId}/apps/${existing.id}`);
     const cfg = app.oidcConfig;
     const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
-    if (!same(cfg.redirectUris ?? [], redirectUris) || !same(cfg.postLogoutRedirectUris ?? [], postLogoutRedirectUris)) {
-      for (const k of ["version", "clientId", "complianceProblems", "allowedOrigins"]) delete cfg[k];
+    if (
+      !same(cfg.redirectUris ?? [], redirectUris) ||
+      !same(cfg.postLogoutRedirectUris ?? [], postLogoutRedirectUris)
+    ) {
+      for (const k of ["version", "clientId", "complianceProblems", "allowedOrigins"])
+        delete cfg[k];
       await api("PUT", `/management/v1/projects/${projectId}/apps/${existing.id}/oidc_config`, {
         ...cfg,
         redirectUris,
@@ -224,8 +273,16 @@ if (PHASE === "oidc") {
     }
     // oidc.env lost (e.g. volume reset) but the app is still there: the secret is not readable, so rotate it.
     if (!existsSync(OUT)) {
-      const sec = await api("POST", `/management/v1/projects/${projectId}/apps/${existing.id}/oidc_config/_generate_client_secret`, {});
-      writeFileSync(OUT, `OIDC_CLIENT_ID='${app.oidcConfig.clientId}'\nOIDC_CLIENT_SECRET='${sec.clientSecret}'\n`, { mode: 0o600 });
+      const sec = await api(
+        "POST",
+        `/management/v1/projects/${projectId}/apps/${existing.id}/oidc_config/_generate_client_secret`,
+        {},
+      );
+      writeFileSync(
+        OUT,
+        `OIDC_CLIENT_ID='${app.oidcConfig.clientId}'\nOIDC_CLIENT_SECRET='${sec.clientSecret}'\n`,
+        { mode: 0o600 },
+      );
       console.log("[zitadel-init] oidc.env fehlte — Client-Secret neu erzeugt.");
     }
   }
@@ -236,7 +293,9 @@ if (PHASE === "oidc") {
     try {
       const body = {
         senderAddress: SMTP_FROM.replace(/^.*<(.+)>$/, "$1"),
-        senderName: SMTP_FROM.includes("<") ? SMTP_FROM.replace(/\s*<.*$/, "").replace(/"/g, "") : "on-duty",
+        senderName: SMTP_FROM.includes("<")
+          ? SMTP_FROM.replace(/\s*<.*$/, "").replace(/"/g, "")
+          : "on-duty",
         host: `${SMTP_HOST}:${SMTP_PORT || "587"}`,
         user: SMTP_USER || "",
         tls: !["25", "1025"].includes(SMTP_PORT || "587"), // 1025 = Mailpit (kein TLS)
@@ -266,15 +325,27 @@ if (PHASE === "oidc") {
   // Einheitliches Betreff-Schema (docs/mails.md): Zitadel-Mails bekommen "[<ORG_NAME>|Benutzerkonto] " vorangestellt.
   // Nur der Betreff wird gesetzt, übrige Texte bleiben wie sie sind; idempotent (altes Präfix wird ersetzt). Nur Deutsch.
   try {
-    for (const type of ["init", "passwordreset", "verifyemail", "verifyphone", "domainclaim", "passwordchange", "inviteuser"]) {
+    for (const type of [
+      "init",
+      "passwordreset",
+      "verifyemail",
+      "verifyphone",
+      "domainclaim",
+      "passwordchange",
+      "inviteuser",
+    ]) {
       const cur = (await api("GET", `/admin/v1/text/message/${type}/de`)).customText;
       if (!cur?.subject) continue;
       const subject = `[${mailLabel(process.env.ORG_NAME)}|Benutzerkonto] ${cur.subject.replace(/^\[[^\]|]*\|Benutzerkonto\]\s*/, "")}`;
-      if (subject !== cur.subject) await api("PUT", `/admin/v1/text/message/${type}/de`, { ...cur, subject });
+      if (subject !== cur.subject)
+        await api("PUT", `/admin/v1/text/message/${type}/de`, { ...cur, subject });
     }
     console.log("[zitadel-init] Mail-Betreffs in Zitadel angeglichen.");
   } catch (e) {
-    console.warn("[zitadel-init] Mail-Betreffs konnten nicht angeglichen werden (optional):", e.message);
+    console.warn(
+      "[zitadel-init] Mail-Betreffs konnten nicht angeglichen werden (optional):",
+      e.message,
+    );
   }
 
   // The login UI v2 base URL is an instance default seeded on first start; it does not follow the env afterwards.
@@ -285,12 +356,16 @@ if (PHASE === "oidc") {
   // Zitadel appends the org domain to the username, so the console login name is not obvious. Print it (comfort only).
   try {
     const r = await api("POST", "/v2/users", {
-      queries: [{ userNameQuery: { userName: "zitadel-admin@", method: "TEXT_QUERY_METHOD_STARTS_WITH" } }],
+      queries: [
+        { userNameQuery: { userName: "zitadel-admin@", method: "TEXT_QUERY_METHOD_STARTS_WITH" } },
+      ],
     });
     const name = r.result?.[0]?.preferredLoginName;
     if (!name) throw new Error("user zitadel-admin not found");
     console.log(`[zitadel-init] Console login: https://${ZITADEL_DOMAIN} — login name: ${name}`);
-    console.log("[zitadel-init] Initial password: value of SERVICE_PASSWORDWITHSYMBOLS_ZITADELADMIN in Coolify + \"Aa1!\" (changed on first login).");
+    console.log(
+      '[zitadel-init] Initial password: value of SERVICE_PASSWORDWITHSYMBOLS_ZITADELADMIN in Coolify + "Aa1!" (changed on first login).',
+    );
   } catch (e) {
     console.warn("[zitadel-init] Could not determine the admin login name:", e.message);
   }
@@ -309,7 +384,12 @@ if (PHASE === "oidc") {
         console.log("[zitadel-init] Webhook-Endpoint aktualisiert.");
       }
     } else {
-      target = await api("POST", "/v2/actions/targets", { name: "on-duty", restAsync: {}, endpoint, timeout: "10s" });
+      target = await api("POST", "/v2/actions/targets", {
+        name: "on-duty",
+        restAsync: {},
+        endpoint,
+        timeout: "10s",
+      });
       if (target.signingKey) writeFileSync(WEBHOOK_SECRET_FILE, target.signingKey, { mode: 0o644 });
     }
     // Login UI v2 emits "user.human.added" for self-registration too (only the legacy UI emits "selfregistered").

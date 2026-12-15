@@ -16,8 +16,15 @@ const deleted: any[] = [];
 function chain(): any {
   const res = () => Promise.resolve(queue.shift() ?? []);
   const c: any = {
-    from: () => c, innerJoin: () => c, where: () => c, orderBy: () => c, limit: () => c,
-    for: (m: string) => { forCalls.push(m); return c; },
+    from: () => c,
+    innerJoin: () => c,
+    where: () => c,
+    orderBy: () => c,
+    limit: () => c,
+    for: (m: string) => {
+      forCalls.push(m);
+      return c;
+    },
     then: (r: any, j: any) => res().then(r, j),
   };
   return c;
@@ -25,8 +32,18 @@ function chain(): any {
 let eventRow: any;
 const tx = {
   select: vi.fn(() => chain()),
-  insert: vi.fn(() => ({ values: (v: any) => { inserted.push(v); return { onConflictDoUpdate: () => Promise.resolve() }; } })),
-  delete: vi.fn(() => ({ where: () => { deleted.push(1); return Promise.resolve(); } })),
+  insert: vi.fn(() => ({
+    values: (v: any) => {
+      inserted.push(v);
+      return { onConflictDoUpdate: () => Promise.resolve() };
+    },
+  })),
+  delete: vi.fn(() => ({
+    where: () => {
+      deleted.push(1);
+      return Promise.resolve();
+    },
+  })),
 };
 vi.mock("../db/index.js", () => ({
   db: {
@@ -35,12 +52,20 @@ vi.mock("../db/index.js", () => ({
     query: { events: { findFirst: vi.fn(async () => eventRow) } },
   },
 }));
-vi.mock("../lib/settings.js", () => ({ getSettings: async () => ({ eventsPublicEnabled: "true" }), setSetting: vi.fn() }));
+vi.mock("../lib/settings.js", () => ({
+  getSettings: async () => ({ eventsPublicEnabled: "true" }),
+  setSetting: vi.fn(),
+}));
 
 // Routen: Mitglied/Einladung/Zeilen/Limit-Logik der Lib gezielt ersetzen.
 const state = {
-  member: undefined as any, invited: [] as string[], rows: [] as any[], open: [] as any[],
-  setResult: "ok" as string, setCalls: [] as any[], resetCalls: [] as any[],
+  member: undefined as any,
+  invited: [] as string[],
+  rows: [] as any[],
+  open: [] as any[],
+  setResult: "ok" as string,
+  setCalls: [] as any[],
+  resetCalls: [] as any[],
 };
 vi.mock("../lib/events.js", async () => {
   const actual = await vi.importActual<any>("../lib/events.js");
@@ -50,9 +75,16 @@ vi.mock("../lib/events.js", async () => {
     invitedMembers: async () => state.invited,
     loadRsvps: async () => state.rows,
     loadOpenMembers: async () => state.open,
-    setRsvp: async (...a: any[]) => { state.setCalls.push(a); return state.setResult; },
-    resetRsvp: async (...a: any[]) => { state.resetCalls.push(a); return state.setResult; },
-    loadRsvpSummaries: async (ids: string[]) => new Map(ids.map((id) => [id, { yes: 3, mine: null }])),
+    setRsvp: async (...a: any[]) => {
+      state.setCalls.push(a);
+      return state.setResult;
+    },
+    resetRsvp: async (...a: any[]) => {
+      state.resetCalls.push(a);
+      return state.setResult;
+    },
+    loadRsvpSummaries: async (ids: string[]) =>
+      new Map(ids.map((id) => [id, { yes: 3, mine: null }])),
   };
 });
 
@@ -72,21 +104,54 @@ vi.mock("../middleware/auth.js", async () => {
   };
 });
 
-const { setRsvp, resetRsvp, loadOpenMembers, countPendingRsvps } = await vi.importActual<typeof import("../lib/events.js")>("../lib/events.js");
+const { setRsvp, resetRsvp, loadOpenMembers, countPendingRsvps } =
+  await vi.importActual<typeof import("../lib/events.js")>("../lib/events.js");
 const { eventRoutes } = await import("../routes/events.js");
 
 const future = new Date("2999-01-01T10:00:00Z");
 const mkEvent = (o: Record<string, unknown> = {}) => ({
-  id: "e1", title: "Übung", location: null, description: null, allDay: false, startsAt: future, endsAt: new Date("2999-01-01T12:00:00Z"),
-  visibility: "loggedIn", tags: [], invitees: [], rsvpEnabled: true, maxParticipants: null, rsvpDeadline: null, cancelledAt: null, ...o,
+  id: "e1",
+  title: "Übung",
+  location: null,
+  description: null,
+  allDay: false,
+  startsAt: future,
+  endsAt: new Date("2999-01-01T12:00:00Z"),
+  visibility: "loggedIn",
+  tags: [],
+  invitees: [],
+  rsvpEnabled: true,
+  maxParticipants: null,
+  rsvpDeadline: null,
+  cancelledAt: null,
+  ...o,
 });
-const row = (memberId: string, status: "yes" | "no", o: any = {}) => ({ memberId, name: `Muster${memberId}, Max`, lastName: `Muster${memberId}`, status, active: true, ...o });
+const row = (memberId: string, status: "yes" | "no", o: any = {}) => ({
+  memberId,
+  name: `Muster${memberId}, Max`,
+  lastName: `Muster${memberId}`,
+  status,
+  active: true,
+  ...o,
+});
 
 beforeEach(() => {
-  queue = []; forCalls.length = 0; inserted.length = 0; deleted.length = 0; vi.clearAllMocks();
+  queue = [];
+  forCalls.length = 0;
+  inserted.length = 0;
+  deleted.length = 0;
+  vi.clearAllMocks();
   eventRow = mkEvent();
   user = { id: "u1", permissions: new Set(), roleIds: new Set<string>(), disabled: false };
-  Object.assign(state, { member: { id: "m1", exitDate: null, deathDate: null }, invited: ["m1"], rows: [], open: [], setResult: "ok", setCalls: [], resetCalls: [] });
+  Object.assign(state, {
+    member: { id: "m1", exitDate: null, deathDate: null },
+    invited: ["m1"],
+    rows: [],
+    open: [],
+    setResult: "ok",
+    setCalls: [],
+    resetCalls: [],
+  });
 });
 
 // ── Lib: setRsvp / resetRsvp (Transaktion, Limit, Sperren) ──
@@ -113,7 +178,10 @@ describe("setRsvp", () => {
     expect(await setRsvp("e1", "m9", "yes", true)).toBe("ok");
   });
   it("rejects members after the deadline but not the manager", async () => {
-    const past = mkEvent({ startsAt: new Date("2020-01-01T10:00:00Z"), endsAt: new Date("2020-01-01T12:00:00Z") });
+    const past = mkEvent({
+      startsAt: new Date("2020-01-01T10:00:00Z"),
+      endsAt: new Date("2020-01-01T12:00:00Z"),
+    });
     queue = [[past]];
     expect(await setRsvp("e1", "m1", "yes", false)).toBe("deadline");
     queue = [[past]];
@@ -143,14 +211,18 @@ describe("setRsvp", () => {
 describe("loadOpenMembers", () => {
   it("members-visibility: only invitees without a row, last name first", async () => {
     // invitedMembers (Einladungsliste) -> loadMemberNames
-    queue = [[{ memberId: "a" }, { memberId: "b" }], [{ id: "b", firstName: "Eva", lastName: "Zorn" }]];
+    queue = [
+      [{ memberId: "a" }, { memberId: "b" }],
+      [{ id: "b", firstName: "Eva", lastName: "Zorn" }],
+    ];
     const open = await loadOpenMembers({ id: "e1", visibility: "members" }, [row("a", "yes")]);
     expect(open).toEqual([{ id: "b", name: "Zorn, Eva" }]);
   });
 });
 
 // ── Routen: Selbstanmeldung ──
-const post = (path: string, body: Record<string, string> = {}) => eventRoutes.request(path, { method: "POST", body: formBody(body) });
+const post = (path: string, body: Record<string, string> = {}) =>
+  eventRoutes.request(path, { method: "POST", body: formBody(body) });
 
 describe("POST /events/:id/rsvp (own)", () => {
   it("forbids users without a linked member", async () => {
@@ -225,7 +297,9 @@ describe("visibility of names", () => {
     expect(await (await post("/e1/rsvp", { status: "yes" })).text()).not.toContain("Weg, Willi");
   });
   it("list shows free seats, public list never does", async () => {
-    (await import("../db/index.js")).db.query.events.findMany = vi.fn(async () => [mkEvent({ maxParticipants: 10, visibility: "public" })]) as any;
+    (await import("../db/index.js")).db.query.events.findMany = vi.fn(async () => [
+      mkEvent({ maxParticipants: 10, visibility: "public" }),
+    ]) as any;
     const list = await (await eventRoutes.request("/")).text();
     expect(list).toContain(t("events.rsvp.listFree", { n: 7 }));
     const pub = await (await eventRoutes.request("/public")).text();
@@ -236,7 +310,9 @@ describe("visibility of names", () => {
 
 // ── Stellvertretung / IDOR ──
 describe("manager proxy", () => {
-  beforeEach(() => { user = { ...user, permissions: new Set(["events:manage"]) }; });
+  beforeEach(() => {
+    user = { ...user, permissions: new Set(["events:manage"]) };
+  });
   it("404s for an inactive or unknown member", async () => {
     queue = [[{ id: "m9", exitDate: "2020-01-01", deathDate: null }]];
     expect((await post("/e1/rsvp/m9", { status: "yes" })).status).toBe(404);
@@ -267,10 +343,13 @@ describe("manager proxy", () => {
 
 // ── Abgesagt: Badge / cancelledAt-Sichtbarkeit / Cascade ──
 describe("cancelled event display", () => {
-  const cancelled = () => mkEvent({ visibility: "public", cancelledAt: new Date("2999-01-01T08:00:00Z") });
+  const cancelled = () =>
+    mkEvent({ visibility: "public", cancelledAt: new Date("2999-01-01T08:00:00Z") });
   const stamp = t("events.cancelledAt", { date: "" }).trim();
   it("public list shows the 'cancelled' badge", async () => {
-    (await import("../db/index.js")).db.query.events.findMany = vi.fn(async () => [cancelled()]) as any;
+    (await import("../db/index.js")).db.query.events.findMany = vi.fn(async () => [
+      cancelled(),
+    ]) as any;
     expect(await (await eventRoutes.request("/public")).text()).toContain(t("events.cancelled"));
   });
   it("cancelledAt timestamp is shown to managers only", async () => {
@@ -284,7 +363,10 @@ describe("cancelled event display", () => {
 });
 
 describe("schema cascade", () => {
-  it.each([["event_rsvps", eventRsvps], ["event_invitees", eventInvitees]] as const)("%s deletes with its member and event", (_n, table) => {
+  it.each([
+    ["event_rsvps", eventRsvps],
+    ["event_invitees", eventInvitees],
+  ] as const)("%s deletes with its member and event", (_n, table) => {
     const fks = getTableConfig(table as any).foreignKeys.map((f) => f.reference().foreignTable);
     const actions = getTableConfig(table as any).foreignKeys.map((f) => f.onDelete);
     expect(fks).toHaveLength(2);
@@ -295,7 +377,10 @@ describe("schema cascade", () => {
 // ── Sperrtexte aus Mitgliedersicht (ohne events:manage) ──
 describe("member view locks", () => {
   const page = async () => (await eventRoutes.request("/e1")).text();
-  const past = { startsAt: new Date("2020-01-01T10:00:00Z"), endsAt: new Date("2020-01-01T12:00:00Z") };
+  const past = {
+    startsAt: new Date("2020-01-01T10:00:00Z"),
+    endsAt: new Date("2020-01-01T12:00:00Z"),
+  };
   it("full: members see the reason and disabled 'yes'", async () => {
     eventRow = mkEvent({ maxParticipants: 1 });
     state.rows = [row("m2", "yes")];
@@ -320,7 +405,9 @@ describe("member view locks", () => {
 });
 
 describe("countPendingRsvps", () => {
-  beforeEach(() => { queue = []; });
+  beforeEach(() => {
+    queue = [];
+  });
   it("returns the SQL count for an active member", async () => {
     queue = [[{ id: "m1", exitDate: null, deathDate: null }], [{ n: 2 }]];
     expect(await countPendingRsvps("u1")).toBe(2);

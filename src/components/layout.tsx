@@ -9,7 +9,13 @@ import { countOpenReceipts } from "../lib/donations.js";
 import { countOverdueInspections } from "../lib/inventory.js";
 import { countPendingRsvps } from "../lib/events.js";
 import { countOpenLoanRequests, countOverdueLoans } from "../lib/lending.js";
-import { canReadOrgTab, loadOrgConfig, loadOrgNameSafe, missingReceiptFields, type OrgTab } from "../lib/org-config.js";
+import {
+  canReadOrgTab,
+  loadOrgConfig,
+  loadOrgNameSafe,
+  missingReceiptFields,
+  type OrgTab,
+} from "../lib/org-config.js";
 import { countPendingUsers } from "../lib/registration.js";
 import { SOURCE_REPO_URL } from "../lib/constants.js";
 import { Icon } from "./icon.js";
@@ -18,7 +24,15 @@ import { countCashAttention } from "../lib/cash.js";
 import { loadDecoration } from "../lib/decoration.js";
 import { GlobalSearch, GLOBAL_SEARCH_SCRIPT } from "./global-search.js";
 import { Menu } from "./menu.js";
-import { AdminMenuItems, attentionItems, CountBadge, NavMenu, type NavCounts, NAV_SCRIPT, NAV_STATE_SCRIPT } from "./nav-menu.js";
+import {
+  AdminMenuItems,
+  attentionItems,
+  CountBadge,
+  NavMenu,
+  type NavCounts,
+  NAV_SCRIPT,
+  NAV_STATE_SCRIPT,
+} from "./nav-menu.js";
 
 // package.json liegt in Dev und im Docker-Image (WORKDIR /app) im cwd.
 const APP_VERSION: string = JSON.parse(readFileSync("package.json", "utf8")).version;
@@ -40,22 +54,50 @@ export { CountBadge };
 // the permission) instead of threading a count prop through every route that renders
 // the nav.
 const BusyLamp = () => (
-  <span class="busy"><span class="lens"><b /><i /></span><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L7 14Q8 6 17 5Q50 -3 83 5Q92 6 93 14L100 100Z" /></svg><span class="foot" /></span>
+  <span class="busy">
+    <span class="lens">
+      <b />
+      <i />
+    </span>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path d="M0 100L7 14Q8 6 17 5Q50 -3 83 5Q92 6 93 14L100 100Z" />
+    </svg>
+    <span class="foot" />
+  </span>
 );
 
 export const Layout = async ({ title, children, user, path }: Props) => {
   const has = (p: string) => Boolean(user?.permissions.has(p as never));
   let reqPath = path ?? "";
-  if (!path) { try { reqPath = getContext().req.path; } catch { /* kein Hono-Kontext */ } }
+  if (!path) {
+    try {
+      reqPath = getContext().req.path;
+    } catch {
+      /* kein Hono-Kontext */
+    }
+  }
   let counts: NavCounts | undefined;
   if (user) {
     const loadOrgBadge = async () => {
-      if (!["org:read", "org:write", "org:tax-data:read", "org:tax-data:write"].some(has)) return false;
+      if (!["org:read", "org:write", "org:tax-data:read", "org:tax-data:write"].some(has))
+        return false;
       const missing = missingReceiptFields(await loadOrgConfig());
-      return (["master", "tax"] as OrgTab[]).filter((tab) => canReadOrgTab(user.permissions, tab)).some((tab) => missing[tab].length > 0);
+      return (["master", "tax"] as OrgTab[])
+        .filter((tab) => canReadOrgTab(user.permissions, tab))
+        .some((tab) => missing[tab].length > 0);
     };
     // Die Zähler sind voneinander unabhängig: parallel statt nacheinander abfragen (Latenz = langsamste statt Summe).
-    const [applications, receipts, cash, inspections, loans, loanRequests, events, org, pendingUsers] = await Promise.all([
+    const [
+      applications,
+      receipts,
+      cash,
+      inspections,
+      loans,
+      loanRequests,
+      events,
+      org,
+      pendingUsers,
+    ] = await Promise.all([
       has("applications:read") ? countOpenApplications() : 0,
       has("donations:issue-receipts") ? countOpenReceipts() : 0,
       has("cash:manage") ? countCashAttention().catch(() => 0) : 0,
@@ -66,165 +108,350 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       loadOrgBadge(),
       has("system:admin") ? countPendingUsers() : 0,
     ]);
-    counts = { applications, receipts, cash, inspections, loans, loanRequests, events, org, pendingUsers };
+    counts = {
+      applications,
+      receipts,
+      cash,
+      inspections,
+      loans,
+      loanRequests,
+      events,
+      org,
+      pendingUsers,
+    };
   }
 
-  const initials = (user?.name ?? "").trim().split(/\s+/).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
+  const initials = (user?.name ?? "")
+    .trim()
+    .split(/\s+/)
+    .map((w: string) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
   const brand = user ? "on-duty" : (await loadOrgNameSafe()) || "on-duty";
   const decoration = await loadDecoration();
 
   return (
-  <>
-  {raw("<!DOCTYPE html>")}
-  <html lang="de">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>{title ? `${title} · ${brand}` : brand}</title>
-      <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t${decoration ? `;if(localStorage.getItem("decoration")==="off")document.documentElement.dataset.decoration="off"` : ""}}catch(e){}` }} />
-      <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-      <link rel="manifest" href="/manifest.webmanifest" />
-      <meta name="theme-color" content="#f8f8f8" media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content="#1b222c" media="(prefers-color-scheme: dark)" />
-      <meta name="apple-mobile-web-app-title" content="on-duty" />
-      <script dangerouslySetInnerHTML={{ __html: `if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js")})` }} />
-      <link rel="stylesheet" href="/css/app.css" />
-      <script src="/js/htmx.min.js" />
-      <script src="/js/busy.min.js" defer />
-      <script src="/js/menu.min.js" defer />
-      {decoration === "snow" && <script src="/js/snow.min.js" defer />}
-      {user && readDsn() && <script src="/js/sentry.min.js" />}
-    </head>
-    <body class="bg-base-100 min-h-dvh flex flex-col" ontouchstart="">
-      {/* Toast container — filled by HX-Trigger: showToast */}
-      <div id="toast-container" class="toast toast-top toast-end z-50" role="status" aria-live="polite" />
-      <div id="busy-bar" hidden class="busy-bar" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-      <svg width="0" height="0" class="absolute" aria-hidden="true"><clipPath id="busy-clip" clipPathUnits="objectBoundingBox"><path d="M0 1L.07 .14Q.08 .06 .17 .05Q.5 -.03 .83 .05Q.92 .06 .93 .14L1 1Z" /></clipPath></svg>
+    <>
+      {raw("<!DOCTYPE html>")}
+      <html lang="de">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>{title ? `${title} · ${brand}` : brand}</title>
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t${decoration ? `;if(localStorage.getItem("decoration")==="off")document.documentElement.dataset.decoration="off"` : ""}}catch(e){}`,
+            }}
+          />
+          <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+          <link rel="manifest" href="/manifest.webmanifest" />
+          <meta name="theme-color" content="#f8f8f8" media="(prefers-color-scheme: light)" />
+          <meta name="theme-color" content="#1b222c" media="(prefers-color-scheme: dark)" />
+          <meta name="apple-mobile-web-app-title" content="on-duty" />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js")})`,
+            }}
+          />
+          <link rel="stylesheet" href="/css/app.css" />
+          <script src="/js/htmx.min.js" />
+          <script src="/js/busy.min.js" defer />
+          <script src="/js/menu.min.js" defer />
+          {decoration === "snow" && <script src="/js/snow.min.js" defer />}
+          {user && readDsn() && <script src="/js/sentry.min.js" />}
+        </head>
+        <body class="bg-base-100 min-h-dvh flex flex-col" ontouchstart="">
+          {/* Toast container — filled by HX-Trigger: showToast */}
+          <div
+            id="toast-container"
+            class="toast toast-top toast-end z-50"
+            role="status"
+            aria-live="polite"
+          />
+          <div id="busy-bar" hidden class="busy-bar" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <svg width="0" height="0" class="absolute" aria-hidden="true">
+            <clipPath id="busy-clip" clipPathUnits="objectBoundingBox">
+              <path d="M0 1L.07 .14Q.08 .06 .17 .05Q.5 -.03 .83 .05Q.92 .06 .93 .14L1 1Z" />
+            </clipPath>
+          </svg>
 
-      <div class="drawer lg:drawer-open">
-        {user && <><input id="nav-drawer" type="checkbox" autocomplete="off" class="drawer-toggle" aria-label={t("common.nav.toggleSidebar")} /><script dangerouslySetInnerHTML={{ __html: NAV_STATE_SCRIPT }} /></>}
-        <div class="drawer-content flex min-h-dvh min-w-0 flex-col">
-      <nav class="navbar bg-base-200/80 backdrop-blur shadow-sm px-4 sticky top-0 z-40 border-b border-base-300">
-        <div class="navbar-start flex-1 sm:flex-none sm:w-auto items-center">
-          {user && (
-            <label for="nav-drawer" class="btn btn-ghost btn-square mr-2 lg:hidden" aria-label={t("common.nav.toggleSidebar")}>
-              <Icon name="icon-[tabler--menu-2]" class="h-6 w-6 text-gold" />
-            </label>
-          )}
-          <a href="/" class="font-bold text-primary text-lg mr-4" style="font-family: var(--font-heading)">
-            {user ? <>on-<span class="text-error">duty</span></> : brand === "on-duty" ? <>on-<span class="text-error">duty</span></> : brand}
-          </a>
-        </div>
-        {user && <div class="flex min-w-0 flex-1 justify-center px-4 max-sm:flex-none max-sm:px-0"><GlobalSearch /></div>}
-        {user && (
-          <div class="navbar-end w-auto gap-2">
-            {counts && (() => { const items = attentionItems(counts); const total = items.reduce((n, i) => n + i.count, 0); return (
-              <Menu id="menu-attention" label={t("common.nav.attention")} triggerClass="btn btn-ghost btn-sm btn-square" class="w-[min(18rem,calc(100vw-2rem))]" trigger={
-                  <span class="indicator">
-                    {total > 0 && <span class={`indicator-item badge badge-xs ${items.some((i) => i.tone === "badge-error") ? "badge-error" : "badge-warning"}`}>{total}</span>}
-                    <Icon name="icon-[tabler--bell]" class="h-5 w-5" />
-                  </span>
-                }>
-                  <li class="menu-title">{t("common.nav.attention")}</li>
-                  {items.length === 0 && <li class="disabled"><span>{t("common.nav.attentionNone")}</span></li>}
-                  {items.map((i) => (
-                    <li><a href={i.href}><Icon name={i.icon} class="h-5 w-5" /><span class="flex-1">{i.label}</span><CountBadge count={i.count} tone={i.tone} /></a></li>
-                  ))}
-              </Menu>
-            ); })()}
-            <Menu id="menu-account" label={user.name} triggerClass="btn btn-ghost btn-sm btn-square" class="w-[min(18rem,calc(100vw-2rem))]" trigger={
-                <div class="avatar avatar-placeholder">
-                  <div class="bg-primary text-primary-content w-7 rounded-full text-xs">
-                    <span>{initials}</span>
+          <div class="drawer lg:drawer-open">
+            {user && (
+              <>
+                <input
+                  id="nav-drawer"
+                  type="checkbox"
+                  autocomplete="off"
+                  class="drawer-toggle"
+                  aria-label={t("common.nav.toggleSidebar")}
+                />
+                <script dangerouslySetInnerHTML={{ __html: NAV_STATE_SCRIPT }} />
+              </>
+            )}
+            <div class="drawer-content flex min-h-dvh min-w-0 flex-col">
+              <nav class="navbar bg-base-200/80 backdrop-blur shadow-sm px-4 sticky top-0 z-40 border-b border-base-300">
+                <div class="navbar-start flex-1 sm:flex-none sm:w-auto items-center">
+                  {user && (
+                    <label
+                      for="nav-drawer"
+                      class="btn btn-ghost btn-square mr-2 lg:hidden"
+                      aria-label={t("common.nav.toggleSidebar")}
+                    >
+                      <Icon name="icon-[tabler--menu-2]" class="h-6 w-6 text-gold" />
+                    </label>
+                  )}
+                  <a
+                    href="/"
+                    class="font-bold text-primary text-lg mr-4"
+                    style="font-family: var(--font-heading)"
+                  >
+                    {user ? (
+                      <>
+                        on-<span class="text-error">duty</span>
+                      </>
+                    ) : brand === "on-duty" ? (
+                      <>
+                        on-<span class="text-error">duty</span>
+                      </>
+                    ) : (
+                      brand
+                    )}
+                  </a>
+                </div>
+                {user && (
+                  <div class="flex min-w-0 flex-1 justify-center px-4 max-sm:flex-none max-sm:px-0">
+                    <GlobalSearch />
+                  </div>
+                )}
+                {user && (
+                  <div class="navbar-end w-auto gap-2">
+                    {counts &&
+                      (() => {
+                        const items = attentionItems(counts);
+                        const total = items.reduce((n, i) => n + i.count, 0);
+                        return (
+                          <Menu
+                            id="menu-attention"
+                            label={t("common.nav.attention")}
+                            triggerClass="btn btn-ghost btn-sm btn-square"
+                            class="w-[min(18rem,calc(100vw-2rem))]"
+                            trigger={
+                              <span class="indicator">
+                                {total > 0 && (
+                                  <span
+                                    class={`indicator-item badge badge-xs ${items.some((i) => i.tone === "badge-error") ? "badge-error" : "badge-warning"}`}
+                                  >
+                                    {total}
+                                  </span>
+                                )}
+                                <Icon name="icon-[tabler--bell]" class="h-5 w-5" />
+                              </span>
+                            }
+                          >
+                            <li class="menu-title">{t("common.nav.attention")}</li>
+                            {items.length === 0 && (
+                              <li class="disabled">
+                                <span>{t("common.nav.attentionNone")}</span>
+                              </li>
+                            )}
+                            {items.map((i) => (
+                              <li>
+                                <a href={i.href}>
+                                  <Icon name={i.icon} class="h-5 w-5" />
+                                  <span class="flex-1">{i.label}</span>
+                                  <CountBadge count={i.count} tone={i.tone} />
+                                </a>
+                              </li>
+                            ))}
+                          </Menu>
+                        );
+                      })()}
+                    <Menu
+                      id="menu-account"
+                      label={user.name}
+                      triggerClass="btn btn-ghost btn-sm btn-square"
+                      class="w-[min(18rem,calc(100vw-2rem))]"
+                      trigger={
+                        <div class="avatar avatar-placeholder">
+                          <div class="bg-primary text-primary-content w-7 rounded-full text-xs">
+                            <span>{initials}</span>
+                          </div>
+                        </div>
+                      }
+                    >
+                      <li class="mb-1">
+                        <a href="/account" class="flex w-full flex-row items-center gap-3">
+                          <div class="avatar avatar-placeholder shrink-0">
+                            <div class="bg-primary text-primary-content w-10 rounded-full">
+                              <span>{initials}</span>
+                            </div>
+                          </div>
+                          <div class="min-w-0 flex-1">
+                            <div class="truncate font-semibold">{user.name}</div>
+                            <div class="truncate text-xs opacity-60">{user.email}</div>
+                            <div class="text-xs text-primary">
+                              {t("common.nav.accountManage")} ›
+                            </div>
+                          </div>
+                        </a>
+                      </li>
+                      <li>
+                        <form action="/logout" method="post" class="p-0">
+                          <button
+                            type="submit"
+                            class="flex min-h-11 w-full items-center gap-3 px-3"
+                          >
+                            <Icon name="icon-[tabler--logout]" class="h-5 w-5" />
+                            {t("common.logout")}
+                          </button>
+                        </form>
+                      </li>
+                      <li class="m-0 border-t border-base-content/20 p-0" aria-hidden="true" />
+                      <li class="hover:bg-transparent">
+                        <div class="flex min-h-12 w-full flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
+                          <span>{t("common.theme")}</span>
+                          <div class="join" role="group" aria-label={t("common.theme")}>
+                            {(
+                              [
+                                ["light", "icon-[tabler--sun]"],
+                                ["auto", "icon-[tabler--device-desktop]"],
+                                ["dark", "icon-[tabler--moon]"],
+                              ] as const
+                            ).map(([m, icon]) => (
+                              <button
+                                type="button"
+                                data-theme-opt={m}
+                                title={t(`common.theme.${m}`)}
+                                aria-label={t(`common.theme.${m}`)}
+                                class="theme-opt join-item btn btn-sm btn-outline border-base-300"
+                                onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}`}
+                              >
+                                <Icon name={icon} class="h-5 w-5" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </li>
+                      {decoration && (
+                        <li class="hover:bg-transparent">
+                          <label class="flex min-h-12 w-full cursor-pointer flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
+                            <span>{t("common.decoration")}</span>
+                            <input
+                              type="checkbox"
+                              class="toggle toggle-sm"
+                              data-decoration-toggle
+                              checked
+                              onchange="try{this.checked?localStorage.removeItem('decoration'):localStorage.setItem('decoration','off')}catch(e){};document.documentElement.dataset.decoration=this.checked?'':'off'"
+                            />
+                          </label>
+                        </li>
+                      )}
+                      {counts && <AdminMenuItems user={user} counts={counts} />}
+                      <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
+                        <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
+                          <a
+                            href={SOURCE_REPO_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="link link-hover"
+                          >
+                            {t("common.nav.license")}
+                          </a>
+                          <span aria-hidden="true">·</span>
+                          <a
+                            href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="link link-hover"
+                          >
+                            {t("common.nav.version")} {APP_VERSION}
+                          </a>
+                        </div>
+                      </li>
+                    </Menu>
+                  </div>
+                )}
+                <i
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent"
+                  aria-hidden="true"
+                />
+                {decoration === "snow" && (
+                  <div class="snow-cover" aria-hidden="true">
+                    <svg preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient
+                          id="snow-grad"
+                          gradientUnits="userSpaceOnUse"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="22"
+                        >
+                          <stop offset="0" stop-color="var(--snow-top)" />
+                          <stop offset=".55" stop-color="var(--snow)" />
+                        </linearGradient>
+                      </defs>
+                      <path id="snow-cover-path" fill="url(#snow-grad)" />
+                    </svg>
+                  </div>
+                )}
+              </nav>
+              {decoration === "snow" && <div id="snow" aria-hidden="true" />}
+              <div class="relative flex-1 flex flex-col">
+                <main id="busy-main" class="container mx-auto px-4 py-6 flex-1 flex flex-col">
+                  {children}
+                </main>
+                <div
+                  id="busy-overlay"
+                  hidden
+                  data-aborted={t("common.busy.aborted")}
+                  data-error={t("common.busy.failed")}
+                  data-http-error={t("common.busy.httpError")}
+                  class="busy-overlay"
+                >
+                  <div class="busy-center" role="status" aria-label={t("common.busy")}>
+                    <span class="hl">
+                      <BusyLamp />
+                    </span>
+                    <div class="font-medium">{t("common.busy")}</div>
+                    <button
+                      id="busy-cancel"
+                      type="button"
+                      hidden
+                      class="btn btn-sm btn-outline mt-3"
+                    >
+                      {t("common.cancel")}
+                    </button>
                   </div>
                 </div>
-              }>
-                <li class="mb-1">
-                  <a href="/account" class="flex w-full flex-row items-center gap-3">
-                    <div class="avatar avatar-placeholder shrink-0"><div class="bg-primary text-primary-content w-10 rounded-full"><span>{initials}</span></div></div>
-                    <div class="min-w-0 flex-1">
-                      <div class="truncate font-semibold">{user.name}</div>
-                      <div class="truncate text-xs opacity-60">{user.email}</div>
-                      <div class="text-xs text-primary">{t("common.nav.accountManage")} ›</div>
-                    </div>
-                  </a>
-                </li>
-                <li>
-                  <form action="/logout" method="post" class="p-0">
-                    <button type="submit" class="flex min-h-11 w-full items-center gap-3 px-3"><Icon name="icon-[tabler--logout]" class="h-5 w-5" />{t("common.logout")}</button>
-                  </form>
-                </li>
-                <li class="m-0 border-t border-base-content/20 p-0" aria-hidden="true" />
-                <li class="hover:bg-transparent">
-                  <div class="flex min-h-12 w-full flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
-                    <span>{t("common.theme")}</span>
-                    <div class="join" role="group" aria-label={t("common.theme")}>
-                      {([["light", "icon-[tabler--sun]"], ["auto", "icon-[tabler--device-desktop]"], ["dark", "icon-[tabler--moon]"]] as const).map(([m, icon]) => (
-                        <button
-                          type="button"
-                          data-theme-opt={m}
-                          title={t(`common.theme.${m}`)}
-                          aria-label={t(`common.theme.${m}`)}
-                          class="theme-opt join-item btn btn-sm btn-outline border-base-300"
-                          onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}`}
-                        >
-                          <Icon name={icon} class="h-5 w-5" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </li>
-                {decoration && (
-                  <li class="hover:bg-transparent">
-                    <label class="flex min-h-12 w-full cursor-pointer flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
-                      <span>{t("common.decoration")}</span>
-                      <input type="checkbox" class="toggle toggle-sm" data-decoration-toggle checked onchange="try{this.checked?localStorage.removeItem('decoration'):localStorage.setItem('decoration','off')}catch(e){};document.documentElement.dataset.decoration=this.checked?'':'off'" />
-                    </label>
-                  </li>
-                )}
-                {counts && <AdminMenuItems user={user} counts={counts} />}
-                <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
-                  <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
-                    <a href={SOURCE_REPO_URL} target="_blank" rel="noopener noreferrer" class="link link-hover">{t("common.nav.license")}</a>
-                    <span aria-hidden="true">·</span>
-                    <a href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`} target="_blank" rel="noopener noreferrer" class="link link-hover">{t("common.nav.version")} {APP_VERSION}</a>
-                  </div>
-                </li>
-            </Menu>
-          </div>
-        )}
-        <i class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" aria-hidden="true" />
-        {decoration === "snow" && (
-          <div class="snow-cover" aria-hidden="true">
-            <svg preserveAspectRatio="none"><defs><linearGradient id="snow-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="22"><stop offset="0" stop-color="var(--snow-top)" /><stop offset=".55" stop-color="var(--snow)" /></linearGradient></defs><path id="snow-cover-path" fill="url(#snow-grad)" /></svg>
-          </div>
-        )}
-      </nav>
-      {decoration === "snow" && <div id="snow" aria-hidden="true" />}
-      <div class="relative flex-1 flex flex-col">
-        <main id="busy-main" class="container mx-auto px-4 py-6 flex-1 flex flex-col">{children}</main>
-        <div id="busy-overlay" hidden data-aborted={t("common.busy.aborted")} data-error={t("common.busy.failed")} data-http-error={t("common.busy.httpError")} class="busy-overlay">
-          <div class="busy-center" role="status" aria-label={t("common.busy")}>
-            <span class="hl"><BusyLamp /></span>
-            <div class="font-medium">{t("common.busy")}</div>
-            <button id="busy-cancel" type="button" hidden class="btn btn-sm btn-outline mt-3">{t("common.cancel")}</button>
-          </div>
-        </div>
-      </div>
-        </div>
-        {user && counts && (
-          <div class="drawer-side z-50 is-drawer-close:overflow-visible">
-            <label for="nav-drawer" aria-label={t("common.nav.toggleSidebar")} class="drawer-overlay" />
-            <div class="flex min-h-full flex-col bg-base-200 border-r border-base-300 is-drawer-close:w-14 is-drawer-open:w-64">
-              <NavMenu user={user} counts={counts} path={reqPath} />
+              </div>
             </div>
+            {user && counts && (
+              <div class="drawer-side z-50 is-drawer-close:overflow-visible">
+                <label
+                  for="nav-drawer"
+                  aria-label={t("common.nav.toggleSidebar")}
+                  class="drawer-overlay"
+                />
+                <div class="flex min-h-full flex-col bg-base-200 border-r border-base-300 is-drawer-close:w-14 is-drawer-open:w-64">
+                  <NavMenu user={user} counts={counts} path={reqPath} />
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Toast handler + flash cookie reader */}
-      <script dangerouslySetInnerHTML={{ __html: `
+          {/* Toast handler + flash cookie reader */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
         function showToast(message, type) {
           const el = document.createElement("div");
           el.className = "alert " + (type === "error" ? "alert-error" : type === "info" ? "alert-info" : "alert-success") + " shadow-lg";
@@ -289,14 +516,24 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           const q = new URLSearchParams(a.search); if (q.has("from")) return;
           q.set("from", location.pathname + location.search); a.search = q.toString();
         }, true);
-      ` }} />
-    {user && <script dangerouslySetInnerHTML={{ __html: NAV_SCRIPT }} />}
-    {user && <script dangerouslySetInnerHTML={{ __html: GLOBAL_SEARCH_SCRIPT }} />}
-    {/* Pflichtfelder mit Floating Label: der Placeholder ist das einzige sichtbare Label; ein Overlay (unsichtbarer Placeholder-Text + roter Stern) markiert sie auch im leeren Zustand (auch nach htmx-Swaps). */}
-    <script dangerouslySetInnerHTML={{ __html: `(function(){function f(r){r.querySelectorAll(".floating-label :is(input,textarea)[placeholder]:not([data-star])").forEach(function(e){if(!e.required&&!e.closest("[data-required]"))return;e.dataset.star="1";var s=document.createElement("b"),i=document.createElement("i");s.className="req-star";s.setAttribute("aria-hidden","true");i.textContent=e.placeholder;s.append(i,"*");e.after(s);function u(){var c=getComputedStyle(e),t=e.tagName==="TEXTAREA";s.style.font=c.font;s.style.left=e.offsetLeft+parseFloat(c.borderLeftWidth)+parseFloat(c.paddingLeft)+"px";s.style.top=e.offsetTop+(t?parseFloat(c.borderTopWidth)+parseFloat(c.paddingTop):0)+"px";s.style.height=t?"auto":e.offsetHeight+"px";s.style.alignItems=t?"flex-start":"center"}u();new ResizeObserver(u).observe(e)})}f(document);document.addEventListener("htmx:load",function(e){f(e.target)})})();` }} />
-    <script dangerouslySetInnerHTML={{ __html: `(function(){var m=document.cookie.match(/(?:^|; )draft-clear=([^;]*)/);if(m){localStorage.removeItem('member-draft:'+decodeURIComponent(m[1]));document.cookie='draft-clear=; Max-Age=0; path=/';}})();` }} />
-    </body>
-  </html>
-  </>
+      `,
+            }}
+          />
+          {user && <script dangerouslySetInnerHTML={{ __html: NAV_SCRIPT }} />}
+          {user && <script dangerouslySetInnerHTML={{ __html: GLOBAL_SEARCH_SCRIPT }} />}
+          {/* Pflichtfelder mit Floating Label: der Placeholder ist das einzige sichtbare Label; ein Overlay (unsichtbarer Placeholder-Text + roter Stern) markiert sie auch im leeren Zustand (auch nach htmx-Swaps). */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(){function f(r){r.querySelectorAll(".floating-label :is(input,textarea)[placeholder]:not([data-star])").forEach(function(e){if(!e.required&&!e.closest("[data-required]"))return;e.dataset.star="1";var s=document.createElement("b"),i=document.createElement("i");s.className="req-star";s.setAttribute("aria-hidden","true");i.textContent=e.placeholder;s.append(i,"*");e.after(s);function u(){var c=getComputedStyle(e),t=e.tagName==="TEXTAREA";s.style.font=c.font;s.style.left=e.offsetLeft+parseFloat(c.borderLeftWidth)+parseFloat(c.paddingLeft)+"px";s.style.top=e.offsetTop+(t?parseFloat(c.borderTopWidth)+parseFloat(c.paddingTop):0)+"px";s.style.height=t?"auto":e.offsetHeight+"px";s.style.alignItems=t?"flex-start":"center"}u();new ResizeObserver(u).observe(e)})}f(document);document.addEventListener("htmx:load",function(e){f(e.target)})})();`,
+            }}
+          />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(){var m=document.cookie.match(/(?:^|; )draft-clear=([^;]*)/);if(m){localStorage.removeItem('member-draft:'+decodeURIComponent(m[1]));document.cookie='draft-clear=; Max-Age=0; path=/';}})();`,
+            }}
+          />
+        </body>
+      </html>
+    </>
   );
 };

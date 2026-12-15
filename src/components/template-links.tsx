@@ -6,7 +6,12 @@ export function TemplateLinks({ templates }: { templates: { id: string; name: st
   return (
     <>
       {templates.map((tpl, i) => (
-        <Fragment>{i > 0 && ", "}<a class="link" href={`/inventory/templates/${tpl.id}`}>{tpl.name}</a></Fragment>
+        <Fragment>
+          {i > 0 && ", "}
+          <a class="link" href={`/inventory/templates/${tpl.id}`}>
+            {tpl.name}
+          </a>
+        </Fragment>
       ))}
     </>
   );

@@ -14,25 +14,40 @@ export const SETTINGS = [
   { key: "loanRequestRetentionDays", type: "number", default: "90" },
   // Saisonschmuck (src/lib/seasons.ts): "auto" = im Zeitraum der jeweiligen Saison, "off" = nie.
   { key: "decoration", type: "select", default: "auto", options: DECORATION_MODES },
-] as const satisfies readonly { key: string; type: SettingType; default: string; options?: readonly string[] }[];
+] as const satisfies readonly {
+  key: string;
+  type: SettingType;
+  default: string;
+  options?: readonly string[];
+}[];
 export type SettingKey = (typeof SETTINGS)[number]["key"];
 
 export async function getSettings(): Promise<Record<SettingKey, string>> {
   const rows = await db.select().from(appSettings);
   const stored = new Map(rows.map((r) => [r.key, r.value]));
-  return Object.fromEntries(SETTINGS.map((s) => [s.key, stored.get(s.key) ?? s.default])) as Record<SettingKey, string>;
+  return Object.fromEntries(SETTINGS.map((s) => [s.key, stored.get(s.key) ?? s.default])) as Record<
+    SettingKey,
+    string
+  >;
 }
 
 export async function setSetting(key: SettingKey, value: string): Promise<void> {
-  await db.insert(appSettings).values({ key, value }).onConflictDoUpdate({ target: appSettings.key, set: { value } });
+  await db
+    .insert(appSettings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: appSettings.key, set: { value } });
 }
 
 export async function roleHasPermissions(roleId: string): Promise<boolean> {
-  const [{ cnt }] = await db.select({ cnt: count() }).from(appRolePermissions).where(eq(appRolePermissions.roleId, roleId));
+  const [{ cnt }] = await db
+    .select({ cnt: count() })
+    .from(appRolePermissions)
+    .where(eq(appRolePermissions.roleId, roleId));
   return cnt > 0;
 }
 
-export type SettingsError = "unknownRole" | "roleWithoutPermissions" | "autoApproveNeedsRole" | "invalidRetentionDays";
+export type SettingsError =
+  "unknownRole" | "roleWithoutPermissions" | "autoApproveNeedsRole" | "invalidRetentionDays";
 
 // Pure parsing/validation of the submitted form; role existence/permissions are injected so it stays unit-testable.
 export async function parseSettingsForm(
@@ -42,8 +57,14 @@ export async function parseSettingsForm(
   const values = {} as Record<SettingKey, string>;
   for (const s of SETTINGS) {
     const raw = body[s.key];
-    values[s.key] = s.type === "boolean" ? (raw === "1" ? "true" : "false") : String(raw ?? "").trim() || s.default;
-    if (s.type === "select" && !(s.options as readonly string[]).includes(values[s.key])) values[s.key] = s.default;
+    values[s.key] =
+      s.type === "boolean"
+        ? raw === "1"
+          ? "true"
+          : "false"
+        : String(raw ?? "").trim() || s.default;
+    if (s.type === "select" && !(s.options as readonly string[]).includes(values[s.key]))
+      values[s.key] = s.default;
   }
   if (values.registrationDefaultRoleId) {
     const r = await roleOk(values.registrationDefaultRoleId);
@@ -53,12 +74,18 @@ export async function parseSettingsForm(
     return { error: "autoApproveNeedsRole" };
   }
   const retentionDays = Number(values.loanRequestRetentionDays);
-  if (!Number.isInteger(retentionDays) || retentionDays < 1) return { error: "invalidRetentionDays" };
+  if (!Number.isInteger(retentionDays) || retentionDays < 1)
+    return { error: "invalidRetentionDays" };
   return { values };
 }
 
-export async function checkRole(id: string): Promise<"ok" | "unknownRole" | "roleWithoutPermissions"> {
-  const found = await db.select({ id: appRoles.id }).from(appRoles).where(inArray(appRoles.id, [id]));
+export async function checkRole(
+  id: string,
+): Promise<"ok" | "unknownRole" | "roleWithoutPermissions"> {
+  const found = await db
+    .select({ id: appRoles.id })
+    .from(appRoles)
+    .where(inArray(appRoles.id, [id]));
   if (found.length === 0) return "unknownRole";
   return (await roleHasPermissions(id)) ? "ok" : "roleWithoutPermissions";
 }

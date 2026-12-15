@@ -74,10 +74,12 @@ const select = vi.fn(() => ({
     if (table === users) return chainOf(nextRows(users, usersFixture));
     if (table === memberRoles) return chainOf(nextRows(memberRoles, rolesFixture));
     if (table === memberRoleTypes) return chainOf(nextRows(memberRoleTypes, typesFixture));
-    if (table === memberRoleAssignments) return chainOf(nextRows(memberRoleAssignments, assignmentCountFixture));
+    if (table === memberRoleAssignments)
+      return chainOf(nextRows(memberRoleAssignments, assignmentCountFixture));
     if (table === anniversaryYears) return chainOf(nextRows(anniversaryYears, yearsFixture));
     if (table === appRoles) return chainOf(nextRows(appRoles, appRolesFixture));
-    if (table === appRolePermissions) return chainOf(nextRows(appRolePermissions, appRolePermissionsFixture));
+    if (table === appRolePermissions)
+      return chainOf(nextRows(appRolePermissions, appRolePermissionsFixture));
     if (table === userAppRoles) return chainOf(nextRows(userAppRoles, userAppRolesFixture));
     if (table === orgConfig) return chainOf(nextRows(orgConfig, orgConfigFixture));
     if (table === accounts) return chainOf(nextRows(accounts, []));
@@ -122,7 +124,22 @@ vi.mock("../db/index.js", () => ({
   db: { select, insert, update, delete: del },
 }));
 
-let currentUser: any = { id: "u1", disabled: false, permissions: new Set(["system:admin", "member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete", "anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+let currentUser: any = {
+  id: "u1",
+  disabled: false,
+  permissions: new Set([
+    "system:admin",
+    "member-roles:read",
+    "member-roles:write",
+    "member-roles:delete",
+    "member-role-types:read",
+    "member-role-types:write",
+    "member-role-types:delete",
+    "anniversary-years:read",
+    "anniversary-years:write",
+    "anniversary-years:delete",
+  ]),
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: any) => {
@@ -131,10 +148,11 @@ vi.mock("../middleware/auth.js", () => ({
   },
 }));
 
-
 // Layout badge count is a separate DB query; keep it out of the per-route select-call assertions.
-vi.mock("../lib/registration.js", async (orig) => ({ ...(await orig<typeof import("../lib/registration.js")>()), countPendingUsers: async () => 0 }));
-
+vi.mock("../lib/registration.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/registration.js")>()),
+  countPendingUsers: async () => 0,
+}));
 
 const { adminRoutes } = await import("../routes/admin.js");
 
@@ -154,12 +172,32 @@ beforeEach(() => {
   userAppRolesFixture = [];
   orgConfigFixture = [];
   personsFixture = [];
-  currentUser = { id: "u1", disabled: false, permissions: new Set(["system:admin", "member-roles:read", "member-roles:write", "member-roles:delete", "member-role-types:read", "member-role-types:write", "member-role-types:delete", "anniversary-years:read", "anniversary-years:write", "anniversary-years:delete"]) };
+  currentUser = {
+    id: "u1",
+    disabled: false,
+    permissions: new Set([
+      "system:admin",
+      "member-roles:read",
+      "member-roles:write",
+      "member-roles:delete",
+      "member-role-types:read",
+      "member-role-types:write",
+      "member-role-types:delete",
+      "anniversary-years:read",
+      "anniversary-years:write",
+      "anniversary-years:delete",
+    ]),
+  };
 });
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-const localAdmin = { id: "local", name: "Lokaler Admin", email: "admin@localhost.invalid", disabled: false };
+const localAdmin = {
+  id: "local",
+  name: "Lokaler Admin",
+  email: "admin@localhost.invalid",
+  disabled: false,
+};
 
 function makeUser(overrides: Record<string, unknown> = {}) {
   return {
@@ -174,7 +212,14 @@ function makeUser(overrides: Record<string, unknown> = {}) {
 }
 
 function makeType(overrides: Record<string, unknown> = {}) {
-  return { id: "t1", name: "Dienstgrad", allowsActiveStatus: true, sortOrder: 1, isProtected: false, ...overrides };
+  return {
+    id: "t1",
+    name: "Dienstgrad",
+    allowsActiveStatus: true,
+    sortOrder: 1,
+    isProtected: false,
+    ...overrides,
+  };
 }
 
 function makeAppRole(overrides: Record<string, unknown> = {}) {
@@ -276,7 +321,10 @@ describe("GET /users", () => {
   });
 
   it("filters by status and search", async () => {
-    usersFixture = [makeUser({ id: "a", name: "Anna", lastLoginAt: new Date() }), makeUser({ id: "b", name: "Bert", disabled: true })];
+    usersFixture = [
+      makeUser({ id: "a", name: "Anna", lastLoginAt: new Date() }),
+      makeUser({ id: "b", name: "Bert", disabled: true }),
+    ];
     userAppRolesFixture = [];
     const only = await (await adminRoutes.request("/users?status=disabled")).text();
     expect(only).toContain("Bert");
@@ -303,7 +351,10 @@ describe("GET /users/new", () => {
   });
 
   it("pre-checks no role by default", async () => {
-    appRolesFixture = [makeAppRole({ id: "ar-read", name: "read" }), makeAppRole({ id: "ar-editor", name: "editor" })];
+    appRolesFixture = [
+      makeAppRole({ id: "ar-read", name: "read" }),
+      makeAppRole({ id: "ar-editor", name: "editor" }),
+    ];
     const html = await (await adminRoutes.request("/users/new")).text();
     expect(html).not.toMatch(/value="ar-read"[^>]*checked/);
     expect(html).not.toMatch(/value="ar-editor"[^>]*checked/);
@@ -312,7 +363,9 @@ describe("GET /users/new", () => {
 
 describe("role picker", () => {
   it("renders search field, per-role filter text and collapsed details", async () => {
-    appRolesFixture = [makeAppRole({ id: "ar1", name: "Editor", description: "Darf Daten ändern" })];
+    appRolesFixture = [
+      makeAppRole({ id: "ar1", name: "Editor", description: "Darf Daten ändern" }),
+    ];
     appRolePermissionsFixture = [{ roleId: "ar1", permission: "members:read" }];
     const html = await (await adminRoutes.request("/users/new")).text();
     expect(html).toContain(t("admin.users.modal.roleSearchPlaceholder"));
@@ -322,7 +375,9 @@ describe("role picker", () => {
     expect(html).toMatch(/aria-expanded="false"/);
     // Rollenliste ist nicht scrollend (der Personen-Picker-Dropdown darf es sein).
     const roles = html.slice(html.indexOf('class="role-picker'));
-    expect(roles.slice(0, roles.indexOf("data-picker") > 0 ? roles.indexOf("data-picker") : undefined)).not.toContain("overflow-y-auto");
+    expect(
+      roles.slice(0, roles.indexOf("data-picker") > 0 ? roles.indexOf("data-picker") : undefined),
+    ).not.toContain("overflow-y-auto");
   });
 });
 
@@ -359,7 +414,10 @@ describe("GET /users/:id/edit", () => {
 
   it("pre-checks the user's currently assigned roles", async () => {
     usersFixture = [makeUser({ id: "u2" })];
-    appRolesFixture = [makeAppRole({ id: "ar1", name: "editor" }), makeAppRole({ id: "ar2", name: "read" })];
+    appRolesFixture = [
+      makeAppRole({ id: "ar1", name: "editor" }),
+      makeAppRole({ id: "ar2", name: "read" }),
+    ];
     userAppRolesFixture = [{ roleId: "ar1" }];
     const html = await (await adminRoutes.request("/users/u2/edit")).text();
     expect(html).toMatch(/value="ar1"[^>]*checked/);
@@ -382,29 +440,45 @@ describe("GET /users/:id/edit", () => {
 
 describe("POST /users", () => {
   it("rejects missing required fields", async () => {
-    const res = await adminRoutes.request("/users", { method: "POST", body: formBody({ name: "", email: "" }) });
+    const res = await adminRoutes.request("/users", {
+      method: "POST",
+      body: formBody({ name: "", email: "" }),
+    });
     expect(res.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("rejects a duplicate email", async () => {
     usersFixture = [makeUser({ email: "a@b.de" })];
-    await adminRoutes.request("/users", { method: "POST", body: formBody({ name: "A", email: "a@b.de" }) });
+    await adminRoutes.request("/users", {
+      method: "POST",
+      body: formBody({ name: "A", email: "a@b.de" }),
+    });
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("creates the user and assigns the checked roles", async () => {
     appRolesFixture = [makeAppRole({ id: "ar1", name: "editor" })];
-    const res = await adminRoutes.request("/users", { method: "POST", body: formBody({ name: "A", email: "a@b.de", roles: ["ar1"] }) });
+    const res = await adminRoutes.request("/users", {
+      method: "POST",
+      body: formBody({ name: "A", email: "a@b.de", roles: ["ar1"] }),
+    });
     expect(res.status).toBe(302);
     expect(insertCalls.some((c) => c.table === users && c.values.name === "A")).toBe(true);
-    expect(insertCalls.some((c) => c.table === userAppRoles && c.values.some((v: any) => v.roleId === "ar1"))).toBe(true);
+    expect(
+      insertCalls.some(
+        (c) => c.table === userAppRoles && c.values.some((v: any) => v.roleId === "ar1"),
+      ),
+    ).toBe(true);
     expect(res.headers.get("set-cookie")).toMatch(/flash=/);
   });
 
   it("creates the user with no roles when none are checked", async () => {
     appRolesFixture = [];
-    const res = await adminRoutes.request("/users", { method: "POST", body: formBody({ name: "A", email: "a@b.de" }) });
+    const res = await adminRoutes.request("/users", {
+      method: "POST",
+      body: formBody({ name: "A", email: "a@b.de" }),
+    });
     expect(res.status).toBe(302);
     expect(insertCalls.some((c) => c.table === users)).toBe(true);
     expect(insertCalls.some((c) => c.table === userAppRoles)).toBe(false);
@@ -414,24 +488,35 @@ describe("POST /users", () => {
 describe("POST /users/:id", () => {
   it("404s for an unknown user", async () => {
     usersFixture = [];
-    expect((await adminRoutes.request("/users/nope", { method: "POST", body: formBody({}) })).status).toBe(404);
+    expect(
+      (await adminRoutes.request("/users/nope", { method: "POST", body: formBody({}) })).status,
+    ).toBe(404);
   });
 
   it("404s for the built-in local admin", async () => {
     usersFixture = [localAdmin];
-    expect((await adminRoutes.request(`/users/${localAdmin.id}`, { method: "POST", body: formBody({}) })).status).toBe(404);
+    expect(
+      (await adminRoutes.request(`/users/${localAdmin.id}`, { method: "POST", body: formBody({}) }))
+        .status,
+    ).toBe(404);
   });
 
   it("rejects missing required fields", async () => {
     usersFixture = [makeUser()];
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "", email: "" }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "", email: "" }),
+    });
     expect(res.status).toBe(422);
     expect(update).not.toHaveBeenCalled();
   });
 
   it("rejects a duplicate email on change", async () => {
     queue(users, [makeUser({ email: "old@b.de" })], [makeUser({ id: "other", email: "new@b.de" })]);
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "new@b.de" }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "new@b.de" }),
+    });
     expect(res.status).toBe(422);
     expect(deleteCalls.some((c) => c.table === accounts)).toBe(false);
     expect(update).not.toHaveBeenCalled();
@@ -439,7 +524,10 @@ describe("POST /users/:id", () => {
 
   it("changes the email of a non-OIDC user", async () => {
     queue(users, [makeUser({ email: "old@b.de" })], []);
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "new@b.de" }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "new@b.de" }),
+    });
     expect(res.status).toBe(302);
     expect(updateCalls.some((c) => c.table === users && c.set.email === "new@b.de")).toBe(true);
   });
@@ -447,7 +535,10 @@ describe("POST /users/:id", () => {
   it("ignores a submitted email for OIDC-linked users and keeps the account link", async () => {
     usersFixture = [makeUser({ email: "old@b.de" })];
     queue(accounts, [{ id: "a1" }]);
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "new@b.de" }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "new@b.de" }),
+    });
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === accounts)).toBe(false);
     expect(updateCalls.some((c) => c.table === users && c.set.email === "old@b.de")).toBe(true);
@@ -455,7 +546,10 @@ describe("POST /users/:id", () => {
 
   it("saves without touching the OIDC link when the email is unchanged", async () => {
     usersFixture = [makeUser({ email: "same@b.de" })];
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "same@b.de" }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "same@b.de" }),
+    });
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === accounts)).toBe(false);
     expect(updateCalls.some((c) => c.table === users)).toBe(true);
@@ -464,14 +558,29 @@ describe("POST /users/:id", () => {
   it("replaces the user's role assignments", async () => {
     usersFixture = [makeUser({ email: "same@b.de" })];
     appRolesFixture = [makeAppRole({ id: "ar1", name: "editor" })];
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "same@b.de", roles: ["ar1"] }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "same@b.de", roles: ["ar1"] }),
+    });
     expect(res.status).toBe(302);
     expect(deleteCalls.some((c) => c.table === userAppRoles)).toBe(true);
-    expect(insertCalls.some((c) => c.table === userAppRoles && c.values.some((v: any) => v.roleId === "ar1"))).toBe(true);
+    expect(
+      insertCalls.some(
+        (c) => c.table === userAppRoles && c.values.some((v: any) => v.roleId === "ar1"),
+      ),
+    ).toBe(true);
   });
 });
 
-const person = (o: any = {}) => ({ id: "p1", firstName: "Max", lastName: "Muster", email: null, birthDate: null, userId: null, ...o });
+const person = (o: any = {}) => ({
+  id: "p1",
+  firstName: "Max",
+  lastName: "Muster",
+  email: null,
+  birthDate: null,
+  userId: null,
+  ...o,
+});
 
 describe("GET /users/search-persons", () => {
   it("is not shadowed by /users/:id", async () => {
@@ -488,11 +597,18 @@ describe("GET /users/search-persons", () => {
     const html = await (await adminRoutes.request("/users/search-persons?name=Max+Muster")).text();
     expect(html).toContain(t("admin.users.modal.personSuggestions"));
     expect(html).toContain('data-id="p1"');
-    expect(await (async () => { personsFixture = []; return (await adminRoutes.request("/users/search-persons?name=Max")).text(); })()).toBe("");
+    expect(
+      await (async () => {
+        personsFixture = [];
+        return (await adminRoutes.request("/users/search-persons?name=Max")).text();
+      })(),
+    ).toBe("");
   });
 
   it("shows a no-results message for a typed search", async () => {
-    expect(await (await adminRoutes.request("/users/search-persons?q=zz")).text()).toContain(t("picker.noResults", { query: "zz" }));
+    expect(await (await adminRoutes.request("/users/search-persons?q=zz")).text()).toContain(
+      t("picker.noResults", { query: "zz" }),
+    );
   });
 
   it("merges duplicates with the same name and email", async () => {
@@ -503,17 +619,26 @@ describe("GET /users/search-persons", () => {
   });
 
   it("shows email and birth date only to tell same names apart", async () => {
-    personsFixture = [person({ id: "a", email: "a@b.de", birthDate: "1985-04-05" }), person({ id: "b", email: "x@y.de" })];
-    const html = await (await adminRoutes.request("/users/search-persons?q=max&email=a@b.de")).text();
+    personsFixture = [
+      person({ id: "a", email: "a@b.de", birthDate: "1985-04-05" }),
+      person({ id: "b", email: "x@y.de" }),
+    ];
+    const html = await (
+      await adminRoutes.request("/users/search-persons?q=max&email=a@b.de")
+    ).text();
     expect(html).toContain("05.04.1985 · a@b.de");
     expect(html).toContain("x@y.de");
   });
 
   it("shows a differing email even for a unique name, but not a matching one", async () => {
     personsFixture = [person({ email: "other@b.de" })];
-    expect(await (await adminRoutes.request("/users/search-persons?q=max&email=me@b.de")).text()).toContain("other@b.de");
+    expect(
+      await (await adminRoutes.request("/users/search-persons?q=max&email=me@b.de")).text(),
+    ).toContain("other@b.de");
     personsFixture = [person({ email: "ME@b.de" })];
-    expect(await (await adminRoutes.request("/users/search-persons?q=max&email=me@b.de")).text()).not.toContain("ME@b.de");
+    expect(
+      await (await adminRoutes.request("/users/search-persons?q=max&email=me@b.de")).text(),
+    ).not.toContain("ME@b.de");
   });
 
   it("limits suggestions to 3", async () => {
@@ -526,14 +651,22 @@ describe("GET /users/search-persons", () => {
 describe("person link", () => {
   it("links the chosen person when creating a user", async () => {
     queue(persons, [{ userId: null }]);
-    const res = await adminRoutes.request("/users", { method: "POST", body: formBody({ name: "A", email: "a@b.de", personId: "p1" }) });
+    const res = await adminRoutes.request("/users", {
+      method: "POST",
+      body: formBody({ name: "A", email: "a@b.de", personId: "p1" }),
+    });
     expect(res.status).toBe(302);
-    expect(updateCalls.some((c) => c.table === persons && typeof c.set.userId === "string")).toBe(true);
+    expect(updateCalls.some((c) => c.table === persons && typeof c.set.userId === "string")).toBe(
+      true,
+    );
   });
 
   it("refuses a person already linked to another user on create", async () => {
     queue(persons, [{ userId: "other" }]);
-    const res = await adminRoutes.request("/users", { method: "POST", body: formBody({ name: "A", email: "a@b.de", personId: "p1" }) });
+    const res = await adminRoutes.request("/users", {
+      method: "POST",
+      body: formBody({ name: "A", email: "a@b.de", personId: "p1" }),
+    });
     expect(res.status).toBe(422);
     expect(await res.text()).toContain(t("admin.users.flash.personTaken"));
     expect(insert).not.toHaveBeenCalled();
@@ -542,7 +675,10 @@ describe("person link", () => {
   it("refuses a person linked to another user on update", async () => {
     usersFixture = [makeUser()];
     queue(persons, [{ userId: "other" }]);
-    const res = await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "a@b.de", personId: "p1" }) });
+    const res = await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "a@b.de", personId: "p1" }),
+    });
     expect(res.status).toBe(422);
     expect(update).not.toHaveBeenCalled();
   });
@@ -550,11 +686,17 @@ describe("person link", () => {
   it("re-links on update and unlinks when the person is cleared", async () => {
     usersFixture = [makeUser()];
     queue(persons, [{ userId: "u2" }]);
-    await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "ben@example.com", personId: "p1" }) });
+    await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "ben@example.com", personId: "p1" }),
+    });
     const sets = () => updateCalls.filter((c) => c.table === persons).map((c) => c.set.userId);
     expect(sets()).toEqual([null, "u2"]);
     updateCalls.length = 0;
-    await adminRoutes.request("/users/u2", { method: "POST", body: formBody({ name: "A", email: "ben@example.com" }) });
+    await adminRoutes.request("/users/u2", {
+      method: "POST",
+      body: formBody({ name: "A", email: "ben@example.com" }),
+    });
     expect(sets()).toEqual([null]);
   });
 });
@@ -562,7 +704,9 @@ describe("person link", () => {
 describe("POST /users/:id/deactivate", () => {
   it("404s for an unknown user", async () => {
     usersFixture = [];
-    expect((await adminRoutes.request("/users/nope/deactivate", { method: "POST" })).status).toBe(404);
+    expect((await adminRoutes.request("/users/nope/deactivate", { method: "POST" })).status).toBe(
+      404,
+    );
   });
 
   it("disables the user and kills their sessions", async () => {
@@ -577,7 +721,9 @@ describe("POST /users/:id/deactivate", () => {
 describe("POST /users/:id/activate", () => {
   it("404s for an unknown user", async () => {
     usersFixture = [];
-    expect((await adminRoutes.request("/users/nope/activate", { method: "POST" })).status).toBe(404);
+    expect((await adminRoutes.request("/users/nope/activate", { method: "POST" })).status).toBe(
+      404,
+    );
   });
 
   it("re-enables the user", async () => {
@@ -663,7 +809,9 @@ describe("GET /permissions/new", () => {
   it("renders every permission group as <details>", async () => {
     const { PERMISSIONS } = await import("../lib/roles.js");
     const html = await (await adminRoutes.request("/permissions/new")).text();
-    const groups = new Set(PERMISSIONS.filter((p) => p !== "system:admin").map((p) => p.split(":")[0]));
+    const groups = new Set(
+      PERMISSIONS.filter((p) => p !== "system:admin").map((p) => p.split(":")[0]),
+    );
     expect(html.match(/<details[^>]*perm-group/g)).toHaveLength(groups.size);
   });
 });
@@ -726,13 +874,19 @@ describe("GET /permissions/:id/edit", () => {
 
 describe("POST /permissions", () => {
   it("requires a name", async () => {
-    const res = await adminRoutes.request("/permissions", { method: "POST", body: formBody({ name: "" }) });
+    const res = await adminRoutes.request("/permissions", {
+      method: "POST",
+      body: formBody({ name: "" }),
+    });
     expect(res.status).toBe(422);
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("rejects a role without any permission", async () => {
-    const res = await adminRoutes.request("/permissions", { method: "POST", body: formBody({ name: "Leer" }) });
+    const res = await adminRoutes.request("/permissions", {
+      method: "POST",
+      body: formBody({ name: "Leer" }),
+    });
     expect(res.status).toBe(422);
     expect(insertCalls.some((c) => c.table === appRoles)).toBe(false);
   });
@@ -759,13 +913,19 @@ describe("POST /permissions", () => {
 describe("POST /permissions/:id", () => {
   it("404s for a protected role", async () => {
     appRolesFixture = [makeAppRole({ isProtected: true })];
-    expect((await adminRoutes.request("/permissions/ar1", { method: "POST", body: formBody({}) })).status).toBe(404);
+    expect(
+      (await adminRoutes.request("/permissions/ar1", { method: "POST", body: formBody({}) }))
+        .status,
+    ).toBe(404);
   });
 
   it("requires a name when there are no assignments yet", async () => {
     appRolesFixture = [makeAppRole()];
     userAppRolesFixture = [{ cnt: 0 }];
-    const res = await adminRoutes.request("/permissions/ar1", { method: "POST", body: formBody({ name: "" }) });
+    const res = await adminRoutes.request("/permissions/ar1", {
+      method: "POST",
+      body: formBody({ name: "" }),
+    });
     expect(res.status).toBe(422);
     expect(update).not.toHaveBeenCalled();
   });
@@ -773,7 +933,10 @@ describe("POST /permissions/:id", () => {
   it("rejects removing all permissions from a role", async () => {
     appRolesFixture = [makeAppRole()];
     userAppRolesFixture = [{ cnt: 0 }];
-    const res = await adminRoutes.request("/permissions/ar1", { method: "POST", body: formBody({ name: "Neu" }) });
+    const res = await adminRoutes.request("/permissions/ar1", {
+      method: "POST",
+      body: formBody({ name: "Neu" }),
+    });
     expect(res.status).toBe(422);
     expect(update).not.toHaveBeenCalled();
   });
@@ -845,8 +1008,15 @@ describe("GET /config", () => {
 
 describe("POST /config — decoration", () => {
   const post = (body: Record<string, string>) =>
-    adminRoutes.request("/config", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body).toString() });
-  const saved = () => Object.fromEntries(insertCalls.filter((c) => c.table === appSettings).map((c) => [c.values.key, c.values.value]));
+    adminRoutes.request("/config", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(body).toString(),
+    });
+  const saved = () =>
+    Object.fromEntries(
+      insertCalls.filter((c) => c.table === appSettings).map((c) => [c.values.key, c.values.value]),
+    );
 
   it("stores the chosen mode", async () => {
     const res = await post({ decoration: "off" });
@@ -873,14 +1043,21 @@ describe("RESOURCE_LABELS", () => {
   it("has a label for every permission resource", async () => {
     const { PERMISSIONS } = await import("../lib/roles.js");
     const { RESOURCE_LABELS } = await import("../components/permission-badges.js");
-    for (const res of new Set(PERMISSIONS.map((p) => p.split(":")[0]))) expect(RESOURCE_LABELS[res], res).toBeTruthy();
+    for (const res of new Set(PERMISSIONS.map((p) => p.split(":")[0])))
+      expect(RESOURCE_LABELS[res], res).toBeTruthy();
   });
 });
 
 describe("PermissionBadges max", () => {
   it("truncates with max, unchanged without", async () => {
     const { PermissionBadges } = await import("../components/permission-badges.js");
-    const perms = ["members:read", "donations:read", "inventory:read", "lending:read", "org:read"] as any[];
+    const perms = [
+      "members:read",
+      "donations:read",
+      "inventory:read",
+      "lending:read",
+      "org:read",
+    ] as any[];
     const full = String(PermissionBadges({ permissions: perms }));
     const cut = String(PermissionBadges({ permissions: perms, max: 2 }));
     expect(full).not.toContain("weitere");
@@ -904,12 +1081,25 @@ describe("effective permissions inline script", () => {
     const { PERMISSIONS, groupPermissionsForBadges } = await import("../lib/roles.js");
     const res0 = PERMISSIONS[0].split(":")[0];
     const resPerms = PERMISSIONS.filter((p) => p.split(":")[0] === res0);
-    const roleDefs: Record<string, string[]> = { all: [...PERMISSIONS], res: resPerms, one: [PERMISSIONS[PERMISSIONS.length - 1]], none: [] };
+    const roleDefs: Record<string, string[]> = {
+      all: [...PERMISSIONS],
+      res: resPerms,
+      one: [PERMISSIONS[PERMISSIONS.length - 1]],
+      none: [],
+    };
     appRolesFixture = Object.keys(roleDefs).map((id) => makeAppRole({ id, name: id }));
-    appRolePermissionsFixture = Object.entries(roleDefs).flatMap(([roleId, ps]) => ps.map((permission) => ({ roleId, permission })));
+    appRolePermissionsFixture = Object.entries(roleDefs).flatMap(([roleId, ps]) =>
+      ps.map((permission) => ({ roleId, permission })),
+    );
     const html = await (await adminRoutes.request("/users/new")).text();
     const json = html.match(/<script type="application\/json">(.*?)<\/script>/s)![1];
-    const code = html.match(/<script>(\(function\(\)\{var s=document\.currentScript.*?)<\/script>/s)![1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const code = html
+      .match(/<script>(\(function\(\)\{var s=document\.currentScript.*?)<\/script>/s)![1]
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
     const cfg = JSON.parse(json.replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
 
     for (const combo of [["all"], ["res"], ["one"], ["res", "one"], ["none"], []]) {
@@ -921,15 +1111,28 @@ describe("effective permissions inline script", () => {
         addEventListener: (_: string, fn: any) => (listener = fn),
       };
       const box = { parentElement: null, closest: () => form, querySelector: () => outEl };
-      const script = { previousElementSibling: { textContent: json.replace(/&quot;/g, '"').replace(/&amp;/g, "&") }, parentElement: box };
-      new Function("document", code)({ currentScript: script, createElement: () => ({ className: "", textContent: "" }) });
+      const script = {
+        previousElementSibling: {
+          textContent: json.replace(/&quot;/g, '"').replace(/&amp;/g, "&"),
+        },
+        parentElement: box,
+      };
+      new Function("document", code)({
+        currentScript: script,
+        createElement: () => ({ className: "", textContent: "" }),
+      });
       listener({ target: { name: "roles" } });
 
       const perms = [...new Set(combo.flatMap((id) => roleDefs[id]))] as any[];
       const expected = groupPermissionsForBadges(perms).map((g) =>
-        g.kind === "full" ? t("admin.permissions.badge.full")
-        : g.kind === "resource-full" ? t("admin.permissions.badge.resourceFull", { resource: cfg.resources[g.resource] ?? g.resource })
-        : cfg.labels[g.permission]);
+        g.kind === "full"
+          ? t("admin.permissions.badge.full")
+          : g.kind === "resource-full"
+            ? t("admin.permissions.badge.resourceFull", {
+                resource: cfg.resources[g.resource] ?? g.resource,
+              })
+            : cfg.labels[g.permission],
+      );
       expect(out.map((e) => e.textContent)).toEqual(expected);
     }
   });

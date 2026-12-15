@@ -1,12 +1,24 @@
 import { describe, it, expect } from "vitest";
 import { missingImpressumFields, isImpressumComplete } from "../lib/org-config.js";
 
-const full = { orgName: "FF", orgStreet: "S", orgHouseNumber: "1", orgZip: "1", orgCity: "C", orgRepresentative: "X", orgContactEmail: "a@b.de" };
+const full = {
+  orgName: "FF",
+  orgStreet: "S",
+  orgHouseNumber: "1",
+  orgZip: "1",
+  orgCity: "C",
+  orgRepresentative: "X",
+  orgContactEmail: "a@b.de",
+};
 
 describe("missingImpressumFields", () => {
-  it("lists all required fields when empty", () => expect(missingImpressumFields({})).toHaveLength(7));
+  it("lists all required fields when empty", () =>
+    expect(missingImpressumFields({})).toHaveLength(7));
   it("is complete without phone and register", () => expect(isImpressumComplete(full)).toBe(true));
-  it("treats blanks as missing", () => expect(missingImpressumFields({ ...full, orgRepresentative: "  " })).toEqual(["orgRepresentative"]));
+  it("treats blanks as missing", () =>
+    expect(missingImpressumFields({ ...full, orgRepresentative: "  " })).toEqual([
+      "orgRepresentative",
+    ]));
 });
 
 // ── Route, Footer, Admin-Hinweis ────────────────────────────────────────────
@@ -17,7 +29,9 @@ vi.mock("../lib/org-config.js", async () => ({
   ...(await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js")),
   loadOrgConfig: vi.fn(() => Promise.resolve(config)),
 }));
-vi.mock("../components/layout.js", () => ({ Layout: ({ children }: any) => <div>{children}</div> }));
+vi.mock("../components/layout.js", () => ({
+  Layout: ({ children }: any) => <div>{children}</div>,
+}));
 
 const { impressumRoutes } = await import("../routes/impressum.js");
 const { datenschutzRoutes } = await import("../routes/datenschutz.js");
@@ -26,14 +40,21 @@ const { ImpressumHint } = await import("../components/impressum-hint.js");
 
 const renderAsync = async (el: any) => String(await el);
 
-beforeEach(() => { config = {}; });
+beforeEach(() => {
+  config = {};
+});
 
 describe("GET /impressum", () => {
   it("404 when incomplete", async () => {
     expect((await impressumRoutes.request("/")).status).toBe(404);
   });
   it("200 with register line", async () => {
-    config = { ...full, orgRegisterCourt: "AG Hof", orgRegisterNumber: "VR 1", orgContactPhone: "0123" };
+    config = {
+      ...full,
+      orgRegisterCourt: "AG Hof",
+      orgRegisterNumber: "VR 1",
+      orgContactPhone: "0123",
+    };
     const res = await impressumRoutes.request("/");
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
@@ -59,10 +80,16 @@ describe("GET /datenschutz", () => {
     const old = env.OTEL_EXPORTER_OTLP_ENDPOINT;
     try {
       env.OTEL_EXPORTER_OTLP_ENDPOINT = undefined;
-      expect(await (await datenschutzRoutes.request("/")).text()).not.toContain("Leistungs- und Fehleranalyse");
+      expect(await (await datenschutzRoutes.request("/")).text()).not.toContain(
+        "Leistungs- und Fehleranalyse",
+      );
       env.OTEL_EXPORTER_OTLP_ENDPOINT = "http://o";
-      expect(await (await datenschutzRoutes.request("/")).text()).toContain("Leistungs- und Fehleranalyse");
-    } finally { env.OTEL_EXPORTER_OTLP_ENDPOINT = old; }
+      expect(await (await datenschutzRoutes.request("/")).text()).toContain(
+        "Leistungs- und Fehleranalyse",
+      );
+    } finally {
+      env.OTEL_EXPORTER_OTLP_ENDPOINT = old;
+    }
   });
   it("renders text, address and link to Impressum", async () => {
     config = { ...full, orgPrivacyText: "<p>Wir speichern wenig.</p>" };

@@ -1,7 +1,10 @@
 // Pure helpers for role types (Spec 47): validation of type+flag and ordering.
 
 /** The final state counts: a role may only grant active status if its type allows it. */
-export function flagAllowed(grantsActiveStatus: boolean, type: { allowsActiveStatus: boolean }): boolean {
+export function flagAllowed(
+  grantsActiveStatus: boolean,
+  type: { allowsActiveStatus: boolean },
+): boolean {
   return !grantsActiveStatus || type.allowsActiveStatus;
 }
 
@@ -17,5 +20,9 @@ export function moveId(ids: string[], id: string, dir: "up" | "down"): string[] 
 
 /** A posted order is valid only if it is a permutation of the current ids (stays within one group). */
 export function isPermutation(posted: string[], current: string[]): boolean {
-  return posted.length === current.length && new Set(posted).size === posted.length && posted.every((p) => current.includes(p));
+  return (
+    posted.length === current.length &&
+    new Set(posted).size === posted.length &&
+    posted.every((p) => current.includes(p))
+  );
 }

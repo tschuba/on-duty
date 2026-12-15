@@ -9,7 +9,10 @@ import { normalizePhone } from "./contact.js";
 // am Verleih-Tab (siehe InventoryTabs in routes/inventory.tsx).
 // Analog countOpenApplications (lib/applications.ts) für den Inventar-Tab/Nav-Badge.
 export async function countOpenLoanRequests(): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(loanRequests).where(eq(loanRequests.status, "open"));
+  const [row] = await db
+    .select({ n: count() })
+    .from(loanRequests)
+    .where(eq(loanRequests.status, "open"));
   return row?.n ?? 0;
 }
 
@@ -26,7 +29,12 @@ export async function cleanupRejectedLoanRequests(retentionDays: number): Promis
   if (stale.length === 0) return 0;
 
   // Batch statt Schleife: erst alle Anfragen löschen, dann Personen ohne weitere Verwendung.
-  await db.delete(loanRequests).where(inArray(loanRequests.id, stale.map((r) => r.id)));
+  await db.delete(loanRequests).where(
+    inArray(
+      loanRequests.id,
+      stale.map((r) => r.id),
+    ),
+  );
   const used = await personsUsedElsewhere([...new Set(stale.map((r) => r.personId))]);
   const unused = [...new Set(stale.map((r) => r.personId))].filter((id) => !used.has(id));
   if (unused.length > 0) await db.delete(persons).where(inArray(persons.id, unused));
@@ -37,10 +45,20 @@ async function personsUsedElsewhere(personIds: string[]): Promise<Set<string>> {
   const [members_, donors_, loans, requests] = await Promise.all([
     db.select({ id: members.personId }).from(members).where(inArray(members.personId, personIds)),
     db.select({ id: donors.personId }).from(donors).where(inArray(donors.personId, personIds)),
-    db.select({ id: lendingLoans.borrowerPersonId }).from(lendingLoans).where(inArray(lendingLoans.borrowerPersonId, personIds)),
-    db.select({ id: loanRequests.personId }).from(loanRequests).where(inArray(loanRequests.personId, personIds)),
+    db
+      .select({ id: lendingLoans.borrowerPersonId })
+      .from(lendingLoans)
+      .where(inArray(lendingLoans.borrowerPersonId, personIds)),
+    db
+      .select({ id: loanRequests.personId })
+      .from(loanRequests)
+      .where(inArray(loanRequests.personId, personIds)),
   ]);
-  return new Set([...members_, ...donors_, ...loans, ...requests].map((r) => r.id).filter((id): id is string => !!id));
+  return new Set(
+    [...members_, ...donors_, ...loans, ...requests]
+      .map((r) => r.id)
+      .filter((id): id is string => !!id),
+  );
 }
 
 export async function countOverdueLoans(): Promise<number> {
@@ -53,8 +71,12 @@ export async function countOverdueLoans(): Promise<number> {
 
 // Zeiten optional ("HH:MM" oder "HH:MM:SS" aus der DB) — fehlend = ganzer Tag.
 export type LoanRange = {
-  plannedFrom: string | null; plannedTo: string | null; pickedUpAt: string | null; returnedAt: string | null;
-  plannedFromTime?: string | null; plannedToTime?: string | null;
+  plannedFrom: string | null;
+  plannedTo: string | null;
+  pickedUpAt: string | null;
+  returnedAt: string | null;
+  plannedFromTime?: string | null;
+  plannedToTime?: string | null;
 };
 
 // Tatsächliches Datum hat Vorrang pro Rand — siehe Backlog-Doc "Überlappungs-
@@ -64,7 +86,8 @@ export function effectiveRange(loan: LoanRange): { from: string; to: string } | 
   const to = loan.returnedAt ?? loan.plannedTo;
   if (!from && !to) return null;
   // Zeiten gelten nur für den geplanten Rand; Abhol-/Rückgabetag ist tagesgenau.
-  const fromTime = !loan.pickedUpAt && loan.plannedFrom ? loan.plannedFromTime?.slice(0, 5) : undefined;
+  const fromTime =
+    !loan.pickedUpAt && loan.plannedFrom ? loan.plannedFromTime?.slice(0, 5) : undefined;
   const toTime = !loan.returnedAt && loan.plannedTo ? loan.plannedToTime?.slice(0, 5) : undefined;
   // Ein offenes Ende (nur von oder nur bis gesetzt) blockiert alles vor/nach
   // dem bekannten Rand — min/max-Sentinel statt Sonderfall-Vergleichslogik.
@@ -74,7 +97,10 @@ export function effectiveRange(loan: LoanRange): { from: string; to: string } | 
   };
 }
 
-export function rangesOverlap(a: { from: string; to: string }, b: { from: string; to: string }): boolean {
+export function rangesOverlap(
+  a: { from: string; to: string },
+  b: { from: string; to: string },
+): boolean {
   return a.from <= b.to && b.from <= a.to;
 }
 
@@ -112,16 +138,24 @@ export function itemStatus(item: { retiredAt: unknown }, lendable: boolean): Ite
   return lendable ? "lendable" : "active";
 }
 
-export type LoanDateError = "noDates" | "plannedToBeforeFrom" | "returnedWithoutPickup" | "returnedBeforePickup" | "timesIncomplete" | "plannedToTimeBeforeFrom";
+export type LoanDateError =
+  | "noDates"
+  | "plannedToBeforeFrom"
+  | "returnedWithoutPickup"
+  | "returnedBeforePickup"
+  | "timesIncomplete"
+  | "plannedToTimeBeforeFrom";
 
 // Tatsachen müssen zueinander passen: Rückgabe setzt Abholung voraus und liegt
 // nicht davor; geplantes Ende nicht vor geplantem Start; mindestens ein Datum ist Pflicht.
 export function validateLoanDates(l: LoanRange): LoanDateError | null {
   if (!l.plannedFrom && !l.plannedTo && !l.pickedUpAt && !l.returnedAt) return "noDates";
   if (l.plannedFrom && l.plannedTo && l.plannedTo < l.plannedFrom) return "plannedToBeforeFrom";
-  const ft = l.plannedFromTime?.slice(0, 5), tt = l.plannedToTime?.slice(0, 5);
+  const ft = l.plannedFromTime?.slice(0, 5),
+    tt = l.plannedToTime?.slice(0, 5);
   if (Boolean(ft) !== Boolean(tt)) return "timesIncomplete";
-  if (ft && tt && l.plannedFrom && l.plannedFrom === l.plannedTo && tt <= ft) return "plannedToTimeBeforeFrom";
+  if (ft && tt && l.plannedFrom && l.plannedFrom === l.plannedTo && tt <= ft)
+    return "plannedToTimeBeforeFrom";
   if (!l.returnedAt) return null;
   if (!l.pickedUpAt) return "returnedWithoutPickup";
   return l.returnedAt < l.pickedUpAt ? "returnedBeforePickup" : null;
@@ -163,7 +197,8 @@ export function freeFromTime(loans: LoanRange[], date: string): string | null {
   let latest: string | null = null;
   for (const l of loans) {
     const r = effectiveRange(l);
-    if (!r || r.from > `${date}T23:59` || r.to < `${date}T00:00` || r.to.slice(0, 10) !== date) continue;
+    if (!r || r.from > `${date}T23:59` || r.to < `${date}T00:00` || r.to.slice(0, 10) !== date)
+      continue;
     const time = r.to.slice(11);
     if (time !== "23:59" && (!latest || time > latest)) latest = time;
   }
@@ -180,7 +215,8 @@ export function checkAvailability(
   candidate: AvailabilityCandidate,
   excludeLoanId?: string,
 ): { conflict: boolean; freeFrom?: string } {
-  if (!item.individualTracking && item.stock > 0 && candidate.quantity > item.stock) return { conflict: true };
+  if (!item.individualTracking && item.stock > 0 && candidate.quantity > item.stock)
+    return { conflict: true };
 
   const candidateRange = effectiveRange(candidate);
   if (!candidateRange) return { conflict: false };
@@ -193,7 +229,9 @@ export function checkAvailability(
 
   if (item.individualTracking) {
     if (overlapping.length === 0) return { conflict: false };
-    const freeFrom = candidate.plannedFrom ? freeFromTime(existingLoans, candidate.plannedFrom) ?? undefined : undefined;
+    const freeFrom = candidate.plannedFrom
+      ? (freeFromTime(existingLoans, candidate.plannedFrom) ?? undefined)
+      : undefined;
     return { conflict: true, freeFrom };
   }
 
@@ -225,10 +263,19 @@ export function matchCandidates(
 ): (CandidatePerson & { strength: "strong" | "weak" })[] {
   const email = request.email?.toLowerCase();
   const phone = request.phone ? normalizePhone(request.phone) : null;
-  const name = (p: CandidatePerson) => p.firstName.toLowerCase() === request.firstName.toLowerCase() && p.lastName.toLowerCase() === request.lastName.toLowerCase();
-  const strong = pool.filter((p) => (email && p.email?.toLowerCase() === email) || (phone && p.phone && normalizePhone(p.phone) === phone));
+  const name = (p: CandidatePerson) =>
+    p.firstName.toLowerCase() === request.firstName.toLowerCase() &&
+    p.lastName.toLowerCase() === request.lastName.toLowerCase();
+  const strong = pool.filter(
+    (p) =>
+      (email && p.email?.toLowerCase() === email) ||
+      (phone && p.phone && normalizePhone(p.phone) === phone),
+  );
   const weak = pool.filter((p) => !strong.includes(p) && name(p));
-  const matches = [...strong.map((p) => ({ ...p, strength: "strong" as const })), ...weak.map((p) => ({ ...p, strength: "weak" as const }))];
+  const matches = [
+    ...strong.map((p) => ({ ...p, strength: "strong" as const })),
+    ...weak.map((p) => ({ ...p, strength: "weak" as const })),
+  ];
 
   const dedupeKey = (p: CandidatePerson) => {
     const normPhone = p.phone ? normalizePhone(p.phone) : null;

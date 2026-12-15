@@ -18,11 +18,20 @@ export const DEFAULT_MAX_KEYS = 10_000;
 export const FULL_SWEEP_RETRY_MS = 1000;
 
 const meter = metrics.getMeter("on-duty");
-const evictionCounter = meter.createCounter("on_duty.ratelimit.evictions", { description: "Live rate-limit keys dropped at the key cap" });
-const sweepHistogram = meter.createHistogram("on_duty.ratelimit.sweep.duration", { unit: "s", description: "Duration of a rate-limit cleanup pass" });
-const keysGauge = meter.createObservableGauge("on_duty.ratelimit.keys", { description: "Keys currently held by a rate limiter" });
+const evictionCounter = meter.createCounter("on_duty.ratelimit.evictions", {
+  description: "Live rate-limit keys dropped at the key cap",
+});
+const sweepHistogram = meter.createHistogram("on_duty.ratelimit.sweep.duration", {
+  unit: "s",
+  description: "Duration of a rate-limit cleanup pass",
+});
+const keysGauge = meter.createObservableGauge("on_duty.ratelimit.keys", {
+  description: "Keys currently held by a rate limiter",
+});
 const sizes = new Map<string, () => number>();
-keysGauge.addCallback((r) => { for (const [name, size] of sizes) r.observe(size(), { name }); });
+keysGauge.addCallback((r) => {
+  for (const [name, size] of sizes) r.observe(size(), { name });
+});
 
 /** Runs a cleanup pass and records its duration. */
 export function timedSweep(name: string, sweep: () => void): void {
@@ -41,7 +50,12 @@ export function registerSize(name: string, size: () => number): void {
  * Sliding window: `limited(key)` records a hit and returns true once more than `max` hits fall into `windowMs`.
  * `recent(key, ms, now)` counts hits of a key in a shorter span (for burst limits).
  */
-export function slidingWindow(name: string, max: number, windowMs = 60_000, maxKeys = DEFAULT_MAX_KEYS) {
+export function slidingWindow(
+  name: string,
+  max: number,
+  windowMs = 60_000,
+  maxKeys = DEFAULT_MAX_KEYS,
+) {
   const hits = new Map<string, number[]>();
   let lastSweep = 0;
   registerSize(name, () => hits.size);
@@ -49,7 +63,8 @@ export function slidingWindow(name: string, max: number, windowMs = 60_000, maxK
   const sweep = (now: number) => {
     lastSweep = now;
     timedSweep(name, () => {
-      for (const [k, ts] of hits) if (ts.length === 0 || now - ts[ts.length - 1] >= windowMs) hits.delete(k);
+      for (const [k, ts] of hits)
+        if (ts.length === 0 || now - ts[ts.length - 1] >= windowMs) hits.delete(k);
     });
   };
 
@@ -76,6 +91,7 @@ export function slidingWindow(name: string, max: number, windowMs = 60_000, maxK
     return recent.length > max;
   }
 
-  const recent = (key: string, ms: number, now = Date.now()) => (hits.get(key) ?? []).filter((t) => now - t < ms).length;
+  const recent = (key: string, ms: number, now = Date.now()) =>
+    (hits.get(key) ?? []).filter((t) => now - t < ms).length;
   return { limited, recent, size: () => hits.size };
 }

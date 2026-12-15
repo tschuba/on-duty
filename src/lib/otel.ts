@@ -1,6 +1,9 @@
 // Loaded via `node --import` BEFORE any instrumented module (pg, http). No-op without OTEL_EXPORTER_OTLP_ENDPOINT.
 import { register } from "node:module";
-import { register as registerSync, supportsSyncHooks } from "import-in-the-middle/register-hooks.mjs";
+import {
+  register as registerSync,
+  supportsSyncHooks,
+} from "import-in-the-middle/register-hooks.mjs";
 import type { IncomingMessage } from "node:http";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
@@ -12,7 +15,8 @@ import { metrics, type Meter, type Span } from "@opentelemetry/api";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { getHeapStatistics } from "node:v8";
 
-const ASSET = /^\/(css|fonts|js)\/|^\/(health|favicon\.svg|apple-touch-icon\.png|manifest\.webmanifest|offline\.html|icon-[\w-]+\.png)(\?|$)/;
+const ASSET =
+  /^\/(css|fonts|js)\/|^\/(health|favicon\.svg|apple-touch-icon\.png|manifest\.webmanifest|offline\.html|icon-[\w-]+\.png)(\?|$)/;
 
 // true = do not trace (assets, health check)
 export function ignoreRequest(req: IncomingMessage): boolean {
@@ -20,7 +24,9 @@ export function ignoreRequest(req: IncomingMessage): boolean {
 }
 
 // Explicit OTEL_EXPORTER_OTLP_HEADERS wins; otherwise Basic auth from OpenObserve credentials.
-export function otlpHeaders(env: NodeJS.ProcessEnv = process.env): Record<string, string> | undefined {
+export function otlpHeaders(
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, string> | undefined {
   if (env.OTEL_EXPORTER_OTLP_HEADERS) return undefined; // exporters read the env var themselves
   const { OPENOBSERVE_USER: user, OPENOBSERVE_PASSWORD: pass } = env;
   if (!user || !pass) return undefined;
@@ -29,7 +35,11 @@ export function otlpHeaders(env: NodeJS.ProcessEnv = process.env): Record<string
 
 // db.query.text arrives in clear text: keep statement kind + table, drop all literals/parameters.
 export function sanitizeSql(text: string): string {
-  const stripped = text.replace(/'(?:[^']|'')*'/g, "?").replace(/\b\d+(?:\.\d+)?\b/g, "?").replace(/\s+/g, " ").trim();
+  const stripped = text
+    .replace(/'(?:[^']|'')*'/g, "?")
+    .replace(/\b\d+(?:\.\d+)?\b/g, "?")
+    .replace(/\s+/g, " ")
+    .trim();
   return stripped.length > 120 ? `${stripped.slice(0, 120)}…` : stripped;
 }
 
@@ -51,19 +61,24 @@ export function registerRuntimeMetrics(meter: Meter): void {
   const max = meter.createObservableGauge("nodejs.eventloop.delay.max", { unit: "s" });
   const mean = meter.createObservableGauge("nodejs.eventloop.delay.mean", { unit: "s" });
   // batch callback: one read + reset serves all three gauges
-  meter.addBatchObservableCallback((r) => {
-    r.observe(p99, sec(histogram.percentile(99)));
-    r.observe(max, sec(histogram.max));
-    r.observe(mean, sec(histogram.mean));
-    histogram.reset();
-  }, [p99, max, mean]);
+  meter.addBatchObservableCallback(
+    (r) => {
+      r.observe(p99, sec(histogram.percentile(99)));
+      r.observe(max, sec(histogram.max));
+      r.observe(mean, sec(histogram.mean));
+      histogram.reset();
+    },
+    [p99, max, mean],
+  );
   meter
     .createObservableGauge("v8js.memory.heap.used", { unit: "By" })
     .addCallback((r) => r.observe(getHeapStatistics().used_heap_size));
   meter
     .createObservableGauge("v8js.memory.heap.limit", { unit: "By" })
     .addCallback((r) => r.observe(getHeapStatistics().heap_size_limit));
-  meter.createObservableGauge("process.memory.usage", { unit: "By" }).addCallback((r) => r.observe(process.memoryUsage().rss));
+  meter
+    .createObservableGauge("process.memory.usage", { unit: "By" })
+    .addCallback((r) => r.observe(process.memoryUsage().rss));
 }
 
 export function startOtel(env: NodeJS.ProcessEnv = process.env): NodeSDK | undefined {
@@ -74,7 +89,9 @@ export function startOtel(env: NodeJS.ProcessEnv = process.env): NodeSDK | undef
   const headers = otlpHeaders(env);
   const sdk = new NodeSDK({
     traceExporter: new OTLPTraceExporter({ headers }),
-    metricReaders: [new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter({ headers }) })],
+    metricReaders: [
+      new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter({ headers }) }),
+    ],
     instrumentations: [
       new HttpInstrumentation({
         ignoreIncomingRequestHook: ignoreRequest,
@@ -82,7 +99,11 @@ export function startOtel(env: NodeJS.ProcessEnv = process.env): NodeSDK | undef
         ignoreOutgoingRequestHook: () => true,
       }),
       // requireParentSpan: migration/seed at startup and ignored requests produce no DB spans
-      new PgInstrumentation({ requireParentSpan: true, ignoreConnectSpans: true, requestHook: pgRequestHook }),
+      new PgInstrumentation({
+        requireParentSpan: true,
+        ignoreConnectSpans: true,
+        requestHook: pgRequestHook,
+      }),
     ],
   });
   // ESM imports of node:http only get patched through the import-in-the-middle loader hook. The sync in-thread

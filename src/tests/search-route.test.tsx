@@ -15,17 +15,29 @@ vi.mock("../middleware/auth.js", async () => {
     ...actual,
     requireAuth: () => async (c: any, next: any) => {
       if (!st.user) return c.redirect("/login");
-      c.set("user", st.user); await next();
+      c.set("user", st.user);
+      await next();
     },
   };
 });
 
-const as = (perms: string[], scope: any = "all") => { st.user = { id: "srch-u", name: "T", permissions: new Set(perms), memberScope: { read: scope, write: scope, delete: scope }, disabled: false }; };
+const as = (perms: string[], scope: any = "all") => {
+  st.user = {
+    id: "srch-u",
+    name: "T",
+    permissions: new Set(perms),
+    memberScope: { read: scope, write: scope, delete: scope },
+    disabled: false,
+  };
+};
 const DAY = 864e5;
 
 describe.skipIf(!url)("search route (real DB)", () => {
   let app: any, db: any, pool: any, s: any;
-  const get = async (q: string) => { const r = await app.request(`/?q=${encodeURIComponent(q)}`); return r.status === 200 ? await r.text() : `status ${r.status}`; };
+  const get = async (q: string) => {
+    const r = await app.request(`/?q=${encodeURIComponent(q)}`);
+    return r.status === 200 ? await r.text() : `status ${r.status}`;
+  };
 
   beforeAll(async () => {
     ({ db, pool } = await import("../db/index.js"));
@@ -33,24 +45,48 @@ describe.skipIf(!url)("search route (real DB)", () => {
     app = (await import("../routes/search.js")).searchRoutes;
     await migrate(db, { migrationsFolder: "./drizzle" });
     const mk = async (first: string, last: string, extra: any = {}) => {
-      const [p] = await db.insert(s.persons).values({ firstName: first, lastName: last, birthDate: "1980-01-01" }).returning();
+      const [p] = await db
+        .insert(s.persons)
+        .values({ firstName: first, lastName: last, birthDate: "1980-01-01" })
+        .returning();
       await db.insert(s.members).values({ personId: p.id, entryDate: "2000-01-01", ...extra });
     };
     await mk("Zed", "Srchaktiv");
     await mk("Zed", "Srchaustritt", { exitDate: "2020-01-01" });
     await mk("Zed", "Srchtot", { deathDate: "2020-01-01" });
-    await db.insert(s.inventoryItems).values([{ name: "Srchhelm" }, { name: "Srchalt", retiredAt: "2020-01-01" }]);
-    const ev = (title: string, d: number, extra: any = {}) => ({ title, startsAt: new Date(Date.now() + d * DAY), endsAt: new Date(Date.now() + d * DAY + 3600e3), visibility: "loggedIn", ...extra });
-    await db.insert(s.events).values([
-      ev("Srchfest", 5), ev("Srchabgesagt", 6, { cancelledAt: new Date() }), ev("Srchzualt", -400),
-      ev("Srchgeheim", 5, { visibility: "members" }),
-      ...Array.from({ length: 7 }, (_, i) => ev(`Srchmany${i}`, i + 10)),
-    ]);
+    await db
+      .insert(s.inventoryItems)
+      .values([{ name: "Srchhelm" }, { name: "Srchalt", retiredAt: "2020-01-01" }]);
+    const ev = (title: string, d: number, extra: any = {}) => ({
+      title,
+      startsAt: new Date(Date.now() + d * DAY),
+      endsAt: new Date(Date.now() + d * DAY + 3600e3),
+      visibility: "loggedIn",
+      ...extra,
+    });
+    await db
+      .insert(s.events)
+      .values([
+        ev("Srchfest", 5),
+        ev("Srchabgesagt", 6, { cancelledAt: new Date() }),
+        ev("Srchzualt", -400),
+        ev("Srchgeheim", 5, { visibility: "members" }),
+        ...Array.from({ length: 7 }, (_, i) => ev(`Srchmany${i}`, i + 10)),
+      ]);
   });
   afterAll(async () => {
     const { like, inArray } = await import("drizzle-orm");
-    const ps = await db.select({ id: s.persons.id }).from(s.persons).where(like(s.persons.lastName, "Srch%"));
-    if (ps.length) await db.delete(s.members).where(inArray(s.members.personId, ps.map((p: any) => p.id)));
+    const ps = await db
+      .select({ id: s.persons.id })
+      .from(s.persons)
+      .where(like(s.persons.lastName, "Srch%"));
+    if (ps.length)
+      await db.delete(s.members).where(
+        inArray(
+          s.members.personId,
+          ps.map((p: any) => p.id),
+        ),
+      );
     await db.delete(s.events).where(like(s.events.title, "Srch%"));
     await db.delete(s.inventoryItems).where(like(s.inventoryItems.name, "Srch%"));
     await db.delete(s.persons).where(like(s.persons.lastName, "Srch%"));

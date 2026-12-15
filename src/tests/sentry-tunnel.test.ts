@@ -14,7 +14,8 @@ const { scrubUrl } = await import("../browser/scrub-url.js");
 
 const CLIENT = "https://public@tunnel.invalid/1";
 const envelope = (dsn = CLIENT) => `${JSON.stringify({ dsn })}\n{"type":"event"}\n{"message":"x"}`;
-const post = (body: string) => sentryTunnelRoutes.request("/sentry-tunnel", { method: "POST", body });
+const post = (body: string) =>
+  sentryTunnelRoutes.request("/sentry-tunnel", { method: "POST", body });
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -73,6 +74,8 @@ describe("sentry tunnel", () => {
 
   it("scrubs ids and query from URLs", () => {
     expect(scrubUrl("https://a.de/members/123/edit?x=1#h")).toBe("https://a.de/members/:id/edit");
-    expect(scrubUrl("https://a.de/members/3f2b8c1e-1111-4222-8333-444455556666")).toBe("https://a.de/members/:id");
+    expect(scrubUrl("https://a.de/members/3f2b8c1e-1111-4222-8333-444455556666")).toBe(
+      "https://a.de/members/:id",
+    );
   });
 });

@@ -68,7 +68,10 @@ describe("requireAuth", () => {
 
   it("sets the user's permission set and calls next when access is granted", async () => {
     getSession.mockResolvedValue({ user: { id: "u1", disabled: false, emailVerified: true } });
-    permissionRows = [{ roleId: "r1", permission: "system:admin" }, { roleId: "r1", permission: "members:read" }];
+    permissionRows = [
+      { roleId: "r1", permission: "system:admin" },
+      { roleId: "r1", permission: "members:read" },
+    ];
     const res = await appWith("system:admin").request("/protected");
 
     expect(res.status).toBe(200);

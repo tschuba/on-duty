@@ -4,7 +4,16 @@ import { Pager, pageWindow, GRID_MAX_PAGES, gridColumns } from "../components/pa
 describe("Pager", () => {
   it("uses window.URL in the inline handler (bare URL resolves to document.URL)", async () => {
     const html = String(
-      await (<Pager countLabel="x" page={1} totalPages={2} pageUrl={() => "?"} pageSize={25} pageSizeOptions={[10, 25]} />),
+      await (
+        <Pager
+          countLabel="x"
+          page={1}
+          totalPages={2}
+          pageUrl={() => "?"}
+          pageSize={25}
+          pageSizeOptions={[10, 25]}
+        />
+      ),
     );
     expect(html).toContain("new window.URL(");
     expect(html).not.toMatch(/new URL\(/);
@@ -25,7 +34,9 @@ describe("pageWindow", () => {
 
 describe("Pager rendering", () => {
   const render = async (page: number, total: number) =>
-    String(await (<Pager countLabel="x" page={page} totalPages={total} pageUrl={(p) => `?page=${p}`} />));
+    String(
+      await (<Pager countLabel="x" page={page} totalPages={total} pageUrl={(p) => `?page=${p}`} />),
+    );
 
   it("marks the current page", async () => {
     const html = await render(1, 2);
@@ -38,7 +49,18 @@ describe("Pager rendering", () => {
     expect(html).not.toContain("join-item");
   });
   it("stays on one line and compact on mobile", async () => {
-    const html = String(await (<Pager countLabel="x" page={2} totalPages={5} pageUrl={(p) => `?page=${p}`} pageSize={10} pageSizeOptions={[10, 25]} />));
+    const html = String(
+      await (
+        <Pager
+          countLabel="x"
+          page={2}
+          totalPages={5}
+          pageUrl={(p) => `?page=${p}`}
+          pageSize={10}
+          pageSizeOptions={[10, 25]}
+        />
+      ),
+    );
     expect(html).toContain("flex-nowrap");
     expect(html).toContain("aria-label=");
     expect(html).toContain("whitespace-nowrap hidden md:inline");
@@ -48,7 +70,7 @@ describe("Pager rendering", () => {
   });
   it("uses a grid popup for 8–50 pages", async () => {
     const html = await render(5, GRID_MAX_PAGES);
-    expect(html).toContain("popover=\"auto\"");
+    expect(html).toContain('popover="auto"');
     expect(html).toContain("repeat(7,");
     expect(html).not.toContain('type="number"');
   });
@@ -71,7 +93,12 @@ describe("Pager rendering", () => {
 });
 
 describe("gridColumns", () => {
-  it.each([[8, 3], [16, 4], [32, 6], [50, 7]])("%i pages -> %i columns", (n, c) => {
+  it.each([
+    [8, 3],
+    [16, 4],
+    [32, 6],
+    [50, 7],
+  ])("%i pages -> %i columns", (n, c) => {
     expect(gridColumns(n)).toBe(c);
   });
 });

@@ -23,7 +23,8 @@ function setup(markers: unknown[], search = "") {
       divIcon: vi.fn((opts: any) => ({ divIcon: true, ...opts })),
       marker: vi.fn((latlng: [number, number], options: any) => {
         const m = {
-          latlng, options,
+          latlng,
+          options,
           bindTooltip: vi.fn(() => m),
           bindPopup: vi.fn(() => m),
           getLatLng: vi.fn(() => ({ lat: latlng[0], lng: latlng[1] })),
@@ -42,7 +43,9 @@ function setup(markers: unknown[], search = "") {
     }),
   }));
 
-  vi.stubGlobal("document", { getElementById: vi.fn(() => ({ dataset: { markers: JSON.stringify(markers) } })) });
+  vi.stubGlobal("document", {
+    getElementById: vi.fn(() => ({ dataset: { markers: JSON.stringify(markers) } })),
+  });
   vi.stubGlobal("location", { search });
 }
 
@@ -53,8 +56,24 @@ beforeEach(() => {
 describe("browser inventory map", () => {
   it("adds a marker per item with coloured pin, sign and popup, clusters them and fits bounds", async () => {
     setup([
-      { id: "a", name: "Pumpe", lat: 1, lng: 2, status: "overdue", icon: "<svg/>", popup: "<div>a</div>" },
-      { id: "b", name: "Helm", lat: 3, lng: 4, status: "none", icon: "<svg/>", popup: "<div>b</div>" },
+      {
+        id: "a",
+        name: "Pumpe",
+        lat: 1,
+        lng: 2,
+        status: "overdue",
+        icon: "<svg/>",
+        popup: "<div>a</div>",
+      },
+      {
+        id: "b",
+        name: "Helm",
+        lat: 3,
+        lng: 4,
+        status: "none",
+        icon: "<svg/>",
+        popup: "<div>b</div>",
+      },
     ]);
     await import("../browser/inventory-map.js");
 
@@ -62,12 +81,20 @@ describe("browser inventory map", () => {
     const [a, b] = markerInstances;
     expect(a.options.icon.html).toContain("⚠");
     expect(a.options.icon.html).toContain("var(--color-error)");
-    expect(b.options.icon.html).not.toContain("<span class=\"absolute -right-1");
+    expect(b.options.icon.html).not.toContain('<span class="absolute -right-1');
     expect(a.bindTooltip).toHaveBeenCalledWith("Pumpe");
     expect(a.bindPopup).toHaveBeenCalledWith("<div>a</div>", { minWidth: 220 });
     expect(cluster.addLayer).toHaveBeenCalledTimes(2);
     expect(map.addLayer).toHaveBeenCalledWith(cluster);
-    expect(map.fitBounds).toHaveBeenCalledWith({ bounds: [[1, 2], [3, 4]] }, { padding: [30, 30] });
+    expect(map.fitBounds).toHaveBeenCalledWith(
+      {
+        bounds: [
+          [1, 2],
+          [3, 4],
+        ],
+      },
+      { padding: [30, 30] },
+    );
   });
 
   it("picks the worst child status for the cluster icon", () => {
@@ -88,14 +115,17 @@ describe("browser inventory map", () => {
   });
 
   it("opens the popup of the ?focus marker via spiderfy", async () => {
-    setup([
-      { id: "a", name: "Pumpe", lat: 1, lng: 2, status: "ok", icon: "", popup: "" },
-      { id: "b", name: "Helm", lat: 3, lng: 4, status: "ok", icon: "", popup: "" },
-    ], "?focus=b");
+    setup(
+      [
+        { id: "a", name: "Pumpe", lat: 1, lng: 2, status: "ok", icon: "", popup: "" },
+        { id: "b", name: "Helm", lat: 3, lng: 4, status: "ok", icon: "", popup: "" },
+      ],
+      "?focus=b",
+    );
     await import("../browser/inventory-map.js");
     expect(map.setView).toHaveBeenCalledWith({ lat: 3, lng: 4 }, 17);
     expect(cluster.zoomToShowLayer).toHaveBeenCalledTimes(1);
-    const openPopup = markerInstances[1].openPopup = vi.fn();
+    const openPopup = (markerInstances[1].openPopup = vi.fn());
     cluster.zoomToShowLayer.mock.calls[0][1]();
     expect(openPopup).toHaveBeenCalled();
   });

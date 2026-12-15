@@ -12,18 +12,33 @@ vi.mock("../db/index.js", () => {
   const select = (_cols?: unknown) => {
     let rows: unknown[] = [];
     const c: any = {
-      from: (t: any) => { rows = t === appSettings ? settings : t === users ? existing : acc; return c; },
+      from: (t: any) => {
+        rows = t === appSettings ? settings : t === users ? existing : acc;
+        return c;
+      },
       where: () => c,
       then: (r: any, j: any) => Promise.resolve(rows).then(r, j),
     };
     return c;
   };
-  const ins = (table: unknown) => ({ values: (values: any) => { inserts.push({ table, values }); return Promise.resolve(); } });
+  const ins = (table: unknown) => ({
+    values: (values: any) => {
+      inserts.push({ table, values });
+      return Promise.resolve();
+    },
+  });
   return {
     db: {
       select,
       insert: ins,
-      update: () => ({ set: (v: any) => ({ where: () => { updates.push(v); return Promise.resolve(); } }) }),
+      update: () => ({
+        set: (v: any) => ({
+          where: () => {
+            updates.push(v);
+            return Promise.resolve();
+          },
+        }),
+      }),
       transaction: async (fn: any) => fn({ insert: ins }),
     },
   };
@@ -37,7 +52,8 @@ const sign = (body: string, key: string, t: number) =>
 describe("verifySignature", () => {
   const now = 1_700_000_000;
   const body = '{"event_type":"user.human.selfregistered"}';
-  it("accepts a valid signature", () => expect(verifySignature(body, sign(body, "k", now), "k", now)).toBe(true));
+  it("accepts a valid signature", () =>
+    expect(verifySignature(body, sign(body, "k", now), "k", now)).toBe(true));
   it("rejects a wrong key, tampered body, missing header", () => {
     expect(verifySignature(body, sign(body, "x", now), "k", now)).toBe(false);
     expect(verifySignature(body + " ", sign(body, "k", now), "k", now)).toBe(false);
@@ -56,20 +72,30 @@ describe("verifySignature", () => {
 describe("handleZitadelEvent", () => {
   // Real payload captured from Zitadel v4.19.2: aggregateID = the new user, userID = the actor (login-client).
   const added = {
-    aggregateID: "USER-NEW", aggregateType: "user", event_type: "user.human.added", userID: "ACTOR-LOGIN-CLIENT",
+    aggregateID: "USER-NEW",
+    aggregateType: "user",
+    event_type: "user.human.added",
+    userID: "ACTOR-LOGIN-CLIENT",
     event_payload: { email: "Neu@Example.com", displayName: "Neu Nutzer" },
   };
   it("binds the account to the affected user (aggregateID), not the acting service user", async () => {
-    inserts.length = 0; existing = []; settings = [{ key: "registrationEnabled", value: "true" }];
+    inserts.length = 0;
+    existing = [];
+    settings = [{ key: "registrationEnabled", value: "true" }];
     expect(await handleZitadelEvent(added)).toBe("created");
     const account = inserts.find((i) => i.values.providerId === "oidc")!.values;
     expect(account.accountId).toBe("USER-NEW");
-    expect(inserts.find((i) => i.values.email)!.values).toMatchObject({ email: "neu@example.com", emailVerified: false });
+    expect(inserts.find((i) => i.values.email)!.values).toMatchObject({
+      email: "neu@example.com",
+      emailVerified: false,
+    });
   });
   it("ignores events when registration is off or the email already belongs to a user", async () => {
-    inserts.length = 0; settings = [{ key: "registrationEnabled", value: "false" }];
+    inserts.length = 0;
+    settings = [{ key: "registrationEnabled", value: "false" }];
     expect(await handleZitadelEvent(added)).toBe("ignored");
-    settings = [{ key: "registrationEnabled", value: "true" }]; existing = [{ id: "u1" }];
+    settings = [{ key: "registrationEnabled", value: "true" }];
+    existing = [{ id: "u1" }];
     expect(await handleZitadelEvent(added)).toBe("ignored");
     expect(inserts).toHaveLength(0);
   });

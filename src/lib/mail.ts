@@ -3,7 +3,12 @@ import { env } from "../env.js";
 import { logger } from "./logger.js";
 import { mailLabel } from "./mail-label.js";
 import { checkHeader } from "./mail-headers.js";
-import { renderMail, resolveTemplate, type MailVars, type ResolvedTemplate } from "./mail-templates.js";
+import {
+  renderMail,
+  resolveTemplate,
+  type MailVars,
+  type ResolvedTemplate,
+} from "./mail-templates.js";
 
 export function isSmtpConfigured(): boolean {
   return Boolean(env.SMTP_HOST && env.SMTP_FROM);
@@ -31,7 +36,11 @@ function getTransport(): ReturnType<typeof nodemailer.createTransport> {
 function extraHeaders(tpl: ResolvedTemplate): Record<string, string> {
   if (tpl.headersMode !== "extendable" || !tpl.extraHeaders) return {};
   try {
-    return Object.fromEntries(Object.entries(JSON.parse(tpl.extraHeaders) as Record<string, string>).filter(([k, v]) => typeof v === "string" && !checkHeader(k, v)));
+    return Object.fromEntries(
+      Object.entries(JSON.parse(tpl.extraHeaders) as Record<string, string>).filter(
+        ([k, v]) => typeof v === "string" && !checkHeader(k, v),
+      ),
+    );
   } catch {
     logger.warn({ key: tpl.key }, "[mail] invalid extraHeaders JSON ignored");
     return {};
@@ -48,7 +57,14 @@ export async function sendMail(opts: TemplateMailOptions): Promise<{ sent: boole
   const tpl = opts.template ?? (await resolveTemplate(opts.key));
   if (!tpl) return { sent: false };
   const { subject, text } = renderMail(tpl, opts.vars);
-  const headers = { ...extraHeaders(tpl), "X-On-Duty-Org": mailLabel(env.ORG_NAME), "X-On-Duty-Category": tpl.category, "X-On-Duty-Event": tpl.key, "X-On-Duty-Audience": tpl.audience, ...opts.headers };
+  const headers = {
+    ...extraHeaders(tpl),
+    "X-On-Duty-Org": mailLabel(env.ORG_NAME),
+    "X-On-Duty-Category": tpl.category,
+    "X-On-Duty-Event": tpl.key,
+    "X-On-Duty-Audience": tpl.audience,
+    ...opts.headers,
+  };
   if (!isSmtpConfigured()) {
     logger.warn({ subject }, "[mail] SMTP not configured, email not sent");
     return { sent: false };

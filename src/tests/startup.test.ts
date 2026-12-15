@@ -1,15 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { logger } from "../lib/logger.js";
-import { isConnectionError, retryConnection, withAdvisoryLock, MIGRATION_LOCK_KEY, type Clock } from "../lib/startup.js";
+import {
+  isConnectionError,
+  retryConnection,
+  withAdvisoryLock,
+  MIGRATION_LOCK_KEY,
+  type Clock,
+} from "../lib/startup.js";
 
 function fakeClock(): Clock & { slept: number[] } {
   let t = 0;
   const slept: number[] = [];
-  return { slept, now: () => t, sleep: async (ms) => { slept.push(ms); t += ms; } };
+  return {
+    slept,
+    now: () => t,
+    sleep: async (ms) => {
+      slept.push(ms);
+      t += ms;
+    },
+  };
 }
 const refused = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
 
-beforeEach(() => { vi.spyOn(logger, "warn").mockImplementation(() => {}); vi.spyOn(logger, "info").mockImplementation(() => {}); });
+beforeEach(() => {
+  vi.spyOn(logger, "warn").mockImplementation(() => {});
+  vi.spyOn(logger, "info").mockImplementation(() => {});
+});
 
 describe("isConnectionError", () => {
   it("recognises socket, Postgres and nested errors", () => {
@@ -36,7 +52,11 @@ describe("isConnectionError", () => {
 describe("retryConnection", () => {
   it("retries with doubling, capped delay and returns the result", async () => {
     const clock = fakeClock();
-    const fn = vi.fn().mockRejectedValueOnce(refused).mockRejectedValueOnce(refused).mockResolvedValue("ok");
+    const fn = vi
+      .fn()
+      .mockRejectedValueOnce(refused)
+      .mockRejectedValueOnce(refused)
+      .mockResolvedValue("ok");
     expect(await retryConnection("t", fn, 60_000, clock)).toBe("ok");
     expect(clock.slept).toEqual([500, 1000]);
   });
@@ -56,7 +76,9 @@ describe("retryConnection", () => {
   });
   it("gives up with the last error when the deadline is reached", async () => {
     const clock = fakeClock();
-    await expect(retryConnection("t", () => Promise.reject(refused), 3000, clock)).rejects.toBe(refused);
+    await expect(retryConnection("t", () => Promise.reject(refused), 3000, clock)).rejects.toBe(
+      refused,
+    );
     expect(clock.slept.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(3000);
   });
 });
@@ -76,7 +98,10 @@ describe("withAdvisoryLock", () => {
   it("runs fn under the lock and unlocks afterwards", async () => {
     const c = client([true]);
     expect(await withAdvisoryLock(c, async () => "done", 60_000, fakeClock())).toBe("done");
-    expect(c.queries).toEqual(["SELECT pg_try_advisory_lock($1) AS locked", "SELECT pg_advisory_unlock($1)"]);
+    expect(c.queries).toEqual([
+      "SELECT pg_try_advisory_lock($1) AS locked",
+      "SELECT pg_advisory_unlock($1)",
+    ]);
   });
   it("waits while another instance holds the lock", async () => {
     const clock = fakeClock();
@@ -86,12 +111,26 @@ describe("withAdvisoryLock", () => {
   });
   it("fails after the deadline without running fn", async () => {
     const fn = vi.fn();
-    await expect(withAdvisoryLock(client([false, false, false, false]), fn, 2500, fakeClock())).rejects.toThrow(/migration lock/);
+    await expect(
+      withAdvisoryLock(client([false, false, false, false]), fn, 2500, fakeClock()),
+    ).rejects.toThrow(/migration lock/);
     expect(fn).not.toHaveBeenCalled();
   });
   it("unlocks when fn throws, and ignores a failing unlock", async () => {
     const c = client([true]);
-    c.query.mockImplementation(async (sql: string) => { if (sql.includes("unlock")) throw new Error("gone"); return { rows: [{ locked: true }] }; });
-    await expect(withAdvisoryLock(c, async () => { throw new Error("migration failed"); }, 60_000, fakeClock())).rejects.toThrow("migration failed");
+    c.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("unlock")) throw new Error("gone");
+      return { rows: [{ locked: true }] };
+    });
+    await expect(
+      withAdvisoryLock(
+        c,
+        async () => {
+          throw new Error("migration failed");
+        },
+        60_000,
+        fakeClock(),
+      ),
+    ).rejects.toThrow("migration failed");
   });
 });

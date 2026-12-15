@@ -13,13 +13,19 @@ const DOM = `<script data-leave="Verlassen?" data-tip-if="Nur wenn vorhanden" da
 
 const $ = (id: string) => document.getElementById(id)!;
 const area = () => document.querySelector<HTMLTextAreaElement>("textarea")!;
-const type = (el: HTMLInputElement, v: string) => { el.value = v; el.dispatchEvent(new Event("input")); };
+const type = (el: HTMLInputElement, v: string) => {
+  el.value = v;
+  el.dispatchEvent(new Event("input"));
+};
 
 const add = window.addEventListener.bind(window);
 const unload: EventListener[] = [];
 beforeEach(async () => {
   unload.splice(0).forEach((l) => window.removeEventListener("beforeunload", l));
-  window.addEventListener = ((t: string, l: any, o?: any) => { if (t === "beforeunload") unload.push(l); add(t, l, o); }) as any;
+  window.addEventListener = ((t: string, l: any, o?: any) => {
+    if (t === "beforeunload") unload.push(l);
+    add(t, l, o);
+  }) as any;
   vi.resetModules();
   document.body.innerHTML = DOM;
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
@@ -30,18 +36,40 @@ beforeEach(async () => {
 describe("mail placeholders editor", () => {
   it("shows tooltip for caret in token; none for unknown, closes on Esc", () => {
     vi.useFakeTimers();
-    const a = area(), tip = () => document.getElementById("ph-tip")!;
-    a.focus(); a.value = "x{{a.name}}{{#a.name}}{{/a.name}}{{zz}}";
+    const a = area(),
+      tip = () => document.getElementById("ph-tip")!;
+    a.focus();
+    a.value = "x{{a.name}}{{#a.name}}{{/a.name}}{{zz}}";
     a.dispatchEvent(new Event("input"));
-    const at = (p: number) => { a.setSelectionRange(p, p); a.dispatchEvent(new Event("keyup")); vi.advanceTimersByTime(500); };
-    at(4); expect(tip().textContent).toBe("NameMax"); expect(tip().getAttribute("role")).toBe("tooltip"); expect(a.getAttribute("aria-describedby")).toBe("ph-tip");
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); expect(tip().classList.contains("hidden")).toBe(true);
-    at(14); expect(tip().textContent).toBe("Nur wenn vorhanden: Name");
-    at(24); expect(tip().textContent).toBe("Ende des Blocks");
-    at(38); expect(tip().classList.contains("hidden")).toBe(true);
-    a.value = "{{nm}}"; a.dispatchEvent(new Event("input")); at(3); expect(tip().textContent).toBe("ListennameAnna"); // Platzhalter innerhalb einer Liste
-    a.value = "{{#lst}}"; a.dispatchEvent(new Event("input")); at(4); expect(tip().textContent).toBe("Liste"); // Listen-Block: nur Erklärung
-    a.value = "{{& a.name }}"; a.dispatchEvent(new Event("input")); at(5); expect(tip().textContent).toBe("NameMax"); // unescaped + Leerzeichen
+    const at = (p: number) => {
+      a.setSelectionRange(p, p);
+      a.dispatchEvent(new Event("keyup"));
+      vi.advanceTimersByTime(500);
+    };
+    at(4);
+    expect(tip().textContent).toBe("NameMax");
+    expect(tip().getAttribute("role")).toBe("tooltip");
+    expect(a.getAttribute("aria-describedby")).toBe("ph-tip");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(tip().classList.contains("hidden")).toBe(true);
+    at(14);
+    expect(tip().textContent).toBe("Nur wenn vorhanden: Name");
+    at(24);
+    expect(tip().textContent).toBe("Ende des Blocks");
+    at(38);
+    expect(tip().classList.contains("hidden")).toBe(true);
+    a.value = "{{nm}}";
+    a.dispatchEvent(new Event("input"));
+    at(3);
+    expect(tip().textContent).toBe("ListennameAnna"); // Platzhalter innerhalb einer Liste
+    a.value = "{{#lst}}";
+    a.dispatchEvent(new Event("input"));
+    at(4);
+    expect(tip().textContent).toBe("Liste"); // Listen-Block: nur Erklärung
+    a.value = "{{& a.name }}";
+    a.dispatchEvent(new Event("input"));
+    at(5);
+    expect(tip().textContent).toBe("NameMax"); // unescaped + Leerzeichen
     vi.useRealTimers();
   });
   it("inserts placeholders and conditional blocks", () => {
@@ -49,7 +77,8 @@ describe("mail placeholders editor", () => {
     expect(area().value).toBe("{{a.name}}");
     document.querySelector<HTMLElement>("[data-cond]")!.click();
     expect(area().value).toBe("{{a.name}}{{#a.name}}{{/a.name}}");
-    area().value = "xyz"; area().setSelectionRange(1, 2);
+    area().value = "xyz";
+    area().setSelectionRange(1, 2);
     document.querySelector<HTMLElement>("[data-cond]")!.click();
     expect(area().value).toBe("x{{#a.name}}y{{/a.name}}z");
   });
@@ -67,7 +96,8 @@ describe("mail placeholders editor", () => {
     expect(s.value).toBe("{{a.name}}");
   });
   it("insert closes the popover on mobile only", () => {
-    const hide = vi.fn(); ($("side-ph") as any).hidePopover = hide;
+    const hide = vi.fn();
+    ($("side-ph") as any).hidePopover = hide;
     document.querySelector<HTMLElement>("[data-ph='a.name']")!.click();
     expect(hide).not.toHaveBeenCalled();
   });
@@ -93,9 +123,14 @@ describe("mail placeholders editor", () => {
     expect(($("ph-btn") as HTMLButtonElement).disabled).toBe(false);
   });
   it("warns on leave only when dirty", () => {
-    const ev = () => { const e = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(e); return e; };
+    const ev = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e;
+    };
     expect(ev().defaultPrevented).toBe(false);
-    const body = document.querySelector<HTMLTextAreaElement>("[name=body]")!, orig = body.value;
+    const body = document.querySelector<HTMLTextAreaElement>("[name=body]")!,
+      orig = body.value;
     body.value = orig + "x";
     $("tpl-form").dispatchEvent(new Event("input"));
     expect(ev().defaultPrevented).toBe(true);
@@ -114,7 +149,12 @@ describe("placeholder highlight mirror", () => {
   const mir = () => area().previousElementSibling as HTMLElement;
   it("highlights placeholders and block tags only, escapes HTML, keeps incomplete tags as text", () => {
     type(area() as any, "a <b> {{x.y}} {{#c}}t{{/c}} {{^c}} {{unfertig");
-    expect(hl().map((e) => [e.dataset.hl, e.textContent])).toEqual([["ph", "{{x.y}}"], ["block", "{{#c}}"], ["block", "{{/c}}"], ["block", "{{^c}}"]]);
+    expect(hl().map((e) => [e.dataset.hl, e.textContent])).toEqual([
+      ["ph", "{{x.y}}"],
+      ["block", "{{#c}}"],
+      ["block", "{{/c}}"],
+      ["block", "{{^c}}"],
+    ]);
     expect(mir().textContent).toBe(area().value);
     expect(mir().querySelector("b")).toBeNull();
     expect(mir().getAttribute("aria-hidden")).toBe("true");
@@ -122,7 +162,8 @@ describe("placeholder highlight mirror", () => {
   it("follows scroll, insertion and subject field", () => {
     document.querySelector<HTMLElement>("[data-ph='a.name']")!.click();
     expect(hl()[0].textContent).toBe("{{a.name}}");
-    area().scrollTop = 5; area().dispatchEvent(new Event("scroll"));
+    area().scrollTop = 5;
+    area().dispatchEvent(new Event("scroll"));
     expect(mir().scrollTop).toBe(area().scrollTop);
     const s = document.querySelector<HTMLInputElement>("[name=subject]")!;
     type(s, "Hi {{a.name}}");
@@ -140,49 +181,93 @@ describe("placeholder highlight mirror", () => {
   describe("list entries", () => {
     const click = () => document.querySelector<HTMLElement>("[data-li]")!.click();
     it("wraps outside a block, inserts only the name inside", () => {
-      const a = area(); a.focus(); a.value = ""; click();
+      const a = area();
+      a.focus();
+      a.value = "";
+      click();
       expect(a.value).toBe("{{#lst}}{{nm}}{{/lst}}");
-      a.value = "{{#lst}}x"; a.setSelectionRange(9, 9); click();
+      a.value = "{{#lst}}x";
+      a.setSelectionRange(9, 9);
+      click();
       expect(a.value).toBe("{{#lst}}x{{nm}}");
-      a.value = "{{#lst}}x{{/lst}}"; a.setSelectionRange(17, 17); click();
+      a.value = "{{#lst}}x{{/lst}}";
+      a.setSelectionRange(17, 17);
+      click();
       expect(a.value).toBe("{{#lst}}x{{/lst}}{{#lst}}{{nm}}{{/lst}}");
     });
   });
   describe("autocomplete", () => {
     const menu = () => document.getElementById("ac-menu")!;
-    const opts = () => [...menu().querySelectorAll("[role=option]")].map((o) => o.querySelector(".font-mono")!.textContent);
+    const opts = () =>
+      [...menu().querySelectorAll("[role=option]")].map(
+        (o) => o.querySelector(".font-mono")!.textContent,
+      );
     const typeCh = (a: HTMLTextAreaElement, ch: string) => {
-      const p = a.selectionStart!; a.value = a.value.slice(0, p) + ch + a.value.slice(a.selectionEnd!); a.setSelectionRange(p + 1, p + 1);
+      const p = a.selectionStart!;
+      a.value = a.value.slice(0, p) + ch + a.value.slice(a.selectionEnd!);
+      a.setSelectionRange(p + 1, p + 1);
       a.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: ch }));
     };
-    const key = (a: HTMLElement, k: string) => { const e = new KeyboardEvent("keydown", { key: k, cancelable: true }); a.dispatchEvent(e); return e; };
+    const key = (a: HTMLElement, k: string) => {
+      const e = new KeyboardEvent("keydown", { key: k, cancelable: true });
+      a.dispatchEvent(e);
+      return e;
+    };
     it("opens on typed {{, filters, block mode, ARIA, live region", () => {
-      const a = area(); a.focus();
-      typeCh(a, "{"); expect(menu().classList.contains("hidden")).toBe(true);
+      const a = area();
+      a.focus();
+      typeCh(a, "{");
+      expect(menu().classList.contains("hidden")).toBe(true);
       typeCh(a, "{");
       expect(menu().classList.contains("hidden")).toBe(false);
       expect(opts()).toEqual(["a.cafe", "l[].nm", "a.name"]);
-      expect(a.getAttribute("role")).toBe("combobox"); expect(a.getAttribute("aria-expanded")).toBe("true");
-      expect(a.getAttribute("aria-controls")).toBe("ac-menu"); expect(a.getAttribute("aria-activedescendant")).toBe("ac-o0");
+      expect(a.getAttribute("role")).toBe("combobox");
+      expect(a.getAttribute("aria-expanded")).toBe("true");
+      expect(a.getAttribute("aria-controls")).toBe("ac-menu");
+      expect(a.getAttribute("aria-activedescendant")).toBe("ac-o0");
       expect(menu().getAttribute("role")).toBe("listbox");
       expect(document.querySelector("[aria-live=polite]")!.textContent).toBe("3 Treffer");
-      typeCh(a, "n"); expect(opts()).toEqual(["l[].nm", "a.name"]);
-      a.value = ""; typeCh(a, "{"); typeCh(a, "{"); typeCh(a, "#");
+      typeCh(a, "n");
+      expect(opts()).toEqual(["l[].nm", "a.name"]);
+      a.value = "";
+      typeCh(a, "{");
+      typeCh(a, "{");
+      typeCh(a, "#");
       expect(opts()).toEqual(["a.name", "lst"]); // nur Blockfähiges
     });
     it("keys: arrows + Enter accept, no doubled }}, Esc closes, Enter without menu is untouched", () => {
-      const a = area(); a.focus();
-      a.value = "x}}"; a.setSelectionRange(1, 1); typeCh(a, "{"); typeCh(a, "{");
-      key(a, "ArrowDown"); expect(a.getAttribute("aria-activedescendant")).toBe("ac-o1");
+      const a = area();
+      a.focus();
+      a.value = "x}}";
+      a.setSelectionRange(1, 1);
+      typeCh(a, "{");
+      typeCh(a, "{");
+      key(a, "ArrowDown");
+      expect(a.getAttribute("aria-activedescendant")).toBe("ac-o1");
       expect(key(a, "Enter").defaultPrevented).toBe(true);
-      expect(a.value).toBe("x{{l[].nm}}"); expect(menu().classList.contains("hidden")).toBe(true);
+      expect(a.value).toBe("x{{l[].nm}}");
+      expect(menu().classList.contains("hidden")).toBe(true);
       expect(key(a, "Enter").defaultPrevented).toBe(false);
-      a.value = ""; typeCh(a, "{"); typeCh(a, "{"); typeCh(a, "a"); key(a, "Tab"); expect(a.value).toBe("{{a.cafe}}");
-      a.value = ""; typeCh(a, "{"); typeCh(a, "{"); key(a, "Escape"); expect(a.value).toBe("{{"); expect(menu().classList.contains("hidden")).toBe(true);
-      typeCh(a, "a"); expect(menu().classList.contains("hidden")).toBe(false); // weiter tippen öffnet erneut
+      a.value = "";
+      typeCh(a, "{");
+      typeCh(a, "{");
+      typeCh(a, "a");
+      key(a, "Tab");
+      expect(a.value).toBe("{{a.cafe}}");
+      a.value = "";
+      typeCh(a, "{");
+      typeCh(a, "{");
+      key(a, "Escape");
+      expect(a.value).toBe("{{");
+      expect(menu().classList.contains("hidden")).toBe(true);
+      typeCh(a, "a");
+      expect(menu().classList.contains("hidden")).toBe(false); // weiter tippen öffnet erneut
     });
     it("does not open on programmatic input or insert click", () => {
-      const a = area(); a.value = "{{"; a.setSelectionRange(2, 2); a.dispatchEvent(new Event("input"));
+      const a = area();
+      a.value = "{{";
+      a.setSelectionRange(2, 2);
+      a.dispatchEvent(new Event("input"));
       expect(menu().classList.contains("hidden")).toBe(true);
       document.querySelector<HTMLElement>("[data-ph='a.name']")!.click();
       expect(menu().classList.contains("hidden")).toBe(true);
@@ -191,8 +276,14 @@ describe("placeholder highlight mirror", () => {
   it("validates header rows (hn/hv) live", () => {
     const hn = document.querySelector<HTMLInputElement>("[name=hn]")!;
     expect($("err-headers").textContent).toBe("");
-    const t = (v: string) => { hn.value = v; hn.dispatchEvent(new Event("input", { bubbles: true })); };
-    t("Foo"); expect($("err-headers").textContent).toContain("X-"); expect(hn.validationMessage).not.toBe("");
-    t("X-Foo"); expect($("err-headers").textContent).toBe("");
+    const t = (v: string) => {
+      hn.value = v;
+      hn.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    t("Foo");
+    expect($("err-headers").textContent).toContain("X-");
+    expect(hn.validationMessage).not.toBe("");
+    t("X-Foo");
+    expect($("err-headers").textContent).toBe("");
   });
 });

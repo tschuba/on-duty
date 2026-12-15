@@ -11,7 +11,7 @@ function findFont(pkg, weight, style = "normal") {
   const dir = join(root, "node_modules", pkg, "files");
   if (!existsSync(dir)) throw new Error(`Package not found: ${pkg}`);
   const match = readdirSync(dir).find(
-    (f) => f.includes(`latin`) && f.includes(`-${weight}-${style}.woff2`)
+    (f) => f.includes(`latin`) && f.includes(`-${weight}-${style}.woff2`),
   );
   if (!match) throw new Error(`Font not found: ${pkg} weight=${weight} style=${style}`);
   return join(dir, match);

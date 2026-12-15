@@ -24,9 +24,17 @@ describe("recipientName", () => {
 });
 
 describe("sortDonations", () => {
-  const mk = (id: string, date: string, amount: string, last: string, first = "A") =>
-    ({ id, date, amount, donor: { person: { firstName: first, lastName: last, companyName: null } } });
-  const list = [mk("1", "2026-01-01", "10", "Zeh"), mk("2", "2026-02-01", "5", "Abt"), mk("3", "2026-02-01", "5", "Aaa")];
+  const mk = (id: string, date: string, amount: string, last: string, first = "A") => ({
+    id,
+    date,
+    amount,
+    donor: { person: { firstName: first, lastName: last, companyName: null } },
+  });
+  const list = [
+    mk("1", "2026-01-01", "10", "Zeh"),
+    mk("2", "2026-02-01", "5", "Abt"),
+    mk("3", "2026-02-01", "5", "Aaa"),
+  ];
   const ids = (l: { id: string }[]) => l.map((x) => x.id).join();
   it("defaults to date desc, then name", () => expect(ids(sortDonations(list))).toBe("3,2,1"));
   it("sorts by amount numerically with tiebreaker", () => {
@@ -37,21 +45,42 @@ describe("sortDonations", () => {
 });
 
 describe("summarizeDonations", () => {
-  const mk = (amount: string, donorId: string, receiptStatus = "open") => ({ amount, donorId, receiptStatus });
-  it("handles an empty list", () => {
-    expect(summarizeDonations([])).toMatchObject({ count: 0, cents: 0, averageCents: 0, donors: 0, open: { count: 0, cents: 0 } });
+  const mk = (amount: string, donorId: string, receiptStatus = "open") => ({
+    amount,
+    donorId,
+    receiptStatus,
   });
-  it("sums in cents without float drift", () => expect(summarizeDonations([mk("0.10", "a"), mk("0.20", "a")]).cents).toBe(30));
+  it("handles an empty list", () => {
+    expect(summarizeDonations([])).toMatchObject({
+      count: 0,
+      cents: 0,
+      averageCents: 0,
+      donors: 0,
+      open: { count: 0, cents: 0 },
+    });
+  });
+  it("sums in cents without float drift", () =>
+    expect(summarizeDonations([mk("0.10", "a"), mk("0.20", "a")]).cents).toBe(30));
   it("counts distinct donors, averages, and open receipts", () => {
     const s = summarizeDonations([mk("10", "a"), mk("20", "a", "issued"), mk("30", "b")]);
-    expect(s).toMatchObject({ count: 3, cents: 6000, averageCents: 2000, donors: 2, open: { count: 2, cents: 4000 } });
+    expect(s).toMatchObject({
+      count: 3,
+      cents: 6000,
+      averageCents: 2000,
+      donors: 2,
+      open: { count: 2, cents: 4000 },
+    });
   });
 });
 
 import { summarizeDonors } from "../lib/donations.js";
 describe("summarizeDonors", () => {
   const person = (lastName: string) => ({ firstName: "A", lastName });
-  const donors = [{ id: "1", person: person("Bauer") }, { id: "2", person: person("Adler") }, { id: "3", person: person("Zorn") }];
+  const donors = [
+    { id: "1", person: person("Bauer") },
+    { id: "2", person: person("Adler") },
+    { id: "3", person: person("Zorn") },
+  ];
   const list = [
     { donorId: "1", amount: "10.10", date: "2026-01-01" },
     { donorId: "1", amount: "5.20", date: "2026-03-01" },
@@ -60,10 +89,18 @@ describe("summarizeDonors", () => {
   it("counts, sums in cents, finds last date; donors without donations stay with 0 / null", () => {
     const r = summarizeDonors(donors, list);
     expect(r.map((x) => x.donor.id)).toEqual(["2", "1", "3"]);
-    expect(r.find((x) => x.donor.id === "1")).toMatchObject({ count: 2, cents: 1530, last: "2026-03-01" });
+    expect(r.find((x) => x.donor.id === "1")).toMatchObject({
+      count: 2,
+      cents: 1530,
+      last: "2026-03-01",
+    });
     expect(r.find((x) => x.donor.id === "3")).toMatchObject({ count: 0, cents: 0, last: null });
   });
   it("sorts by amount desc", () => {
-    expect(summarizeDonors(donors, list, "amount", "desc").map((x) => x.donor.id)).toEqual(["1", "2", "3"]);
+    expect(summarizeDonors(donors, list, "amount", "desc").map((x) => x.donor.id)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
   });
 });

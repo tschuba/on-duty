@@ -83,22 +83,30 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-let currentUser = { id: "u1", permissions: new Set(["donations:record", "donations:delete", "donations:issue-receipts"]), disabled: false };
+let currentUser = {
+  id: "u1",
+  permissions: new Set(["donations:record", "donations:delete", "donations:issue-receipts"]),
+  disabled: false,
+};
 
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: (required?: string | string[]) => async (c: any, next: any) => {
     const need = ([] as string[]).concat(required ?? []);
-    if (need.length > 0 && !need.some((p) => currentUser.permissions.has(p))) return c.text("forbidden", 403);
+    if (need.length > 0 && !need.some((p) => currentUser.permissions.has(p)))
+      return c.text("forbidden", 403);
     c.set("user", currentUser);
     await next();
   },
 }));
 
 vi.mock("../lib/org-config.js", async () => {
-  const actual = await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js");
+  const actual =
+    await vi.importActual<typeof import("../lib/org-config.js")>("../lib/org-config.js");
   return {
     ...actual,
-    loadOrgConfig: vi.fn(() => Promise.resolve(Object.fromEntries(orgConfigFixture.map((r: any) => [r.key, r.value])))),
+    loadOrgConfig: vi.fn(() =>
+      Promise.resolve(Object.fromEntries(orgConfigFixture.map((r: any) => [r.key, r.value]))),
+    ),
   };
 });
 
@@ -114,7 +122,11 @@ beforeEach(() => {
   donorLookupResult = [];
   orgConfigFixture = [];
   openReceiptsFixture = [];
-  currentUser = { id: "u1", permissions: new Set(["donations:record", "donations:delete", "donations:issue-receipts"]), disabled: false };
+  currentUser = {
+    id: "u1",
+    permissions: new Set(["donations:record", "donations:delete", "donations:issue-receipts"]),
+    disabled: false,
+  };
 });
 
 function completeOrgConfig(overrides: Record<string, string> = {}) {
@@ -136,10 +148,26 @@ function completeOrgConfig(overrides: Record<string, string> = {}) {
 
 function makeDonation(overrides: Record<string, unknown> = {}) {
   return {
-    id: "don1", donorId: "d1", amount: "100.00", date: "2026-03-01", type: "cash", purpose: null, receiptStatus: "open", receiptIssuedAt: null,
+    id: "don1",
+    donorId: "d1",
+    amount: "100.00",
+    date: "2026-03-01",
+    type: "cash",
+    purpose: null,
+    receiptStatus: "open",
+    receiptIssuedAt: null,
     donor: {
-      id: "d1", personId: "p1",
-      person: { id: "p1", firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt" },
+      id: "d1",
+      personId: "p1",
+      person: {
+        id: "p1",
+        firstName: "Anna",
+        lastName: "Bauer",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+      },
     },
     ...overrides,
   };
@@ -151,8 +179,13 @@ describe("GET /?view=donors", () => {
   it("shows per-donor count/sum/last within the range, incl. donors without donations; no stats/receipt filter", async () => {
     const d = makeDonation({ date: "2026-03-01" });
     donationsFindManyResult = [d, makeDonation({ id: "old", amount: "7.00", date: "2020-01-01" })];
-    donorsFindManyResult = [d.donor, { id: "dx", person: { firstName: "Zed", lastName: "Zorn", companyName: null, member: null } }];
-    const html = await (await donationRoutes.request("/?view=donors&from=2026-01-01&to=2026-12-31")).text();
+    donorsFindManyResult = [
+      d.donor,
+      { id: "dx", person: { firstName: "Zed", lastName: "Zorn", companyName: null, member: null } },
+    ];
+    const html = await (
+      await donationRoutes.request("/?view=donors&from=2026-01-01&to=2026-12-31")
+    ).text();
     expect(html).toContain("Bauer");
     expect(html).toContain("100,00");
     expect(html).not.toContain("107,00");
@@ -164,7 +197,9 @@ describe("GET /?view=donors", () => {
 
 describe("GET / paging", () => {
   it("paginates donations and donors (pageSize 10, page 2)", async () => {
-    donationsFindManyResult = Array.from({ length: 12 }, (_, i) => makeDonation({ id: `x${i}`, date: `2026-01-${String(i + 1).padStart(2, "0")}` }));
+    donationsFindManyResult = Array.from({ length: 12 }, (_, i) =>
+      makeDonation({ id: `x${i}`, date: `2026-01-${String(i + 1).padStart(2, "0")}` }),
+    );
     donorsFindManyResult = donationsFindManyResult.map((d, i) => ({ ...d.donor, id: `dd${i}` }));
     for (const v of ["", "view=donors&"]) {
       const html = await (await donationRoutes.request(`/?${v}pageSize=10&page=2`)).text();
@@ -184,7 +219,10 @@ describe("GET /", () => {
   });
 
   it("renders stats over the filtered set, with toggle and open-receipts link", async () => {
-    donationsFindManyResult = [makeDonation({ date: "2026-03-01" }), makeDonation({ id: "don2", amount: "50.50", date: "2025-03-01" })];
+    donationsFindManyResult = [
+      makeDonation({ date: "2026-03-01" }),
+      makeDonation({ id: "don2", amount: "50.50", date: "2025-03-01" }),
+    ];
     const html = await (await donationRoutes.request("/?from=2026-01-01&to=2026-12-31")).text();
     expect(html).toContain('id="donations-stats"');
     expect(html).toContain('data-key="donations_statsVisible"');
@@ -195,7 +233,12 @@ describe("GET /", () => {
   it("stats follow the search and receipt filters", async () => {
     donationsFindManyResult = [
       makeDonation({ amount: "111.00" }),
-      makeDonation({ id: "don2", amount: "222.00", receiptStatus: "issued", donor: { id: "d2", person: { id: "p2", firstName: "Karl", lastName: "Meier" } } }),
+      makeDonation({
+        id: "don2",
+        amount: "222.00",
+        receiptStatus: "issued",
+        donor: { id: "d2", person: { id: "p2", firstName: "Karl", lastName: "Meier" } },
+      }),
     ];
     const bySearch = await (await donationRoutes.request("/?search=Meier")).text();
     expect(bySearch).toContain("222,00");
@@ -207,7 +250,9 @@ describe("GET /", () => {
 
   it("keeps search, range and receipt state in the hidden page search and the navbar filter dialog", async () => {
     donationsFindManyResult = [makeDonation()];
-    const html = await (await donationRoutes.request("/?search=Meier&from=2026-02-03&to=2026-05-06&receipt=open")).text();
+    const html = await (
+      await donationRoutes.request("/?search=Meier&from=2026-02-03&to=2026-05-06&receipt=open")
+    ).text();
     expect(html).toContain("data-page-search");
     expect(html).toContain("data-page-filter");
     expect(html).toContain('data-count="2"');
@@ -237,7 +282,22 @@ describe("GET /", () => {
   it("filters by donor-name search", async () => {
     donationsFindManyResult = [
       makeDonation({ id: "don1" }),
-      makeDonation({ id: "don2", donor: { id: "d2", personId: "p2", person: { id: "p2", firstName: "Ben", lastName: "Adler", street: null, houseNumber: null, zip: null, city: null } } }),
+      makeDonation({
+        id: "don2",
+        donor: {
+          id: "d2",
+          personId: "p2",
+          person: {
+            id: "p2",
+            firstName: "Ben",
+            lastName: "Adler",
+            street: null,
+            houseNumber: null,
+            zip: null,
+            city: null,
+          },
+        },
+      }),
     ];
     const res = await donationRoutes.request("/?search=bau");
     const html = await res.text();
@@ -257,9 +317,16 @@ describe("GET /", () => {
   });
 
   it("resolves range=rel against today and keeps the mode in the search form", async () => {
-    const d = (offsetDays: number) => { const x = new Date(); x.setDate(x.getDate() + offsetDays); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    const d = (offsetDays: number) => {
+      const x = new Date();
+      x.setDate(x.getDate() + offsetDays);
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    };
     const ger = (iso: string) => iso.split("-").reverse().join(".");
-    donationsFindManyResult = [makeDonation({ id: "don1", date: d(-5) }), makeDonation({ id: "don2", date: d(-60) })];
+    donationsFindManyResult = [
+      makeDonation({ id: "don1", date: d(-5) }),
+      makeDonation({ id: "don2", date: d(-60) }),
+    ];
     const html = await (await donationRoutes.request("/?range=rel&rel=P2W&dir=past")).text();
     expect(html).toContain(ger(d(-5)));
     expect(html).not.toContain(ger(d(-60)));
@@ -293,8 +360,15 @@ describe("POST /", () => {
     const res = await donationRoutes.request("/", {
       method: "POST",
       body: formBody({
-        firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt",
-        amount: "0", date: "2026-03-01", type: "cash",
+        firstName: "Anna",
+        lastName: "Bauer",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+        amount: "0",
+        date: "2026-03-01",
+        type: "cash",
       }),
     });
     expect(res.status).toBe(422);
@@ -305,8 +379,15 @@ describe("POST /", () => {
     const res = await donationRoutes.request("/", {
       method: "POST",
       body: formBody({
-        firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt",
-        amount: "50", date: "2026-03-01", type: "cash",
+        firstName: "Anna",
+        lastName: "Bauer",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+        amount: "50",
+        date: "2026-03-01",
+        type: "cash",
       }),
     });
     expect(res.status).toBe(302);
@@ -320,8 +401,16 @@ describe("POST /", () => {
     const res = await donationRoutes.request("/", {
       method: "POST",
       body: formBody({
-        personId: "p1", firstName: "Anna", lastName: "Bauer", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt",
-        amount: "50", date: "2026-03-01", type: "transfer",
+        personId: "p1",
+        firstName: "Anna",
+        lastName: "Bauer",
+        street: "Musterweg",
+        houseNumber: "5",
+        zip: "12345",
+        city: "Musterstadt",
+        amount: "50",
+        date: "2026-03-01",
+        type: "transfer",
       }),
     });
     expect(res.status).toBe(302);
@@ -337,7 +426,10 @@ describe("GET /:id receipt section", () => {
   it("blocks with a link to org-config when org data is incomplete", async () => {
     orgConfigFixture = [];
     donationsFindFirstResult = makeDonation();
-    currentUser = { ...currentUser, permissions: new Set(["donations:issue-receipts", "org:tax-data:read"]) };
+    currentUser = {
+      ...currentUser,
+      permissions: new Set(["donations:issue-receipts", "org:tax-data:read"]),
+    };
     const res = await donationRoutes.request("/don1");
     const html = await res.text();
     expect(html).toContain("/organisation#tax-data");
@@ -358,15 +450,23 @@ describe("GET /:id receipt section", () => {
     completeOrgConfig();
     donationsFindFirstResult = makeDonation();
     currentUser = { ...currentUser, permissions: new Set(["donations:record"]) };
-    expect(await (await donationRoutes.request("/don1")).text()).not.toContain(t("donations.receipt.explanation"));
+    expect(await (await donationRoutes.request("/don1")).text()).not.toContain(
+      t("donations.receipt.explanation"),
+    );
     currentUser = { ...currentUser, permissions: new Set(["donations:issue-receipts"]) };
     donationsFindFirstResult = makeDonation({ receiptStatus: "not_required" });
-    expect(await (await donationRoutes.request("/don1")).text()).not.toContain(t("donations.receipt.explanation"));
+    expect(await (await donationRoutes.request("/don1")).text()).not.toContain(
+      t("donations.receipt.explanation"),
+    );
   });
 
   it("shows who issued the receipt and when, once issued", async () => {
     completeOrgConfig();
-    donationsFindFirstResult = makeDonation({ receiptStatus: "issued", receiptIssuedAt: new Date("2026-03-05"), issuer: { id: "u1", name: "Erika Musterfrau" } });
+    donationsFindFirstResult = makeDonation({
+      receiptStatus: "issued",
+      receiptIssuedAt: new Date("2026-03-05"),
+      issuer: { id: "u1", name: "Erika Musterfrau" },
+    });
     const res = await donationRoutes.request("/don1");
     const html = await res.text();
     expect(html).toContain("Erika Musterfrau");
@@ -375,7 +475,11 @@ describe("GET /:id receipt section", () => {
 
   it("falls back to 'unbekannt' when the issuing user is gone", async () => {
     completeOrgConfig();
-    donationsFindFirstResult = makeDonation({ receiptStatus: "issued", receiptIssuedAt: new Date("2026-03-05"), issuer: null });
+    donationsFindFirstResult = makeDonation({
+      receiptStatus: "issued",
+      receiptIssuedAt: new Date("2026-03-05"),
+      issuer: null,
+    });
     const res = await donationRoutes.request("/don1");
     const html = await res.text();
     expect(html).toContain(t("donations.receipt.issuedByUnknown"));
@@ -403,10 +507,14 @@ describe("GET /:id/receipt.xml", () => {
     const res = await donationRoutes.request("/don1/receipt.xml");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/xml");
-    expect(res.headers.get("content-disposition")).toContain("Zuwendungsbestaetigung_Bauer_Anna_2026-03-01_don1.xml");
+    expect(res.headers.get("content-disposition")).toContain(
+      "Zuwendungsbestaetigung_Bauer_Anna_2026-03-01_don1.xml",
+    );
     const xml = await res.text();
-    expect(xml).toContain('<form>catalog://Steuerformulare/gemein/034122</form>');
-    expect(xml).toContain('<element id="name">Anna Bauer\nMusterweg 5\n12345 Musterstadt</element>');
+    expect(xml).toContain("<form>catalog://Steuerformulare/gemein/034122</form>");
+    expect(xml).toContain(
+      '<element id="name">Anna Bauer\nMusterweg 5\n12345 Musterstadt</element>',
+    );
     expect(xml).toContain('<element id="wert">100,00</element>');
     expect(xml).toContain('<element id="wert2">Einhundert Euro</element>');
     expect(xml).toContain('<element id="datum">01.03.2026 00:00:00</element>');
@@ -420,12 +528,23 @@ describe("GET /:id/receipt.xml", () => {
     completeOrgConfig();
     donationsFindFirstResult = makeDonation({
       donor: {
-        id: "d1", personId: "p1",
-        person: { id: "p1", firstName: "Jürgen", lastName: "Müller-O'Brien", street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt" },
+        id: "d1",
+        personId: "p1",
+        person: {
+          id: "p1",
+          firstName: "Jürgen",
+          lastName: "Müller-O'Brien",
+          street: "Musterweg",
+          houseNumber: "5",
+          zip: "12345",
+          city: "Musterstadt",
+        },
       },
     });
     const res = await donationRoutes.request("/don1/receipt.xml");
-    expect(res.headers.get("content-disposition")).toContain("Zuwendungsbestaetigung_Mueller-OBrien_Juergen_2026-03-01_don1.xml");
+    expect(res.headers.get("content-disposition")).toContain(
+      "Zuwendungsbestaetigung_Mueller-OBrien_Juergen_2026-03-01_don1.xml",
+    );
   });
 });
 
@@ -436,7 +555,11 @@ describe("POST /:id/mark-issued", () => {
     const res = await donationRoutes.request("/don1/mark-issued", { method: "POST" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/donations/don1?download=1");
-    expect(updateCalls.some((c) => c.table === donations && "receiptIssuedAt" in c.set && c.set.issuedBy === "u1")).toBe(true);
+    expect(
+      updateCalls.some(
+        (c) => c.table === donations && "receiptIssuedAt" in c.set && c.set.issuedBy === "u1",
+      ),
+    ).toBe(true);
   });
 });
 
@@ -450,7 +573,11 @@ describe("POST /:id/delete", () => {
   });
 
   it("refuses once a receipt was issued", async () => {
-    donationsFindFirstResult = makeDonation({ id: "don1", receiptStatus: "issued", receiptIssuedAt: new Date() });
+    donationsFindFirstResult = makeDonation({
+      id: "don1",
+      receiptStatus: "issued",
+      receiptIssuedAt: new Date(),
+    });
     const res = await donationRoutes.request("/don1/delete", { method: "POST" });
     expect(res.headers.get("location")).toBe("/donations/don1");
     expect(deleteCalls.some((c) => c.table === donations)).toBe(false);
@@ -479,41 +606,78 @@ describe("mark-issued from not_required", () => {
 describe("GET /:id?download=1", () => {
   it("embeds the xml download only on request", async () => {
     completeOrgConfig();
-    donationsFindFirstResult = makeDonation({ receiptStatus: "issued", receiptIssuedAt: new Date() });
-    expect(await (await donationRoutes.request("/don1?download=1")).text()).toContain("/donations/don1/receipt.xml\"");
+    donationsFindFirstResult = makeDonation({
+      receiptStatus: "issued",
+      receiptIssuedAt: new Date(),
+    });
+    expect(await (await donationRoutes.request("/don1?download=1")).text()).toContain(
+      '/donations/don1/receipt.xml"',
+    );
     expect(await (await donationRoutes.request("/don1")).text()).not.toContain("<iframe");
   });
 });
 
 describe("mark-issued from issued / receipt-status", () => {
   it("does not re-stamp an already issued receipt", async () => {
-    donationsFindFirstResult = makeDonation({ receiptStatus: "issued", receiptIssuedAt: new Date("2026-03-05") });
+    donationsFindFirstResult = makeDonation({
+      receiptStatus: "issued",
+      receiptIssuedAt: new Date("2026-03-05"),
+    });
     await donationRoutes.request("/don1/mark-issued", { method: "POST" });
     expect(updateCalls.length).toBe(0);
   });
 
   it("revoke clears issue data and sets open", async () => {
-    donationsFindFirstResult = makeDonation({ receiptStatus: "issued", receiptIssuedAt: new Date() });
-    const res = await donationRoutes.request("/don1/receipt-status", { method: "POST", body: formBody({ action: "revoke" }) });
+    donationsFindFirstResult = makeDonation({
+      receiptStatus: "issued",
+      receiptIssuedAt: new Date(),
+    });
+    const res = await donationRoutes.request("/don1/receipt-status", {
+      method: "POST",
+      body: formBody({ action: "revoke" }),
+    });
     expect(res.status).toBe(302);
-    expect(updateCalls[0].set).toEqual({ receiptStatus: "open", receiptIssuedAt: null, issuedBy: null });
+    expect(updateCalls[0].set).toEqual({
+      receiptStatus: "open",
+      receiptIssuedAt: null,
+      issuedBy: null,
+    });
   });
 
   it("rejects an invalid transition", async () => {
     donationsFindFirstResult = makeDonation();
-    await donationRoutes.request("/don1/receipt-status", { method: "POST", body: formBody({ action: "revoke" }) });
+    await donationRoutes.request("/don1/receipt-status", {
+      method: "POST",
+      body: formBody({ action: "revoke" }),
+    });
     expect(updateCalls.length).toBe(0);
   });
 
   it("open -> not_required keeps issue data untouched", async () => {
     donationsFindFirstResult = makeDonation();
-    await donationRoutes.request("/don1/receipt-status", { method: "POST", body: formBody({ action: "markNotRequired" }) });
+    await donationRoutes.request("/don1/receipt-status", {
+      method: "POST",
+      body: formBody({ action: "markNotRequired" }),
+    });
     expect(updateCalls[0].set).toEqual({ receiptStatus: "not_required" });
   });
 
   it("uses the company name in the receipt filename and XML", async () => {
     completeOrgConfig();
-    donationsFindFirstResult = makeDonation({ donor: { person: { firstName: "Anna", lastName: "Bauer", companyName: "Müller GmbH", street: "A", houseNumber: "1", zip: "1", city: "X", member: null } } });
+    donationsFindFirstResult = makeDonation({
+      donor: {
+        person: {
+          firstName: "Anna",
+          lastName: "Bauer",
+          companyName: "Müller GmbH",
+          street: "A",
+          houseNumber: "1",
+          zip: "1",
+          city: "X",
+          member: null,
+        },
+      },
+    });
     const res = await donationRoutes.request("/don1/receipt.xml");
     expect(res.headers.get("content-disposition")).toContain("Mueller_GmbH");
     expect(await res.text()).toContain("Müller GmbH");
@@ -527,15 +691,21 @@ testDetailPageContract({
   editPath: "/don1/edit",
   editHref: "/donations/don1/edit",
   redirectLocation: "/donations/don1",
-  setPermissions: (perms) => { currentUser = { ...currentUser, permissions: new Set(perms) }; },
+  setPermissions: (perms) => {
+    currentUser = { ...currentUser, permissions: new Set(perms) };
+  },
   readPermissions: ["donations:read"],
   writePermissions: ["donations:read", "donations:record"],
-  ensureRecord: () => { donationsFindFirstResult = makeDonation({ id: "don1" }); },
+  ensureRecord: () => {
+    donationsFindFirstResult = makeDonation({ id: "don1" });
+  },
 });
 
 describe("returnTo (Zurück zum Aufrufer)", () => {
   const RT = "%2Fdonors%2Fd1";
-  beforeEach(() => { donationsFindFirstResult = makeDonation({ id: "don1" }); });
+  beforeEach(() => {
+    donationsFindFirstResult = makeDonation({ id: "don1" });
+  });
   it("detail: neutral back link, edit link carries returnTo; without it the list link stays", async () => {
     const html = await (await donationRoutes.request(`/don1?returnTo=${RT}`)).text();
     expect(html).toContain('href="/donors/d1"');
@@ -549,9 +719,15 @@ describe("returnTo (Zurück zum Aufrufer)", () => {
     const html = await (await donationRoutes.request(`/don1/edit?returnTo=${RT}`)).text();
     expect(html).toContain(`href="/donations/don1?returnTo=${RT}"`);
     const fields = { amount: "10,00", date: "2026-03-01", type: "", purpose: "" };
-    const res = await donationRoutes.request(`/don1/edit?returnTo=${RT}`, { method: "POST", body: formBody(fields) });
+    const res = await donationRoutes.request(`/don1/edit?returnTo=${RT}`, {
+      method: "POST",
+      body: formBody(fields),
+    });
     expect(res.headers.get("location")).toBe(`/donations/don1?returnTo=${RT}`);
-    const bad = await donationRoutes.request("/don1/edit?returnTo=//evil.example", { method: "POST", body: formBody(fields) });
+    const bad = await donationRoutes.request("/don1/edit?returnTo=//evil.example", {
+      method: "POST",
+      body: formBody(fields),
+    });
     expect(bad.headers.get("location")).toBe("/donations/don1");
   });
 });

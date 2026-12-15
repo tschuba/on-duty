@@ -1,4 +1,14 @@
-import { date, integer, pgEnum, pgTable, text, time, timestamp, uuid, boolean } from "drizzle-orm/pg-core";
+import {
+  date,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  time,
+  timestamp,
+  uuid,
+  boolean,
+} from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { inventoryItems } from "./inventory";
 import { persons } from "./persons";
@@ -34,7 +44,9 @@ export const lendingLoans = pgTable("lending_loans", {
   quantity: integer("quantity").notNull().default(1),
   // Mitglieder und Externe sind gleichermaßen Personen; Mitgliedschaft ergibt sich
   // aus persons -> members. Kontakt steht in persons.phone/email.
-  borrowerPersonId: uuid("borrower_person_id").notNull().references(() => persons.id),
+  borrowerPersonId: uuid("borrower_person_id")
+    .notNull()
+    .references(() => persons.id),
   plannedFrom: date("planned_from"),
   plannedTo: date("planned_to"),
   plannedFromTime: time("planned_from_time"),
@@ -43,13 +55,21 @@ export const lendingLoans = pgTable("lending_loans", {
   returnedAt: date("returned_at"),
 });
 
-export const loanRequestStatusEnum = pgEnum("loan_request_status", ["open", "approved", "rejected"]);
+export const loanRequestStatusEnum = pgEnum("loan_request_status", [
+  "open",
+  "approved",
+  "rejected",
+]);
 
 // Öffentliche Anfrage; reserviert nichts — erst die Genehmigung erzeugt einen lending_loans-Eintrag.
 export const loanRequests = pgTable("loan_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
-  lendingItemId: uuid("lending_item_id").notNull().references(() => lendingItems.id, { onDelete: "cascade" }),
-  personId: uuid("person_id").notNull().references(() => persons.id, { onDelete: "restrict" }),
+  lendingItemId: uuid("lending_item_id")
+    .notNull()
+    .references(() => lendingItems.id, { onDelete: "cascade" }),
+  personId: uuid("person_id")
+    .notNull()
+    .references(() => persons.id, { onDelete: "restrict" }),
   quantity: integer("quantity").notNull().default(1),
   plannedFrom: date("planned_from").notNull(),
   plannedTo: date("planned_to").notNull(),

@@ -9,7 +9,9 @@ export const GRID_MAX_PAGES = 50;
 // Shortened page list: first, last, current ±1, "…" for gaps. Up to WINDOW_ALL pages: all.
 export function pageWindow(page: number, total: number): (number | "…")[] {
   if (total <= WINDOW_ALL) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages = [...new Set([1, page - 1, page, page + 1, total])].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const pages = [...new Set([1, page - 1, page, page + 1, total])]
+    .filter((p) => p >= 1 && p <= total)
+    .sort((a, b) => a - b);
   return pages.flatMap((p, i) => (i > 0 && p - pages[i - 1] > 1 ? ["…" as const, p] : [p]));
 }
 
@@ -27,33 +29,61 @@ export function Pager(props: {
   pageSizeOptions?: readonly number[];
   pageSizeStorageKey?: string;
 }) {
-  const { countLabel, page, totalPages, pageUrl, pageSize, pageSizeOptions, pageSizeStorageKey } = props;
+  const { countLabel, page, totalPages, pageUrl, pageSize, pageSizeOptions, pageSizeStorageKey } =
+    props;
   const picker = (p: number, mobileOnly: boolean) => (
-          <Menu key={`pick${p}`} id={`pager-pick-${p}${mobileOnly ? "-m" : ""}`} class="w-max" panel top align="center" label={t("pager.selectPage")}
-            triggerClass={`btn btn-outline btn-primary border-2 join-item gap-1 rounded-none${mobileOnly ? " md:hidden" : ""}`}
-            trigger={<>
-              {p}
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z" clip-rule="evenodd" /></svg>
-            </>}>
-            <div class="p-1">
-              {totalPages <= GRID_MAX_PAGES ? (
-                <div class="grid gap-2" style={`grid-template-columns: repeat(${gridColumns(totalPages)}, 2.75rem)`}>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                    <a key={n} href={pageUrl(n)} class={`btn${n === page ? " btn-primary" : ""}`}>{n}</a>
-                  ))}
-                </div>
-              ) : (
-                <label class="flex items-center gap-2 whitespace-nowrap">
-                  <span>{t("pager.goToPage")}</span>
-                  <input
-                    type="number"
-                    class="input w-16 text-base"
-                    min={1}
-                    max={totalPages}
-                    value={page}
-                    inputmode="numeric"
-                    enterkeyhint="go"
-                    onkeydown={`
+    <Menu
+      key={`pick${p}`}
+      id={`pager-pick-${p}${mobileOnly ? "-m" : ""}`}
+      class="w-max"
+      panel
+      top
+      align="center"
+      label={t("pager.selectPage")}
+      triggerClass={`btn btn-outline btn-primary border-2 join-item gap-1 rounded-none${mobileOnly ? " md:hidden" : ""}`}
+      trigger={
+        <>
+          {p}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            class="size-4"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </>
+      }
+    >
+      <div class="p-1">
+        {totalPages <= GRID_MAX_PAGES ? (
+          <div
+            class="grid gap-2"
+            style={`grid-template-columns: repeat(${gridColumns(totalPages)}, 2.75rem)`}
+          >
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+              <a key={n} href={pageUrl(n)} class={`btn${n === page ? " btn-primary" : ""}`}>
+                {n}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <label class="flex items-center gap-2 whitespace-nowrap">
+            <span>{t("pager.goToPage")}</span>
+            <input
+              type="number"
+              class="input w-16 text-base"
+              min={1}
+              max={totalPages}
+              value={page}
+              inputmode="numeric"
+              enterkeyhint="go"
+              onkeydown={`
                       if (event.key !== 'Enter') return;
                       event.preventDefault();
                       const n = Math.min(${totalPages}, Math.max(1, parseInt(this.value, 10) || 0));
@@ -62,11 +92,11 @@ export function Pager(props: {
                       url.searchParams.set('page', String(n));
                       window.location = url.toString();
                     `}
-                  />
-                </label>
-              )}
-            </div>
-          </Menu>
+            />
+          </label>
+        )}
+      </div>
+    </Menu>
   );
   return (
     <div class="sticky bottom-0 z-10 focus-within:z-30 bg-base-100 border-t border-base-300 py-2 mt-auto flex flex-nowrap md:flex-wrap items-center justify-end gap-2 md:gap-4">
@@ -87,24 +117,47 @@ export function Pager(props: {
             `}
           >
             {pageSizeOptions.map((n) => (
-              <option key={n} value={n} selected={n === pageSize}>{n}</option>
+              <option key={n} value={n} selected={n === pageSize}>
+                {n}
+              </option>
             ))}
           </select>
         </div>
       )}
-      {totalPages > 1 && <div class="join">
-        {pageWindow(page, totalPages).map((p, i) => {
-          if (p === "…") return <span key={`gap${i}`} class="join-item btn btn-disabled px-2 min-w-0 hidden md:inline-flex" aria-disabled="true">…</span>;
-          if (p === page) {
-            if (totalPages > WINDOW_ALL) return picker(p, false);
-            return [
-              picker(p, true),
-              <span key={p} class="join-item btn btn-primary hidden md:inline-flex" aria-current="page">{p}</span>,
-            ];
-          }
-          return <a key={p} href={pageUrl(p)} class="join-item btn hidden md:inline-flex">{p}</a>;
-        })}
-      </div>}
+      {totalPages > 1 && (
+        <div class="join">
+          {pageWindow(page, totalPages).map((p, i) => {
+            if (p === "…")
+              return (
+                <span
+                  key={`gap${i}`}
+                  class="join-item btn btn-disabled px-2 min-w-0 hidden md:inline-flex"
+                  aria-disabled="true"
+                >
+                  …
+                </span>
+              );
+            if (p === page) {
+              if (totalPages > WINDOW_ALL) return picker(p, false);
+              return [
+                picker(p, true),
+                <span
+                  key={p}
+                  class="join-item btn btn-primary hidden md:inline-flex"
+                  aria-current="page"
+                >
+                  {p}
+                </span>,
+              ];
+            }
+            return (
+              <a key={p} href={pageUrl(p)} class="join-item btn hidden md:inline-flex">
+                {p}
+              </a>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

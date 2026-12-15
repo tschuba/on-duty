@@ -14,10 +14,20 @@ picker.classList.remove("hidden");
 picker.classList.add("flex");
 
 const map = L.map(mapEl).setView(GERMANY, 6);
-L.tileLayer("/tiles/{z}/{x}/{y}.png", { maxZoom: 19, attribution: picker.dataset.attribution ?? "", referrerPolicy: "no-referrer" } as L.TileLayerOptions).addTo(map);
+L.tileLayer("/tiles/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: picker.dataset.attribution ?? "",
+  referrerPolicy: "no-referrer",
+} as L.TileLayerOptions).addTo(map);
 
 // Marker neutral in Primärfarbe; shortcut: einfacher Kreis statt Pin, bis Marker-Symbol (Karte B) geteilt wird.
-const dot = () => L.divIcon({ className: "", iconSize: [20, 20], iconAnchor: [10, 10], html: '<div style="width:20px;height:20px;border-radius:50%;background:var(--color-primary);border:3px solid white;box-shadow:0 0 3px #0006"></div>' });
+const dot = () =>
+  L.divIcon({
+    className: "",
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+    html: '<div style="width:20px;height:20px;border-radius:50%;background:var(--color-primary);border:3px solid white;box-shadow:0 0 3px #0006"></div>',
+  });
 let marker: L.Marker | undefined;
 let circle: L.Circle | undefined;
 let pending: L.LatLng | undefined; // gewählter, noch nicht übernommener Punkt
@@ -31,7 +41,9 @@ function setMarker(ll: L.LatLng, accuracy?: number) {
     marker.on("dragend", () => choose(marker!.getLatLng()));
   }
   circle?.remove();
-  circle = accuracy ? L.circle(ll, { radius: accuracy, color: "var(--color-primary)", weight: 1 }).addTo(map) : undefined;
+  circle = accuracy
+    ? L.circle(ll, { radius: accuracy, color: "var(--color-primary)", weight: 1 }).addTo(map)
+    : undefined;
 }
 
 function choose(ll: L.LatLng, accuracy?: number) {
@@ -70,7 +82,10 @@ apply.addEventListener("click", () => {
 // Standortknopf als Karten-Steuerelement (Leaflet-Control, oben links unter dem Zoom).
 const Locate = L.Control.extend({
   onAdd() {
-    const b = L.DomUtil.create("button", "btn btn-square btn-sm bg-base-100 border-base-300 shadow") as HTMLButtonElement;
+    const b = L.DomUtil.create(
+      "button",
+      "btn btn-square btn-sm bg-base-100 border-base-300 shadow",
+    ) as HTMLButtonElement;
     b.type = "button";
     b.innerHTML = picker.querySelector("template")!.innerHTML;
     b.title = b.ariaLabel = picker.dataset.locateLabel ?? "";
@@ -83,20 +98,30 @@ new Locate({ position: "topleft" }).addTo(map);
 
 function locate() {
   status.textContent = "";
-  if (!navigator.geolocation) { status.textContent = picker.dataset.geoError ?? ""; return; }
+  if (!navigator.geolocation) {
+    status.textContent = picker.dataset.geoError ?? "";
+    return;
+  }
   navigator.geolocation.getCurrentPosition(
     (p) => {
       const ll = L.latLng(p.coords.latitude, p.coords.longitude);
       choose(ll, p.coords.accuracy);
       map.setView(ll, 17);
     },
-    () => { status.textContent = picker.dataset.geoError ?? ""; },
+    () => {
+      status.textContent = picker.dataset.geoError ?? "";
+    },
     { enableHighAccuracy: true, timeout: 15000 },
   );
 }
 
 // Verwerfen im Kopf setzt das Feld zurück, ohne change-Ereignis.
-input.form?.addEventListener("reset", () => setTimeout(() => { status.textContent = ""; showFromInput(); }));
+input.form?.addEventListener("reset", () =>
+  setTimeout(() => {
+    status.textContent = "";
+    showFromInput();
+  }),
+);
 showFromInput();
 if (!marker) map.setView(GERMANY, 6);
 // Die Karte liegt in einer Sektion, die per Feld-Schalter ein-/ausgeblendet wird.
@@ -104,14 +129,18 @@ if (!marker) map.setView(GERMANY, 6);
 // Nur zentrieren: kein Marker, nichts übernommen. Verworfen, sobald Marker gesetzt oder Karte vom Nutzer gezogen wurde.
 let dragged = false;
 let centered = false;
-map.on("dragstart", () => { dragged = true; });
+map.on("dragstart", () => {
+  dragged = true;
+});
 new ResizeObserver(() => {
   map.invalidateSize();
   if (centered || !mapEl.clientWidth) return;
   centered = true;
   if (marker || !navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(
-    (p) => { if (!marker && !dragged) map.setView([p.coords.latitude, p.coords.longitude], 17); },
+    (p) => {
+      if (!marker && !dragged) map.setView([p.coords.latitude, p.coords.longitude], 17);
+    },
     () => {},
     { timeout: 15000 },
   );

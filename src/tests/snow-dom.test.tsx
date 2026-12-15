@@ -4,7 +4,10 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 const added: Array<[EventTarget, string, any]> = [];
 for (const t of [document, window] as EventTarget[]) {
   const orig = t.addEventListener.bind(t);
-  t.addEventListener = ((n: string, l: any, o?: any) => { added.push([t, n, l]); orig(n, l, o); }) as any;
+  t.addEventListener = ((n: string, l: any, o?: any) => {
+    added.push([t, n, l]);
+    orig(n, l, o);
+  }) as any;
 }
 
 const SHELL = (toggle = true) => `
@@ -41,7 +44,8 @@ describe("Schneefall (Browser)", () => {
   it("gibt jeder Flocke Größe, Dauer und Position als CSS-Variablen", async () => {
     await mount();
     for (const f of flakes()) {
-      for (const v of ["--x", "--s", "--o", "--d", "--dl", "--sw", "--a"]) expect(f.style.getPropertyValue(v), v).not.toBe("");
+      for (const v of ["--x", "--s", "--o", "--d", "--dl", "--sw", "--a"])
+        expect(f.style.getPropertyValue(v), v).not.toBe("");
       expect(parseFloat(f.style.getPropertyValue("--s"))).toBeLessThanOrEqual(8);
       expect(parseFloat(f.style.getPropertyValue("--o"))).toBeLessThanOrEqual(0.95);
     }
@@ -54,7 +58,9 @@ describe("Schneefall (Browser)", () => {
     expect(d.endsWith("V0Z")).toBe(true);
     expect(document.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 900 32");
     // Endpunkt jedes Segments (C: letzte zwei Zahlen, A: letzte zwei Zahlen); der größte x-Wert muss hinter dem Rand liegen.
-    const ends = [...d.matchAll(/[CA]([^CAV]*)/g)].map((m) => m[1].trim().split(/[ ,]+/).map(Number)).map((n) => n[n.length - 2]);
+    const ends = [...d.matchAll(/[CA]([^CAV]*)/g)]
+      .map((m) => m[1].trim().split(/[ ,]+/).map(Number))
+      .map((n) => n[n.length - 2]);
     expect(Math.max(...ends)).toBeGreaterThanOrEqual(900);
   });
 
@@ -85,12 +91,16 @@ describe("Schneefall (Browser)", () => {
   it("setzt den Nutzer-Schalter nach dem Opt-out auf aus", async () => {
     localStorage.setItem("decoration", "off");
     await mount();
-    expect(document.querySelector<HTMLInputElement>("[data-decoration-toggle]")!.checked).toBe(false);
+    expect(document.querySelector<HTMLInputElement>("[data-decoration-toggle]")!.checked).toBe(
+      false,
+    );
   });
 
   it("lässt den Schalter ohne Opt-out an", async () => {
     await mount();
-    expect(document.querySelector<HTMLInputElement>("[data-decoration-toggle]")!.checked).toBe(true);
+    expect(document.querySelector<HTMLInputElement>("[data-decoration-toggle]")!.checked).toBe(
+      true,
+    );
   });
 
   it("läuft auch ohne Nutzer-Schalter (Login-Seite)", async () => {
@@ -105,26 +115,60 @@ describe("Nutzer-Schalter (Inline-Handler aus Layout)", () => {
     vi.resetModules();
     vi.doMock("../lib/decoration.js", () => ({ loadDecoration: async () => "snow" }));
     vi.doMock("../lib/settings.js", () => ({ getSettings: async () => ({ decoration: "auto" }) }));
-    vi.doMock("../db/index.js", () => ({ db: { select: vi.fn(() => ({ from: vi.fn(() => Object.assign(Promise.resolve([]), { where: vi.fn(() => Promise.resolve([])) })) })) } }));
+    vi.doMock("../db/index.js", () => ({
+      db: {
+        select: vi.fn(() => ({
+          from: vi.fn(() =>
+            Object.assign(Promise.resolve([]), { where: vi.fn(() => Promise.resolve([])) }),
+          ),
+        })),
+      },
+    }));
     vi.doMock("../lib/inventory.js", () => ({ countOverdueInspections: async () => 0 }));
     vi.doMock("../lib/events.js", () => ({ countPendingRsvps: async () => 0 }));
-    vi.doMock("../lib/lending.js", () => ({ countOverdueLoans: async () => 0, countOpenLoanRequests: async () => 0 }));
+    vi.doMock("../lib/lending.js", () => ({
+      countOverdueLoans: async () => 0,
+      countOpenLoanRequests: async () => 0,
+    }));
     const { Hono } = await import("hono");
     const { Layout } = await import("../components/layout.js");
     const app = new Hono();
-    app.get("/", (c) => c.html(<Layout user={{ id: "u", name: "T U", email: "t@e.org", permissions: new Set(), disabled: false } as any} path="/">x</Layout>));
+    app.get("/", (c) =>
+      c.html(
+        <Layout
+          user={
+            {
+              id: "u",
+              name: "T U",
+              email: "t@e.org",
+              permissions: new Set(),
+              disabled: false,
+            } as any
+          }
+          path="/"
+        >
+          x
+        </Layout>,
+      ),
+    );
     const html = await (await app.request("/")).text();
-    const handler = html.match(/data-decoration-toggle[^>]*onchange="([^"]*)"/)![1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    const handler = html
+      .match(/data-decoration-toggle[^>]*onchange="([^"]*)"/)![1]
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
 
     document.body.innerHTML = '<input type="checkbox" id="t" checked>';
     const box = document.getElementById("t") as HTMLInputElement;
     const fire = () => new Function(handler).call(box);
 
-    box.checked = false; fire();
+    box.checked = false;
+    fire();
     expect(localStorage.getItem("decoration")).toBe("off");
     expect(document.documentElement.dataset.decoration).toBe("off");
 
-    box.checked = true; fire();
+    box.checked = true;
+    fire();
     expect(localStorage.getItem("decoration")).toBeNull();
     expect(document.documentElement.dataset.decoration).toBe("");
   });

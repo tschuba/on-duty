@@ -37,6 +37,7 @@ const isLeapYear = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 
 /** Erster Stichtag (MM-TT) am oder nach `start` (JJJJ-MM-TT). „02-29“ meint den letzten Februartag. Auch im Browser genutzt (Vorschau). */
 export function yearEnd(start: string, cutoff: string): string {
   const y = Number(start.slice(0, 4));
-  const at = (yy: number) => (cutoff === "02-29" && !isLeapYear(yy) ? `${yy}-02-28` : `${yy}-${cutoff}`);
+  const at = (yy: number) =>
+    cutoff === "02-29" && !isLeapYear(yy) ? `${yy}-02-28` : `${yy}-${cutoff}`;
   return at(y) >= start ? at(y) : at(y + 1);
 }

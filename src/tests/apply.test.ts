@@ -41,8 +41,13 @@ const { applyRoutes } = await import("../routes/apply.js");
 
 function validMembership(overrides: Record<string, string> = {}) {
   return {
-    lastName: "Bauer", firstName: "Anna", birthDate: "1995-05-01",
-    street: "Musterweg", houseNumber: "5", zip: "12345", city: "Musterstadt",
+    lastName: "Bauer",
+    firstName: "Anna",
+    birthDate: "1995-05-01",
+    street: "Musterweg",
+    houseNumber: "5",
+    zip: "12345",
+    city: "Musterstadt",
     email: "anna@example.com",
     ...overrides,
   };
@@ -83,7 +88,10 @@ describe("POST /apply", () => {
   it("returns 422 when required fields are missing", async () => {
     const res = await applyRoutes.request("/", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody({}),
     });
     expect(res.status).toBe(422);
@@ -93,7 +101,10 @@ describe("POST /apply", () => {
   it("rejects when neither email nor phone is given", async () => {
     const res = await applyRoutes.request("/", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody({ ...validMembership({ email: "" }) }),
     });
     expect(res.status).toBe(422);
@@ -102,12 +113,17 @@ describe("POST /apply", () => {
   it("creates a persons row and a membership application, then redirects to success", async () => {
     const res = await applyRoutes.request("/", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validMembership()),
     });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/apply/success");
-    expect(insertCalls.some((c) => c.table === persons && c.values.lastName === "Bauer")).toBe(true);
+    expect(insertCalls.some((c) => c.table === persons && c.values.lastName === "Bauer")).toBe(
+      true,
+    );
     const appInsert = insertCalls.find((c) => c.table === applications);
     expect(appInsert?.values.type).toBe("membership");
   });
@@ -115,7 +131,10 @@ describe("POST /apply", () => {
   it("silently drops the submission when the honeypot field is filled", async () => {
     const res = await applyRoutes.request("/", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody({ ...validMembership(), website: "http://spam.example" }),
     });
     expect(res.status).toBe(302);
@@ -127,18 +146,26 @@ describe("POST /apply", () => {
     orgConfigFixture = { notificationEmail: "vorstand@example.com" };
     const res = await applyRoutes.request("/", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validMembership()),
     });
     expect(res.status).toBe(302);
-    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ key: "application-submitted", to: "vorstand@example.com" }));
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "application-submitted", to: "vorstand@example.com" }),
+    );
   });
 
   it("blocks submission and skips inserts when the form is inactive", async () => {
     formActiveFixture.membership = false;
     const res = await applyRoutes.request("/", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validMembership()),
     });
     expect(res.status).toBe(200);
@@ -180,8 +207,18 @@ describe("POST /apply/youth", () => {
   it("requires at least one guardian", async () => {
     const res = await applyRoutes.request("/youth", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
-      body: formBody(validYouth({ "guardian_firstName[]": [""], "guardian_lastName[]": [""], "guardian_email[]": [""], "guardian_phone[]": [""] })),
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
+      body: formBody(
+        validYouth({
+          "guardian_firstName[]": [""],
+          "guardian_lastName[]": [""],
+          "guardian_email[]": [""],
+          "guardian_phone[]": [""],
+        }),
+      ),
     });
     expect(res.status).toBe(422);
   });
@@ -189,7 +226,10 @@ describe("POST /apply/youth", () => {
   it("requires the consent checkbox", async () => {
     const res = await applyRoutes.request("/youth", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validYouth({ consent: "" })),
     });
     expect(res.status).toBe(422);
@@ -198,7 +238,10 @@ describe("POST /apply/youth", () => {
   it("requires a guardian contact (email or phone)", async () => {
     const res = await applyRoutes.request("/youth", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
       body: formBody(validYouth({ "guardian_email[]": [""], "guardian_phone[]": [""] })),
     });
     expect(res.status).toBe(422);
@@ -207,13 +250,18 @@ describe("POST /apply/youth", () => {
   it("creates the applicant, application, and one persons+guardian row per guardian, all consented", async () => {
     const res = await applyRoutes.request("/youth", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": freshIp() },
-      body: formBody(validYouth({
-        "guardian_firstName[]": ["Erika", "Max"],
-        "guardian_lastName[]": ["Musterfrau", "Mustermann"],
-        "guardian_email[]": ["erika@example.com", ""],
-        "guardian_phone[]": ["", "0123456"],
-      })),
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": freshIp(),
+      },
+      body: formBody(
+        validYouth({
+          "guardian_firstName[]": ["Erika", "Max"],
+          "guardian_lastName[]": ["Musterfrau", "Mustermann"],
+          "guardian_email[]": ["erika@example.com", ""],
+          "guardian_phone[]": ["", "0123456"],
+        }),
+      ),
     });
     expect(res.status).toBe(302);
     const personInserts = insertCalls.filter((c) => c.table === persons);

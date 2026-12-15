@@ -43,15 +43,30 @@ const ROUTES: [method: string, path: string, allowedBy: string[]][] = [
   ["POST", "/donation/x", ["cash:manage"]],
 ];
 
-const ALL = ["cash:report", "cash:read", "cash:manage", "cash:cancel", "cash:lending", "cash:reopen"];
+const ALL = [
+  "cash:report",
+  "cash:read",
+  "cash:manage",
+  "cash:cancel",
+  "cash:lending",
+  "cash:reopen",
+];
 const status = async (method: string, path: string, p: string[]) => {
   perms = new Set(p);
-  return (await cashRoutes.request(path, { method, ...(method === "POST" ? { headers: { "content-type": "application/x-www-form-urlencoded" }, body: "" } : {}) })).status;
+  return (
+    await cashRoutes.request(path, {
+      method,
+      ...(method === "POST"
+        ? { headers: { "content-type": "application/x-www-form-urlencoded" }, body: "" }
+        : {}),
+    })
+  ).status;
 };
 
 describe("cash route guards", () => {
   it("rejects users without any cash permission everywhere", async () => {
-    for (const [m, path] of ROUTES) expect(await status(m, path, ["members:read", "lending:manage"]), `${m} ${path}`).toBe(403);
+    for (const [m, path] of ROUTES)
+      expect(await status(m, path, ["members:read", "lending:manage"]), `${m} ${path}`).toBe(403);
   });
 
   it("lets each route through exactly for its permissions", async () => {
@@ -64,7 +79,8 @@ describe("cash route guards", () => {
   });
 
   it("keeps lending-only users out of the cash book", async () => {
-    for (const [m, path] of ROUTES) expect(await status(m, path, ["cash:lending"]), `${m} ${path}`).toBe(403);
+    for (const [m, path] of ROUTES)
+      expect(await status(m, path, ["cash:lending"]), `${m} ${path}`).toBe(403);
   });
 
   it("does not let manage reopen a year (four-eyes)", async () => {

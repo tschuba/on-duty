@@ -3,7 +3,11 @@ import { de } from "./de.js";
 type DeKey = keyof typeof de;
 
 /** Schlüssel mit dynamischem Suffix (`prefix.suffix`); der Cast auf `DeKey` steht nur hier statt an jeder Aufrufstelle. */
-export function tDynamic(prefix: string, suffix: string, params?: Record<string, string | number>): string {
+export function tDynamic(
+  prefix: string,
+  suffix: string,
+  params?: Record<string, string | number>,
+): string {
   return t(`${prefix}.${suffix}` as DeKey, params);
 }
 

@@ -8,7 +8,8 @@ const { ChipInput } = await import("../components/chip-input.js");
 
 describe("csvCell", () => {
   it("neutralises formula starts in text", () => {
-    for (const v of ["=1+1", "+49 170", "-x", "@SUM(A1)", "\tx"]) expect(csvCell(v).replace(/^"/, "")).toMatch(/^'/);
+    for (const v of ["=1+1", "+49 170", "-x", "@SUM(A1)", "\tx"])
+      expect(csvCell(v).replace(/^"/, "")).toMatch(/^'/);
   });
   it("keeps amounts, including negative ones", () => {
     expect(csvCell("-5,00")).toBe("-5,00");
@@ -26,7 +27,8 @@ describe("csvCell", () => {
 describe("cash permissions", () => {
   const has = (level: Parameters<typeof hasCash>[1], ...p: string[]) => hasCash(new Set(p), level);
   it("manage implies report, read, cancel and lending", () => {
-    for (const l of ["report", "read", "manage", "cancel", "lending"] as const) expect(has(l, "cash:manage")).toBe(true);
+    for (const l of ["report", "read", "manage", "cancel", "lending"] as const)
+      expect(has(l, "cash:manage")).toBe(true);
   });
   it("manage does not imply reopen (four-eyes)", () => {
     expect(has("reopen", "cash:manage")).toBe(false);
@@ -38,11 +40,13 @@ describe("cash permissions", () => {
   });
   it("report alone sees only the report", () => {
     expect(has("report", "cash:report")).toBe(true);
-    for (const l of ["read", "manage", "cancel", "lending"] as const) expect(has(l, "cash:report")).toBe(false);
+    for (const l of ["read", "manage", "cancel", "lending"] as const)
+      expect(has(l, "cash:report")).toBe(false);
   });
   it("lending alone grants no cash access", () => {
     expect(has("lending", "cash:lending")).toBe(true);
-    for (const l of ["report", "read", "manage"] as const) expect(has(l, "cash:lending")).toBe(false);
+    for (const l of ["report", "read", "manage"] as const)
+      expect(has(l, "cash:lending")).toBe(false);
   });
   it("exposes the permission lists for the route guards", () => {
     expect(cashPerms("report")).toEqual(["cash:report", "cash:read", "cash:manage"]);
@@ -71,7 +75,15 @@ describe("fiscal year dates", () => {
 
 describe("ChipInput new-tag chips", () => {
   it("shows the name of a pending new tag, keeps the full value", () => {
-    const html = String(<ChipInput name="tags_0" label="Kategorien" values={["new:income:Flohmarkt: Süd", "abc"]} presets={[{ key: "abc", label: "Fest", badge: "badge-ghost" }]} createDirectionFrom="#dir" />);
+    const html = String(
+      <ChipInput
+        name="tags_0"
+        label="Kategorien"
+        values={["new:income:Flohmarkt: Süd", "abc"]}
+        presets={[{ key: "abc", label: "Fest", badge: "badge-ghost" }]}
+        createDirectionFrom="#dir"
+      />,
+    );
     expect(html).toContain('value="new:income:Flohmarkt: Süd"');
     expect(html).toContain('data-label="Flohmarkt: Süd"');
     expect(html).toContain("border-dashed");

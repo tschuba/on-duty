@@ -8,7 +8,8 @@ describe("slidingWindow", () => {
   });
   it("lets hits expire", () => {
     const w = slidingWindow("t2", 1);
-    w.limited("k", 0); expect(w.limited("k", 10)).toBe(true);
+    w.limited("k", 0);
+    expect(w.limited("k", 10)).toBe(true);
     expect(w.limited("k", 61_000)).toBe(false);
   });
   it("counts keys independently", () => {
@@ -40,7 +41,10 @@ describe("slidingWindow", () => {
   it("keeps a frequently used key over idle ones", () => {
     const w = slidingWindow("t7", 1000, 60_000, 10);
     w.limited("busy", 1000);
-    for (let i = 0; i < 30; i++) { w.limited("busy", 1000); w.limited(`x${i}`, 1000); }
+    for (let i = 0; i < 30; i++) {
+      w.limited("busy", 1000);
+      w.limited(`x${i}`, 1000);
+    }
     expect(w.recent("busy", 60_000, 1000)).toBeGreaterThan(1);
   });
 });

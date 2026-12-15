@@ -21,7 +21,7 @@ export async function verifyCap(token: unknown): Promise<CapResult> {
       if (res.status >= 500) throw new Error(`siteverify HTTP ${res.status}`);
       return "invalid";
     }
-    return (await res.json() as { success?: boolean }).success ? "ok" : "invalid";
+    return ((await res.json()) as { success?: boolean }).success ? "ok" : "invalid";
   } catch (err) {
     logger.error({ err }, "Cap siteverify failed");
     return "unavailable";

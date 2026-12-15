@@ -7,7 +7,13 @@ process.env.OIDC_APP_URL = "http://localhost:3000";
 process.env.BETTER_AUTH_SECRET = "test-secret";
 const { SUMMARY_SCRIPT } = await import("../routes/cash.js");
 
-const L = { income: "Einnahme", expense: "Ausgabe", paid: "Bezahlt", open: "Offen", catSign: "{name} ist eine {kind}, die Position eine {other}." };
+const L = {
+  income: "Einnahme",
+  expense: "Ausgabe",
+  paid: "Bezahlt",
+  open: "Offen",
+  catSign: "{name} ist eine {kind}, die Position eine {other}.",
+};
 const presets = JSON.stringify([
   { key: "in", label: "Spende", direction: "income" },
   { key: "out", label: "Material", direction: "expense" },
@@ -34,12 +40,20 @@ function mount(rows: string) {
 }
 const q = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const refresh = () => (window as any).cashSummary();
-const type = (n: number, v: string) => { document.querySelectorAll<HTMLInputElement>("[data-amount]")[n].value = v; refresh(); };
+const type = (n: number, v: string) => {
+  document.querySelectorAll<HTMLInputElement>("[data-amount]")[n].value = v;
+  refresh();
+};
 const txt = (s: string) => q(s).textContent!.replace(/\s/g, " ");
-const amounts = () => [...document.querySelectorAll("[data-sum-amount]")].map((a) => Object.assign(a, { norm: a.textContent!.replace(/\s/g, " ") }));
+const amounts = () =>
+  [...document.querySelectorAll("[data-sum-amount]")].map((a) =>
+    Object.assign(a, { norm: a.textContent!.replace(/\s/g, " ") }),
+  );
 const hidden = (s: string) => q(s).classList.contains("hidden");
 
-beforeEach(() => { document.body.innerHTML = ""; });
+beforeEach(() => {
+  document.body.innerHTML = "";
+});
 
 describe("Buchungsmaske: Summe mit Vorzeichen", () => {
   it("rechnet Positionen mit Vorzeichen und färbt Gesamt, Seitenleiste und mobile Leiste", () => {
@@ -106,12 +120,16 @@ describe("Buchungsmaske: Kategorie mit fester Art je Position", () => {
     expect(b.classList.contains("badge-warning")).toBe(true);
     expect(b.querySelector("[data-warn]")).not.toBeNull();
     expect(hidden("[data-cat-warning]")).toBe(false);
-    expect(txt("[data-cat-warning]")).toContain("Material ist eine Ausgabe, die Position eine Einnahme");
+    expect(txt("[data-cat-warning]")).toContain(
+      "Material ist eine Ausgabe, die Position eine Einnahme",
+    );
   });
 
   it("nimmt die Warnung zurück, sobald das Vorzeichen passt, und lässt freie Kategorien in Ruhe", () => {
     mount(row(0, "-5", ["in", "free"]));
-    expect(txt("[data-cat-warning]")).toContain("Spende ist eine Einnahme, die Position eine Ausgabe");
+    expect(txt("[data-cat-warning]")).toContain(
+      "Spende ist eine Einnahme, die Position eine Ausgabe",
+    );
     expect(document.querySelectorAll("[data-warn]").length).toBe(1);
     type(0, "5");
     expect(hidden("[data-cat-warning]")).toBe(true);

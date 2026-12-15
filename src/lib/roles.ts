@@ -53,7 +53,10 @@ export const PERMISSIONS = [
 
 // Display order of permission resources, grouped into areas (UI headings). Every resource must appear exactly once.
 export const PERMISSION_AREAS = [
-  { key: "members", resources: ["members", "member-roles", "member-role-types", "anniversary-years"] },
+  {
+    key: "members",
+    resources: ["members", "member-roles", "member-role-types", "anniversary-years"],
+  },
   { key: "finance", resources: ["donations", "cash", "org"] },
   { key: "stock", resources: ["inventory", "lending"] },
   { key: "organization", resources: ["applications", "events", "training", "mail"] },
@@ -78,7 +81,8 @@ export function groupPermissionsForBadges(permissions: Permission[]): Permission
 
   const resourceOf = (p: Permission) => p.split(":")[0];
   const totalByResource = new Map<string, number>();
-  for (const p of PERMISSIONS) totalByResource.set(resourceOf(p), (totalByResource.get(resourceOf(p)) ?? 0) + 1);
+  for (const p of PERMISSIONS)
+    totalByResource.set(resourceOf(p), (totalByResource.get(resourceOf(p)) ?? 0) + 1);
 
   const byResource = new Map<string, Permission[]>();
   for (const p of PERMISSIONS) {

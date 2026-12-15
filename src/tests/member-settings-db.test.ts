@@ -14,8 +14,14 @@ describe.skipIf(!url)("personsAtAddress (real DB)", () => {
   let ms: typeof import("../lib/member-settings.js");
 
   async function member(email: string | null, o: { exitDate?: string; deathDate?: string } = {}) {
-    const [p] = await db.insert(s.persons).values({ lastName: "L", firstName: "F", email }).returning();
-    const [m] = await db.insert(s.members).values({ personId: p.id, entryDate: "2000-01-01", ...o }).returning();
+    const [p] = await db
+      .insert(s.persons)
+      .values({ lastName: "L", firstName: "F", email })
+      .returning();
+    const [m] = await db
+      .insert(s.members)
+      .values({ personId: p.id, entryDate: "2000-01-01", ...o })
+      .returning();
     return { personId: p.id, memberId: m.id };
   }
 
@@ -25,7 +31,9 @@ describe.skipIf(!url)("personsAtAddress (real DB)", () => {
     ms = await import("../lib/member-settings.js");
     await migrate(db, { migrationsFolder: "./drizzle" });
   });
-  afterAll(async () => { await pool.end(); });
+  afterAll(async () => {
+    await pool.end();
+  });
 
   it("matches case/space-insensitively and skips exited, deceased and other addresses", async () => {
     const a = await member("Fam@x.de");
@@ -33,7 +41,9 @@ describe.skipIf(!url)("personsAtAddress (real DB)", () => {
     await member("fam@x.de", { exitDate: "2020-01-01" });
     await member("fam@x.de", { deathDate: "2021-01-01" });
     await member("other@x.de");
-    expect((await ms.personsAtAddress("FAM@x.de")).map((p) => p.personId).sort()).toEqual([a.personId, b.personId].sort());
+    expect((await ms.personsAtAddress("FAM@x.de")).map((p) => p.personId).sort()).toEqual(
+      [a.personId, b.personId].sort(),
+    );
     expect((await ms.personsForMember(a.memberId)).length).toBe(2);
     expect(await ms.personsAtAddress("  ")).toEqual([]);
   });
@@ -43,7 +53,12 @@ describe.skipIf(!url)("personsAtAddress (real DB)", () => {
     const b = await member("g@x.de");
     const c = await member("h@x.de");
     await ms.saveSettings(a.memberId, [a.personId, c.personId]);
-    expect((await ms.loadSettings(a.memberId)).map((p) => [p.personId, p.events]).sort()).toEqual([[a.personId, true], [b.personId, false]].sort());
+    expect((await ms.loadSettings(a.memberId)).map((p) => [p.personId, p.events]).sort()).toEqual(
+      [
+        [a.personId, true],
+        [b.personId, false],
+      ].sort(),
+    );
     expect((await ms.loadSettings(c.memberId))[0].events).toBe(true);
   });
 });

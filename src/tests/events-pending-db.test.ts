@@ -12,18 +12,39 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
   let db: typeof import("../db/index.js").db, pool: typeof import("../db/index.js").pool;
   let ev: typeof import("../lib/events.js");
   let s: typeof import("../db/schema/index.js");
-  const day = 86400_000, at = (d: number) => new Date(Date.now() + d * day);
+  const day = 86400_000,
+    at = (d: number) => new Date(Date.now() + d * day);
   let n = 0;
 
   async function user(exitDate: string | null = null) {
     const id = `u${++n}`;
-    await db.insert(s.users).values({ id, name: id, email: `${id}@x.de`, createdAt: new Date(), updatedAt: new Date() });
-    const [p] = await db.insert(s.persons).values({ lastName: "L", firstName: id, userId: id }).returning();
-    const [m] = await db.insert(s.members).values({ personId: p.id, entryDate: "2000-01-01", exitDate }).returning();
+    await db
+      .insert(s.users)
+      .values({ id, name: id, email: `${id}@x.de`, createdAt: new Date(), updatedAt: new Date() });
+    const [p] = await db
+      .insert(s.persons)
+      .values({ lastName: "L", firstName: id, userId: id })
+      .returning();
+    const [m] = await db
+      .insert(s.members)
+      .values({ personId: p.id, entryDate: "2000-01-01", exitDate })
+      .returning();
     return { id, memberId: m.id };
   }
   const event = async (o: Partial<typeof s.events.$inferInsert> = {}) =>
-    (await db.insert(s.events).values({ title: "E", startsAt: at(5), endsAt: at(6), rsvpEnabled: true, visibility: "loggedIn", ...o }).returning())[0];
+    (
+      await db
+        .insert(s.events)
+        .values({
+          title: "E",
+          startsAt: at(5),
+          endsAt: at(6),
+          rsvpEnabled: true,
+          visibility: "loggedIn",
+          ...o,
+        })
+        .returning()
+    )[0];
 
   beforeAll(async () => {
     ({ db, pool } = await import("../db/index.js"));
@@ -31,7 +52,9 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
     s = await import("../db/schema/index.js");
     await migrate(db, { migrationsFolder: "./drizzle" });
   });
-  afterAll(async () => { await pool.end(); });
+  afterAll(async () => {
+    await pool.end();
+  });
 
   // Gegenprobe in JS mit den Definitionen der Liste (rsvpLock, invitedMembers).
   async function expected(_userId: string, memberId: string) {
@@ -40,7 +63,10 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
     for (const e of rows) {
       if (!e.rsvpEnabled || ev.rsvpLock(e, false) || e.startsAt < new Date()) continue;
       if (!(await ev.invitedMembers(e)).includes(memberId)) continue;
-      const [r] = await db.select().from(s.eventRsvps).where(and(eq(s.eventRsvps.eventId, e.id), eq(s.eventRsvps.memberId, memberId)));
+      const [r] = await db
+        .select()
+        .from(s.eventRsvps)
+        .where(and(eq(s.eventRsvps.eventId, e.id), eq(s.eventRsvps.memberId, memberId)));
       if (!r) c++;
     }
     return c;
@@ -55,7 +81,9 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
     await db.insert(s.eventInvitees).values({ eventId: invited.id, memberId: me.memberId });
     // nicht zählen:
     const answered = await event();
-    await db.insert(s.eventRsvps).values({ eventId: answered.id, memberId: me.memberId, status: "no" });
+    await db
+      .insert(s.eventRsvps)
+      .values({ eventId: answered.id, memberId: me.memberId, status: "no" });
     await event({ cancelledAt: new Date() });
     await event({ rsvpDeadline: at(-1) });
     await event({ startsAt: at(-2), endsAt: at(-1) });
@@ -71,7 +99,15 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
 
   it("is 0 for exited members and users without member", async () => {
     const gone = await user("2020-01-01");
-    await db.insert(s.users).values({ id: "nomember", name: "n", email: "n@x.de", createdAt: new Date(), updatedAt: new Date() });
+    await db
+      .insert(s.users)
+      .values({
+        id: "nomember",
+        name: "n",
+        email: "n@x.de",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
     expect(await ev.countPendingRsvps(gone.id)).toBe(0);
     expect(await ev.countPendingRsvps("nomember")).toBe(0);
   });

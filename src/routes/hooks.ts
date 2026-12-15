@@ -23,7 +23,8 @@ hookRoutes.post("/zitadel", async (c) => {
   const key = webhookKey();
   if (!key) return c.notFound();
   const raw = await c.req.text();
-  if (!verifySignature(raw, c.req.header("zitadel-signature"), key)) return c.json({ error: "invalid signature" }, HTTP_STATUS.UNAUTHORIZED);
+  if (!verifySignature(raw, c.req.header("zitadel-signature"), key))
+    return c.json({ error: "invalid signature" }, HTTP_STATUS.UNAUTHORIZED);
   try {
     return c.json({ result: await handleZitadelEvent(JSON.parse(raw) as ZitadelEvent) });
   } catch (err) {

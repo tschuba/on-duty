@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { formatDay, resolveLocale, parseLocal, toLocalInput, allDayBounds, dayAfter, todayInAppZone } from "../lib/datetime.js";
+import {
+  formatDay,
+  resolveLocale,
+  parseLocal,
+  toLocalInput,
+  allDayBounds,
+  dayAfter,
+  todayInAppZone,
+} from "../lib/datetime.js";
 
 const TZ = "Europe/Berlin";
 describe("datetime", () => {
