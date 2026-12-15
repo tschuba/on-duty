@@ -496,6 +496,61 @@ describe("SortIcon", () => {
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 
+describe("GET / missing birth date band", () => {
+  const noBirth = (id: string, over: Record<string, unknown> = {}) => memberWithAssignments({ id, lastName: `Luecke${id}`, birthDate: null, ...over }, []);
+  const band = t("members.birthDate.band.show");
+
+  it("shows the count with a link to the age=unknown filter", async () => {
+    findManyResult = [memberWithAssignments(), noBirth("a"), noBirth("b")];
+    const html = await (await memberRoutes.request("/")).text();
+    expect(html).toContain(t("members.birthDate.band.many", { count: 2 }));
+    expect(html).toContain('href="/members?age=unknown"');
+  });
+
+  it("uses the singular for one member", async () => {
+    findManyResult = [memberWithAssignments(), noBirth("a")];
+    expect(await (await memberRoutes.request("/")).text()).toContain(t("members.birthDate.band.one", { count: 1 }));
+  });
+
+  it("is absent when nobody lacks a birth date", async () => {
+    findManyResult = [memberWithAssignments()];
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+
+  it("does not count former members", async () => {
+    findManyResult = [memberWithAssignments(), noBirth("a", { exitDate: "2020-01-01" })];
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+
+  it("counts regardless of search and status filter, so it does not vanish while filtering", async () => {
+    findManyResult = [memberWithAssignments({ id: "m1", lastName: "Bauer" }), noBirth("a")];
+    const html = await (await memberRoutes.request("/?search=bauer&status=passive")).text();
+    expect(html).toContain(t("members.birthDate.band.one", { count: 1 }));
+  });
+
+  it("is hidden without members:write (nothing to add for a read-only user)", async () => {
+    findManyResult = [noBirth("a")];
+    currentUser = { ...currentUser, permissions: new Set(["members:read"]) };
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+
+  it("is hidden while the age=unknown filter is already active", async () => {
+    findManyResult = [noBirth("a")];
+    expect(await (await memberRoutes.request("/?age=unknown")).text()).not.toContain(band);
+  });
+
+  it("is not part of the HTMX table fragment", async () => {
+    findManyResult = [noBirth("a")];
+    expect(await (await memberRoutes.request("/", { headers: { "HX-Request": "true" } })).text()).not.toContain(band);
+  });
+
+  it("ignores members outside the read scope", async () => {
+    findManyResult = [noBirth("a")];
+    currentUser = { ...currentUser, memberScope: { read: new Set(["passive"]), write: "all", delete: "all" } } as typeof currentUser;
+    expect(await (await memberRoutes.request("/")).text()).not.toContain(band);
+  });
+});
+
 describe("GET /", () => {
   it("renders the full page with stats and table for a normal request", async () => {
     findManyResult = [memberWithAssignments()];

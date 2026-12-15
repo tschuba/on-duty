@@ -24,7 +24,7 @@ Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `inf
 | Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `row-missing` = `accent` 10 %, im Dark-Theme 26 %, weil sie sonst untergeht; Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
 | Rot (`error`) | Fehler, Überfälliges, Destruktives | siehe oben |
 
-Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.
+Fehlt eine Info, die die Liste bei kleinem Fenster nicht als Spalte zeigt, steht zusätzlich ein Hinweisband über der Liste (`MissingBirthDateBand`: `rounded-box border border-accent/60 bg-accent/10`, Icon, Zähler, Link auf den Filter), nur für Nutzer, die es nachtragen können. Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.
 
 ## Typografie
 

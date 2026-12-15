@@ -410,6 +410,20 @@ const sortRows = (rows: AssignmentRowData[]) => [...rows].sort((a, b) => (a.to ?
 
 const ADD_CLICK = "if(event.detail.successful){var d=document.getElementById('assignment-modal');d.showModal();if(matchMedia('(pointer:coarse)').matches&&document.activeElement)document.activeElement.blur();setTimeout(function(){var f=d.querySelector('.role-picker-search');if(f&&!matchMedia('(pointer:coarse)').matches)f.focus()},50)}";
 
+// Hinweisband über der Liste: die Spalte "Geburtsdatum" gibt es erst ab xl, die Lücke muss aber bei jeder Breite auffindbar sein.
+export function MissingBirthDateBand({ count }: { count: number }) {
+  return (
+    <div class="mb-3 flex items-center gap-2 rounded-box border border-accent/60 bg-accent/10 px-3 py-2 text-sm" role="status">
+      <Icon name="icon-[tabler--alert-triangle]" class="h-4 w-4 shrink-0 text-accent" />
+      <span class="min-w-0">
+        <b class="font-semibold">{t(count === 1 ? "members.birthDate.band.one" : "members.birthDate.band.many", { count })}</b>
+        <span class="max-md:hidden"> {t("members.birthDate.band.hint")}</span>
+      </span>
+      <a href="/members?age=unknown" class="link link-primary ml-auto whitespace-nowrap">{t("members.birthDate.band.show")}</a>
+    </div>
+  );
+}
+
 export function BirthDateMissingBadge() {
   // Türkis (accent) = fehlende Pflicht-Info in einer Liste; Gelb (warning) bleibt offenen Aufgaben (z. B. Antrag offen) vorbehalten.
   return (
@@ -1191,6 +1205,12 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
   const isEditor = user.permissions.has("members:write");
   const isHtmx = c.req.header("HX-Request") === "true";
 
+  // Hinweisband: Mitglieder ohne Geburtsdatum, unabhängig von Suche/Filter (nur wer es nachtragen kann; Ausgeschiedene zählen nicht).
+  const missingBirthDate = !isHtmx && isEditor && canMembers
+    ? (search ? (await fetchMembersWithStatus()).filter((m) => inScope(user.memberScope?.read, m.status)) : all)
+        .filter((m) => !m.birthDate && !isFormer(m.status)).length
+    : 0;
+
   const tableEl = (
     <MembersTable
       items={pageItems}
@@ -1234,6 +1254,8 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
         hidden={[["sort", sort], ["sort_dir", dir], ["pageSize", String(pageSize)], ...shownStatus.map((v) => ["status", v] as [string, string]), ...roleFilter.map((v) => ["role", v] as [string, string]), ...ageFilter.map((v) => ["age", v] as [string, string])]} />
       <MembersFilter scope={user.memberScope?.read} canReview={canReview} roles={allRoles} activeRoleIds={activeRoleIds} statusFilter={shownStatus} roleFilter={roleFilter} ageFilter={ageFilter}
         hidden={[["sort", sort], ["sort_dir", dir], ["pageSize", String(pageSize)], ...(search ? [["search", search] as [string, string]] : [])]} />
+
+      {missingBirthDate > 0 && !ageFilter.includes("unknown") && <MissingBirthDateBand count={missingBirthDate} />}
 
       {tableEl}
 
