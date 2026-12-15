@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as Sentry from "@sentry/node";
 import type { ErrorEvent } from "@sentry/node";
-import { logger } from "./logger.js";
 
 let enabled = false;
 
