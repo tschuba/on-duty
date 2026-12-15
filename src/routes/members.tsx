@@ -7,7 +7,7 @@ import type { Context } from "hono";
 import { AddressFields, AddressView } from "../components/address.js";
 import { EmailField, Field, PhoneField, ViewField, ViewGrid } from "../components/field.js";
 import { Hono } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { setCookie } from "hono/cookie";
 import { eq, and, asc, isNull, getTableColumns } from "drizzle-orm";
 import * as XLSX from "xlsx";
 import { db } from "../db/index.js";
@@ -282,7 +282,7 @@ export function StatsCards({ all, openRequests = null, current }: { all: MemberW
 }
 
 export function MembersTable({
-  items, requests = [], sort, dir, page, pageSize, totalPages, totalCount, search, statusFilter, roleFilter, ageFilter, isEditor,
+  items, requests = [], sort, dir, page, pageSize, totalPages, totalCount, search, statusFilter, roleFilter, ageFilter,
 }: {
   items: MemberWithStatus[];
   // Offene Anträge (wie offene Verleih-Anfragen): stehen auf Seite 1 über den Mitgliedern.
@@ -509,7 +509,6 @@ type AssignmentFormValues = { roleId?: string; from?: string | null; to?: string
 export function AssignmentModalForm({ roles, action, values = {}, error, title, collect }: { roles: Role[]; action: string; values?: AssignmentFormValues; error?: string; title: string; collect?: boolean }) {
   const selectedId = values.roleId;
   const selected = roles.find((r) => r.id === selectedId);
-  const selectedTitle = selected?.title ?? "";
   const types = roleTypeTabs(roles);
   const activeType = selected?.typeId ?? types[0]?.id;
   return (
@@ -1255,7 +1254,6 @@ memberRoutes.get("/", requireAuth(["members:read", "applications:read", "trainin
 memberRoutes.get("/new", requireAuth("members:write"), async (c) => {
   const user = c.get("user");
   const canWriteBank = user.permissions.has("members:bank-data:write");
-  const roles = await fetchRoles();
   const personId = c.req.query("personId");
   const linkMemberId = c.req.query("linkMemberId");
   const applicationId = c.req.query("applicationId");
@@ -1596,7 +1594,6 @@ memberRoutes.post("/new", requireAuth("members:write"), async (c) => {
   }
 
   if (Object.keys(errors).length > 0) {
-    const roles = await fetchRoles();
     const m: Partial<Member> = {
       lastName, firstName,
       ...personContactEcho(body),
@@ -1936,7 +1933,6 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
   if (firstEntryDate && entryDate && firstEntryDate > entryDate) errors.firstEntryDate = t("members.form.firstEntryDateAfterEntry");
 
   if (Object.keys(errors).length > 0) {
-    const roles = await fetchRoles();
     const m = { ...existing, lastName, firstName, birthDate, entryDate, firstEntryDate, exitDate, deathDate,
       ...personContactEcho(body),
       ...(bank && { ...bank, iban: trimmed(body, "iban") }) };
@@ -1963,7 +1959,6 @@ memberRoutes.post("/:id", requireAuth(["members:write", "members:bank-data:write
   const autoClosedAssignments = existing.assignments.filter((a) => a.autoClosed);
 
   if (isReactivation && autoClosedAssignments.length > 0 && reactivateParam === undefined) {
-    const roles = await fetchRoles();
     const formData: Record<string, string | string[]> = {
       lastName, firstName,
       street: (body.street as string) ?? "",

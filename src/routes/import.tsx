@@ -4,13 +4,12 @@ import { asc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { FromMissingBadge } from "./members.js";
 import { ensureTraining } from "./training.js";
-import { inventoryItemNumbers, inventoryItems, inventoryItemSerials, inventoryItemTags, inventoryTemplates, memberRoleAssignments, memberRoleTypes, memberRoles, members, persons, trainingRecords, trainings } from "../db/schema/index.js";
+import { inventoryItemNumbers, inventoryItems, inventoryItemSerials, inventoryItemTags, memberRoleAssignments, memberRoleTypes, memberRoles, members, persons, trainingRecords, trainings } from "../db/schema/index.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { t } from "../i18n/index.js";
 import { formatDate } from "../lib/format.js";
 import { Layout } from "../components/layout.js";
-import { Icon } from "../components/icon.js";
-import { FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
+import { PageHeader } from "../components/page-header.js";
 import { tagVocabulary, canonicalizeTags, TAG_SUGGESTIONS_ID } from "../lib/tags.js";
 import { TagSuggestions } from "./inventory.js";
 import { ChipInput } from "../components/chip-input.js";
@@ -173,7 +172,6 @@ function roleOptions(roles: RoleOption[], extra: { value: string; label: string;
 const Err = ({ children }: { children: string }) => <span class="badge badge-error badge-sm">{children}</span>;
 
 function MemberPreview({ plan, roles, roleTypes, confirmed }: { plan: MemberPlan; roles: RoleOption[]; roleTypes: RoleTypeOption[]; confirmed: boolean }) {
-  const selected = (c: { kind: string; roleId?: string }) => (c.kind === "role" ? c.roleId : c.kind);
   const newCount = plan.titles.filter((d) => d.choice.kind === "new" && !d.ignored).length;
   const included = plan.rows.filter((r) => r.included);
   const assignmentRows = included.flatMap(({ m, assignments }) => assignments.map((a) => ({ m, a })));
@@ -232,7 +230,7 @@ function MemberPreview({ plan, roles, roleTypes, confirmed }: { plan: MemberPlan
         <table class="table table-zebra w-full">
           <thead><tr><th>{t("import.col.name")}</th><th>{t("import.col.birthDate")}</th><th>{t("import.col.entryDate")}</th><th>{t("import.col.address")}</th><th>{t("import.col.contact")}</th>{hasNotes && <th>{t("import.col.notes")}</th>}<th>{t("import.col.use")}</th></tr></thead>
           <tbody>
-            {plan.rows.map(({ m, included, duplicate, errors, warnings, assignments }) => (
+            {plan.rows.map(({ m, included, duplicate, errors, warnings }) => (
               <tr data-problem={errors.length || warnings.length ? "1" : undefined} class={duplicate ? "opacity-50 italic" : undefined}>
                                 <td>{m.lastName}, {m.firstName}</td>
                 <td>{m.birthDate ? formatDate(m.birthDate) : <input type="date" name={`birth_${m.mid}`} class="input input-sm" />}</td>
@@ -595,7 +593,7 @@ async function runMembers(plan: MemberPlan, roles: RoleOption[], _user: unknown)
       const roleIdByTitle = new Map<string, string>();
       const newRoles: string[] = [];
       const links: Report["links"] = [];
-      for (const { m, assignments } of rows) {
+      for (const { assignments } of rows) {
         for (const a of assignments) {
           if (a.skipped || a.roleChoice.kind !== "new" || roleIdByTitle.has(a.title)) continue;
           const typeId = a.typeId;

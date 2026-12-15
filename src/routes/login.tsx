@@ -8,7 +8,7 @@ import { db } from "../db/index.js";
 import { accounts } from "../db/schema/index.js";
 import { Icon } from "../components/icon.js";
 import { Layout } from "../components/layout.js";
-import { requireAuth, type Variables } from "../middleware/auth.js";
+import { type Variables } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
 import { env } from "../env.js";
 import { safeEqual } from "../lib/secure-compare.js";

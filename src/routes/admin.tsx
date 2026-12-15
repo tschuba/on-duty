@@ -9,7 +9,6 @@ import {
   members,
   sessions,
   accounts,
-  anniversaryYears,
   appRoles,
   appRolePermissions,
   appRoleMemberScopes,
@@ -21,14 +20,12 @@ import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
 import { parseMulti } from "../lib/list-query.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { PermissionBadges, PERMISSION_LABELS, RESOURCE_LABELS } from "../components/permission-badges.js";
-import { SortIcon } from "./members.js";
 import { RolePopover } from "../components/role-popover.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js";
 import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
-import { env, ENV_META } from "../env.js";
-import { logger } from "../lib/logger.js";
+import { ENV_META } from "../env.js";
 import { t } from "../i18n/index.js";
 import { MEMBER_STATUSES, parseStatuses } from "../lib/member-scope.js";
 import { STATUS_BADGE_CLASS, STATUS_LABELS, StatusBadge } from "../components/status-badge.js";
