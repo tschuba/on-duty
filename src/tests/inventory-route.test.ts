@@ -104,7 +104,7 @@ vi.mock("../db/index.js", () => ({
         findMany: vi.fn(() => Promise.resolve([])),
       },
     },
-    select: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(selectWhereResult)), groupBy: vi.fn(() => Promise.resolve([])) })) })),
+    select: vi.fn(() => ({ from: vi.fn(() => ({ innerJoin: vi.fn(() => ({ where: vi.fn(() => Promise.resolve([{ n: 0 }])) })), where: vi.fn(() => Promise.resolve(selectWhereResult)), groupBy: vi.fn(() => Promise.resolve([])) })) })),
     selectDistinct: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(selectDistinctWhereResult)) })) })),
     insert,
     update,

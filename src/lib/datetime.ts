@@ -9,6 +9,10 @@ export function resolveTimezone(_c?: unknown): string {
 // Einziger Zugriff auf die Uhr für Termin-Logik (Anmeldeschluss, Löschregel), damit Tests sie steuern können.
 export const now = () => new Date();
 
+// Datum (YYYY-MM-DD) eines Zeitpunkts in der App-Zone; "heute". en-CA liefert ISO-Format.
+export const todayInAppZone = (d: Date = now()): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: resolveTimezone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
 const PARTS_FMT = new Map<string, Intl.DateTimeFormat>();
 function partsFmt(tz: string) {
   let f = PARTS_FMT.get(tz);

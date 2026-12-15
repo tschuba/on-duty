@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { Hono } from "hono";
 
 vi.mock("../db/index.js", () => ({ db: { select: () => ({ from: () => ({ where: () => ({ orderBy: async () => [{ name: "Bearbeiter" }] }) }) }) } }));
+vi.mock("../lib/applications.js", () => ({ countOpenApplications: async () => 0 }));
+vi.mock("../lib/donations.js", () => ({ countOpenReceipts: async () => 0 }));
 vi.mock("../lib/registration.js", () => ({ countPendingUsers: async () => 0 }));
 vi.mock("../lib/inventory.js", () => ({ countOverdueInspections: async () => 0 }));
 vi.mock("../lib/lending.js", () => ({ countOpenLoanRequests: async () => 0, countOverdueLoans: async () => 0 }));

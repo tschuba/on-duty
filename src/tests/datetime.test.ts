@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatDay, resolveLocale, parseLocal, toLocalInput, allDayBounds, dayAfter } from "../lib/datetime.js";
+import { formatDay, resolveLocale, parseLocal, toLocalInput, allDayBounds, dayAfter, todayInAppZone } from "../lib/datetime.js";
 
 const TZ = "Europe/Berlin";
 describe("datetime", () => {
@@ -32,5 +32,18 @@ describe("datetime", () => {
     expect(resolveLocale()).toBe("de");
     expect(formatDay(d, TZ, "xx-invalid-locale-zzzzzzzzz")).toBe(formatDay(d, TZ));
     expect(formatDay(d, TZ, "en-US")).not.toBe(formatDay(d, TZ));
+  });
+});
+
+describe("todayInAppZone", () => {
+  it("liefert den Kalendertag der App-Zone, nicht den UTC-Tag", () => {
+    // 23:30 UTC am 14.06. ist in Berlin (UTC+2) schon der 15.06.; UTC-Variante wäre 14.06.
+    const d = new Date("2026-06-14T23:30:00Z");
+    expect(todayInAppZone(d)).toBe("2026-06-15");
+    expect(d.toISOString().slice(0, 10)).toBe("2026-06-14");
+    // Winter: 23:30 UTC = 00:30 Berlin am Folgetag
+    expect(todayInAppZone(new Date("2026-01-14T23:30:00Z"))).toBe("2026-01-15");
+    // Mittags kein Unterschied
+    expect(todayInAppZone(new Date("2026-06-14T12:00:00Z"))).toBe("2026-06-14");
   });
 });

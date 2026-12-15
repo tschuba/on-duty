@@ -5,7 +5,7 @@ import {
   cashEntries, cashEntryItems, cashEvents, cashFiscalYears, cashItemTags, cashTags, cashYearLog, events, orgConfig,
 } from "../db/schema/index.js";
 import { addDays } from "./quick-range.js";
-import { now, resolveTimezone, toLocalDate } from "./datetime.js";
+import { now, resolveTimezone, toLocalDate, todayInAppZone } from "./datetime.js";
 import { t } from "../i18n/index.js";
 import { yearEnd } from "./fiscal-start.js";
 
@@ -27,7 +27,7 @@ export class CashError extends Error {
 }
 
 // Datum (YYYY-MM-DD) eines Zeitpunkts in der App-Zone; "heute" der Kasse. en-CA liefert ISO-Format.
-export const cashDate = (d: Date = now()): string => new Intl.DateTimeFormat("en-CA", { timeZone: resolveTimezone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+export const cashDate = (d: Date = now()): string => todayInAppZone(d);
 export const todayStr = () => cashDate();
 
 const LOCK_KEY = 180_001;

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { donations } from "../db/schema/index.js";
 
@@ -22,8 +22,8 @@ export function recipientName(p: { firstName: string; lastName: string; companyN
 
 // In lib/ (not routes/donations.tsx) to avoid a circular import: that route imports Layout.
 export async function countOpenReceipts(): Promise<number> {
-  const rows = await db.select({ id: donations.id }).from(donations).where(eq(donations.receiptStatus, "open"));
-  return rows.length;
+  const [row] = await db.select({ n: count() }).from(donations).where(eq(donations.receiptStatus, "open"));
+  return row?.n ?? 0;
 }
 
 type SummaryInput = { amount: string | number; donorId: string; receiptStatus: string };

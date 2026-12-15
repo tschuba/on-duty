@@ -48,7 +48,7 @@ const insert = makeInsert();
 const update = makeUpdate();
 const transaction = vi.fn(async (cb: any) => cb({ insert, update }));
 let searchPersonsResult: any[] = [];
-const select = vi.fn(() => ({ from: () => ({ where: () => ({ orderBy: () => ({ limit: () => Promise.resolve(searchPersonsResult) }) }) }) }));
+const select = vi.fn(() => ({ from: () => ({ where: () => Object.assign(Promise.resolve([{ n: 0 }]), { orderBy: () => ({ limit: () => Promise.resolve(searchPersonsResult) }) }) }) }));
 
 vi.mock("../db/index.js", () => ({
   db: {
