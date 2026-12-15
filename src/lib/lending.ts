@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, lt } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { donors, lendingLoans, loanRequests, members, persons } from "../db/schema/index.js";
 import { todayInAppZone } from "./datetime.js";
@@ -25,23 +25,22 @@ export async function cleanupRejectedLoanRequests(retentionDays: number): Promis
   });
   if (stale.length === 0) return 0;
 
-  for (const r of stale) {
-    await db.delete(loanRequests).where(eq(loanRequests.id, r.id));
-    const stillUsed = await personUsedElsewhere(r.personId);
-    if (!stillUsed) await db.delete(persons).where(eq(persons.id, r.personId));
-  }
+  // Batch statt Schleife: erst alle Anfragen löschen, dann Personen ohne weitere Verwendung.
+  await db.delete(loanRequests).where(inArray(loanRequests.id, stale.map((r) => r.id)));
+  const used = await personsUsedElsewhere([...new Set(stale.map((r) => r.personId))]);
+  const unused = [...new Set(stale.map((r) => r.personId))].filter((id) => !used.has(id));
+  if (unused.length > 0) await db.delete(persons).where(inArray(persons.id, unused));
   return stale.length;
 }
 
-async function personUsedElsewhere(personId: string): Promise<boolean> {
-  const [member] = await db.select({ id: members.id }).from(members).where(eq(members.personId, personId));
-  if (member) return true;
-  const [donor] = await db.select({ id: donors.id }).from(donors).where(eq(donors.personId, personId));
-  if (donor) return true;
-  const [loan] = await db.select({ id: lendingLoans.id }).from(lendingLoans).where(eq(lendingLoans.borrowerPersonId, personId));
-  if (loan) return true;
-  const [request] = await db.select({ id: loanRequests.id }).from(loanRequests).where(eq(loanRequests.personId, personId));
-  return Boolean(request);
+async function personsUsedElsewhere(personIds: string[]): Promise<Set<string>> {
+  const [members_, donors_, loans, requests] = await Promise.all([
+    db.select({ id: members.personId }).from(members).where(inArray(members.personId, personIds)),
+    db.select({ id: donors.personId }).from(donors).where(inArray(donors.personId, personIds)),
+    db.select({ id: lendingLoans.borrowerPersonId }).from(lendingLoans).where(inArray(lendingLoans.borrowerPersonId, personIds)),
+    db.select({ id: loanRequests.personId }).from(loanRequests).where(inArray(loanRequests.personId, personIds)),
+  ]);
+  return new Set([...members_, ...donors_, ...loans, ...requests].map((r) => r.id).filter((id): id is string => !!id));
 }
 
 export async function countOverdueLoans(): Promise<number> {
