@@ -113,10 +113,10 @@ Vor jedem PR (CI prüft zusätzlich beides):
 ```bash
 pnpm typecheck
 pnpm test
-pnpm lint
+pnpm exec biome lint src scripts
 ```
 
-`pnpm lint` (Biome, nur Lint, Formatter aus) meldet derzeit Warnungen für ungenutzte Importe, Variablen und Parameter. Warnungen lassen den Lauf nicht fehlschlagen; neue Fehler schon. Der CI-Job `lint` ist noch kein Pflicht-Check. Neuer Code sollte keine neuen Warnungen hinzufügen.
+Biome (nur Lint, Formatter aus) meldet derzeit Warnungen für ungenutzte Importe, Variablen und Parameter. Warnungen lassen den Lauf nicht fehlschlagen; neue Fehler schon. Der CI-Job `lint` ist noch kein Pflicht-Check. Neuer Code sollte keine neuen Warnungen hinzufügen.
 
 Geteilte Test-Helper (z. B. Request-Builder) gehören nach `src/tests/test-utils.ts`, geteilte Daten-Fixtures nach `src/tests/fixtures.ts`, nicht pro Testdatei neu definieren.
 
