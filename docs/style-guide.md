@@ -140,6 +140,7 @@ Gestapelt von oben nach unten, jede Ebene klebt direkt unter der vorigen:
 | 1 | Hauptnav | 40 | immer |
 | 2 | `PageHeader` | 20 | immer |
 | 3 | `.filter-bar` (nur die Sonderfälle oben) | 15 | ab `md` (darunter `static`, da mehrzeilig zu hoch) |
+| 3 | `.group-head` (gemeinsamer Spaltenkopf der gruppierten Ausbildungsliste, `/members?view=training`) | 10 | ab `md` (darunter entfällt er, die Karten tragen `data-label`) |
 
 Der `Pager` klebt unten am Viewport (`z-10`, `z-30` solange die Seitenwahl offen ist) und ist immer sichtbar; Details siehe „Haupt-Listen-Tabellen“.
 

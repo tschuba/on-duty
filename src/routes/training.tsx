@@ -1705,11 +1705,49 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
         {grouped ? (
           <div class="flex flex-col gap-4">
             {unit === 0 && <p class="text-center opacity-50 py-8">{t("training.empty")}</p>}
-            {pageGroups.map((g, i) => {
+            {unit > 0 && (
+              <div class="group-head">
+                <table class="table table-fixed w-full">
+                  <colgroup>
+                    <col class="w-2/5" />
+                    <col class="w-1/5" />
+                    <col class="w-1/5" />
+                    <col class="w-1/5" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      {headCols
+                        .filter(([col]) => col !== (byTitle ? "title" : "member"))
+                        .map(([col, key]) => (
+                          <th aria-sort={ariaSort(col, sort ?? "expiresAt", sort ? dir : "desc")}>
+                            <a
+                              href={buildListUrl("/members", cur, {
+                                sort: col,
+                                dir: nextTrainingDir(col, sort, dir),
+                                page: 1,
+                              })}
+                              class="link link-hover"
+                            >
+                              {t(key)}{" "}
+                              <SortIcon
+                                col={col}
+                                active={sort ?? "expiresAt"}
+                                dir={sort ? dir : "desc"}
+                              />
+                            </a>
+                          </th>
+                        ))}
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+            )}
+            {pageGroups.map((g) => {
               const counts = (["expired", "soon"] as const)
                 .map((k) => [k, g.filter((x) => status.get(x.r.id) === k).length] as const)
                 .filter(([, n]) => n > 0);
-              const accent = counts[0]?.[0] === "expired" ? "border-l-4 border-l-error" : "";
+              const accent =
+                counts[0]?.[0] === "expired" ? "shadow-[inset_4px_0_0_var(--color-error)]" : "";
               return (
                 <section
                   class={`group-card rounded-box border border-base-300 ${accent} bg-base-100 overflow-hidden`}
@@ -1761,40 +1799,12 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                   </div>
                   <div class="overflow-x-auto">
                     <table class="table table-cards table-fixed w-full">
-                      {i === 0 && (
-                        <thead>
-                          <tr>
-                            {headCols
-                              .filter(([col]) => col !== (byTitle ? "title" : "member"))
-                              .map(([col, key], n) => (
-                                <th
-                                  class={n === 0 ? "w-2/5" : "w-1/5"}
-                                  aria-sort={ariaSort(
-                                    col,
-                                    sort ?? "expiresAt",
-                                    sort ? dir : "desc",
-                                  )}
-                                >
-                                  <a
-                                    href={buildListUrl("/members", cur, {
-                                      sort: col,
-                                      dir: nextTrainingDir(col, sort, dir),
-                                      page: 1,
-                                    })}
-                                    class="link link-hover"
-                                  >
-                                    {t(key)}{" "}
-                                    <SortIcon
-                                      col={col}
-                                      active={sort ?? "expiresAt"}
-                                      dir={sort ? dir : "desc"}
-                                    />
-                                  </a>
-                                </th>
-                              ))}
-                          </tr>
-                        </thead>
-                      )}
+                      <colgroup>
+                        <col class="w-2/5" />
+                        <col class="w-1/5" />
+                        <col class="w-1/5" />
+                        <col class="w-1/5" />
+                      </colgroup>
                       <tbody>
                         {g.map((x) => (
                           <TrainingRow
