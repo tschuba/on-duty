@@ -194,7 +194,11 @@ const dayNumber = (iso: string) => {
 /** Ganze Tage von `from` bis `to` (beides lokale ISO-Daten); negativ, wenn `to` davor liegt. */
 export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
 
-export type Distance = { dir: "past" | "future" | "today"; unit: "days" | "months" | "years"; count: number };
+export type Distance = {
+  dir: "past" | "future" | "today";
+  unit: "days" | "months" | "years";
+  count: number;
+};
 /** Grobe Entfernung für Anzeigetexte: bis 60 Tage in Tagen, bis 24 Monate in Monaten, sonst Jahre. */
 export function dateDistance(iso: string, today: string): Distance {
   const diff = daysBetween(today, iso);
@@ -208,13 +212,22 @@ export function dateDistance(iso: string, today: string): Distance {
 }
 
 /** Gültigkeitsdauer zwischen zwei Daten, gerundet auf Monate; volle Jahre als Jahre. */
-export function validitySpan(from: string, to: string): { unit: "months" | "years"; count: number } {
+export function validitySpan(
+  from: string,
+  to: string,
+): { unit: "months" | "years"; count: number } {
   const months = Math.max(1, Math.round(daysBetween(from, to) / 30.4375));
-  return months % 12 === 0 ? { unit: "years", count: months / 12 } : { unit: "months", count: months };
+  return months % 12 === 0
+    ? { unit: "years", count: months / 12 }
+    : { unit: "months", count: months };
 }
 
 /** Anteil der verstrichenen Gültigkeit in Prozent (0–100); ohne beide Daten oder bei Dauer 0: undefined. */
-export function elapsedPercent(from: string | null, to: string | null, today: string): number | undefined {
+export function elapsedPercent(
+  from: string | null,
+  to: string | null,
+  today: string,
+): number | undefined {
   if (!from || !to) return undefined;
   const total = daysBetween(from, to);
   if (total <= 0) return undefined;

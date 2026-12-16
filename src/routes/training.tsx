@@ -1203,7 +1203,8 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
           </p>
         )}
         <h2 class="text-lg font-semibold mb-2">
-          {t("training.catalog.records")} <span class="badge badge-sm badge-ghost">{recs.length}</span>
+          {t("training.catalog.records")}{" "}
+          <span class="badge badge-sm badge-ghost">{recs.length}</span>
         </h2>
         {recs.length === 0 ? (
           <p class="text-center opacity-50 py-8">{t("training.catalog.noRecords")}</p>
@@ -1345,51 +1346,47 @@ trainingRoutes.post(`${CATALOG}/:id/delete`, del, async (c) => {
 
 // ── Detailseite eines Nachweises ────────────────────────────────────────────
 // Klassen stehen vollständig da, damit Tailwind sie findet (nie zusammensetzen).
-const BAND: Record<
-  TrainingStatus,
-  { box: string; text: string; icon: string; progress: string }
-> = {
-  expired: {
-    box: "border-error/60 bg-error/10",
-    text: "text-error",
-    icon: "icon-[tabler--alert-octagon]",
-    progress: "progress-error",
-  },
-  soon: {
-    box: "border-warning/60 bg-warning/10",
-    text: "text-warning",
-    icon: "icon-[tabler--clock-exclamation]",
-    progress: "progress-warning",
-  },
-  valid: {
-    box: "border-success/60 bg-success/10",
-    text: "text-success",
-    icon: "icon-[tabler--circle-check]",
-    progress: "progress-success",
-  },
-  noExpiry: {
-    box: "border-base-300 bg-base-200",
-    text: "opacity-70",
-    icon: "icon-[tabler--infinity]",
-    progress: "",
-  },
-  replaced: {
-    box: "border-base-300 bg-base-200",
-    text: "opacity-70",
-    icon: "icon-[tabler--replace]",
-    progress: "",
-  },
-};
+const BAND: Record<TrainingStatus, { box: string; text: string; icon: string; progress: string }> =
+  {
+    expired: {
+      box: "border-error/60 bg-error/10",
+      text: "text-error",
+      icon: "icon-[tabler--alert-octagon]",
+      progress: "progress-error",
+    },
+    soon: {
+      box: "border-warning/60 bg-warning/10",
+      text: "text-warning",
+      icon: "icon-[tabler--clock-exclamation]",
+      progress: "progress-warning",
+    },
+    valid: {
+      box: "border-success/60 bg-success/10",
+      text: "text-success",
+      icon: "icon-[tabler--circle-check]",
+      progress: "progress-success",
+    },
+    noExpiry: {
+      box: "border-base-300 bg-base-200",
+      text: "opacity-70",
+      icon: "icon-[tabler--infinity]",
+      progress: "",
+    },
+    replaced: {
+      box: "border-base-300 bg-base-200",
+      text: "opacity-70",
+      icon: "icon-[tabler--replace]",
+      progress: "",
+    },
+  };
 
 function distanceText(iso: string, now: string) {
   const d = dateDistance(iso, now);
   if (d.dir === "today") return t("training.distance.today");
   const one = d.count === 1 ? "one" : "other";
-  return tDynamic(
-    "training.distance",
-    `${d.unit}${d.dir === "past" ? "Ago" : ""}.${one}`,
-    { count: d.count },
-  );
+  return tDynamic("training.distance", `${d.unit}${d.dir === "past" ? "Ago" : ""}.${one}`, {
+    count: d.count,
+  });
 }
 
 function spanText(from: string, to: string) {
@@ -1527,7 +1524,8 @@ trainingRoutes.get("/training/:id", read, async (c) => {
     .from(trainingRecords)
     .innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId))
     .where(eq(trainingRecords.memberId, x.r.memberId));
-  const status = trainingStatuses(siblings.length ? siblings : [x.r], now).get(x.r.id) ?? "noExpiry";
+  const status =
+    trainingStatuses(siblings.length ? siblings : [x.r], now).get(x.r.id) ?? "noExpiry";
   const name = `${x.lastName}, ${x.firstName}`;
   const self = withReturnTo(`/training/${x.r.id}`, returnTo);
   const deleteId = `record-${x.r.id}`;
@@ -1594,7 +1592,10 @@ trainingRoutes.get("/training/:id", read, async (c) => {
         />
         <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-4">
           {x.r.completedAt && (
-            <DetailField icon="icon-[tabler--calendar-check]" label={t("training.form.completedAt")}>
+            <DetailField
+              icon="icon-[tabler--calendar-check]"
+              label={t("training.form.completedAt")}
+            >
               {formatDate(x.r.completedAt)}
             </DetailField>
           )}

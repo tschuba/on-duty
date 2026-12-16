@@ -2738,7 +2738,8 @@ export const de = {
   "training.band.expiresOn": "am {date} · {distance}",
   "training.band.validUntil": "bis {date} · {distance}",
   "training.band.noExpiryText": "Für diesen Nachweis ist kein Ablaufdatum hinterlegt.",
-  "training.band.replacedText": "Dasselbe Mitglied hat diese Ausbildung später erneut abgeschlossen.",
+  "training.band.replacedText":
+    "Dasselbe Mitglied hat diese Ausbildung später erneut abgeschlossen.",
   "training.distance.today": "heute",
   "training.distance.daysAgo.one": "vor {count} Tag",
   "training.distance.daysAgo.other": "vor {count} Tagen",
