@@ -185,3 +185,60 @@ export function matchCatalog<T extends { title: string }>(
     .sort((a, b) => order[a.kind] - order[b.kind] || a.item.title.localeCompare(b.item.title, "de"))
     .slice(0, limit);
 }
+
+const DAY_MS = 86_400_000;
+const dayNumber = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / DAY_MS;
+};
+/** Ganze Tage von `from` bis `to` (beides lokale ISO-Daten); negativ, wenn `to` davor liegt. */
+export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
+
+export type Distance = {
+  dir: "past" | "future" | "today";
+  unit: "days" | "months" | "years";
+  count: number;
+};
+/** Grobe Entfernung für Anzeigetexte: bis 60 Tage in Tagen, bis 24 Monate in Monaten, sonst Jahre. */
+export function dateDistance(iso: string, today: string): Distance {
+  const diff = daysBetween(today, iso);
+  const abs = Math.abs(diff);
+  if (diff === 0) return { dir: "today", unit: "days", count: 0 };
+  const dir = diff < 0 ? "past" : "future";
+  if (abs <= 60) return { dir, unit: "days", count: abs };
+  const months = Math.round(abs / 30.4375);
+  if (months <= 24) return { dir, unit: "months", count: months };
+  return { dir, unit: "years", count: Math.round(abs / 365.25) };
+}
+
+/** Gültigkeitsdauer zwischen zwei Daten, gerundet auf Monate; volle Jahre als Jahre. */
+export function validitySpan(
+  from: string,
+  to: string,
+): { unit: "months" | "years"; count: number } {
+  const months = Math.max(1, Math.round(daysBetween(from, to) / 30.4375));
+  return months % 12 === 0
+    ? { unit: "years", count: months / 12 }
+    : { unit: "months", count: months };
+}
+
+/** Anteil der verstrichenen Gültigkeit in Prozent (0–100); ohne beide Daten oder bei Dauer 0: undefined. */
+export function elapsedPercent(
+  from: string | null,
+  to: string | null,
+  today: string,
+): number | undefined {
+  if (!from || !to) return undefined;
+  const total = daysBetween(from, to);
+  if (total <= 0) return undefined;
+  return Math.min(100, Math.max(0, Math.round((daysBetween(from, today) / total) * 100)));
+}
+
+/** Sortierrang für Dringlichkeit (kleiner = dringender). */
+export const STATUS_RANK: Record<TrainingStatus, number> = {
+  expired: 0,
+  soon: 1,
+  valid: 2,
+  noExpiry: 3,
+  replaced: 4,
+};

@@ -315,6 +315,16 @@ Jede Detailseite im Umfang (members, inventory, events, roles, role-types, donor
 - Formular-Header: `FormActions` mit `cancelHref` (Abbrechen → `/:id`, Rückfrage bei Änderungen), Verwerfen, Speichern. Kein Löschen im Formular.
 - Ausgenommen: anniversary-years, applications, Einstellungsseiten ohne Datensatz (`/admin/config`, `/organisation`, `/account`).
 
+### Detailseiten mit Frist-Status (Schulung `/training/:id`, Katalog `/training/catalog/:id`)
+
+Abweichung vom `ViewGrid`-Muster, weil der Status die Hauptinformation ist:
+
+- **Statusband** direkt unter dem Kopf: `rounded-box border px-4 py-3`, Icon, fette Zeile (Status), darunter `text-sm opacity-70` mit Datum und Abstand („seit 12.03.2025 · vor 3 Monaten“). Farbe nach der Regel „Hervorgehobene Listenzeilen“: `error` abgelaufen, `warning` bald fällig, `success` gültig, neutral (`border-base-300 bg-base-200`) ohne Ablauf bzw. ersetzt. `role="status"`, `data-status` trägt den Zustand.
+- **Zeitleiste** darunter (nur mit beiden Daten): Von-/Bis-Datum mit Icon, `progress` in der Statusfarbe, `text-xs` Gültigkeitsdauer.
+- **Felder** als `dl` (`sm:grid-cols-2`) mit Tabler-Icon vor dem Label. Leere Felder entfallen, kein „–“. Keine Cards, auch nicht für die Felder.
+- **Kopf:** Titel der Sache im `<h1>`, Bezug (Mitglied, Veranstalter, Aktiv/Archiviert) im `subtitle`. „Bearbeiten“ ist die Hauptaktion; „Löschen“ und Sprung zum Katalogeintrag stehen im `ActionMenu` (Ausnahme zur `DetailActions`-Regel oben, weil der Kopf sonst überläuft). Löschen mit `DeleteDialog triggerless`, ausgelöst vom Menüeintrag.
+- **Katalogeintrag:** `StatsBar` (einklappbar, `training_catalog_statsVisible`, Kurzfassung als `SummaryBadge`) mit `StatGrid` und `StatCard` (abgelaufen, bald fällig; nur bei vorhandenen Nachweisen; bei > 0 Zahl in `text-error`/`text-warning` und getönte Kachel (`border-error/60 bg-error/10`, bzw. `warning`)), darunter Notizen als Absatz und die Nachweisliste (`table-cards`). Sortierung nach Dringlichkeit (abgelaufen, bald fällig, gültig, ohne Ablauf), dann Ablaufdatum. Der linke Rand der ersten Zelle (`border-l-4`) trägt `error`/`warning`, sonst transparent. Fristen als `StatusBadge`, sonst Punkt (`status`) mit Klartext.
+
 ## Responsive Schwellen
 
 - **Mobil = `md` (768 px / `48rem`).** Darunter: Burger-Menü, kompakter Pager, icon-only Zeilenaktionen, statische `.filter-bar`. Neue Mobil-Umschaltungen nutzen `md`, nicht `sm`.
