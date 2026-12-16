@@ -5,6 +5,10 @@ import {
   sortTrainings,
   nextTrainingDir,
   parseTrainingSort,
+  daysBetween,
+  dateDistance,
+  validitySpan,
+  elapsedPercent,
 } from "../lib/training.js";
 
 const rec = (
@@ -139,5 +143,30 @@ describe("catalog matching", async () => {
   it("returns nothing for empty input or unrelated text", () => {
     expect(matchCatalog("  ", items)).toEqual([]);
     expect(matchCatalog("Zugführer", items)).toEqual([]);
+  });
+});
+
+describe("Detailseite: Datumshelfer", () => {
+  it("daysBetween", () => {
+    expect(daysBetween("2026-06-01", "2026-06-25")).toBe(24);
+    expect(daysBetween("2026-06-01", "2026-05-31")).toBe(-1);
+  });
+  it("dateDistance wählt Tage, Monate, Jahre", () => {
+    expect(dateDistance(T, T)).toMatchObject({ dir: "today" });
+    expect(dateDistance("2026-06-25", T)).toEqual({ dir: "future", unit: "days", count: 24 });
+    expect(dateDistance("2026-03-12", T)).toEqual({ dir: "past", unit: "months", count: 3 });
+    expect(dateDistance("2025-06-01", T)).toEqual({ dir: "past", unit: "months", count: 12 });
+    expect(dateDistance("2029-06-01", T)).toEqual({ dir: "future", unit: "years", count: 3 });
+  });
+  it("validitySpan rundet auf Monate, volle Jahre als Jahre", () => {
+    expect(validitySpan("2023-07-15", "2026-07-15")).toEqual({ unit: "years", count: 3 });
+    expect(validitySpan("2026-01-01", "2026-07-01")).toEqual({ unit: "months", count: 6 });
+  });
+  it("elapsedPercent begrenzt auf 0–100, ohne Daten undefined", () => {
+    expect(elapsedPercent("2026-01-01", "2026-12-31", "2026-07-01")).toBeGreaterThan(40);
+    expect(elapsedPercent("2026-01-01", "2026-03-01", "2026-12-31")).toBe(100);
+    expect(elapsedPercent("2026-06-01", "2026-12-01", "2026-01-01")).toBe(0);
+    expect(elapsedPercent(null, "2026-12-01", T)).toBeUndefined();
+    expect(elapsedPercent("2026-06-01", "2026-06-01", T)).toBeUndefined();
   });
 });

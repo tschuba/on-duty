@@ -427,3 +427,76 @@ describe("GET /training", () => {
     });
   });
 });
+
+describe("Detailseite /training/:id", () => {
+  const TID = "22222222-2222-4222-8222-222222222222";
+  const rec = (expiresAt: string | null, extra = {}) => ({
+    r: {
+      id: TID,
+      memberId: "m1",
+      trainingId: "cat1",
+      title: "Atemschutz",
+      completedAt: "2000-01-01",
+      expiresAt,
+      organizer: null,
+      notes: null,
+      ...extra,
+    },
+    firstName: "Max",
+    lastName: "Muster",
+  });
+  const sib = (expiresAt: string | null) => ({
+    id: TID,
+    memberId: "m1",
+    title: "Atemschutz",
+    completedAt: "2000-01-01",
+    expiresAt,
+  });
+  const get = async (path = `/training/${TID}`) => {
+    const res = await trainingRoutes.request(path);
+    return { res, html: await res.text() };
+  };
+
+  it("404 bei unbekannter oder ungültiger ID", async () => {
+    selectResults = [[]];
+    expect((await get()).res.status).toBe(404);
+    expect((await get("/training/nope")).res.status).toBe(404);
+  });
+  it("zeigt Statusband, Zeitleiste und nur gefüllte Felder", async () => {
+    selectResults = [[rec("2001-01-01", { organizer: "FWS" })], [sib("2001-01-01")]];
+    const { html } = await get();
+    expect(html).toContain('data-status="expired"');
+    expect(html).toContain("Abgelaufen");
+    expect(html).toContain("<progress");
+    expect(html).toContain("FWS");
+    expect(html).not.toContain("Notizen");
+  });
+  it("ohne Ablaufdatum: Unbefristet, keine Zeitleiste", async () => {
+    selectResults = [[rec(null)], [sib(null)]];
+    const { html } = await get();
+    expect(html).toContain('data-status="noExpiry"');
+    expect(html).not.toContain("<progress");
+  });
+  it("Löschen nur mit training:delete", async () => {
+    selectResults = [[rec(null)], [sib(null)]];
+    expect((await get()).html).toContain(`delete-record-${TID}`);
+    perms = new Set(["training:read", "training:write"]);
+    selectResults = [[rec(null)], [sib(null)]];
+    expect((await get()).html).not.toContain(`delete-record-${TID}`);
+  });
+  it("POST /training/:id/delete löscht und leitet zurück", async () => {
+    selectResults = [[{ id: TID }]];
+    const res = await post(`/training/${TID}/delete?returnTo=%2Ftraining%2Fx`, {});
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/training/x");
+    expect(deletes).toHaveLength(1);
+  });
+  it("POST /training/:id/delete: 403 ohne Recht, 404 unbekannt", async () => {
+    perms = new Set(["training:read", "training:write"]);
+    expect((await post(`/training/${TID}/delete`, {})).status).toBe(403);
+    perms = new Set(["training:read", "training:write", "training:delete"]);
+    selectResults = [[]];
+    expect((await post(`/training/${TID}/delete`, {})).status).toBe(404);
+    expect(deletes).toHaveLength(0);
+  });
+});

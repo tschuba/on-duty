@@ -12,12 +12,13 @@ import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { QuickRangeFilter } from "../components/quick-range-filter.js";
 import { parseRange, rangeParams, rangePresets } from "../lib/quick-range.js";
 import { Section } from "../components/section.js";
-import { Field, ViewField, ViewGrid } from "../components/field.js";
+import { Field } from "../components/field.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { setFlash } from "../lib/flash.js";
 import { RowAction } from "../components/row-action.js";
 import {
   ActionContent,
+  ActionMenu,
   DetailActions,
   FormActions,
   HeaderAction,
@@ -35,6 +36,10 @@ import {
   titleKey,
   parseTrainingInput,
   trainingStatuses,
+  dateDistance,
+  elapsedPercent,
+  validitySpan,
+  STATUS_RANK,
   sortTrainings,
   parseTrainingSort,
   nextTrainingDir,
@@ -43,7 +48,7 @@ import {
   type TrainingSortKey,
   type TrainingStatus,
 } from "../lib/training.js";
-import { t } from "../i18n/index.js";
+import { t, tDynamic } from "../i18n/index.js";
 import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { SortIcon, ariaSort, memberViews } from "./members.js";
 import { TitleSwitch } from "../components/title-switch.js";
@@ -109,6 +114,17 @@ export async function ensureTraining(tx: Tx, title: string): Promise<string> {
   return again.id;
 }
 const today = () => toLocalDate(new Date(), resolveTimezone());
+
+// Status in der Nachweisliste: Fristen als Badge, sonst Punkt mit Klartext (Styleguide „Ergebnis-Anzeige“).
+function StatusCell({ s }: { s: TrainingStatus }) {
+  if (s === "expired" || s === "soon") return <StatusBadge s={s} />;
+  return (
+    <span class={`inline-flex items-center gap-2 text-sm ${s === "valid" ? "" : "opacity-60"}`}>
+      <span class={`status ${s === "valid" ? "status-success" : "status-neutral"}`} />
+      {t(`training.status.${s}`)}
+    </span>
+  );
+}
 
 function StatusBadge({ s }: { s: TrainingStatus | undefined }) {
   if (s === "expired")
@@ -1069,6 +1085,20 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
     .innerJoin(persons, eq(persons.id, members.personId))
     .where(eq(trainingRecords.trainingId, r.id))
     .orderBy(asc(persons.lastName), asc(persons.firstName));
+  const now = today();
+  const statusOf = trainingStatuses(
+    recs.map((x) => ({ ...x, title: r.title })),
+    now,
+  );
+  // Dringlichstes zuerst: abgelaufen, bald fällig, gültig …; innerhalb nach Ablaufdatum, dann Name (Abfrage ist schon nach Name sortiert).
+  const sorted = recs
+    .map((x) => ({ ...x, status: statusOf.get(x.id) ?? ("noExpiry" as TrainingStatus) }))
+    .sort(
+      (a, b) =>
+        STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
+        (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999"),
+    );
+  const count = (k: TrainingStatus) => sorted.filter((x) => x.status === k).length;
   const remove = (
     <>
       {canWrite && (
@@ -1097,6 +1127,20 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
         title={r.title}
         backHref={CATALOG}
         returnTo={returnTo}
+        subtitle={
+          <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            {r.organizer && (
+              <span class="inline-flex items-center gap-1.5">
+                <span class="icon-[tabler--building] size-4 shrink-0" aria-hidden="true" />
+                {r.organizer}
+              </span>
+            )}
+            <span class="inline-flex items-center gap-1.5">
+              <span class={`status ${r.archived ? "status-neutral" : "status-success"}`} />
+              {t(r.archived ? "training.catalog.archived" : "training.catalog.active")}
+            </span>
+          </span>
+        }
         actions={
           <DetailActions
             editHref={canWrite ? catalogUrl(r.id, returnTo, "/edit") : undefined}
@@ -1117,29 +1161,52 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
           <span>{t("training.catalog.archivedBanner")}</span>
         </div>
       )}
-      <ViewGrid>
-        <ViewField label={t("training.form.title")} value={r.title} />
-        <ViewField label={t("training.form.organizer")} value={r.organizer} />
-        <ViewField
-          label={t("training.catalog.status")}
-          value={r.archived ? t("training.catalog.archived") : t("training.catalog.active")}
-        />
-        <ViewField label={t("training.catalog.records")} value={String(recs.length)} />
-        <div class="sm:col-span-2">
-          <ViewField
-            label={t("training.form.notes")}
-            value={r.notes ? <span class="whitespace-pre-line">{r.notes}</span> : null}
-          />
-        </div>
-      </ViewGrid>
-      <Section
-        title={t("training.catalog.records")}
-        badge={<span>{recs.length}</span>}
-        collapsible={false}
-        class="mt-8 max-w-3xl"
-      >
+      <div class="max-w-3xl">
+        {recs.length > 0 && (
+          <StatsBar
+            storageKey="training_catalog_statsVisible"
+            summary={
+              <>
+                {count("expired") > 0 && (
+                  <SummaryBadge tone="badge-error">
+                    {count("expired")} {t("training.status.expired")}
+                  </SummaryBadge>
+                )}
+                {count("soon") > 0 && (
+                  <SummaryBadge tone="badge-warning">
+                    {count("soon")} {t("training.status.soon")}
+                  </SummaryBadge>
+                )}
+              </>
+            }
+          >
+            <StatGrid id="catalog-stats" cols={2}>
+              <StatCard
+                label={t("training.status.expired")}
+                value={count("expired")}
+                tone={count("expired") > 0 ? "text-error" : undefined}
+                accent={count("expired") > 0 ? "border border-error/60 bg-error/10!" : undefined}
+              />
+              <StatCard
+                label={t("training.status.soon")}
+                value={count("soon")}
+                tone={count("soon") > 0 ? "text-warning" : undefined}
+                accent={count("soon") > 0 ? "border border-warning/60 bg-warning/10!" : undefined}
+              />
+            </StatGrid>
+          </StatsBar>
+        )}
+        {r.notes && (
+          <p class="text-sm opacity-70 mb-6 whitespace-pre-line flex gap-2">
+            <span class="icon-[tabler--notes] size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{r.notes}</span>
+          </p>
+        )}
+        <h2 class="text-lg font-semibold mb-2">
+          {t("training.catalog.records")} <span class="badge badge-sm badge-ghost">{recs.length}</span>
+        </h2>
         {recs.length === 0 ? (
-          <p class="opacity-50 py-2">{t("training.catalog.noRecords")}</p>
+          <p class="text-center opacity-50 py-8">{t("training.catalog.noRecords")}</p>
         ) : (
           <div class="overflow-x-auto">
             <table class="table table-zebra table-cards w-full">
@@ -1148,12 +1215,18 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
                   <th>{t("training.col.member")}</th>
                   <th>{t("training.form.completedAt")}</th>
                   <th>{t("training.form.expiresAt")}</th>
+                  <th>{t("training.catalog.col.status")}</th>
                 </tr>
               </thead>
               <tbody>
-                {recs.map((x) => (
-                  <tr class="cursor-pointer hover" onclick={rowClick(`/training/${x.id}`, true)}>
-                    <td class="font-medium">
+                {sorted.map((x) => (
+                  <tr
+                    class={`cursor-pointer hover ${x.status === "expired" ? "max-md:border-l-4! max-md:border-l-error!" : x.status === "soon" ? "max-md:border-l-4! max-md:border-l-warning!" : ""}`}
+                    onclick={rowClick(`/training/${x.id}`, true)}
+                  >
+                    <td
+                      class={`font-medium md:border-l-4 ${x.status === "expired" ? "md:border-l-error" : x.status === "soon" ? "md:border-l-warning" : "md:border-l-transparent"}`}
+                    >
                       <a
                         class="link link-hover"
                         data-return
@@ -1172,8 +1245,12 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
                     <td
                       data-label={t("training.form.expiresAt")}
                       data-empty={!x.expiresAt || undefined}
+                      class={x.status === "expired" ? "text-error" : undefined}
                     >
                       {x.expiresAt ? formatDate(x.expiresAt) : "–"}
+                    </td>
+                    <td data-label={t("training.catalog.col.status")}>
+                      <StatusCell s={x.status} />
                     </td>
                   </tr>
                 ))}
@@ -1181,7 +1258,7 @@ trainingRoutes.get(`${CATALOG}/:id`, read, async (c) => {
             </table>
           </div>
         )}
-      </Section>
+      </div>
     </Layout>,
   );
 });
@@ -1266,6 +1343,160 @@ trainingRoutes.post(`${CATALOG}/:id/delete`, del, async (c) => {
   return c.redirect(returnTo ?? CATALOG);
 });
 
+// ── Detailseite eines Nachweises ────────────────────────────────────────────
+// Klassen stehen vollständig da, damit Tailwind sie findet (nie zusammensetzen).
+const BAND: Record<
+  TrainingStatus,
+  { box: string; text: string; icon: string; progress: string }
+> = {
+  expired: {
+    box: "border-error/60 bg-error/10",
+    text: "text-error",
+    icon: "icon-[tabler--alert-octagon]",
+    progress: "progress-error",
+  },
+  soon: {
+    box: "border-warning/60 bg-warning/10",
+    text: "text-warning",
+    icon: "icon-[tabler--clock-exclamation]",
+    progress: "progress-warning",
+  },
+  valid: {
+    box: "border-success/60 bg-success/10",
+    text: "text-success",
+    icon: "icon-[tabler--circle-check]",
+    progress: "progress-success",
+  },
+  noExpiry: {
+    box: "border-base-300 bg-base-200",
+    text: "opacity-70",
+    icon: "icon-[tabler--infinity]",
+    progress: "",
+  },
+  replaced: {
+    box: "border-base-300 bg-base-200",
+    text: "opacity-70",
+    icon: "icon-[tabler--replace]",
+    progress: "",
+  },
+};
+
+function distanceText(iso: string, now: string) {
+  const d = dateDistance(iso, now);
+  if (d.dir === "today") return t("training.distance.today");
+  const one = d.count === 1 ? "one" : "other";
+  return tDynamic(
+    "training.distance",
+    `${d.unit}${d.dir === "past" ? "Ago" : ""}.${one}`,
+    { count: d.count },
+  );
+}
+
+function spanText(from: string, to: string) {
+  const v = validitySpan(from, to);
+  return tDynamic("training.span", `${v.unit}.${v.count === 1 ? "one" : "other"}`, {
+    count: v.count,
+  });
+}
+
+// Statusband der Detailseite: Farbe sagt, was zu tun ist (Styleguide „Hervorgehobene Listenzeilen“).
+function TrainingStatusBand({
+  status,
+  expiresAt,
+  now,
+}: {
+  status: TrainingStatus;
+  expiresAt: string | null;
+  now: string;
+}) {
+  const b = BAND[status];
+  const date = expiresAt ? formatDate(expiresAt) : "";
+  const distanceOf = expiresAt ? distanceText(expiresAt, now) : "";
+  const text =
+    status === "expired"
+      ? t("training.band.expiredSince", { date, distance: distanceOf })
+      : status === "soon"
+        ? t("training.band.expiresOn", { date, distance: distanceOf })
+        : status === "valid"
+          ? t("training.band.validUntil", { date, distance: distanceOf })
+          : status === "replaced"
+            ? t("training.band.replacedText")
+            : t("training.band.noExpiryText");
+  return (
+    <div
+      class={`rounded-box border px-4 py-3 flex items-center gap-3 mb-6 ${b.box}`}
+      role="status"
+      data-status={status}
+    >
+      <span class={`${b.icon} size-6 shrink-0 ${b.text}`} aria-hidden="true" />
+      <div>
+        <div class="font-semibold">{t(`training.band.${status}`)}</div>
+        <div class="text-sm opacity-70">{text}</div>
+      </div>
+    </div>
+  );
+}
+
+function TrainingTimeline({
+  status,
+  completedAt,
+  expiresAt,
+  now,
+}: {
+  status: TrainingStatus;
+  completedAt: string | null;
+  expiresAt: string | null;
+  now: string;
+}) {
+  const pct = elapsedPercent(completedAt, expiresAt, now);
+  if (!completedAt || !expiresAt || pct === undefined) return null;
+  return (
+    <div class="mb-6">
+      <div class="flex justify-between gap-4 text-sm mb-1">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="icon-[tabler--calendar-check] size-4 shrink-0" aria-hidden="true" />
+          {formatDate(completedAt)}
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="icon-[tabler--calendar-due] size-4 shrink-0" aria-hidden="true" />
+          {formatDate(expiresAt)}
+        </span>
+      </div>
+      <progress
+        class={`progress w-full ${BAND[status].progress}`}
+        value={pct}
+        max={100}
+        aria-label={t("training.progress")}
+      />
+      <div class="text-xs opacity-60 mt-1">
+        {t("training.validity", { span: spanText(completedAt, expiresAt) })}
+      </div>
+    </div>
+  );
+}
+
+function DetailField({
+  icon,
+  label,
+  wide,
+  children,
+}: {
+  icon: string;
+  label: string;
+  wide?: boolean;
+  children: unknown;
+}) {
+  return (
+    <div class={wide ? "sm:col-span-2" : undefined}>
+      <dt class="text-sm opacity-60 flex items-center gap-1.5">
+        <span class={`${icon} size-4 shrink-0`} aria-hidden="true" />
+        {label}
+      </dt>
+      <dd>{children as never}</dd>
+    </div>
+  );
+}
+
 // Detailseite (nur lesen).
 trainingRoutes.get("/training/:id", read, async (c) => {
   const tid = c.req.param("id");
@@ -1280,61 +1511,145 @@ trainingRoutes.get("/training/:id", read, async (c) => {
         .where(eq(trainingRecords.id, tid))
     : [];
   if (!x) return c.notFound();
-  const status = trainingStatuses([x.r], today()).get(x.r.id);
-  const rows: [string, unknown][] = [
-    [
-      t("training.col.member"),
-      <a class="link link-hover" data-return href={`/members/${x.r.memberId}`}>
-        {x.lastName}, {x.firstName}
-      </a>,
-    ],
-    [
-      t("training.form.title"),
-      <>
-        {x.r.title} <StatusBadge s={status} />
-      </>,
-    ],
-    [t("training.form.completedAt"), x.r.completedAt ? formatDate(x.r.completedAt) : "–"],
-    [t("training.form.expiresAt"), x.r.expiresAt ? formatDate(x.r.expiresAt) : "–"],
-    [t("training.form.organizer"), x.r.organizer || "–"],
-    [
-      t("training.form.notes"),
-      x.r.notes ? <span class="whitespace-pre-line">{x.r.notes}</span> : "–",
-    ],
-  ];
+  const now = today();
+  const user = c.get("user");
+  const canWrite = user.permissions.has("training:write");
+  const canDelete = user.permissions.has("training:delete");
+  // Der Status „ersetzt“ hängt von den anderen Nachweisen desselben Mitglieds ab.
+  const siblings = await db
+    .select({
+      id: trainingRecords.id,
+      memberId: trainingRecords.memberId,
+      title: trainings.title,
+      completedAt: trainingRecords.completedAt,
+      expiresAt: trainingRecords.expiresAt,
+    })
+    .from(trainingRecords)
+    .innerJoin(trainings, eq(trainings.id, trainingRecords.trainingId))
+    .where(eq(trainingRecords.memberId, x.r.memberId));
+  const status = trainingStatuses(siblings.length ? siblings : [x.r], now).get(x.r.id) ?? "noExpiry";
+  const name = `${x.lastName}, ${x.firstName}`;
+  const self = withReturnTo(`/training/${x.r.id}`, returnTo);
+  const deleteId = `record-${x.r.id}`;
   return c.html(
-    <Layout title={x.r.title} user={c.get("user")}>
-      <div class="max-w-2xl mx-auto">
-        <PageHeader
-          title={t("training.titleView")}
-          backHref={LIST_URL}
-          returnTo={returnTo}
-          actions={
-            c.get("user").permissions.has("training:write") && (
+    <Layout title={x.r.title} user={user}>
+      <PageHeader
+        title={x.r.title}
+        backHref={LIST_URL}
+        returnTo={returnTo}
+        subtitle={
+          <span class="inline-flex items-center gap-1.5">
+            <span class="icon-[tabler--user] size-4 shrink-0" aria-hidden="true" />
+            <a class="link link-hover" data-return href={`/members/${x.r.memberId}`}>
+              {name}
+            </a>
+          </span>
+        }
+        actions={
+          <>
+            <ActionMenu
+              items={[
+                {
+                  icon: "icon-[tabler--list-details]",
+                  label: t("training.menu.catalog"),
+                  href: `${CATALOG}/${x.r.trainingId}`,
+                  attrs: { "data-return": "" },
+                },
+                canDelete && {
+                  icon: "icon-[tabler--trash]",
+                  label: t("common.delete"),
+                  class: "btn-outline btn-error",
+                  onclick: `document.getElementById('delete-${deleteId}').showModal()`,
+                },
+              ]}
+            />
+            {canWrite && (
               <HeaderAction
                 variant="primary"
                 icon="icon-[tabler--pencil]"
                 label={t("common.edit")}
-                href={withReturnTo(
-                  `/members/${x.r.memberId}/training/${x.r.id}/edit`,
-                  withReturnTo(`/training/${x.r.id}`, returnTo),
-                )}
+                href={withReturnTo(`/members/${x.r.memberId}/training/${x.r.id}/edit`, self)}
                 class="btn-primary"
               />
-            )
-          }
+            )}
+          </>
+        }
+      />
+      {canDelete && (
+        <DeleteDialog
+          triggerless
+          id={deleteId}
+          action={withReturnTo(`/training/${x.r.id}/delete`, returnTo)}
+          title={t("training.deleteTitle")}
+          body={t("training.confirmDelete")}
         />
-        <dl class="space-y-4">
-          {rows.map(([k, v]) => (
-            <div>
-              <dt class="text-sm opacity-60">{k}</dt>
-              <dd>{v as never}</dd>
-            </div>
-          ))}
+      )}
+      <div class="max-w-3xl">
+        <TrainingStatusBand status={status} expiresAt={x.r.expiresAt} now={now} />
+        <TrainingTimeline
+          status={status}
+          completedAt={x.r.completedAt}
+          expiresAt={x.r.expiresAt}
+          now={now}
+        />
+        <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+          {x.r.completedAt && (
+            <DetailField icon="icon-[tabler--calendar-check]" label={t("training.form.completedAt")}>
+              {formatDate(x.r.completedAt)}
+            </DetailField>
+          )}
+          {x.r.expiresAt && (
+            <DetailField icon="icon-[tabler--calendar-due]" label={t("training.form.expiresAt")}>
+              {formatDate(x.r.expiresAt)}
+            </DetailField>
+          )}
+          {x.r.organizer && (
+            <DetailField icon="icon-[tabler--building]" label={t("training.form.organizer")} wide>
+              {x.r.organizer}
+            </DetailField>
+          )}
+          {x.r.notes && (
+            <DetailField icon="icon-[tabler--notes]" label={t("training.form.notes")} wide>
+              <span class="whitespace-pre-line">{x.r.notes}</span>
+            </DetailField>
+          )}
         </dl>
+        <div class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <a
+            class="link link-primary inline-flex items-center gap-1"
+            data-return
+            href={`/members/${x.r.memberId}`}
+          >
+            <span class="icon-[tabler--user] size-4 shrink-0" aria-hidden="true" />
+            {t("training.link.memberRecords", { name })}
+          </a>
+          <a
+            class="link link-primary inline-flex items-center gap-1"
+            data-return
+            href={`${CATALOG}/${x.r.trainingId}`}
+          >
+            <span class="icon-[tabler--users] size-4 shrink-0" aria-hidden="true" />
+            {t("training.link.catalogRecords")}
+          </a>
+        </div>
       </div>
     </Layout>,
   );
+});
+
+// Löschen von der Detailseite: Redirect statt HTMX-Fragment (anders als `/members/:id/training/:tid/delete`).
+trainingRoutes.post("/training/:id/delete", del, async (c) => {
+  const tid = c.req.param("id");
+  const [r] = UUID.test(tid)
+    ? await db
+        .select({ id: trainingRecords.id })
+        .from(trainingRecords)
+        .where(eq(trainingRecords.id, tid))
+    : [];
+  if (!r) return c.notFound();
+  await db.delete(trainingRecords).where(eq(trainingRecords.id, tid));
+  setFlash(c, t("training.flash.deleted"), "success");
+  return c.redirect(returnToOf(c) ?? LIST_URL);
 });
 
 trainingRoutes.post("/members/:id/training/:tid", write, (c) => save(c, c.req.param("tid")));
