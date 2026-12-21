@@ -20,6 +20,7 @@ import { countOpenReceipts } from "./donations.js";
 import { isActiveMember, memberForUser, pendingRsvpWhere } from "./events.js";
 import { countOverdueInspections } from "./inventory.js";
 import { countOpenLoanRequests, countOverdueLoans } from "./lending.js";
+import { canReadLending } from "./lending-perms.js";
 import { canReadOrgTab, loadOrgConfig, missingReceiptFields } from "./org-config.js";
 import { countPendingUsers } from "./registration.js";
 
@@ -281,9 +282,9 @@ export async function buildDigest(
   }
 
   // Verleih: überfällige Leihen zuerst (nur Gerät, nie der Entleiher), danach offene Anfragen.
-  if (has("lending:read") || has("lending:manage")) {
+  if (canReadLending(perms)) {
     const [loans, reqs] = await Promise.all([
-      has("lending:read") ? countOverdueLoans() : 0,
+      canReadLending(perms) ? countOverdueLoans() : 0,
       has("lending:manage") ? countOpenLoanRequests() : 0,
     ]);
     if (loans + reqs > 0) {

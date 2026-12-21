@@ -17,6 +17,7 @@ import { appRoles } from "../db/schema/index.js";
 import { PERMISSIONS, PERMISSION_AREAS, type Permission } from "../lib/roles.js";
 import { PERMISSION_LABELS } from "../components/permission-badges.js";
 import { cashPerms, hasCash } from "../lib/cash.js";
+import { LENDING_READ, canReadLending } from "../lib/lending-perms.js";
 import { MEMBER_STATUSES, type StatusScope } from "../lib/member-scope.js";
 
 export const helpRoutes = new Hono<{ Variables: Variables }>();
@@ -269,7 +270,7 @@ helpRoutes.get("/", requireAuth(), (c) => {
       title: t("help.inventory.title"),
       text: t("help.inventory.card"),
     });
-  if (user.permissions.has("lending:read"))
+  if (canReadLending(user.permissions as Set<string>))
     topics.push({
       href: "/help/lending",
       icon: "icon-[tabler--arrows-exchange]" as const,
@@ -387,7 +388,7 @@ helpRoutes.get("/cash", requireAuth(cashPerms("report")), (c) => {
     tags: { href: "/cash?view=tags", ok: read },
     events: { href: "/cash?view=events", ok: read },
     donation: { href: "/donations", ok: user.permissions.has("donations:read") },
-    lending: { href: "/lending", ok: user.permissions.has("lending:read") },
+    lending: { href: "/lending", ok: canReadLending(user.permissions as Set<string>) },
   };
   const entryText = (n: string) => {
     const l = entryLink[n];
@@ -798,7 +799,7 @@ helpRoutes.get("/inventory", requireAuth("inventory:read"), (c) => {
   );
 });
 
-helpRoutes.get("/lending", requireAuth("lending:read"), (c) => {
+helpRoutes.get("/lending", requireAuth([...LENDING_READ]), (c) => {
   const user = c.get("user");
   const from = helpFrom(c.req.query("from"));
   const manage = user.permissions.has("lending:manage");

@@ -135,7 +135,7 @@ function menuDefinition(user: AuthedUser, c: NavCounts): Group[] {
         {
           label: t("inventory.tabs.lending"),
           href: "/inventory/lending",
-          show: has("lending:read"),
+          show: has("lending:read") || has("lending:manage"),
           count: c.loans + c.loanRequests,
           tip: [
             c.loans > 0 && t("common.nav.tip.overdue", { count: c.loans }),
