@@ -139,7 +139,11 @@ app.on(["POST", "GET"], "/auth/*", async (c) => {
       response.headers.get("location") ?? "/",
       env.OIDC_APP_URL,
     ).searchParams.get("error");
-    if (code === "registration_disabled" || code === "email_unverified")
+    if (
+      code === "registration_disabled" ||
+      code === "email_unverified" ||
+      code === "account_conflict"
+    )
       return c.redirect(`/login?error=${code}`);
     if (response.status >= 400 || code) return c.redirect("/login?error=unknown_user");
   }

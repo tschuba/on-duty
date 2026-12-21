@@ -7,6 +7,12 @@ import { db } from "./db/index.js";
 import * as schema from "./db/schema/index.js";
 import { env } from "./env.js";
 import { checkRegistration, onUserRegistered } from "./lib/registration.js";
+import {
+  OIDC_PROVIDER_ID,
+  hasOtherIdentity,
+  reportSecondIdentity,
+  syncEmailFromLogin,
+} from "./lib/account-sync.js";
 import { parseSessionLifetime } from "./lib/session-lifetime.js";
 
 // Marks the owning user as having completed at least one successful login.
@@ -54,6 +60,27 @@ export const auth = betterAuth({
         },
         after: async (user) => {
           await onUserRegistered(user);
+        },
+      },
+    },
+    // One provider identity per on-duty user: a second one (e.g. a different Zitadel account that reports a verified
+    // address of this user) must not slip into the existing account. Existing links never reach this hook.
+    account: {
+      create: {
+        before: async (account) => {
+          if (account.providerId !== OIDC_PROVIDER_ID) return;
+          if (!(await hasOtherIdentity(account.userId, account.accountId))) return;
+          await reportSecondIdentity(account.userId);
+          throw new APIError("FORBIDDEN", {
+            code: "account_conflict",
+            message: "account_conflict",
+          });
+        },
+      },
+      // Runs on every login of an already linked account (tokens are refreshed): fallback email sync.
+      update: {
+        after: async (account) => {
+          if (account) await syncEmailFromLogin(account);
         },
       },
     },

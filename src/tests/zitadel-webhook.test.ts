@@ -16,6 +16,7 @@ vi.mock("../db/index.js", () => {
         rows = t === appSettings ? settings : t === users ? existing : acc;
         return c;
       },
+      innerJoin: () => c,
       where: () => c,
       then: (r: any, j: any) => Promise.resolve(rows).then(r, j),
     };
@@ -44,6 +45,8 @@ vi.mock("../db/index.js", () => {
   };
 });
 vi.mock("../lib/registration.js", () => ({ onUserRegistered: vi.fn() }));
+const syncEmail = vi.fn(async (..._a: unknown[]) => "updated");
+vi.mock("../lib/account-sync.js", () => ({ OIDC_PROVIDER_ID: "oidc", syncEmail }));
 const { verifySignature, handleZitadelEvent } = await import("../lib/zitadel-webhook.js");
 
 const sign = (body: string, key: string, t: number) =>
@@ -101,5 +104,38 @@ describe("handleZitadelEvent", () => {
   });
   it("ignores events that are not about a user aggregate", async () => {
     expect(await handleZitadelEvent({ ...added, aggregateType: "org" })).toBe("ignored");
+  });
+  it("remembers a changed address without using it", async () => {
+    syncEmail.mockClear();
+    const ev = {
+      ...added,
+      event_type: "user.human.email.changed",
+      event_payload: { email: "n@x.de" },
+    };
+    expect(await handleZitadelEvent(ev)).toBe("email-pending");
+    expect(syncEmail).toHaveBeenCalledWith("USER-NEW", "n@x.de", false);
+    expect(await handleZitadelEvent({ ...ev, event_payload: {} })).toBe("ignored");
+  });
+  it("takes over the remembered address once it is verified", async () => {
+    syncEmail.mockClear();
+    updates.length = 0;
+    acc.length = 0;
+    acc.push({ userId: "u1", pendingEmail: "n@x.de" });
+    const ev = { ...added, event_type: "user.human.email.verified", event_payload: undefined };
+    expect(await handleZitadelEvent(ev)).toBe("email-updated");
+    expect(syncEmail).toHaveBeenCalledWith("USER-NEW", "n@x.de", true);
+    syncEmail.mockResolvedValueOnce("conflict");
+    expect(await handleZitadelEvent(ev)).toBe("email-conflict");
+    expect(updates).toEqual([]);
+  });
+  it("only flags the user as verified when no address is remembered", async () => {
+    updates.length = 0;
+    acc.length = 0;
+    acc.push({ userId: "u1", pendingEmail: null });
+    const ev = { ...added, event_type: "user.human.email.verified", event_payload: undefined };
+    expect(await handleZitadelEvent(ev)).toBe("verified");
+    expect(updates[0]).toMatchObject({ emailVerified: true });
+    acc.length = 0;
+    expect(await handleZitadelEvent(ev)).toBe("ignored");
   });
 });

@@ -741,6 +741,10 @@ adminRoutes.get("/users/:id", guard, async (c) => {
     .select({ firstName: persons.firstName, lastName: persons.lastName })
     .from(persons)
     .where(eq(persons.userId, id));
+  const [oidcLink] = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(and(eq(accounts.userId, id), eq(accounts.providerId, "oidc")));
   return c.html(
     <Layout title={u.name} user={c.get("user")}>
       {/* /users/:id/edit sits behind the same system:admin guard as /:id, so "Bearbeiten" is unconditional. */}
@@ -749,6 +753,11 @@ adminRoutes.get("/users/:id", guard, async (c) => {
         backHref="/admin/users"
         actions={<DetailActions editHref={`/admin/users/${id}/edit`} />}
       />
+      {u.pendingEmail && (
+        <div role="alert" class="alert alert-warning mb-4">
+          <span>{t("admin.users.pendingEmail", { email: u.pendingEmail })}</span>
+        </div>
+      )}
       <ViewGrid>
         <ViewField label={t("admin.users.modal.nameLabel")} value={u.name} />
         <ViewField label={t("admin.users.modal.emailLabel")} value={u.email} />
@@ -761,6 +770,38 @@ adminRoutes.get("/users/:id", guard, async (c) => {
           value={assigned.map((r) => r.name).join(", ")}
         />
       </ViewGrid>
+      {oidcLink && (
+        <section class="mt-6">
+          <h2 class="text-lg font-semibold mb-1">{t("admin.users.unlink.heading")}</h2>
+          <p class="opacity-70 mb-3">{t("admin.users.unlink.body")}</p>
+          <button
+            type="button"
+            class="btn btn-outline btn-error"
+            onclick={`document.getElementById('unlink-${id}').showModal()`}
+          >
+            {t("admin.users.unlink.button")}
+          </button>
+          <dialog id={`unlink-${id}`} class="modal">
+            <div class="modal-box">
+              <h3 class="font-bold text-lg">{t("admin.users.unlink.confirmTitle")}</h3>
+              <p class="py-2 opacity-70">{t("admin.users.unlink.confirmBody", { name: u.name })}</p>
+              <div class="modal-action">
+                <form method="dialog">
+                  <button class="btn">{t("common.cancel")}</button>
+                </form>
+                <form method="post" action={`/admin/users/${id}/unlink`}>
+                  <button type="submit" class="btn btn-error">
+                    {t("admin.users.unlink.button")}
+                  </button>
+                </form>
+              </div>
+            </div>
+            <form method="dialog" class="modal-backdrop">
+              <button>{t("common.close")}</button>
+            </form>
+          </dialog>
+        </section>
+      )}
     </Layout>,
   );
 });
@@ -977,6 +1018,21 @@ adminRoutes.post("/users/:id/deactivate", guard, async (c) => {
 
   setFlash(c, t("admin.users.flash.deactivated"), "success");
   return c.redirect("/admin/users");
+});
+
+// POST /admin/users/:id/unlink — drops the link to the identity at the provider. The next login links again by
+// verified email (or by the webhook), e.g. after the account was recreated at the provider.
+adminRoutes.post("/users/:id/unlink", guard, async (c) => {
+  const id = c.req.param("id");
+  const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, id));
+  if (!u || u.email === LOCAL_ADMIN_EMAIL) return c.html("", HTTP_STATUS.NOT_FOUND);
+
+  await db.delete(accounts).where(and(eq(accounts.userId, id), eq(accounts.providerId, "oidc")));
+  await db.delete(sessions).where(eq(sessions.userId, id));
+  await db.update(users).set({ pendingEmail: null, updatedAt: new Date() }).where(eq(users.id, id));
+
+  setFlash(c, t("admin.users.unlink.flash"), "success");
+  return c.redirect(`/admin/users/${id}`);
 });
 
 // POST /admin/users/:id/activate

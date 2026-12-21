@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "conflict_notified_at" timestamp;

@@ -17,6 +17,7 @@ const sql = [
   "0083_member_settings_link_template",
   "0084_event_info_mail_template",
   "0086_existing_mail_templates",
+  "0112_account_conflict_mail",
 ]
   .map((f) => readFileSync(`drizzle/${f}.sql`, "utf8"))
   .join("\n");
@@ -61,6 +62,7 @@ describe("mail templates", () => {
     "lend-approved",
     "lend-rejected",
     "registration-pending",
+    "account-conflict",
   ];
   const simple = {
     applicantName: "Anna B",
@@ -70,6 +72,7 @@ describe("mail templates", () => {
     statusUrl: "https://portal.test/s/1",
     userName: "Anna B",
     userEmail: "a@x.de",
+    conflictText: "Konflikt",
   };
   it.each(seeded.filter((s) => EXISTING.includes(s.key)))(
     "renders existing mail $key",

@@ -33,9 +33,11 @@ loginRoutes.get("/login", async (c) => {
           ? t("login.error.registrationDisabled")
           : error === "email_unverified"
             ? t("login.error.emailUnverified")
-            : error
-              ? t("login.error.generic")
-              : null;
+            : error === "account_conflict"
+              ? t("login.error.accountConflict")
+              : error
+                ? t("login.error.generic")
+                : null;
 
   // Without an error go straight to the provider; with one, stay (redirecting again would loop).
   if (!error) return c.redirect("/auth/oidc-start");

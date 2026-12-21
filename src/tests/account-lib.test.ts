@@ -134,11 +134,13 @@ describe("resolveAccountUrl", () => {
       "https://auth.example.com/ui/console/users/me",
     );
   });
-  it("keeps absolute URLs and handles unset", () => {
+  it("keeps absolute URLs and defaults to the Zitadel security page when unset", () => {
     expect(resolveAccountUrl("https://other.example/me", "https://auth.example.com")).toBe(
       "https://other.example/me",
     );
-    expect(resolveAccountUrl(undefined, "https://auth.example.com")).toBeUndefined();
+    expect(resolveAccountUrl(undefined, "https://auth.example.com")).toBe(
+      "https://auth.example.com/ui/console/users/me?id=security",
+    );
   });
 });
 

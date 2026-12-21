@@ -65,6 +65,7 @@ export interface SimpleMailRecord {
   statusUrl?: string;
   userName?: string;
   userEmail?: string;
+  conflictText?: string;
   orgContactEmail?: string;
 }
 export interface SettingsMailRecord {
@@ -491,6 +492,25 @@ export const CATALOG: Record<string, CatalogEntry> = Object.fromEntries(
       },
       (r) => ({
         user: { name: r.userName, email: r.userEmail },
+        admin: { url: `${env.OIDC_APP_URL}/admin/users` },
+      }),
+    ),
+    "account-conflict": simple(
+      "registration",
+      "staff",
+      {
+        "user.name": V("Name des Benutzers", "Anna Beispiel", "person"),
+        "user.email": V("Adresse des Benutzers", "anna@example.org", "person"),
+        "conflict.text": V(
+          "Beschreibung des Konflikts",
+          "Die Adresse neu@example.org wird bereits von einem anderen Benutzer verwendet.",
+          "data",
+        ),
+        "admin.url": V("Benutzerverwaltung", "https://portal.example.org/admin/users", "link"),
+      },
+      (r) => ({
+        user: { name: r.userName, email: r.userEmail },
+        conflict: { text: r.conflictText },
         admin: { url: `${env.OIDC_APP_URL}/admin/users` },
       }),
     ),
