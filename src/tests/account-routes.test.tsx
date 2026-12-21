@@ -111,9 +111,11 @@ describe("/account", () => {
   it("renders a dash without roles", async () => {
     expect(await (await app.request("/account")).text()).toContain("—");
   });
-  it("shows permission labels", async () => {
+  it("shows the permission matrix", async () => {
     user.permissions = new Set(["members:read"]);
-    expect(await (await app.request("/account")).text()).toContain("Mitglieder ansehen");
+    const html = await (await app.request("/account")).text();
+    expect(html).toContain("1 von 47 Rechten vergeben");
+    expect(html).toContain("Weitere Einzelrechte");
   });
   it("shows the full badge for all permissions", async () => {
     const { PERMISSIONS } = await import("../lib/roles.js");
@@ -122,8 +124,18 @@ describe("/account", () => {
       "Unbeschränkter Vollzugriff",
     );
   });
-  it("renders two dashes without roles and permissions", async () => {
-    expect(((await (await app.request("/account")).text()).match(/—/g) ?? []).length).toBe(2);
+  it("renders one dash for roles and hides the permission section without permissions", async () => {
+    const html = await (await app.request("/account")).text();
+    expect((html.match(/—/g) ?? []).length).toBe(1);
+    expect(html).not.toContain("Vollzugriff auf");
+  });
+  it("shows granted and missing permissions as a matrix", async () => {
+    const { PermissionMatrix } = await import("../components/permission-badges.js");
+    const html = String(<PermissionMatrix permissions={["members:read", "cash:report"]} />);
+    expect(html).toContain("2 von 47 Rechten vergeben");
+    expect(html).toContain(">Mitglieder<"); // Zeile der Matrix, Recht nicht als Einzelzeile
+    expect(html).toContain("Kassenbericht (nur Summen) ansehen");
+    expect(html).toContain("Bankdaten ansehen");
   });
   it("delete: blocked redirects back to /account", async () => {
     block = "lastAdmin";

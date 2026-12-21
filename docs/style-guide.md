@@ -2,7 +2,7 @@
 
 Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang an. Bekannte Abweichungen im Bestand sind mit „⚠️ Abweichung im Code“ markiert und werden bei Gelegenheit in einem eigenen Task angeglichen.
 
-**Noch nicht abgedeckt:** Modals, Cards (außer Auswahl-Cards), Dropdowns, Terminologie/Wortwahl.
+**Noch nicht abgedeckt:** Modals, Cards (außer Auswahl-Cards und den Abschnittskarten der Einstellungsseiten), Dropdowns, Terminologie/Wortwahl.
 
 ## Farben/Theme
 
@@ -286,6 +286,25 @@ Rot = eingetreten, Primär = wartet auf Entscheidung, Gelb = drohender Konflikt.
 - Termin-Tags (`EventTagBadges`): `badge badge-sm badge-outline` plus Farbe des Tags (`badge-error` Pflicht, `badge-info` Übung usw. aus `lib/event-tags.ts`); das ist die Ausnahme zum Status-Vorbehalt unten. Die Sichtbarkeit steht als gefülltes Badge davor.
 - Ergebnis-Anzeige (z. B. Prüfergebnis): daisyUI-`status`-Punkt (`status status-success` / `status-error` / `status-neutral`) mit Klartext daneben, kein Badge.
 - `badge-success`, `badge-warning` und `badge-error` sind dem Status vorbehalten (Prüffrist, Verleih), nie für Tags.
+
+## Rechteübersicht (`PermissionMatrix`)
+
+Zeigt, was ein Nutzer darf **und was nicht** (`/account`, `/admin/users/:id`); Komponente in `src/components/permission-badges.tsx`, nie lokal nachbauen.
+
+- Kopfzeile „X von N Rechten vergeben“, darunter Tabelle `table table-sm` (Bereich × Ansehen/Schreiben/Löschen): ✓ `text-success` = vergeben, ✕ `opacity-40` = fehlt, `·` = das Recht gibt es für den Bereich nicht. Fehlendes ist grau, nicht rot (Rot bleibt Fehlern und Destruktivem vorbehalten).
+- Rechte, die nicht ins Schema Ansehen/Schreiben/Löschen passen, stehen darunter als Liste „Weitere Einzelrechte“ (✓ bzw. ✕ plus Label, fehlende in `opacity-60`).
+- Jedes Symbol trägt einen `sr-only`-Text („Ja“, „Nein“, „Nicht vorgesehen“); die Bedeutung hängt nicht allein an Form und Farbe.
+- Die Matrix zeigt immer **alle** Rechte, auch bei Nutzern ohne Rechte. Rollen-Chips stehen darüber, nicht in der Matrix.
+- Auf `/account` steht sie in einem zugeklappten `<details class="group">` (Summary `text-sm font-semibold text-primary` mit `chevron-down`, der bei `group-open:` dreht). Auf `/admin/users/:id` ist sie ein offener Abschnitt unter den Feldern (`h2 text-lg font-semibold`).
+- Die Live-Vorschau im Benutzerformular (`EffectivePermissions` in `admin.tsx`) zeigt weiterhin nur vergebene Rechte als `PermissionBadges`.
+
+## Einstellungsseiten (`/account`, `/organisation`)
+
+Seiten ohne Datensatz-Detailansicht gliedern sich in Abschnitte: `<section class="mb-8">` mit `h2 text-xl font-semibold mb-4`, darunter `card bg-base-200 shadow` mit `card-body`. Breite `max-w-4xl mx-auto`. Aktionen in der Karte stehen in `card-actions`, damit Buttons nicht auf volle Breite wachsen.
+
+- Schalter (z. B. Benachrichtigungen) sind `toggle toggle-sm` im Label-Muster aus „Formulare & Labels“; speichern sie sofort (`onchange` mit `requestSubmit()`), steht ein Hinweis `text-xs text-base-content/60` in der Karte.
+- Der Bereich „Gefahrenbereich“ ist eine normale Karte, nicht rot umrandet; Rot steckt nur im auslösenden Button (`btn btn-outline btn-error`, siehe „Buttons“).
+- Externe Links tragen `icon-[tabler--external-link]` (kein Textzeichen „↗“).
 
 ## Auswahl-Cards
 
