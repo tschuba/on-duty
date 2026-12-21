@@ -718,6 +718,23 @@ describe("POST /users/:id/deactivate", () => {
   });
 });
 
+describe("POST /users/:id/unlink", () => {
+  it("404s for an unknown user", async () => {
+    usersFixture = [];
+    expect((await adminRoutes.request("/users/nope/unlink", { method: "POST" })).status).toBe(404);
+  });
+
+  it("drops the provider link, ends sessions and clears the pending address", async () => {
+    usersFixture = [makeUser()];
+    const res = await adminRoutes.request("/users/u2/unlink", { method: "POST" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/admin/users/u2");
+    expect(deleteCalls.some((c) => c.table === accounts)).toBe(true);
+    expect(deleteCalls.some((c) => c.table === sessions)).toBe(true);
+    expect(updateCalls.some((c) => c.table === users && c.set.pendingEmail === null)).toBe(true);
+  });
+});
+
 describe("POST /users/:id/activate", () => {
   it("404s for an unknown user", async () => {
     usersFixture = [];
