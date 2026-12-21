@@ -1,5 +1,17 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`mail templates > renders existing mail account-conflict 1`] = `
+{
+  "subject": "[Feuerwehr Test] Anmeldedaten stimmen nicht überein: Anna B",
+  "text": "Konflikt
+
+Benutzer: Anna B (a@x.de)
+
+Prüfen und beheben unter:
+https://portal.test/admin/users",
+}
+`;
+
 exports[`mail templates > renders existing mail application-approved 1`] = `
 {
   "subject": "[Feuerwehr Test] Dein Antrag wurde angenommen",

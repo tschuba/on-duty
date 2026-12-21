@@ -293,3 +293,18 @@ Kategorie `registration`, Audience `staff`. Pflichtplatzhalter: keine.
 | `user.name` | text | person | Name des Benutzers | Anna Beispiel |
 | `user.email` | text | person | Adresse des Benutzers | anna@example.org |
 | `admin.url` | text | link | Benutzerverwaltung | https://portal.example.org/admin/users |
+
+## `account-conflict`
+
+Kategorie `registration`, Audience `staff`. Pflichtplatzhalter: keine.
+
+| Variable | Typ | Quelle | Beschreibung | Beispiel |
+|---|---|---|---|---|
+| `org.name` | text | data | Name der Organisation | Feuerwehr Musterstadt |
+| `org.url` | text | data | Basis-URL des Portals | https://portal.example.org |
+| `org.contactEmail` | text, optional | data | Kontaktadresse der Organisation | info@example.org |
+| `type` | text | data | Typ-Label der Mail | Termin |
+| `user.name` | text | person | Name des Benutzers | Anna Beispiel |
+| `user.email` | text | person | Adresse des Benutzers | anna@example.org |
+| `conflict.text` | text | data | Beschreibung des Konflikts | Die Adresse neu@example.org wird bereits von einem anderen Benutzer verwendet. |
+| `admin.url` | text | link | Benutzerverwaltung | https://portal.example.org/admin/users |

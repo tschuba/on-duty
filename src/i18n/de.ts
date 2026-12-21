@@ -995,6 +995,16 @@ export const de = {
   "admin.users.modal.emailOidcLocked":
     "Die E-Mail stammt aus der OIDC-Anmeldung und kann nicht geändert werden.",
   "admin.users.modal.effectivePermissions": "Effektive Berechtigungen",
+  "admin.users.pendingEmail":
+    "Im Anmeldedienst wurde die Adresse {email} bestätigt, sie konnte aber nicht übernommen werden (bereits einem anderen Benutzer zugeordnet). Die bisherige Adresse bleibt aktiv. Adresse des anderen Benutzers ändern oder die Zeile dort bereinigen, dann meldet sich der Benutzer neu an.",
+  "admin.users.unlink.heading": "Verknüpfung mit dem Anmeldedienst",
+  "admin.users.unlink.body":
+    "Der Benutzer ist mit einem Konto beim Anmeldedienst verknüpft. Löse die Verknüpfung, wenn das Konto dort neu angelegt wurde oder ein falsches Konto verknüpft ist.",
+  "admin.users.unlink.button": "Verknüpfung lösen",
+  "admin.users.unlink.confirmTitle": "Verknüpfung lösen?",
+  "admin.users.unlink.confirmBody":
+    "{name} wird abgemeldet. Beim nächsten Login wird das Konto beim Anmeldedienst über die bestätigte E-Mail-Adresse neu verknüpft.",
+  "admin.users.unlink.flash": "Verknüpfung gelöst, Benutzer abgemeldet.",
   "admin.users.flash.created": "Benutzer „{name}“ angelegt.",
   "admin.users.flash.saved": "Benutzer gespeichert.",
   "admin.users.flash.deactivated": "Benutzer deaktiviert.",
@@ -1754,6 +1764,9 @@ export const de = {
   "mailTemplates.name.registration-pending": "Neue Registrierung",
   "mailTemplates.desc.registration-pending":
     "Geht an Administratoren, wenn eine Registrierung auf Freigabe wartet",
+  "mailTemplates.name.account-conflict": "Anmeldedaten-Konflikt",
+  "mailTemplates.desc.account-conflict":
+    "Geht an Administratoren, wenn Zitadel-Konto und on-duty-Benutzer nicht zusammenpassen",
   "mailTemplates.name.event-mail-info": "Hinweis auf Termin-Mails",
   "mailTemplates.desc.event-mail-info":
     "Geht an Mitglieder, um sie auf Termin-Mails und die Abmeldung hinzuweisen",
@@ -2220,6 +2233,8 @@ export const de = {
     "Die Selbstregistrierung ist derzeit nicht aktiviert. Bitte wenden Sie sich an einen Administrator.",
   "login.error.emailUnverified":
     "Ihre E-Mail-Adresse ist beim Anmeldedienst noch nicht bestätigt. Bitte bestätigen Sie sie und versuchen Sie es erneut.",
+  "login.error.accountConflict":
+    "Dieser Benutzer ist bereits mit einem anderen Anmeldekonto verknüpft. Bitte wende dich an einen Administrator.",
   "pending.title": "Fast geschafft – Freischaltung ausstehend",
   "pending.body":
     "Dein Konto wurde angelegt. Bevor du on-duty nutzen kannst, muss ein Administrator es noch freischalten. Schau später einfach noch einmal vorbei.",
