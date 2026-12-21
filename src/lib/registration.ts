@@ -24,6 +24,17 @@ export async function checkRegistration(
   return registrationRejection(await getSettings(), emailVerified);
 }
 
+// Mail addresses of everyone with system:admin; .invalid (local admin) is skipped.
+export async function adminRecipients(): Promise<string[]> {
+  const admins = await db
+    .selectDistinct({ email: users.email })
+    .from(userAppRoles)
+    .innerJoin(appRolePermissions, eq(appRolePermissions.roleId, userAppRoles.roleId))
+    .innerJoin(users, eq(users.id, userAppRoles.userId))
+    .where(eq(appRolePermissions.permission, "system:admin"));
+  return admins.map((a) => a.email).filter((e) => !e.endsWith(".invalid"));
+}
+
 // After a self-registered user exists: grant the default role (auto-approve) or ask the admins to review.
 export async function onUserRegistered(user: {
   id: string;
@@ -38,13 +49,7 @@ export async function onUserRegistered(user: {
       .onConflictDoNothing();
     return;
   }
-  const admins = await db
-    .selectDistinct({ email: users.email })
-    .from(userAppRoles)
-    .innerJoin(appRolePermissions, eq(appRolePermissions.roleId, userAppRoles.roleId))
-    .innerJoin(users, eq(users.id, userAppRoles.userId))
-    .where(eq(appRolePermissions.permission, "system:admin"));
-  const recipients = admins.map((a) => a.email).filter((e) => !e.endsWith(".invalid"));
+  const recipients = await adminRecipients();
   await Promise.all(
     recipients.map((to) =>
       sendMail({
