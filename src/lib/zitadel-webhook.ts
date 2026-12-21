@@ -4,6 +4,7 @@ import { db } from "../db/index.js";
 import { accounts, users } from "../db/schema/index.js";
 import { getSettings } from "./settings.js";
 import { onUserRegistered } from "./registration.js";
+import { OIDC_PROVIDER_ID, syncEmail } from "./account-sync.js";
 
 // Optional Zitadel Actions v2 webhook (docs/standalone-deployment.md). Creates the on-duty user at registration
 // time (emailVerified=false) and flips it to true on the verification event. The login path keeps working without it.
@@ -39,13 +40,15 @@ export type ZitadelEvent = {
   };
 };
 
-const PROVIDER_ID = "oidc";
+const PROVIDER_ID = OIDC_PROVIDER_ID;
 
 // The Zitadel user id is the OIDC `sub`, which better-auth stores as account.accountId. Binding it here means the first
 // login finds this user by identity instead of by email — an unverified address can't be used to take the account over.
 export async function handleZitadelEvent(
   ev: ZitadelEvent,
-): Promise<"created" | "verified" | "ignored"> {
+): Promise<
+  "created" | "verified" | "email-pending" | "email-updated" | "email-conflict" | "ignored"
+> {
   // aggregateID is the affected user. `userID` is the actor who triggered the event (e.g. the login client or an
   // org admin) — using it would bind every registered user to the same identity.
   const zitadelId = ev.aggregateType === "user" ? ev.aggregateID : undefined;
@@ -88,12 +91,26 @@ export async function handleZitadelEvent(
     return "created";
   }
 
+  // The provider changed the address: remember it, but never use an unverified address (see syncEmail).
+  if (ev.event_type === "user.human.email.changed") {
+    const email = ev.event_payload?.email;
+    if (!email) return "ignored";
+    await syncEmail(zitadelId, email, false);
+    return "email-pending";
+  }
+
   if (ev.event_type === "user.human.email.verified") {
     const [acc] = await db
-      .select({ userId: accounts.userId })
+      .select({ userId: accounts.userId, pendingEmail: users.pendingEmail })
       .from(accounts)
+      .innerJoin(users, eq(users.id, accounts.userId))
       .where(and(eq(accounts.providerId, PROVIDER_ID), eq(accounts.accountId, zitadelId)));
     if (!acc) return "ignored";
+    // The event carries no address; the one remembered at "changed" is now confirmed.
+    if (acc.pendingEmail) {
+      const r = await syncEmail(zitadelId, acc.pendingEmail, true);
+      return r === "conflict" ? "email-conflict" : "email-updated";
+    }
     await db
       .update(users)
       .set({ emailVerified: true, updatedAt: new Date() })

@@ -16,6 +16,7 @@ const DIR = "/zitadel/bootstrap";
 const ADMIN_DIR = "/zitadel/admin";
 const OUT = `${DIR}/oidc.env`;
 const WEBHOOK_SECRET_FILE = `${DIR}/webhook.secret`;
+const GUARD_SECRET_FILE = `${DIR}/guard.secret`;
 // Kopie von src/lib/mail-label.ts — synchron halten.
 const mailLabel = (n) =>
   (n ?? "")
@@ -398,11 +399,53 @@ if (PHASE === "oidc") {
       condition: { event: { event: "user.human.added" } },
       targets: [target.id],
     });
-    await api("PUT", "/v2/actions/executions", {
-      condition: { event: { event: "user.human.email.verified" } },
-      targets: [target.id],
-    });
+    // Address changes: remember the new address, take it over once verified (on-duty: users.pending_email).
+    for (const event of ["user.human.email.changed", "user.human.email.verified"]) {
+      await api("PUT", "/v2/actions/executions", {
+        condition: { event: { event } },
+        targets: [target.id],
+      });
+    }
     console.log("[zitadel-init] Webhook-Target + Executions angelegt.");
+
+    // Guard: asks on-duty BEFORE an address is changed and rejects addresses another on-duty user already has.
+    // Blocking (interruptOnError), so on-duty being down stops address changes — on purpose. Only the methods that set an
+    // address are registered; logins never depend on on-duty. Failure here is a warning, like the webhook.
+    const guardEndpoint = `${endpoint}-guard`;
+    let guard = (list.targets ?? []).find((t) => t.name === "on-duty-guard");
+    if (guard) {
+      if (guard.endpoint !== guardEndpoint)
+        await api("POST", `/v2/actions/targets/${guard.id}`, { endpoint: guardEndpoint });
+    } else {
+      guard = await api("POST", "/v2/actions/targets", {
+        name: "on-duty-guard",
+        restWebhook: { interruptOnError: true },
+        endpoint: guardEndpoint,
+        timeout: "10s",
+      });
+      if (guard.signingKey) writeFileSync(GUARD_SECRET_FILE, guard.signingKey, { mode: 0o644 });
+    }
+    // Keep in sync with GUARDED_METHODS in src/lib/zitadel-guard.ts.
+    for (const method of [
+      "/zitadel.user.v2.UserService/SetEmail",
+      "/zitadel.user.v2.UserService/UpdateUser",
+      "/zitadel.user.v2.UserService/UpdateHumanUser",
+      "/zitadel.management.v1.ManagementService/UpdateHumanEmail",
+      "/zitadel.auth.v1.AuthService/SetMyEmail",
+    ]) {
+      try {
+        await api("PUT", "/v2/actions/executions", {
+          condition: { request: { method } },
+          targets: [guard.id],
+        });
+      } catch (e) {
+        console.warn(
+          `[zitadel-init] Guard für ${method} nicht gesetzt (Methode unbekannt?):`,
+          e.message,
+        );
+      }
+    }
+    console.log("[zitadel-init] Guard-Target + Executions angelegt.");
   } catch (e) {
     console.warn("[zitadel-init] Webhook konnte nicht eingerichtet werden (optional):", e.message);
     if (e.message.includes("DeniedURL")) {

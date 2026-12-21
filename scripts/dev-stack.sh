@@ -114,6 +114,7 @@ EOT
     echo "Warte auf zitadel-init-hooks..."
     wait_exited zitadel-init-hooks
     volume_cat zitadel-init-hooks /zitadel/bootstrap/webhook.secret > "$OUT_DIR/webhook.secret" || true
+    volume_cat zitadel-init-hooks /zitadel/bootstrap/guard.secret > "$OUT_DIR/guard.secret" || true
 
     # shellcheck disable=SC1090
     eval "$(volume_cat zitadel-init /zitadel/bootstrap/oidc.env | sed 's/^/export /')"
