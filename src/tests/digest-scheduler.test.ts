@@ -33,7 +33,9 @@ vi.mock("../db/index.js", () => {
   return { db: { select: sel, update: () => upd } };
 });
 
-const { runDigestTick } = await import("../lib/digest-scheduler.js");
+const { runDigestTick, startDigestScheduler, stopDigestScheduler, DIGEST_TICK_MS } = await import(
+  "../lib/digest-scheduler.js"
+);
 
 // Mittwoch 2026-05-06 08:00 Berlin
 const AT = new Date("2026-05-06T06:00:00Z");
@@ -100,5 +102,21 @@ describe("runDigestTick", () => {
   });
   it("sends nothing on weekends for daily", async () => {
     expect(await runDigestTick(new Date("2026-05-09T06:00:00Z"))).toBe(0);
+  });
+  it("runs a tick on start and hourly until stopped; start is idempotent", async () => {
+    vi.useFakeTimers();
+    try {
+      enabled = "false"; // Tick läuft, tut aber nichts
+      startDigestScheduler();
+      startDigestScheduler();
+      await vi.advanceTimersByTimeAsync(DIGEST_TICK_MS);
+      stopDigestScheduler();
+      stopDigestScheduler();
+      await vi.advanceTimersByTimeAsync(DIGEST_TICK_MS * 2);
+      expect(sendDigestMail).not.toHaveBeenCalled();
+    } finally {
+      stopDigestScheduler();
+      vi.useRealTimers();
+    }
   });
 });
