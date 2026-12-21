@@ -60,6 +60,8 @@ import {
   type LoanStatus,
 } from "../lib/lending.js";
 
+import { LENDING_READ } from "../lib/lending-perms.js";
+
 export const lendingRoutes = new Hono<{ Variables: Variables }>();
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -346,7 +348,7 @@ async function fetchAllRequests(): Promise<RequestRow[]> {
   });
 }
 
-lendingRoutes.get("/", requireAuth("lending:read"), async (c) => {
+lendingRoutes.get("/", requireAuth([...LENDING_READ]), async (c) => {
   const user = c.get("user")!;
   const today = todayStr();
   const canManage = user.permissions.has("lending:manage");

@@ -186,6 +186,19 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     expect(ev.more).toBe(ev.count - d.DIGEST_MAX_ITEMS);
   });
 
+  it("shows the lending section to a user with only lending:manage", async () => {
+    const mgr = "dg-mgr";
+    await db
+      .insert(s.users)
+      .values({ id: mgr, name: mgr, email: `${mgr}@x.de`, createdAt: now, updatedAt: now });
+    const [role] = await db.insert(s.appRoles).values({ name: "dg-mgr" }).returning();
+    await db.insert(s.appRolePermissions).values({ roleId: role.id, permission: "lending:manage" });
+    await db.insert(s.userAppRoles).values({ userId: mgr, roleId: role.id });
+    const lending = sec(await d.buildDigest({ id: mgr }), "lending");
+    expect(lending).toBeDefined();
+    expect(lending!.count).toBeGreaterThan(0);
+  });
+
   it("loadPermissions returns the role permissions", async () => {
     expect((await d.loadPermissions(admin)).has("system:admin")).toBe(true);
     expect((await d.loadPermissions(plain)).size).toBe(0);

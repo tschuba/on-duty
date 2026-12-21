@@ -105,6 +105,7 @@ import {
   renderTemplateList as renderItemTemplateList,
 } from "./inventory-templates.js";
 import { PUBLIC_DESCRIPTION_MAX_LENGTH } from "../lib/constants.js";
+import { canReadLending } from "../lib/lending-perms.js";
 
 export const inventoryRoutes = new Hono<{ Variables: Variables }>();
 // Vor den /:id-Routen registrieren, sonst frisst /:id den Pfad.
@@ -1303,7 +1304,7 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
   const inspectionFilter = c.req.queries("inspection") ?? [];
   const dueFilter = parseMulti(c.req.queries("due"), ["overdue", "soon"]);
   const search = (q.q ?? "").trim();
-  const canSeeLending = user.permissions.has("lending:read");
+  const canSeeLending = canReadLending(user.permissions as Set<string>);
   const canLend = user.permissions.has("lending:manage");
   const statusFilter = parseMulti(
     c.req.queries("status"),
@@ -1769,7 +1770,7 @@ function lendableField(
     forced?: boolean;
   } = {},
 ): LendableField | undefined {
-  if (!user.permissions.has("lending:read")) return undefined;
+  if (!canReadLending(user.permissions as Set<string>)) return undefined;
   return {
     checked,
     editable: user.permissions.has("lending:manage") && (opts.editable ?? true),
@@ -4133,7 +4134,7 @@ inventoryRoutes.get("/:id", requireAuth("inventory:read"), async (c) => {
   const showInspections = hasField(item.enabledFields, "inspection") && item.inspections.length > 0;
 
   const [lending, records] = await Promise.all([
-    user.permissions.has("lending:read")
+    canReadLending(user.permissions as Set<string>)
       ? (db.query.lendingItems.findFirst({
           where: eq(lendingItems.inventoryItemId, item.id),
           with: { loans: { with: { borrower: true } } },

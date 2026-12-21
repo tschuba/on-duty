@@ -102,7 +102,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       has("donations:issue-receipts") ? countOpenReceipts() : 0,
       has("cash:manage") ? countCashAttention().catch(() => 0) : 0,
       has("inventory:read") ? countOverdueInspections() : 0,
-      has("lending:read") ? countOverdueLoans() : 0,
+      has("lending:read") || has("lending:manage") ? countOverdueLoans() : 0,
       has("lending:manage") ? countOpenLoanRequests() : 0,
       countPendingRsvps(user.id).catch(() => 0), // Badge darf die Seite nie brechen
       loadOrgBadge(),
