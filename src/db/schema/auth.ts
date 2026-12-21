@@ -14,6 +14,8 @@ export const users = pgTable("user", {
   lastLoginAt: timestamp("last_login_at"),
   // Address the provider reports but on-duty could not take over yet (unverified, or already used by another user).
   pendingEmail: text("pending_email"),
+  // Set when the admins were mailed about a conflict for pending_email; cleared whenever pending_email changes.
+  conflictNotifiedAt: timestamp("conflict_notified_at"),
 });
 
 export const sessions = pgTable("session", {
