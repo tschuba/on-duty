@@ -13,7 +13,7 @@ import { isExpired, verifyLinkToken, type LinkPayload } from "../lib/links.js";
 import { loadSettings, saveSettings } from "../lib/member-settings.js";
 import { invitedMembers, isActiveMember, setRsvp, type SetRsvpResult } from "../lib/events.js";
 import { EVENT_TOPIC, setOptOut } from "../lib/event-mail.js";
-import { members } from "../db/schema/index.js";
+import { members, users } from "../db/schema/index.js";
 import { TopicPrefs } from "../components/topic-prefs.js";
 
 // Öffentliche tokenbasierte Links (Backlog 149): GET zeigt nur eine Bestätigung, erst POST ändert etwas (Mail-Scanner rufen Links auf).
@@ -144,6 +144,17 @@ linkRoutes.get("/:token", async (c) => {
   if ("res" in g) return g.res;
   if (g.payload.p === "member.settings")
     return c.html(<SettingsPage token={c.req.param("token")} memberId={g.payload.m} />);
+  if (g.payload.p === "digest.optout")
+    return c.html(
+      <Page title={t("link.digest_optout.title")}>
+        <p class="py-2">{t("link.digest_optout.body")}</p>
+        <form method="post" action={`/link/${c.req.param("token")}`}>
+          <button type="submit" class="btn btn-primary">
+            {t("link.digest_optout.button")}
+          </button>
+        </form>
+      </Page>,
+    );
   const key = g.payload.p.replace(".", "_");
   const topic = g.payload.t;
   const other = topic && topic !== EVENT_TOPIC ? { topic } : undefined; // Termin-Mails behalten ihre Texte
@@ -173,6 +184,16 @@ linkRoutes.post("/:token", async (c) => {
       [body.topics ?? []].flat().map(String),
     );
     return c.html(<SettingsPage token={c.req.param("token")} memberId={m} saved />);
+  }
+
+  // m = Benutzer-ID; schaltet nur die Erinnerung ab und nennt keine Nutzerdaten.
+  if (p === "digest.optout") {
+    await db.update(users).set({ digestFrequency: "off" }).where(eq(users.id, m));
+    return c.html(
+      <Page title={t("link.digest_optout.doneTitle")}>
+        <p>{t("link.digest_optout.done")}</p>
+      </Page>,
+    );
   }
 
   if (p === "mail.optout" || p === "mail.optout-address") {

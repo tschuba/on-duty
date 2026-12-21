@@ -68,6 +68,13 @@ export interface SimpleMailRecord {
   conflictText?: string;
   orgContactEmail?: string;
 }
+export interface DigestMailRecord {
+  totalText: string;
+  sections: string; // fertiger Textblock (Bereiche, Einträge, Links), siehe digest-mail.ts
+  orgNotice?: string;
+  accountUrl: string;
+  unsubscribeUrl: string;
+}
 export interface SettingsMailRecord {
   settingsUrl: string;
   validMinutes: number;
@@ -77,7 +84,7 @@ export interface SettingsMailRecord {
 interface CatalogEntry {
   name: string;
   description: string; // Klartext für die Oberfläche
-  category: "event" | "member" | "membership" | "lend" | "registration";
+  category: "event" | "member" | "membership" | "lend" | "registration" | "account";
   audience: "member" | "staff" | "applicant";
   vars: Record<string, VarSpec>;
   required: { name: string; list?: string; label: string }[]; // label: Klartextname für Fehlermeldungen/Checkliste
@@ -344,6 +351,58 @@ const settingsEntry: CatalogEntry = {
   }),
 };
 
+// Erinnerung an offene Punkte (src/lib/digest-mail.ts): Empfänger ist ein Login-Nutzer, daher nur recipient.name.
+const digestEntry: CatalogEntry = {
+  name: "",
+  description: "",
+  category: "account",
+  audience: "member",
+  previewCases: [],
+  vars: {
+    ...GLOBAL_VARS,
+    totalText: {
+      type: "text",
+      desc: "Anzahl offener Punkte als Satzteil, z. B. „3 offene Punkte“",
+      example: "3 offene Punkte",
+      source: "data",
+    },
+    sections: {
+      type: "text",
+      desc: "Fertiger Textblock mit allen Bereichen, Teilzahlen, Einträgen und Links",
+      example:
+        "Termine: 2 Termine ohne Zusage/Absage\n- Übung Atemschutz (12.04.2026)\n  https://portal.example.org/events\n\nPrüfungen: 1 Prüfung fällig\n- Löschfahrzeug: Sichtprüfung, fällig seit 01.04.2026\n  https://portal.example.org/inventory\n",
+      source: "data",
+    },
+    orgNotice: {
+      type: "text",
+      desc: "Hinweis zu unvollständigen Angaben für Spendenquittungen (nur mit Leserecht auf die Organisation)",
+      example: "Angaben für Spendenquittungen unvollständig.",
+      source: "data",
+      optional: true,
+    },
+    "account.url": {
+      type: "text",
+      desc: "Kontoseite mit der Einstellung für die Erinnerung",
+      example: "https://portal.example.org/account",
+      source: "link",
+    },
+    unsubscribeUrl: {
+      type: "text",
+      desc: "Ein-Klick-Link zum Abbestellen der Erinnerung",
+      example: "https://portal.example.org/link/VORSCHAU",
+      source: "link",
+    },
+  },
+  required: [{ name: "unsubscribeUrl", label: t("mailTemplates.required.optOutUrl") }],
+  build: (r: DigestMailRecord) => ({
+    totalText: r.totalText,
+    sections: r.sections,
+    orgNotice: r.orgNotice ?? "",
+    account: { url: r.accountUrl },
+    unsubscribeUrl: r.unsubscribeUrl,
+  }),
+};
+
 // Info-Mail zu Termin-Mails: nur Anrede, Mitgliederblöcke und Opt-Out-Links, kein Termin.
 const INFO_KEYS = [
   "addressee",
@@ -446,6 +505,7 @@ export const CATALOG: Record<string, CatalogEntry> = Object.fromEntries(
     "event-uncancelled": eventEntry,
     "event-mail-info": infoEntry,
     "member-settings-link": settingsEntry,
+    "pending-digest": digestEntry,
     "application-submitted": simple(
       "membership",
       "staff",
@@ -520,7 +580,12 @@ export const CATALOG: Record<string, CatalogEntry> = Object.fromEntries(
 // Einziger Einstieg für Versand und Editor-Vorschau: ergänzt die globalen Variablen.
 export function buildVars(
   key: string,
-  record: EventMailRecord | SettingsMailRecord | InfoMailRecord | SimpleMailRecord,
+  record:
+    | EventMailRecord
+    | SettingsMailRecord
+    | InfoMailRecord
+    | SimpleMailRecord
+    | DigestMailRecord,
   recipients: MailRecipient[],
 ): MailVars {
   const entry = CATALOG[key];
@@ -591,6 +656,12 @@ const SAMPLE_RECORD = {
   statusUrl: PH("status"),
   userName: "Anna Beispiel",
   userEmail: "anna@example.org",
+  totalText: "3 offene Punkte",
+  sections:
+    "Termine: 2 Termine ohne Zusage/Absage\n- Übung Atemschutz (12.04.2026)\n  https://portal.example.org/events\n\nPrüfungen: 1 Prüfung fällig\n- Löschfahrzeug: Sichtprüfung, fällig seit 01.04.2026\n  https://portal.example.org/inventory\n",
+  orgNotice: "Angaben für Spendenquittungen unvollständig.",
+  accountUrl: "https://portal.example.org/account",
+  unsubscribeUrl: PH("link"),
 };
 
 // Einziger Einstieg der Vorschau: Beispieldaten des Falls (unbekannte Fall-ID = Standard), keine Fachdaten.

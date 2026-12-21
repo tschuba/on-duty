@@ -417,38 +417,36 @@ export async function loadRsvpSummaries(
 export async function countPendingRsvps(userId: string): Promise<number> {
   const member = await memberForUser(userId);
   if (!member || !isActiveMember(member)) return 0;
+  const [row] = await db.select({ n: count() }).from(events).where(pendingRsvpWhere(member.id));
+  return Number(row?.n ?? 0);
+}
+
+// Bedingung für "offene Rückmeldung" eines aktiven Mitglieds; Zähler (Badge) und Erinnerungs-Mail (digest.ts) teilen sie.
+export function pendingRsvpWhere(memberId: string): SQL | undefined {
   const at = now();
-  const [row] = await db
-    .select({ n: count() })
-    .from(events)
-    .where(
+  return and(
+    eq(events.rsvpEnabled, true),
+    isNull(events.cancelledAt),
+    gte(sql`coalesce(${events.rsvpDeadline}, ${events.startsAt})`, at), // wie rsvpLock: gesperrt erst nach dem Schluss
+    or(
+      inArray(events.visibility, ["public", "loggedIn"]),
       and(
-        eq(events.rsvpEnabled, true),
-        isNull(events.cancelledAt),
-        gte(sql`coalesce(${events.rsvpDeadline}, ${events.startsAt})`, at), // wie rsvpLock: gesperrt erst nach dem Schluss
-        or(
-          inArray(events.visibility, ["public", "loggedIn"]),
-          and(
-            eq(events.visibility, "members"),
-            exists(
-              db
-                .select({ x: eventInvitees.eventId })
-                .from(eventInvitees)
-                .where(
-                  and(eq(eventInvitees.eventId, events.id), eq(eventInvitees.memberId, member.id)),
-                ),
-            ),
-          ),
-        ),
-        notExists(
+        eq(events.visibility, "members"),
+        exists(
           db
-            .select({ x: eventRsvps.eventId })
-            .from(eventRsvps)
-            .where(and(eq(eventRsvps.eventId, events.id), eq(eventRsvps.memberId, member.id))),
+            .select({ x: eventInvitees.eventId })
+            .from(eventInvitees)
+            .where(and(eq(eventInvitees.eventId, events.id), eq(eventInvitees.memberId, memberId))),
         ),
       ),
-    );
-  return Number(row?.n ?? 0);
+    ),
+    notExists(
+      db
+        .select({ x: eventRsvps.eventId })
+        .from(eventRsvps)
+        .where(and(eq(eventRsvps.eventId, events.id), eq(eventRsvps.memberId, memberId))),
+    ),
+  );
 }
 
 export type SetRsvpResult = "ok" | "cancelled" | "deadline" | "full" | "notFound";

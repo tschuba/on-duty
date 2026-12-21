@@ -39,6 +39,8 @@ export const donations = pgTable("donations", {
   receiptStatus: receiptStatusEnum("receipt_status").notNull().default("open"),
   receiptIssuedAt: timestamp("receipt_issued_at"),
   issuedBy: text("issued_by").references(() => users.id, { onDelete: "set null" }),
+  // Anlagezeitpunkt (nicht das Spendendatum); die Erinnerungs-Mail erkennt damit neue offene Quittungen.
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // One optional receipt file per donation; bytes live on disk (UPLOAD_PATH/donations/<id>), only metadata here.

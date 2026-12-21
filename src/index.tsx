@@ -51,6 +51,7 @@ import { cspReportRoutes } from "./routes/csp-report.js";
 import { sentryTunnelRoutes } from "./routes/sentry-tunnel.js";
 import { ensureUploadDir } from "./lib/receipt-files.js";
 import { tilesRoutes, startTilePruning } from "./routes/tiles.js";
+import { startDigestScheduler, stopDigestScheduler } from "./lib/digest-scheduler.js";
 import { readDsn } from "./lib/sentry.js";
 import { healthRoutes } from "./routes/health.js";
 import { pwaRoutes } from "./routes/pwa.js";
@@ -241,6 +242,7 @@ app.onError(async (err, c) => {
 });
 
 startTilePruning();
+startDigestScheduler();
 ensureUploadDir().catch((e) =>
   logger.error({ err: e instanceof Error ? e.message : "unknown" }, "UPLOAD_PATH not writable"),
 );
@@ -252,5 +254,6 @@ installFatalHandlers();
 installShutdown({
   server: server as Server,
   closePool: () => pool.end(),
+  stopTimers: stopDigestScheduler,
   otel: (globalThis as { __onDutyOtel?: { shutdown(): Promise<void> } }).__onDutyOtel,
 });

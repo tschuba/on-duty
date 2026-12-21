@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { PermissionBadges } from "../components/permission-badges.js";
 import { Layout } from "../components/layout.js";
+import { Field } from "../components/field.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
 import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
@@ -13,6 +14,8 @@ import { appRoles, persons, userAppRoles, users } from "../db/schema/index.js";
 import { isOptedOut, saveTopicPrefs, setEventMailsEnabled, topicPrefs } from "../lib/event-mail.js";
 import { TopicPrefs } from "../components/topic-prefs.js";
 import { eq } from "drizzle-orm";
+import { getSettings } from "../lib/settings.js";
+import { DIGEST_FREQUENCIES, isDigestFrequency } from "../lib/digest-schedule.js";
 import { HTTP_STATUS, LOCAL_ADMIN_ACCOUNT_ID } from "../lib/constants.js";
 
 export const accountRoutes = new Hono<{ Variables: Variables }>();
@@ -188,6 +191,10 @@ accountRoutes.get("/", guard, async (c) => {
     .where(eq(persons.userId, user.id));
   const prefs = person ? await topicPrefs(person.id) : [];
   const eventMails = person ? !(await isOptedOut(person.id)) : null;
+  const digestOn = !isLocalAdmin && (await getSettings()).digestEnabled === "true";
+  const digestFrequency = digestOn
+    ? (await db.select({ f: users.digestFrequency }).from(users).where(eq(users.id, user.id)))[0]?.f
+    : undefined;
   const accountUrl = resolveAccountUrl(env.OIDC_ACCOUNT_URL, env.OIDC_PROVIDER);
   return c.html(
     <Layout title={t("account.title")} user={user}>
@@ -239,6 +246,24 @@ accountRoutes.get("/", guard, async (c) => {
             <TopicPrefs name="topics" prefs={prefs} onchange="this.form.requestSubmit()" />
           </form>
         )}
+        {digestOn && (
+          <form method="post" action="/account/digest" class="mb-6">
+            <Field label={t("account.digest.label")} hint={t("account.digest.hint")}>
+              <select
+                name="frequency"
+                class="select w-full"
+                aria-label={t("account.digest.label")}
+                onchange="this.form.requestSubmit()"
+              >
+                {DIGEST_FREQUENCIES.map((f) => (
+                  <option value={f} selected={f === digestFrequency}>
+                    {t(`account.digest.${f}` as never)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </form>
+        )}
         {!isLocalAdmin && (
           <section class="mb-6">
             <h2 class="text-lg font-semibold mb-1">{t("account.login.heading")}</h2>
@@ -270,6 +295,17 @@ accountRoutes.post("/mail-prefs", guard, async (c) => {
     await setEventMailsEnabled(person.id, body.events === "on", "account");
     await saveTopicPrefs(person.id, [body.topics ?? []].flat().map(String), "account");
   }
+  return c.redirect("/account");
+});
+
+accountRoutes.post("/digest", guard, async (c) => {
+  const user = c.get("user");
+  if (user.id === LOCAL_ADMIN_ACCOUNT_ID || (await getSettings()).digestEnabled !== "true")
+    return c.text("", HTTP_STATUS.FORBIDDEN);
+  const frequency = (await c.req.parseBody()).frequency;
+  if (!isDigestFrequency(frequency)) return c.text("", HTTP_STATUS.UNPROCESSABLE_ENTITY);
+  await db.update(users).set({ digestFrequency: frequency }).where(eq(users.id, user.id));
+  setFlash(c, t("account.digest.saved"), "success");
   return c.redirect("/account");
 });
 

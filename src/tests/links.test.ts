@@ -31,3 +31,12 @@ describe("link tokens", () => {
     expect(verifyLinkToken(signLinkToken({ p: "event.rsvp-no", m: "m1" }))).toBeNull();
   });
 });
+
+describe("digest.optout", () => {
+  it("round-trips with a user id", () => {
+    expect(verifyLinkToken(signLinkToken({ p: "digest.optout", m: "user-1" }))).toMatchObject({
+      p: "digest.optout",
+      m: "user-1",
+    });
+  });
+});

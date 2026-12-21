@@ -18,6 +18,7 @@ const sql = [
   "0084_event_info_mail_template",
   "0086_existing_mail_templates",
   "0112_account_conflict_mail",
+  "0117_pending_digest_template",
 ]
   .map((f) => readFileSync(`drizzle/${f}.sql`, "utf8"))
   .join("\n");
@@ -109,7 +110,30 @@ describe("mail templates", () => {
     expect(text(false)).not.toContain("wieder dabei");
   });
 
-  it.each(seeded.filter((s) => !EXISTING.includes(s.key)))(
+  it("renders pending-digest without personal data and with the unsubscribe link", () => {
+    const row = seeded.find((s) => s.key === "pending-digest")!;
+    expect(validateTemplate("pending-digest", { prefix: "[{{org.name}}]", ...row })).toEqual([]);
+    const out = renderMail(
+      { prefix: "[{{org.name}}]", subject: row.subject, body: row.body },
+      buildVars(
+        "pending-digest",
+        {
+          totalText: "3 offene Punkte",
+          sections: "Termine: 3 Termine ohne Zusage/Absage",
+          orgNotice: "",
+          accountUrl: "https://portal.test/account",
+          unsubscribeUrl: "https://portal.test/link/x",
+        },
+        [anna],
+      ),
+    );
+    expect(out.subject).toBe("[Feuerwehr Test] 3 offene Punkte");
+    expect(out.text).toContain("Termine: 3 Termine ohne Zusage/Absage");
+    expect(out.text).toContain("https://portal.test/link/x");
+    expect(out.text).not.toMatch(/\{\{|undefined/);
+  });
+
+  it.each(seeded.filter((s) => !EXISTING.includes(s.key) && s.key !== "pending-digest"))(
     "renders $key from its seeded text",
     ({ key, subject, body }) => {
       expect(validateTemplate(key, { prefix: "[{{org.name}}]", subject, body })).toEqual([]);

@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users, userAppRoles, appRolePermissions } from "../db/schema/index.js";
 import { getSettings } from "./settings.js";
@@ -76,7 +76,8 @@ export function isPendingUser(
   );
 }
 
-export async function countPendingUsers(): Promise<number> {
+// `since`: nur Nutzer, die nach diesem Zeitpunkt angelegt wurden (Erinnerungs-Mail: "neu seit dem letzten Login").
+export async function countPendingUsers(since?: Date): Promise<number> {
   // Gleiche Regel wie isPendingUser(u, false), als SQL.
   const [row] = await db
     .select({ n: count(sql`distinct ${users.id}`) })
@@ -88,6 +89,7 @@ export async function countPendingUsers(): Promise<number> {
         eq(users.disabled, false),
         ne(users.email, LOCAL_ADMIN_EMAIL),
         or(isNotNull(users.lastLoginAt), eq(users.emailVerified, false)),
+        since ? gt(users.createdAt, since) : undefined,
       ),
     );
   return row?.n ?? 0;
