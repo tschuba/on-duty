@@ -34,7 +34,7 @@ vi.mock("../db/index.js", () => {
 vi.mock("../lib/mail.js", () => ({ sendMail }));
 vi.mock("../lib/registration.js", () => ({ adminRecipients: async () => ["admin@x.de"] }));
 
-const { syncEmail, hasOtherIdentity, emailClaims, syncEmailFromLogin } = await import(
+const { syncEmail, hasOtherIdentity, parseEmailClaims, syncEmailFromLogin } = await import(
   "../lib/account-sync.js"
 );
 
@@ -43,6 +43,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   name: "Anna",
   email: "alt@x.de",
   pendingEmail: null,
+  conflictNotifiedAt: null,
   ...over,
 });
 
@@ -70,14 +71,14 @@ describe("syncEmail", () => {
   it("clears a stale pending address when it matches again", async () => {
     selects = [[row({ pendingEmail: "neu@x.de" })]];
     expect(await syncEmail("z1", "alt@x.de", true)).toBe("unchanged");
-    expect(updates).toEqual([{ pendingEmail: null }]);
+    expect(updates).toEqual([{ pendingEmail: null, conflictNotifiedAt: null }]);
   });
 
   it("only remembers an unverified address", async () => {
     selects = [[row()]];
     expect(await syncEmail("z1", "Neu@x.de", false)).toBe("pending");
     expect(updates).toHaveLength(1);
-    expect(updates[0]).toMatchObject({ pendingEmail: "neu@x.de" });
+    expect(updates[0]).toMatchObject({ pendingEmail: "neu@x.de", conflictNotifiedAt: null });
     expect(updates[0]).not.toHaveProperty("email");
   });
 
@@ -104,11 +105,27 @@ describe("syncEmail", () => {
     expect(sendMail.mock.calls[0][0]).toMatchObject({ key: "account-conflict", to: "admin@x.de" });
   });
 
-  it("does not mail again for an already reported conflict", async () => {
+  it("mails when the address was remembered at 'changed' but never reported", async () => {
     selects = [[row({ pendingEmail: "neu@x.de" })], [{ id: "u2" }]];
+    expect(await syncEmail("z1", "neu@x.de", true)).toBe("conflict");
+    expect(updates[0]).toHaveProperty("conflictNotifiedAt");
+    expect(sendMail).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not mail again for an already reported conflict", async () => {
+    selects = [[row({ pendingEmail: "neu@x.de", conflictNotifiedAt: new Date() })], [{ id: "u2" }]];
     expect(await syncEmail("z1", "neu@x.de", true)).toBe("conflict");
     expect(updates).toEqual([]);
     expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("reports again when the provider switches to a different conflicting address", async () => {
+    selects = [
+      [row({ pendingEmail: "alt2@x.de", conflictNotifiedAt: new Date() })],
+      [{ id: "u2" }],
+    ];
+    expect(await syncEmail("z1", "neu@x.de", true)).toBe("conflict");
+    expect(sendMail).toHaveBeenCalledTimes(1);
   });
 
   it("treats a unique-constraint failure as a conflict", async () => {
@@ -130,47 +147,50 @@ describe("hasOtherIdentity", () => {
   });
 });
 
-const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
+const fetchMock = vi.fn();
+vi.stubGlobal("fetch", fetchMock);
+const ok = (body: unknown) => ({ ok: true, json: async () => body });
 
-describe("emailClaims", () => {
-  it("reads email and the verified flag from the ID token", () => {
-    expect(emailClaims(jwt({ email: "a@x.de", email_verified: true }))).toEqual({
+describe("parseEmailClaims", () => {
+  it("reads email and the verified flag", () => {
+    expect(parseEmailClaims({ email: "a@x.de", email_verified: true })).toEqual({
       email: "a@x.de",
       verified: true,
     });
-    expect(emailClaims(jwt({ email: "a@x.de", email_verified: "true" }))?.verified).toBe(true);
-    expect(emailClaims(jwt({ email: "a@x.de" }))?.verified).toBe(false);
+    expect(parseEmailClaims({ email: "a@x.de", email_verified: "true" })?.verified).toBe(true);
+    expect(parseEmailClaims({ email: "a@x.de" })?.verified).toBe(false);
   });
-  it("returns null for missing, malformed or address-less tokens", () => {
-    expect(emailClaims(null)).toBeNull();
-    expect(emailClaims("garbage")).toBeNull();
-    expect(emailClaims(jwt({ sub: "z1" }))).toBeNull();
+  it("returns null without an address", () => {
+    expect(parseEmailClaims(null)).toBeNull();
+    expect(parseEmailClaims({ sub: "z1" })).toBeNull();
   });
 });
 
 describe("syncEmailFromLogin", () => {
-  it("ignores other providers and tokens without an address", async () => {
-    await syncEmailFromLogin({ providerId: "credential", accountId: "admin", idToken: null });
-    await syncEmailFromLogin({ providerId: "oidc", accountId: "z1", idToken: "x" });
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(ok({ userinfo_endpoint: "https://idp/userinfo" }))
+      .mockResolvedValue(ok({ email: "neu@x.de", email_verified: true }));
+  });
+
+  it("ignores other providers and logins without an access token", async () => {
+    await syncEmailFromLogin({ providerId: "credential", accountId: "admin", accessToken: "t" });
+    await syncEmailFromLogin({ providerId: "oidc", accountId: "z1", accessToken: null });
     expect(updates).toEqual([]);
   });
-  it("applies the address of a linked account and never throws", async () => {
+
+  it("applies the address from the userinfo endpoint of a linked account", async () => {
     selects = [[row()], []];
-    await syncEmailFromLogin({
-      providerId: "oidc",
-      accountId: "z1",
-      idToken: jwt({ email: "neu@x.de", email_verified: true }),
-    });
+    await syncEmailFromLogin({ providerId: "oidc", accountId: "z1", accessToken: "tok" });
     expect(updates[0]).toMatchObject({ email: "neu@x.de" });
-    selects = [];
-    updateError = new Error("boom");
-    selects = [[row()], []];
+  });
+
+  it("never throws when the provider or the database fails", async () => {
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValue(new Error("offline"));
     await expect(
-      syncEmailFromLogin({
-        providerId: "oidc",
-        accountId: "z1",
-        idToken: jwt({ email: "neu2@x.de", email_verified: true }),
-      }),
+      syncEmailFromLogin({ providerId: "oidc", accountId: "z1", accessToken: "tok" }),
     ).resolves.toBeUndefined();
   });
 });

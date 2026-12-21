@@ -1,6 +1,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { accounts, users } from "../db/schema/index.js";
+import { env } from "../env.js";
 import { logger } from "./logger.js";
 import { sendMail } from "./mail.js";
 import { buildVars } from "./mail-templates.js";
@@ -51,6 +52,7 @@ export async function syncEmail(
       name: users.name,
       email: users.email,
       pendingEmail: users.pendingEmail,
+      conflictNotifiedAt: users.conflictNotifiedAt,
     })
     .from(accounts)
     .innerJoin(users, eq(users.id, accounts.userId))
@@ -59,7 +61,10 @@ export async function syncEmail(
 
   if (email === row.email.toLowerCase()) {
     if (row.pendingEmail !== null)
-      await db.update(users).set({ pendingEmail: null }).where(eq(users.id, row.id));
+      await db
+        .update(users)
+        .set({ pendingEmail: null, conflictNotifiedAt: null })
+        .where(eq(users.id, row.id));
     return "unchanged";
   }
 
@@ -67,7 +72,7 @@ export async function syncEmail(
     if (row.pendingEmail !== email)
       await db
         .update(users)
-        .set({ pendingEmail: email, updatedAt: new Date() })
+        .set({ pendingEmail: email, conflictNotifiedAt: null, updatedAt: new Date() })
         .where(eq(users.id, row.id));
     return "pending";
   }
@@ -81,7 +86,7 @@ export async function syncEmail(
   try {
     await db
       .update(users)
-      .set({ email, pendingEmail: null, updatedAt: new Date() })
+      .set({ email, pendingEmail: null, conflictNotifiedAt: null, updatedAt: new Date() })
       .where(eq(users.id, row.id));
     return "updated";
   } catch (err) {
@@ -92,14 +97,22 @@ export async function syncEmail(
 }
 
 async function markConflict(
-  row: { id: string; name: string; email: string; pendingEmail: string | null },
+  row: {
+    id: string;
+    name: string;
+    email: string;
+    pendingEmail: string | null;
+    conflictNotifiedAt: Date | null;
+  },
   email: string,
 ): Promise<EmailSyncResult> {
   logger.warn({ userId: row.id }, "[account-sync] address already used by another user");
-  if (row.pendingEmail !== email) {
+  // Report once per address: the webhook remembers the address at "changed" (pending_email) long before the conflict
+  // shows up at "verified", so pending_email alone does not mean "already reported".
+  if (row.pendingEmail !== email || !row.conflictNotifiedAt) {
     await db
       .update(users)
-      .set({ pendingEmail: email, updatedAt: new Date() })
+      .set({ pendingEmail: email, conflictNotifiedAt: new Date(), updatedAt: new Date() })
       .where(eq(users.id, row.id));
     await notifyAdmins(
       row,
@@ -140,36 +153,53 @@ export async function reportSecondIdentity(userId: string): Promise<void> {
 }
 
 // Fallback for setups without the webhook (or after a lost webhook call): at every login the account row is refreshed
-// with the provider's tokens. The ID token is already verified by better-auth; we only read its email claims.
-export function emailClaims(idToken: string | null | undefined): {
-  email: string;
-  verified: boolean;
-} | null {
-  if (!idToken) return null;
-  try {
-    const payload = JSON.parse(
-      Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8"),
-    );
-    if (typeof payload.email !== "string" || !payload.email) return null;
-    const v = payload.email_verified;
-    return { email: payload.email, verified: v === true || v === "true" };
-  } catch {
-    return null;
-  }
+// with the provider's tokens, and the address is read from the provider's userinfo endpoint — Zitadel keeps the email
+// claims out of the ID token, so the token itself cannot be used. Never blocks a login.
+let userinfoUrl: Promise<string | null> | undefined;
+function discoverUserinfoUrl(): Promise<string | null> {
+  return (userinfoUrl ??= fetch(`${env.OIDC_PROVIDER}/.well-known/openid-configuration`, {
+    signal: AbortSignal.timeout(5000),
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => (typeof d?.userinfo_endpoint === "string" ? d.userinfo_endpoint : null))
+    .catch(() => {
+      userinfoUrl = undefined; // retry next time
+      return null;
+    }));
+}
+
+export function parseEmailClaims(
+  info: Record<string, unknown> | null | undefined,
+): { email: string; verified: boolean } | null {
+  if (!info || typeof info.email !== "string" || !info.email) return null;
+  const v = info.email_verified;
+  return { email: info.email, verified: v === true || v === "true" };
+}
+
+export async function fetchEmailClaims(
+  accessToken: string | null | undefined,
+): Promise<{ email: string; verified: boolean } | null> {
+  if (!accessToken) return null;
+  const url = await discoverUserinfoUrl();
+  if (!url) return null;
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(5000),
+  });
+  return res.ok ? parseEmailClaims(await res.json()) : null;
 }
 
 export async function syncEmailFromLogin(account: {
   providerId: string;
   accountId: string;
-  idToken?: string | null;
+  accessToken?: string | null;
 }): Promise<void> {
   if (account.providerId !== OIDC_PROVIDER_ID) return;
-  const claims = emailClaims(account.idToken);
-  if (!claims) return;
   try {
+    const claims = await fetchEmailClaims(account.accessToken);
+    if (!claims) return;
     await syncEmail(account.accountId, claims.email, claims.verified);
   } catch (err) {
-    // Never block a login because the address could not be synchronised.
     logger.warn({ err }, "[account-sync] login email sync failed");
   }
 }
