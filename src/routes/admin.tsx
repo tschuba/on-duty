@@ -21,6 +21,7 @@ import { parseMulti } from "../lib/list-query.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import {
   PermissionBadges,
+  PermissionMatrix,
   PERMISSION_LABELS,
   RESOURCE_LABELS,
 } from "../components/permission-badges.js";
@@ -741,6 +742,17 @@ adminRoutes.get("/users/:id", guard, async (c) => {
     .select({ firstName: persons.firstName, lastName: persons.lastName })
     .from(persons)
     .where(eq(persons.userId, id));
+  const granted = assigned.length
+    ? await db
+        .select({ permission: appRolePermissions.permission })
+        .from(appRolePermissions)
+        .where(
+          inArray(
+            appRolePermissions.roleId,
+            assigned.map((r) => r.id),
+          ),
+        )
+    : [];
   const [oidcLink] = await db
     .select({ id: accounts.id })
     .from(accounts)
@@ -770,6 +782,10 @@ adminRoutes.get("/users/:id", guard, async (c) => {
           value={assigned.map((r) => r.name).join(", ")}
         />
       </ViewGrid>
+      <section class="mt-6">
+        <h2 class="text-lg font-semibold mb-2">{t("account.profile.permissions")}</h2>
+        <PermissionMatrix permissions={[...new Set(granted.map((g) => g.permission))]} />
+      </section>
       {oidcLink && (
         <section class="mt-6">
           <h2 class="text-lg font-semibold mb-1">{t("admin.users.unlink.heading")}</h2>

@@ -6,21 +6,23 @@ export function TopicPrefs({
   prefs,
   inputValue = (topic: string) => topic,
   onchange,
+  toggle = false,
 }: {
   name: string;
   prefs: { topic: string; enabled: boolean }[];
   inputValue?: (topic: string) => string;
   onchange?: string;
+  toggle?: boolean;
 }) {
   return (
     <>
       {prefs.map((p) => (
-        <label class="flex items-center gap-2 cursor-pointer">
+        <label class="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
           <input
             type="checkbox"
             name={name}
             value={inputValue(p.topic)}
-            class="checkbox"
+            class={toggle ? "toggle toggle-sm" : "checkbox"}
             checked={p.enabled}
             onchange={onchange}
           />

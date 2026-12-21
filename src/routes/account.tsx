@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { requireAuth, type Variables } from "../middleware/auth.js";
-import { PermissionBadges } from "../components/permission-badges.js";
+import { PermissionMatrix } from "../components/permission-badges.js";
 import { Layout } from "../components/layout.js";
 import { Field } from "../components/field.js";
+import { Icon } from "../components/icon.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
 import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
@@ -198,32 +199,42 @@ accountRoutes.get("/", guard, async (c) => {
   const accountUrl = resolveAccountUrl(env.OIDC_ACCOUNT_URL, env.OIDC_PROVIDER);
   return c.html(
     <Layout title={t("account.title")} user={user}>
-      <div class="max-w-xl mx-auto">
+      <div class="max-w-4xl mx-auto">
         <PageHeader title={t("account.title")} actions={!isLocalAdmin && <NameActions />} />
-        {/* Email comes from the OIDC provider and is not editable here. */}
-        <h2 class="text-lg font-semibold mb-2">{t("account.profile.heading")}</h2>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 mb-6">
-          <dt class="opacity-60">{t("account.profile.name")}</dt>
-          <NameRow name={user.name} readOnly={isLocalAdmin} />
-          <dt class="opacity-60">{t("account.profile.email")}</dt>
-          <dd>{user.email}</dd>
-          <dt class="opacity-60">{t("account.profile.roles")}</dt>
-          <dd class="flex flex-wrap gap-1">
-            {roles.length === 0 ? (
-              <span class="opacity-40">—</span>
-            ) : (
-              roles.map((r) => <span class="badge badge-outline badge-sm">{r.name}</span>)
-            )}
-          </dd>
-          <dt class="opacity-60">{t("account.profile.permissions")}</dt>
-          <dd>
-            {user.permissions.size === 0 ? (
-              <span class="opacity-40">—</span>
-            ) : (
-              <PermissionBadges permissions={[...user.permissions]} />
-            )}
-          </dd>
-        </dl>
+        <section class="mb-8">
+          <h2 class="text-xl font-semibold mb-4">{t("account.profile.heading")}</h2>
+          <div class="card bg-base-200 shadow">
+            <div class="card-body">
+              {/* Email comes from the OIDC provider and is not editable here. */}
+              <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">
+                <dt class="opacity-60">{t("account.profile.name")}</dt>
+                <NameRow name={user.name} readOnly={isLocalAdmin} />
+                <dt class="opacity-60">{t("account.profile.email")}</dt>
+                <dd>{user.email}</dd>
+                <dt class="opacity-60">{t("account.profile.roles")}</dt>
+                <dd class="flex flex-wrap gap-1">
+                  {roles.length === 0 ? (
+                    <span class="opacity-40">—</span>
+                  ) : (
+                    roles.map((r) => <span class="badge badge-outline badge-sm">{r.name}</span>)
+                  )}
+                </dd>
+              </dl>
+              <details class="group mt-2">
+                <summary class="cursor-pointer text-sm font-semibold text-primary list-none flex items-center gap-1">
+                  <Icon
+                    name="icon-[tabler--chevron-down]"
+                    class="h-4 w-4 transition group-open:rotate-180"
+                  />
+                  {t("account.profile.permissions")}
+                </summary>
+                <div class="mt-3">
+                  <PermissionMatrix permissions={[...user.permissions]} />
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
         <script
           dangerouslySetInnerHTML={{
             __html: `document.body.addEventListener('htmx:beforeSwap', function (e) {
@@ -231,53 +242,86 @@ accountRoutes.get("/", guard, async (c) => {
         });`,
           }}
         />
-        {eventMails !== null && (
-          <form method="post" action="/account/mail-prefs" class="mb-6">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                name="events"
-                class="checkbox"
-                checked={eventMails}
-                onchange="this.form.requestSubmit()"
-              />
-              <span>{t("mail.prefs.events")}</span>
-            </label>
-            <TopicPrefs name="topics" prefs={prefs} onchange="this.form.requestSubmit()" />
-          </form>
-        )}
-        {digestOn && (
-          <form method="post" action="/account/digest" class="mb-6">
-            <Field label={t("account.digest.label")} hint={t("account.digest.hint")}>
-              <select
-                name="frequency"
-                class="select w-full"
-                aria-label={t("account.digest.label")}
-                onchange="this.form.requestSubmit()"
-              >
-                {DIGEST_FREQUENCIES.map((f) => (
-                  <option value={f} selected={f === digestFrequency}>
-                    {t(`account.digest.${f}` as never)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </form>
-        )}
-        {!isLocalAdmin && (
-          <section class="mb-6">
-            <h2 class="text-lg font-semibold mb-1">{t("account.login.heading")}</h2>
-            <p class="opacity-70 mb-3">{t("account.login.body")}</p>
-            <a class="btn btn-outline" href={accountUrl} target="_blank" rel="noopener noreferrer">
-              {t("account.manageLogin")} <span aria-hidden="true">↗</span>
-            </a>
+        {(eventMails !== null || digestOn) && (
+          <section class="mb-8">
+            <h2 class="text-xl font-semibold mb-4">{t("account.notifications.heading")}</h2>
+            <div class="card bg-base-200 shadow">
+              <div class="card-body">
+                {eventMails !== null && (
+                  <form method="post" action="/account/mail-prefs">
+                    <label class="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
+                      <input
+                        type="checkbox"
+                        name="events"
+                        class="toggle toggle-sm"
+                        checked={eventMails}
+                        onchange="this.form.requestSubmit()"
+                      />
+                      <span>{t("mail.prefs.events")}</span>
+                    </label>
+                    <TopicPrefs
+                      name="topics"
+                      prefs={prefs}
+                      toggle
+                      onchange="this.form.requestSubmit()"
+                    />
+                  </form>
+                )}
+                {digestOn && (
+                  <form method="post" action="/account/digest">
+                    <Field label={t("account.digest.label")} hint={t("account.digest.hint")}>
+                      <select
+                        name="frequency"
+                        class="select w-full"
+                        aria-label={t("account.digest.label")}
+                        onchange="this.form.requestSubmit()"
+                      >
+                        {DIGEST_FREQUENCIES.map((f) => (
+                          <option value={f} selected={f === digestFrequency}>
+                            {t(`account.digest.${f}` as never)}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </form>
+                )}
+                <p class="text-xs text-base-content/60">{t("account.notifications.autosave")}</p>
+              </div>
+            </div>
           </section>
         )}
         {!isLocalAdmin && (
-          <section class="border border-error rounded-box p-4">
-            <h2 class="text-lg font-semibold text-error mb-1">{t("account.danger.heading")}</h2>
-            <p class="opacity-70 mb-3">{t("account.danger.body")}</p>
-            <DeleteAccount email={user.email} back="/account" />
+          <section class="mb-8">
+            <h2 class="text-xl font-semibold mb-4">{t("account.login.heading")}</h2>
+            <div class="card bg-base-200 shadow">
+              <div class="card-body">
+                <p class="text-sm opacity-70">{t("account.login.body")}</p>
+                <div class="card-actions">
+                  <a
+                    class="btn btn-outline"
+                    href={accountUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("account.manageLogin")}
+                    <Icon name="icon-[tabler--external-link]" class="h-4 w-4 shrink-0" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+        {!isLocalAdmin && (
+          <section class="mb-8">
+            <h2 class="text-xl font-semibold mb-4">{t("account.danger.heading")}</h2>
+            <div class="card bg-base-200 shadow">
+              <div class="card-body">
+                <p class="text-sm opacity-70">{t("account.danger.body")}</p>
+                <div class="card-actions">
+                  <DeleteAccount email={user.email} back="/account" />
+                </div>
+              </div>
+            </div>
           </section>
         )}
       </div>

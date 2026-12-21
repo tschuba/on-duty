@@ -1,7 +1,13 @@
 import { t } from "../i18n/index.js";
+import { Icon } from "./icon.js";
 import { STATUS_LABELS } from "./status-badge.js";
 import type { MemberStatus } from "../lib/status.js";
-import { groupPermissionsForBadges, type Permission } from "../lib/roles.js";
+import {
+  groupPermissionsForBadges,
+  PERMISSION_AREAS,
+  PERMISSIONS,
+  type Permission,
+} from "../lib/roles.js";
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
   "members:read": t("admin.permissions.key.membersRead"),
@@ -143,6 +149,84 @@ export function PermissionBadges({
             })}
           </span>
         )}
+    </div>
+  );
+}
+
+const STANDARD_ACTIONS = ["read", "write", "delete"] as const;
+const ALL_PERMISSIONS: readonly string[] = PERMISSIONS;
+
+function MatrixMark({ state }: { state: "yes" | "no" | "na" }) {
+  return (
+    <>
+      {state === "yes" && (
+        <Icon name="icon-[tabler--check]" class="h-4 w-4 text-success" aria-hidden="true" />
+      )}
+      {state === "no" && (
+        <Icon name="icon-[tabler--x]" class="h-4 w-4 opacity-40" aria-hidden="true" />
+      )}
+      {state === "na" && <span aria-hidden="true">·</span>}
+      <span class="sr-only">{t(`account.permissions.${state}`)}</span>
+    </>
+  );
+}
+
+// Alle Rechte auf einen Blick: Bereiche × Ansehen/Schreiben/Löschen („·“ = gibt es nicht),
+// darunter Rechte, die nicht ins Schema passen. Vorhandenes und Fehlendes stehen nebeneinander.
+export function PermissionMatrix({ permissions }: { permissions: Permission[] }) {
+  const has = new Set<string>(permissions);
+  const resources = PERMISSION_AREAS.flatMap((a) => a.resources);
+  const extras = PERMISSIONS.filter(
+    (p) => !(STANDARD_ACTIONS as readonly string[]).includes(p.split(":").slice(1).join(":")),
+  );
+  const granted = PERMISSIONS.filter((p) => has.has(p)).length;
+  return (
+    <div>
+      <p class="text-sm opacity-70 mb-4">
+        {t("account.permissions.count", { granted, total: PERMISSIONS.length })}
+      </p>
+      <table class="table table-sm w-full max-w-xl">
+        <thead>
+          <tr>
+            <th>{t("account.permissions.area")}</th>
+            {STANDARD_ACTIONS.map((a) => (
+              <th class="text-center">{t(`account.permissions.${a}`)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {resources.map((r) => (
+            <tr>
+              <th scope="row" class="font-medium">
+                {RESOURCE_LABELS[r] ?? r}
+              </th>
+              {STANDARD_ACTIONS.map((a) => {
+                const p = `${r}:${a}`;
+                return (
+                  <td class={`text-center ${ALL_PERMISSIONS.includes(p) ? "" : "opacity-30"}`}>
+                    <MatrixMark
+                      state={!ALL_PERMISSIONS.includes(p) ? "na" : has.has(p) ? "yes" : "no"}
+                    />
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="text-xs font-semibold uppercase opacity-60 mt-6 mb-2">
+        {t("account.permissions.extras")}
+      </div>
+      <ul class="text-sm space-y-1">
+        {extras.map((p) => (
+          <li class={`flex gap-2 ${has.has(p) ? "" : "opacity-60"}`}>
+            <span class="mt-0.5 shrink-0">
+              <MatrixMark state={has.has(p) ? "yes" : "no"} />
+            </span>
+            {PERMISSION_LABELS[p]}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
