@@ -51,6 +51,8 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
     ev = await import("../lib/events.js");
     s = await import("../db/schema/index.js");
     await migrate(db, { migrationsFolder: "./drizzle" });
+    // DB-Tests teilen sich eine Datenbank: Termine anderer Testdateien würden die Zählung verfälschen.
+    await db.delete(s.events);
   });
   afterAll(async () => {
     await pool.end();
