@@ -799,6 +799,34 @@
       "when": 1797861287172,
       "tag": "0113_chunky_kulan_gath",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1797864254465,
+      "tag": "0114_user_digest",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797864582161,
+      "tag": "0115_created_at_events_donations",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1797864582486,
+      "tag": "0116_backfill_created_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797865287369,
+      "tag": "0117_pending_digest_template",
+      "breakpoints": true
     }
   ]
 }

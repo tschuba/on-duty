@@ -35,6 +35,8 @@ vi.mock("../lib/event-mail.js", () => ({
   saveTopicPrefs: async () => {},
   setEventMailsEnabled: (...a: unknown[]) => (setEventMailsEnabled as any)(...a),
 }));
+let digestEnabled = "false";
+vi.mock("../lib/settings.js", () => ({ getSettings: async () => ({ digestEnabled }) }));
 vi.mock("../lib/flash.js", () => ({ setFlash: vi.fn() }));
 vi.mock("../auth.js", () => ({
   auth: { api: { signOut: (...a: unknown[]) => (signOut as any)(...a) } },
@@ -50,6 +52,7 @@ const app = new Hono().route("/account", accountRoutes).route("/pending", pendin
 
 beforeEach(() => {
   optedOut = false;
+  digestEnabled = "false";
   setEventMailsEnabled.mockClear();
   user = {
     id: "u1",
@@ -196,5 +199,35 @@ describe("event mail preference", () => {
   it("does nothing without a linked person", async () => {
     await postPref({ events: "on" });
     expect(setEventMailsEnabled).not.toHaveBeenCalled();
+  });
+});
+
+describe("digest preference", () => {
+  it("hides the select while the global switch is off", async () => {
+    expect(await (await app.request("/account")).text()).not.toContain("account/digest");
+  });
+  it("shows the select with the stored value when on", async () => {
+    digestEnabled = "true";
+    roleRows = [{ name: "R", f: "weekly" }];
+    const html = await (await app.request("/account")).text();
+    expect(html).toContain("account/digest");
+    expect(html).toMatch(/<option value="weekly" selected/);
+  });
+  it("saves a valid frequency and rejects others", async () => {
+    digestEnabled = "true";
+    const post = (frequency: string) =>
+      app.request("/account/digest", { method: "POST", body: new URLSearchParams({ frequency }) });
+    expect((await post("daily")).status).toBe(302);
+    expect(updateSet).toHaveBeenCalledWith({ digestFrequency: "daily" });
+    updateSet.mockClear();
+    expect((await post("hourly")).status).toBe(422);
+    expect(updateSet).not.toHaveBeenCalled();
+  });
+  it("refuses saving while the global switch is off", async () => {
+    const res = await app.request("/account/digest", {
+      method: "POST",
+      body: new URLSearchParams({ frequency: "daily" }),
+    });
+    expect(res.status).toBe(403);
   });
 });

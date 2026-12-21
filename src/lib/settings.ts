@@ -12,6 +12,8 @@ export const SETTINGS = [
   { key: "registrationDefaultRoleId", type: "role", default: "" },
   { key: "eventsPublicEnabled", type: "boolean", default: "false" },
   { key: "loanRequestRetentionDays", type: "number", default: "90" },
+  // Notbremse für die Erinnerungs-Mails (src/lib/digest.ts): aus = kein Versand, Auswahl im Konto verborgen.
+  { key: "digestEnabled", type: "boolean", default: "false" },
   // Saisonschmuck (src/lib/seasons.ts): "auto" = im Zeitraum der jeweiligen Saison, "off" = nie.
   { key: "decoration", type: "select", default: "auto", options: DECORATION_MODES },
 ] as const satisfies readonly {

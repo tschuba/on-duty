@@ -15,6 +15,7 @@ describe("parseSettingsForm", () => {
         eventsPublicEnabled: "false",
         loanRequestRetentionDays: "90",
         decoration: "auto",
+        digestEnabled: "false",
       },
     });
   });
@@ -36,6 +37,7 @@ describe("parseSettingsForm", () => {
         eventsPublicEnabled: "false",
         loanRequestRetentionDays: "90",
         decoration: "auto",
+        digestEnabled: "false",
       },
     });
   });
@@ -66,6 +68,7 @@ describe("parseSettingsForm", () => {
         eventsPublicEnabled: "false",
         loanRequestRetentionDays: "30",
         decoration: "auto",
+        digestEnabled: "false",
       },
     });
   });

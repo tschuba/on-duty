@@ -173,6 +173,33 @@ Kategorie `member`, Audience `member`. Pflichtplatzhalter: `settingsUrl`.
 | `settingsUrl` | text | link | Link zur Einstellungsseite (zeitlich begrenzt) | https://portal.example.org/link/abc |
 | `validMinutes` | text | data | Gültigkeit des Links in Minuten | 30 |
 
+## `pending-digest`
+
+Kategorie `account`, Audience `member`. Pflichtplatzhalter: `unsubscribeUrl`.
+
+| Variable | Typ | Quelle | Beschreibung | Beispiel |
+|---|---|---|---|---|
+| `org.name` | text | data | Name der Organisation | Feuerwehr Musterstadt |
+| `org.url` | text | data | Basis-URL des Portals | https://portal.example.org |
+| `org.contactEmail` | text, optional | data | Kontaktadresse der Organisation | info@example.org |
+| `type` | text | data | Typ-Label der Mail | Termin |
+| `recipient.name` | text | person | Voller Name des Empfängers | Anna Beispiel |
+| `recipient.firstName` | text | person | Vorname des Empfängers | Anna |
+| `recipient.lastName` | text | person | Nachname des Empfängers | Beispiel |
+| `recipient.email` | text | person | Adresse des Empfängers | anna@example.org |
+| `totalText` | text | data | Anzahl offener Punkte als Satzteil, z. B. „3 offene Punkte“ | 3 offene Punkte |
+| `sections` | text | data | Fertiger Textblock mit allen Bereichen, Teilzahlen, Einträgen und Links | Termine: 2 Termine ohne Zusage/Absage
+- Übung Atemschutz (12.04.2026)
+  https://portal.example.org/events
+
+Prüfungen: 1 Prüfung fällig
+- Löschfahrzeug: Sichtprüfung, fällig seit 01.04.2026
+  https://portal.example.org/inventory
+ |
+| `orgNotice` | text, optional | data | Hinweis zu unvollständigen Angaben für Spendenquittungen (nur mit Leserecht auf die Organisation) | Angaben für Spendenquittungen unvollständig. |
+| `account.url` | text | link | Kontoseite mit der Einstellung für die Erinnerung | https://portal.example.org/account |
+| `unsubscribeUrl` | text | link | Ein-Klick-Link zum Abbestellen der Erinnerung | https://portal.example.org/link/VORSCHAU |
+
 ## `application-submitted`
 
 Kategorie `membership`, Audience `staff`. Pflichtplatzhalter: keine.

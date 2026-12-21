@@ -1767,6 +1767,9 @@ export const de = {
   "mailTemplates.name.account-conflict": "Anmeldedaten-Konflikt",
   "mailTemplates.desc.account-conflict":
     "Geht an Administratoren, wenn Zitadel-Konto und on-duty-Benutzer nicht zusammenpassen",
+  "mailTemplates.name.pending-digest": "Erinnerung an offene Punkte",
+  "mailTemplates.desc.pending-digest":
+    "Geht an Nutzer, die die Erinnerung im Konto eingeschaltet haben. Enthält nur Zähler und Sachangaben, keine Namen oder Beträge",
   "mailTemplates.name.event-mail-info": "Hinweis auf Termin-Mails",
   "mailTemplates.desc.event-mail-info":
     "Geht an Mitglieder, um sie auf Termin-Mails und die Abmeldung hinzuweisen",
@@ -2297,6 +2300,39 @@ export const de = {
     "Öffentlichen Kalender unter /events/public anzeigen (auch in /events einstellbar).",
   "admin.config.desc.loanRequestRetentionDays":
     "Tage, nach denen abgelehnte Verleih-Anfragen gelöscht werden.",
+  // ── Erinnerungs-Mail (src/lib/digest.ts) ───────────────────────────────────
+  "digest.part.events.one": "{count} Termin ohne Zusage/Absage",
+  "digest.part.events.other": "{count} Termine ohne Zusage/Absage",
+  "digest.part.applications.one": "{count} offener Antrag",
+  "digest.part.applications.other": "{count} offene Anträge",
+  "digest.part.receipts.one": "{count} offene Spendenquittung",
+  "digest.part.receipts.other": "{count} offene Spendenquittungen",
+  "digest.part.cashOpen.one": "{count} offene Forderung",
+  "digest.part.cashOpen.other": "{count} offene Forderungen",
+  "digest.part.cashUnbooked.one": "{count} Spende ohne Buchung",
+  "digest.part.cashUnbooked.other": "{count} Spenden ohne Buchung",
+  "digest.part.inspections.one": "{count} Prüfung fällig",
+  "digest.part.inspections.other": "{count} Prüfungen fällig",
+  "digest.part.users.one": "{count} Nutzer wartet auf Freischaltung",
+  "digest.part.users.other": "{count} Nutzer warten auf Freischaltung",
+  "digest.item.event": "{title} ({date})",
+  "digest.item.application": "Antrag vom {date}",
+  "digest.item.inspection": "{item}: {name}, fällig seit {date}",
+  "digest.item.loan": "{item}, überfällig seit {date}",
+  "account.digest.label": "Erinnerung per E-Mail",
+  "account.digest.off": "Aus",
+  "account.digest.daily": "Werktäglich",
+  "account.digest.weekly": "Wöchentlich",
+  "account.digest.hint":
+    "Eine Mail um 7 Uhr mit der Zahl deiner offenen Punkte, nur wenn etwas offen ist und du dich nicht gerade erst angemeldet hast.",
+  "account.digest.saved": "Einstellung gespeichert.",
+  "digest.mail.total.one": "{count} offener Punkt",
+  "digest.mail.total.other": "{count} offene Punkte",
+  "digest.mail.more": "… und {count} weitere",
+  "digest.mail.orgNotice": "Angaben für Spendenquittungen unvollständig.",
+  "digest.item.request": "Anfrage für {item} vom {date}",
+  "admin.config.desc.digestEnabled":
+    "Erinnerungs-Mails zu offenen Punkten erlauben. Nutzer wählen im Konto selbst, ob und wie oft sie eine Mail erhalten. Ausgeschaltet wird nichts gesendet.",
   "admin.config.desc.decoration":
     "Saisonschmuck (z. B. Schneefall vom 1. Advent bis 6. Januar). Nutzer können ihn im Konto-Menü für sich abschalten.",
   "admin.config.option.decoration.auto": "Automatisch (nach Jahreszeit)",
@@ -2631,6 +2667,13 @@ export const de = {
   "link.mail_optout-address.body":
     "Möchtest du für alle Mitglieder dieser Adresse keine Termin-Mails mehr erhalten?",
   "link.mail_optout-address.button": "Für alle abbestellen",
+  "link.digest_optout.title": "Erinnerung abbestellen",
+  "link.digest_optout.body":
+    "Möchtest du keine Erinnerungs-Mails zu offenen Punkten mehr erhalten?",
+  "link.digest_optout.button": "Abbestellen",
+  "link.digest_optout.doneTitle": "Abbestellt",
+  "link.digest_optout.done":
+    "Du erhältst keine Erinnerungs-Mails mehr. Du kannst das im Konto wieder einschalten.",
   "link.event_rsvp-yes.title": "Zusagen",
   "link.event_rsvp-yes.body": "Möchtest du für diesen Termin zusagen?",
   "link.event_rsvp-yes.button": "Zusagen",

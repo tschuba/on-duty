@@ -35,6 +35,8 @@ export const events = pgTable(
     maxParticipants: integer("max_participants"),
     rsvpDeadline: timestamp("rsvp_deadline", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    // Anlagezeitpunkt; die Erinnerungs-Mail (src/lib/digest.ts) erkennt damit neue Termine seit dem letzten Login.
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check("events_ends_at_check", sql`${t.endsAt} >= ${t.startsAt}`),

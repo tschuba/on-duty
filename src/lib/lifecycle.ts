@@ -16,6 +16,8 @@ export type LifecycleDeps = {
   closePool: () => Promise<void>;
   /** OpenTelemetry SDK handle, if telemetry is on. */
   otel?: Closeable;
+  /** Stops timers that start background work (e.g. the digest scheduler) before draining. */
+  stopTimers?: () => void;
   exit?: (code: number) => void;
   graceMs?: number;
 };
@@ -44,6 +46,7 @@ export function installShutdown(
     stopping = true;
     logger.info({ signal, graceMs }, "shutting down");
 
+    deps.stopTimers?.();
     const started = Date.now();
     const drained = new Promise<void>((resolve) => deps.server.close(() => resolve()));
     let timer: NodeJS.Timeout | undefined;

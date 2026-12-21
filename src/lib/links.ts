@@ -19,6 +19,7 @@ export const LINK_PURPOSES = {
   "mail.optout": ["t"],
   "mail.optout-address": ["t"],
   "member.settings": [],
+  "digest.optout": [], // m = Benutzer-ID (nicht Mitglied)
 } as const satisfies Record<string, readonly (keyof LinkPayload)[]>;
 export type LinkPurpose = keyof typeof LINK_PURPOSES;
 
