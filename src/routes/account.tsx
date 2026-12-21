@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { PermissionMatrix } from "../components/permission-badges.js";
 import { Layout } from "../components/layout.js";
-import { Field } from "../components/field.js";
 import { Icon } from "../components/icon.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
 import { t } from "../i18n/index.js";
@@ -246,48 +245,69 @@ accountRoutes.get("/", guard, async (c) => {
           <section class="mb-8">
             <h2 class="text-xl font-semibold mb-4">{t("account.notifications.heading")}</h2>
             <div class="card bg-base-200 shadow">
-              <div class="card-body">
+              <div class="card-body gap-0 py-2 px-4 sm:px-6 divide-y divide-base-300">
                 {eventMails !== null && (
-                  <form method="post" action="/account/mail-prefs">
-                    <label class="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
+                  <form method="post" action="/account/mail-prefs" class="py-4">
+                    <label class="flex items-start sm:items-center gap-3 sm:gap-4 cursor-pointer pointer-coarse:min-h-11">
+                      <Icon
+                        name="icon-[tabler--calendar-event]"
+                        class="h-6 w-6 shrink-0 text-primary"
+                      />
+                      <span class="flex-1">
+                        <span class="block font-medium">{t("mail.prefs.events")}</span>
+                        <span class="block text-sm opacity-70">
+                          {t("account.notifications.eventsHint")}
+                        </span>
+                      </span>
                       <input
                         type="checkbox"
                         name="events"
-                        class="toggle toggle-sm"
+                        class="toggle"
                         checked={eventMails}
                         onchange="this.form.requestSubmit()"
                       />
-                      <span>{t("mail.prefs.events")}</span>
                     </label>
-                    <TopicPrefs
-                      name="topics"
-                      prefs={prefs}
-                      toggle
-                      onchange="this.form.requestSubmit()"
-                    />
+                    <div class="pl-9 sm:pl-10">
+                      <TopicPrefs
+                        name="topics"
+                        prefs={prefs}
+                        toggle
+                        onchange="this.form.requestSubmit()"
+                      />
+                    </div>
                   </form>
                 )}
                 {digestOn && (
-                  <form method="post" action="/account/digest">
-                    <Field label={t("account.digest.label")} hint={t("account.digest.hint")}>
-                      <select
-                        name="frequency"
-                        class="select w-full"
-                        aria-label={t("account.digest.label")}
-                        onchange="this.form.requestSubmit()"
-                      >
-                        {DIGEST_FREQUENCIES.map((f) => (
-                          <option value={f} selected={f === digestFrequency}>
-                            {t(`account.digest.${f}` as never)}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                  <form
+                    method="post"
+                    action="/account/digest"
+                    class="py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+                  >
+                    <div class="flex items-start gap-3 flex-1">
+                      <Icon name="icon-[tabler--bell]" class="h-6 w-6 shrink-0 text-primary" />
+                      <div>
+                        <div class="font-medium">{t("account.digest.label")}</div>
+                        <div class="text-sm opacity-70">{t("account.digest.hint")}</div>
+                      </div>
+                    </div>
+                    <div class="join w-full sm:w-auto" role="radiogroup">
+                      {DIGEST_FREQUENCIES.map((f) => (
+                        <input
+                          type="radio"
+                          name="frequency"
+                          value={f}
+                          class={`join-item btn btn-sm flex-1 pointer-coarse:min-h-11${f === digestFrequency ? " btn-primary" : ""}`}
+                          aria-label={t(`account.digest.${f}` as never)}
+                          checked={f === digestFrequency}
+                          onchange="this.form.requestSubmit()"
+                        />
+                      ))}
+                    </div>
                   </form>
                 )}
-                <p class="text-xs text-base-content/60">{t("account.notifications.autosave")}</p>
               </div>
             </div>
+            <p class="text-xs text-base-content/60 mt-2">{t("account.notifications.autosave")}</p>
           </section>
         )}
         {!isLocalAdmin && (
