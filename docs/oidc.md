@@ -31,7 +31,7 @@ Beispiel: `https://on-duty.example.com/auth/callback/oidc`
 | `OIDC_CLIENT_ID` | OAuth2-Client-ID der registrierten Anwendung |
 | `OIDC_CLIENT_SECRET` | OAuth2-Client-Secret |
 | `OIDC_APP_URL` | Öffentliche URL der App (HTTPS). Wird zur Ableitung der Callback-URI verwendet. |
-| `OIDC_ACCOUNT_URL` | Optional. Link zur Kontoverwaltung beim Anmeldedienst (erscheint auf `/account` als „Anmeldedaten verwalten“). Pfad (wird gegen den Host von `OIDC_PROVIDER` aufgelöst) oder volle URL. Zitadel: `/ui/console/users/me`. |
+| `OIDC_ACCOUNT_URL` | Optional. Ziel des Links „Anmeldedaten verwalten“ auf `/account` (Passwort, Passkey). Pfad (wird gegen den Host von `OIDC_PROVIDER` aufgelöst) oder volle URL. Default (Zitadel): `/ui/console/users/me?id=security`. Bei anderen Providern setzen. |
 
 Benötigte Scopes: `openid email profile`. Der Provider muss die E-Mail-Adresse des Benutzers im ID-Token liefern — sie ist das einzige Matching-Kriterium.
 
@@ -130,6 +130,12 @@ return {
 Für die Selbstregistrierung einen Enrollment Flow bauen (Stages: Prompt → User Write → Email → User Login) und in der Login-Stage verlinken. Das Setzen des Attributs `email_verified` nach der Email-Stage (z. B. per Expression Policy) muss in der eigenen Instanz getestet werden. Sind alle Benutzer vertrauenswürdig, kann das Mapping stattdessen fest `True` liefern.
 
 Kontrolle: Im ID-Token bzw. Userinfo-Endpoint (z. B. mit jwt.io) muss `"email_verified": true` stehen.
+
+## Anmeldedaten und E-Mail-Adresse
+
+Auf `/account` führt „Anmeldedaten verwalten“ zur Kontoseite des Anbieters (Passwort, Passkey; Ziel: `OIDC_ACCOUNT_URL`).
+
+Ändert ein Benutzer dort seine E-Mail-Adresse, übernimmt on-duty sie nur, wenn der Anbieter sie als bestätigt meldet und kein anderer on-duty-Benutzer sie hat. Der Name wird nie überschrieben. Bei Zitadel läuft das über den Webhook plus Guard (siehe [standalone-deployment.md](standalone-deployment.md)); bei anderen Anbietern gleicht on-duty die Adresse beim nächsten Login aus dem ID-Token ab. Ein Anmeldekonto gehört genau einem on-duty-Benutzer. Konflikte melden sich per Mail an die Administratoren und stehen als Hinweis im Benutzerdetail; dort lässt sich auch die Verknüpfung lösen.
 
 ## Kontowechsel
 
