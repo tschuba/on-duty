@@ -42,12 +42,12 @@ export async function deleteOwnAccount(
   return null;
 }
 
-// Resolves OIDC_ACCOUNT_URL against the host of OIDC_PROVIDER; absolute URLs stay unchanged.
-export function resolveAccountUrl(
-  accountUrl: string | undefined,
-  provider: string,
-): string | undefined {
-  return accountUrl ? new URL(accountUrl, provider).href : undefined;
+// Zitadel self-service: password and passkeys.
+export const DEFAULT_ACCOUNT_PATH = "/ui/console/users/me?id=security";
+
+// Resolves OIDC_ACCOUNT_URL (default: Zitadel) against the host of OIDC_PROVIDER; absolute URLs stay unchanged.
+export function resolveAccountUrl(accountUrl: string | undefined, provider: string): string {
+  return new URL(accountUrl || DEFAULT_ACCOUNT_PATH, provider).href;
 }
 
 export const MAX_NAME_LENGTH = 100;

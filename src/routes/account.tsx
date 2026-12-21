@@ -239,7 +239,7 @@ accountRoutes.get("/", guard, async (c) => {
             <TopicPrefs name="topics" prefs={prefs} onchange="this.form.requestSubmit()" />
           </form>
         )}
-        {accountUrl && !isLocalAdmin && (
+        {!isLocalAdmin && (
           <section class="mb-6">
             <h2 class="text-lg font-semibold mb-1">{t("account.login.heading")}</h2>
             <p class="opacity-70 mb-3">{t("account.login.body")}</p>
