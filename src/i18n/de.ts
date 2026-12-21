@@ -2265,6 +2265,7 @@ export const de = {
   "account.permissions.no": "Nein",
   "account.permissions.na": "Nicht vorgesehen",
   "account.notifications.heading": "Benachrichtigungen",
+  "account.notifications.eventsHint": "Einladungen und Änderungen zu Terminen per E-Mail.",
   "account.notifications.autosave": "Änderungen werden sofort gespeichert.",
   "account.name.saved": "Name gespeichert.",
   "account.name.error": "Bitte einen Namen mit höchstens 100 Zeichen eingeben.",

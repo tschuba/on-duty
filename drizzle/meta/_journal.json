@@ -827,6 +827,20 @@
       "when": 1797865287369,
       "tag": "0117_pending_digest_template",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797868827003,
+      "tag": "0118_digest_default_weekly",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797869021835,
+      "tag": "0119_digest_backfill_weekly",
+      "breakpoints": true
     }
   ]
 }

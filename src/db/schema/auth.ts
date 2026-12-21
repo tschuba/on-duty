@@ -16,8 +16,8 @@ export const users = pgTable("user", {
   pendingEmail: text("pending_email"),
   // Set when the admins were mailed about a conflict for pending_email; cleared whenever pending_email changes.
   conflictNotifiedAt: timestamp("conflict_notified_at"),
-  // Erinnerungs-Mail zu offenen Punkten (src/lib/digest.ts): off | daily | weekly. Opt-in, daher Standard off.
-  digestFrequency: text("digest_frequency").notNull().default("off"),
+  // Erinnerungs-Mail zu offenen Punkten (src/lib/digest.ts): off | daily | weekly. Standard weekly.
+  digestFrequency: text("digest_frequency").notNull().default("weekly"),
   // Zeitpunkt des zuletzt beanspruchten Versands; dient der atomaren Sperre gegen Doppelversand.
   lastDigestAt: timestamp("last_digest_at"),
 });

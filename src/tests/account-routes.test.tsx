@@ -218,12 +218,12 @@ describe("digest preference", () => {
   it("hides the select while the global switch is off", async () => {
     expect(await (await app.request("/account")).text()).not.toContain("account/digest");
   });
-  it("shows the select with the stored value when on", async () => {
+  it("shows the segmented choice with the stored value when on", async () => {
     digestEnabled = "true";
     roleRows = [{ name: "R", f: "weekly" }];
     const html = await (await app.request("/account")).text();
     expect(html).toContain("account/digest");
-    expect(html).toMatch(/<option value="weekly" selected/);
+    expect(html).toMatch(/name="frequency" value="weekly"[^>]*checked/);
   });
   it("saves a valid frequency and rejects others", async () => {
     digestEnabled = "true";
