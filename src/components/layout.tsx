@@ -413,13 +413,13 @@ export const Layout = async ({ title, children, user, path }: Props) => {
               </div>
             </div>
             {user && counts && (
-              <div class="drawer-side z-50 is-drawer-close:overflow-visible">
+              <div class="drawer-side z-50 lg:is-drawer-close:overflow-visible">
                 <label
                   for="nav-drawer"
                   aria-label={t("common.nav.toggleSidebar")}
                   class="drawer-overlay"
                 />
-                <div class="flex h-dvh flex-col overflow-hidden is-drawer-close:overflow-visible bg-base-200 border-r border-base-300 is-drawer-close:w-14 is-drawer-open:w-64">
+                <div class="flex h-dvh w-64 flex-col overflow-hidden lg:is-drawer-close:overflow-visible bg-base-200 border-r border-base-300 lg:is-drawer-close:w-14">
                   <a
                     href="/account"
                     class="flex shrink-0 items-center gap-3 bg-primary p-4 text-primary-content lg:hidden"
