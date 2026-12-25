@@ -33,6 +33,7 @@ import {
   NAV_SCRIPT,
   NAV_STATE_SCRIPT,
 } from "./nav-menu.js";
+import { DecorationToggle, ThemeSwitch } from "./account-controls.js";
 
 // package.json liegt in Dev und im Docker-Image (WORKDIR /app) im cwd.
 const APP_VERSION: string = JSON.parse(readFileSync("package.json", "utf8")).version;
@@ -274,109 +275,86 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                           </Menu>
                         );
                       })()}
-                    <Menu
-                      id="menu-account"
-                      label={user.name}
-                      triggerClass="btn btn-ghost btn-sm btn-square"
-                      class="w-[min(18rem,calc(100vw-2rem))]"
-                      trigger={
-                        <div class="avatar avatar-placeholder">
-                          <div class="bg-primary text-primary-content w-7 rounded-full text-xs">
-                            <span>{initials}</span>
-                          </div>
-                        </div>
-                      }
-                    >
-                      <li class="mb-1">
-                        <a href="/account" class="flex w-full flex-row items-center gap-3">
-                          <div class="avatar avatar-placeholder shrink-0">
-                            <div class="bg-primary text-primary-content w-10 rounded-full">
+                    <div class="max-lg:hidden">
+                      <Menu
+                        id="menu-account"
+                        label={user.name}
+                        triggerClass="btn btn-ghost btn-sm btn-square"
+                        class="w-[min(18rem,calc(100vw-2rem))]"
+                        trigger={
+                          <div class="avatar avatar-placeholder">
+                            <div class="bg-primary text-primary-content w-7 rounded-full text-xs">
                               <span>{initials}</span>
                             </div>
                           </div>
-                          <div class="min-w-0 flex-1">
-                            <div class="truncate font-semibold">{user.name}</div>
-                            <div class="truncate text-xs opacity-60">{user.email}</div>
-                            <div class="text-xs text-primary">
-                              {t("common.nav.accountManage")} ›
+                        }
+                      >
+                        <li class="mb-1">
+                          <a href="/account" class="flex w-full flex-row items-center gap-3">
+                            <div class="avatar avatar-placeholder shrink-0">
+                              <div class="bg-primary text-primary-content w-10 rounded-full">
+                                <span>{initials}</span>
+                              </div>
                             </div>
-                          </div>
-                        </a>
-                      </li>
-                      <li>
-                        <form action="/logout" method="post" class="p-0">
-                          <button
-                            type="submit"
-                            class="flex min-h-11 w-full items-center gap-3 px-3"
-                          >
-                            <Icon name="icon-[tabler--logout]" class="h-5 w-5" />
-                            {t("common.logout")}
-                          </button>
-                        </form>
-                      </li>
-                      <li class="m-0 border-t border-base-content/20 p-0" aria-hidden="true" />
-                      <li class="hover:bg-transparent">
-                        <div class="flex min-h-12 w-full flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
-                          <span>{t("common.theme")}</span>
-                          <div class="join" role="group" aria-label={t("common.theme")}>
-                            {(
-                              [
-                                ["light", "icon-[tabler--sun]"],
-                                ["auto", "icon-[tabler--device-desktop]"],
-                                ["dark", "icon-[tabler--moon]"],
-                              ] as const
-                            ).map(([m, icon]) => (
-                              <button
-                                type="button"
-                                data-theme-opt={m}
-                                title={t(`common.theme.${m}`)}
-                                aria-label={t(`common.theme.${m}`)}
-                                class="theme-opt join-item btn btn-sm btn-outline border-base-300"
-                                onclick={`var m="${m}",d=document.documentElement;try{m==="auto"?(localStorage.removeItem("theme"),delete d.dataset.theme):(localStorage.setItem("theme",m),d.dataset.theme=m)}catch(e){}`}
-                              >
-                                <Icon name={icon} class="h-5 w-5" />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </li>
-                      {decoration && (
-                        <li class="hover:bg-transparent">
-                          <label class="flex min-h-12 w-full cursor-pointer flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
-                            <span>{t("common.decoration")}</span>
-                            <input
-                              type="checkbox"
-                              class="toggle toggle-sm"
-                              data-decoration-toggle
-                              checked
-                              onchange="try{this.checked?localStorage.removeItem('decoration'):localStorage.setItem('decoration','off')}catch(e){};document.documentElement.dataset.decoration=this.checked?'':'off'"
-                            />
-                          </label>
+                            <div class="min-w-0 flex-1">
+                              <div class="truncate font-semibold">{user.name}</div>
+                              <div class="truncate text-xs opacity-60">{user.email}</div>
+                              <div class="text-xs text-primary">
+                                {t("common.nav.accountManage")} ›
+                              </div>
+                            </div>
+                          </a>
                         </li>
-                      )}
-                      {counts && <AdminMenuItems user={user} counts={counts} />}
-                      <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
-                        <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
-                          <a
-                            href={SOURCE_REPO_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="link link-hover"
-                          >
-                            {t("common.nav.license")}
-                          </a>
-                          <span aria-hidden="true">·</span>
-                          <a
-                            href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="link link-hover"
-                          >
-                            {t("common.nav.version")} {APP_VERSION}
-                          </a>
-                        </div>
-                      </li>
-                    </Menu>
+                        <li>
+                          <form action="/logout" method="post" class="p-0">
+                            <button
+                              type="submit"
+                              class="flex min-h-11 w-full items-center gap-3 px-3"
+                            >
+                              <Icon name="icon-[tabler--logout]" class="h-5 w-5" />
+                              {t("common.logout")}
+                            </button>
+                          </form>
+                        </li>
+                        <li class="m-0 border-t border-base-content/20 p-0" aria-hidden="true" />
+                        <li class="hover:bg-transparent">
+                          <div class="flex min-h-12 w-full flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
+                            <span>{t("common.theme")}</span>
+                            <ThemeSwitch />
+                          </div>
+                        </li>
+                        {decoration && (
+                          <li class="hover:bg-transparent">
+                            <label class="flex min-h-12 w-full cursor-pointer flex-row items-center justify-between gap-3 px-3 py-0 hover:bg-transparent">
+                              <span>{t("common.decoration")}</span>
+                              <DecorationToggle />
+                            </label>
+                          </li>
+                        )}
+                        {counts && <AdminMenuItems user={user} counts={counts} />}
+                        <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
+                          <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
+                            <a
+                              href={SOURCE_REPO_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="link link-hover"
+                            >
+                              {t("common.nav.license")}
+                            </a>
+                            <span aria-hidden="true">·</span>
+                            <a
+                              href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="link link-hover"
+                            >
+                              {t("common.nav.version")} {APP_VERSION}
+                            </a>
+                          </div>
+                        </li>
+                      </Menu>
+                    </div>
                   </div>
                 )}
                 <i
@@ -435,14 +413,66 @@ export const Layout = async ({ title, children, user, path }: Props) => {
               </div>
             </div>
             {user && counts && (
-              <div class="drawer-side z-50 is-drawer-close:overflow-visible">
+              <div class="drawer-side z-50 lg:is-drawer-close:overflow-visible">
                 <label
                   for="nav-drawer"
                   aria-label={t("common.nav.toggleSidebar")}
                   class="drawer-overlay"
                 />
-                <div class="flex min-h-full flex-col bg-base-200 border-r border-base-300 is-drawer-close:w-14 is-drawer-open:w-64">
+                <div class="flex h-dvh w-64 flex-col overflow-hidden lg:is-drawer-close:overflow-visible bg-base-200 border-r border-base-300 lg:is-drawer-close:w-14">
+                  <a
+                    href="/account"
+                    class="flex shrink-0 items-center gap-3 bg-primary p-4 text-primary-content lg:hidden"
+                  >
+                    <div class="avatar avatar-placeholder shrink-0">
+                      <div class="w-10 rounded-full bg-primary-content/20">
+                        <span>{initials}</span>
+                      </div>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate font-semibold">{user.name}</div>
+                      <div class="truncate text-xs opacity-75">{user.email}</div>
+                    </div>
+                    <Icon name="icon-[tabler--chevron-right]" class="h-5 w-5 opacity-75" />
+                  </a>
                   <NavMenu user={user} counts={counts} path={reqPath} />
+                  <div class="shrink-0 border-t border-base-300 bg-base-100 p-3 text-sm lg:hidden">
+                    <div class="flex min-h-10 items-center justify-between gap-3">
+                      <span>{t("common.theme")}</span>
+                      <ThemeSwitch />
+                    </div>
+                    {decoration && (
+                      <label class="flex min-h-10 cursor-pointer items-center justify-between gap-3">
+                        <span>{t("common.decoration")}</span>
+                        <DecorationToggle />
+                      </label>
+                    )}
+                    <form action="/logout" method="post">
+                      <button type="submit" class="flex min-h-10 w-full items-center gap-3">
+                        <Icon name="icon-[tabler--logout]" class="h-5 w-5" />
+                        {t("common.logout")}
+                      </button>
+                    </form>
+                    <div class="flex items-center justify-center gap-2 pt-2 text-xs text-base-content/60">
+                      <a
+                        href={SOURCE_REPO_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="link link-hover"
+                      >
+                        {t("common.nav.license")}
+                      </a>
+                      <span aria-hidden="true">·</span>
+                      <a
+                        href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="link link-hover"
+                      >
+                        {t("common.nav.version")} {APP_VERSION}
+                      </a>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

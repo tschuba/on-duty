@@ -8,10 +8,10 @@ const root = document.documentElement;
 const cover = document.querySelector<HTMLElement>(".snow-cover");
 const path = document.getElementById("snow-cover-path");
 const field = document.getElementById("snow");
-const toggle = document.querySelector<HTMLInputElement>("[data-decoration-toggle]");
+const toggles = document.querySelectorAll<HTMLInputElement>("[data-decoration-toggle]");
 
 try {
-  if (toggle) toggle.checked = localStorage.getItem("decoration") !== "off";
+  for (const toggle of toggles) toggle.checked = localStorage.getItem("decoration") !== "off";
 } catch {
   /* Speicher gesperrt */
 }
