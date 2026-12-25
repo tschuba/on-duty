@@ -13,8 +13,9 @@ export type TitleSwitchItem = {
 // Ansichten-Umschalter im Seitentitel (PageHeader `title`). Stufe per Container-Query auf dem .page-header, für alle Seiten gleich:
 // < 672 px (@2xl) Dropdown mit Haken, bis 890 px nur Icons der inaktiven Ansichten (nur mit `icon`), darüber Text (aktiv groß mit Gold-Linie, inaktiv blass).
 // 890 px = Bedarf der breitesten Seite (/cash?view=report mit Icon-only-Nebenfunktionen); wird eine Seite breiter, Wert hier und in den Hilfe-Links anheben. Doku: docs/style-guide.md → „Ansichten-Umschalter".
+// Capture-Phase: Klick außerhalb schließt nur das Dropdown und erreicht das Ziel-Element nicht.
 const CLOSE =
-  "document.addEventListener('click',function(e){var d=document.getElementById('title-switch');if(d&&d.open&&!d.contains(e.target))d.open=false;});";
+  "document.addEventListener('click',function(e){var d=document.getElementById('title-switch');if(d&&d.open&&!d.contains(e.target)){e.preventDefault();e.stopPropagation();d.open=false;}},true);";
 
 export function TitleSwitch({ items }: { items: TitleSwitchItem[] }) {
   const current = items.find((v) => v.active) ?? items[0];
