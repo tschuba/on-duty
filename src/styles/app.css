@@ -353,10 +353,25 @@ input[data-combo]::-webkit-calendar-picker-indicator { display: none !important;
 /* Drawer: chevron left of the badge, badge far right (badge span has order-2). */
 #nav-menu summary::after { order: 1; }
 /* Icons vertikal mittig: .tooltip setzt display:inline-block und überschreibt das Grid von .menu (Icon säße auf der Grundlinie). */
+#nav-menu > li > label,
 #nav-menu :is(a, summary).tooltip { display: grid; align-items: center; align-content: center; }
 /* Obere Ebene luftiger (ausgeklappt wie eingeklappt); Unterpunkte bleiben kompakt. */
 #nav-menu > li > :is(a, summary) { min-height: 2.5rem; align-items: center; align-content: center; }
 #nav-menu :is(a, summary) > .iconify, #nav-menu :is(a, summary) > [class*="icon-["] { display: block; flex: none; }
+/* Labels beim Ein-/Ausklappen der Desktop-Sidebar: kein Umbruch, weiches Ein-/Ausblenden statt hartem Springen.
+   Eingeklappt (nur ab lg) liegen sie außerhalb des Layouts und sind unsichtbar. */
+#nav-menu .nav-label { white-space: nowrap; transition: opacity 0.15s ease-out 0.1s; }
+@media (min-width: 1024px) {
+  .drawer-toggle:not(:checked) ~ .drawer-side #nav-menu .nav-label {
+    position: absolute;
+    inset-block: 0;
+    margin-block: auto;
+    height: fit-content;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.08s ease-out;
+  }
+}
 /* Aktiver Eintrag im Seitenmenü: heller Primär-Tint mit Balken links statt dunklem Vollblock. */
 #nav-menu .menu-active:not(summary),
 #nav-menu .menu-active:not(summary):hover {

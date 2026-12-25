@@ -560,7 +560,7 @@ export function NavMenu({
         </label>
       </li>
       {groups.map((g) => {
-        const label = <span class="is-drawer-close:hidden">{g.label}</span>;
+        const label = <span class="nav-label">{g.label}</span>;
         if (g.items.length === 1) {
           const i = g.items[0];
           const isActive = i.href === active;
@@ -595,9 +595,7 @@ export function NavMenu({
                 data-tip={groupTip(g.label, g.items)}
               >
                 <Icon name={g.icon} class="h-5 w-5" />
-                <span class={`is-drawer-close:hidden ${open ? "font-semibold" : ""}`}>
-                  {g.label}
-                </span>
+                <span class={`nav-label ${open ? "font-semibold" : ""}`}>{g.label}</span>
               </summary>
               <ul class="is-drawer-close:hidden">
                 {g.items.map((i) => {
