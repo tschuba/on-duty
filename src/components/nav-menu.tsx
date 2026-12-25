@@ -540,7 +540,7 @@ export function NavMenu({
   return (
     <ul
       id="nav-menu"
-      class="menu w-full grow flex-nowrap gap-1 overflow-auto is-drawer-close:overflow-visible p-2"
+      class="menu min-h-0 w-full grow flex-nowrap gap-1 overflow-auto is-drawer-close:overflow-visible p-2"
     >
       <li class="hidden lg:block mt-1.5">
         <label
@@ -633,6 +633,29 @@ export function NavMenu({
           </li>
         );
       })}
+      {adminItems(user, counts).length > 0 && (
+        <>
+          <li class="menu-title mt-2 border-t border-base-300 pt-3 lg:hidden">
+            {t("common.nav.admin")}
+          </li>
+          {adminItems(user, counts).map((i) => (
+            <li class="lg:hidden">
+              <a
+                href={i.href}
+                class={i.href === active ? "menu-active" : ""}
+                {...(i.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                {i.icon && <Icon name={i.icon} class="h-5 w-5" />}
+                <span class="flex-1">{i.label}</span>
+                {i.count ? <CountBadge count={i.count} tone="badge-warning" /> : null}
+                {i.external && (
+                  <Icon name="icon-[tabler--external-link]" class="h-4 w-4 opacity-60" />
+                )}
+              </a>
+            </li>
+          ))}
+        </>
+      )}
     </ul>
   );
 }
