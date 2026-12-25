@@ -9,3 +9,4 @@ overrides:
   "@esbuild-kit/core-utils>esbuild": "^0.28.2"
   "drizzle-kit>esbuild": "^0.28.2"
   "htmlparser2>domutils": "^4.1.0"
+  "css-select>domutils": "^4.1.0"
