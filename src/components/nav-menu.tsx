@@ -409,11 +409,6 @@ export function menuLinks(
   return out;
 }
 
-export function adminAlert(user: AuthedUser, c: NavCounts): "error" | "warning" | null {
-  if (!adminItems(user, c).length) return null;
-  return c.pendingUsers > 0 ? "warning" : null;
-}
-
 // Offene Punkte für das Aufgaben-Menü der Navbar (nur Einträge mit Zähler > 0; Rechte stecken schon in den Zählern).
 export function attentionItems(
   c: NavCounts,
@@ -470,29 +465,6 @@ export function attentionItems(
     },
   ];
   return all.filter((i) => i.count > 0);
-}
-
-// <li>-Einträge für das Benutzermenü (eigener Abschnitt „Administration“).
-export function AdminMenuItems({ user, counts }: { user: AuthedUser; counts: NavCounts }) {
-  const items = adminItems(user, counts);
-  if (!items.length) return null;
-  return (
-    <>
-      <li class="menu-title mt-1">{t("common.nav.admin")}</li>
-      {items.map((i) => (
-        <li>
-          <a
-            href={i.href}
-            {...(i.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          >
-            {i.icon && <Icon name={i.icon} class="h-5 w-5" />}
-            <span class="flex-1">{i.label}</span>
-            {i.external && <Icon name="icon-[tabler--external-link]" class="h-4 w-4 opacity-60" />}
-          </a>
-        </li>
-      ))}
-    </>
-  );
 }
 
 // Längster passender Pfad-Präfix gewinnt (/inventory/inspections vor /inventory).
@@ -640,21 +612,21 @@ export function NavMenu({
       })}
       {adminItems(user, counts).length > 0 && (
         <>
-          <li class="menu-title mt-2 border-t border-base-300 pt-3 lg:hidden">
+          <li class="menu-title mt-2 border-t border-base-300 pt-3 is-drawer-close:hidden">
             {t("common.nav.admin")}
           </li>
           {adminItems(user, counts).map((i) => (
-            <li class="lg:hidden">
+            <li>
               <a
                 href={i.href}
-                class={i.href === active ? "menu-active" : ""}
+                class={`is-drawer-close:tooltip is-drawer-close:tooltip-right ${i.href === active ? "menu-active" : ""}`}
+                data-tip={i.label}
                 {...(i.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               >
                 {i.icon && <Icon name={i.icon} class="h-5 w-5" />}
-                <span class="flex-1">{i.label}</span>
-                {i.count ? <CountBadge count={i.count} tone="badge-warning" /> : null}
+                <span class="nav-label flex-1">{i.label}</span>
                 {i.external && (
-                  <Icon name="icon-[tabler--external-link]" class="h-4 w-4 opacity-60" />
+                  <Icon name="icon-[tabler--external-link]" class="h-4 w-4 opacity-60 nav-label" />
                 )}
               </a>
             </li>
