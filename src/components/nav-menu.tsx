@@ -203,6 +203,13 @@ function adminItems(user: AuthedUser, c: NavCounts): Leaf[] {
       show: has("system:admin") && Boolean(env.ERROR_TRACKER_URL),
       external: true,
     },
+    {
+      icon: "icon-[tabler--chart-line]",
+      label: t("admin.tabs.observability"),
+      href: env.OBSERVABILITY_URL ?? "",
+      show: has("system:admin") && Boolean(env.OBSERVABILITY_URL),
+      external: true,
+    },
   ];
   return items.filter((i) => i.show);
 }

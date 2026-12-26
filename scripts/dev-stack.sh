@@ -127,7 +127,11 @@ EOT
     fi
 
     OTEL_ENDPOINT=""
-    [[ $WITH_OBS -eq 1 ]] && OTEL_ENDPOINT="https://observe.localhost/api/default"
+    OBSERVABILITY_URL=""
+    if [[ $WITH_OBS -eq 1 ]]; then
+      OTEL_ENDPOINT="https://observe.localhost/api/default"
+      OBSERVABILITY_URL="https://observe.localhost"
+    fi
 
     cat > "$APP_ENV_FILE" <<EOT
 DATABASE_URL=postgres://onduty:$(env_get SERVICE_PASSWORD_POSTGRES)@127.0.0.1:5433/onduty
@@ -145,6 +149,7 @@ ZITADEL_WEBHOOK_SECRET_FILE=$PWD/$OUT_DIR/webhook.secret
 REGISTRATION_ENABLED=true
 SENTRY_DSN=$DSN
 ERROR_TRACKER_URL=$ERROR_TRACKER_URL
+OBSERVABILITY_URL=$OBSERVABILITY_URL
 OTEL_EXPORTER_OTLP_ENDPOINT=$OTEL_ENDPOINT
 OPENOBSERVE_USER=admin@openobserve.local
 OPENOBSERVE_PASSWORD=$(env_get SERVICE_PASSWORD_OPENOBSERVE)Aa1!

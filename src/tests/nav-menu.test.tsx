@@ -100,6 +100,21 @@ describe("Sidebar — Sichtbarkeit je Berechtigung", () => {
   it("offers the error tracker only with ERROR_TRACKER_URL", async () => {
     expect(await renderAt("/", "system:admin")).not.toContain("Fehlerberichte");
   });
+
+  it("offers monitoring only with OBSERVABILITY_URL", async () => {
+    const { env } = await import("../env.js");
+    const { menuLinks } = await import("../components/nav-menu.js");
+    const admin = userWith("system:admin");
+    expect(menuLinks(admin).some((l) => l.label === "Monitoring")).toBe(false);
+    env.OBSERVABILITY_URL = "https://observe.example/";
+    try {
+      const link = menuLinks(admin).find((l) => l.label === "Monitoring");
+      expect(link).toMatchObject({ href: "https://observe.example/", external: true });
+      expect(menuLinks(userWith("members:read")).some((l) => l.label === "Monitoring")).toBe(false);
+    } finally {
+      env.OBSERVABILITY_URL = undefined;
+    }
+  });
 });
 
 describe("Sidebar — Aktiv-Erkennung und Zähler", () => {

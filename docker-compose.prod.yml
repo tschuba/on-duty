@@ -32,6 +32,8 @@ services:
       OPENOBSERVE_PASSWORD: ${OPENOBSERVE_PASSWORD:-}
       # Link zum Fehler-Tracker-Dashboard, erscheint unter Admin → Konfiguration. Leer = kein Link.
       ERROR_TRACKER_URL: ${ERROR_TRACKER_URL:-}
+      # Link zum Monitoring (z. B. OpenObserve), erscheint im Admin-Menü. Leer = kein Link.
+      OBSERVABILITY_URL: ${OBSERVABILITY_URL:-}
       TILE_CACHE_DIR: /tile-cache
       UPLOAD_PATH: /uploads
       TILE_UPSTREAM_HOST: ${TILE_UPSTREAM_HOST:-tile.openstreetmap.org}
