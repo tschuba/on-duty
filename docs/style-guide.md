@@ -2,7 +2,7 @@
 
 Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang an. Bekannte Abweichungen im Bestand sind mit „⚠️ Abweichung im Code“ markiert und werden bei Gelegenheit in einem eigenen Task angeglichen.
 
-**Noch nicht abgedeckt:** Modals, Cards (außer Auswahl-Cards und den Abschnittskarten der Einstellungsseiten), Dropdowns, Terminologie/Wortwahl.
+**Noch nicht abgedeckt:** allgemeine Modals (nur Fokusverhalten, siehe „Dialoge (iOS Safari)“), allgemeine Cards (nur die unten beschriebenen Varianten), allgemeine Dropdowns, Terminologie/Wortwahl.
 
 ## Farben/Theme
 
@@ -20,9 +20,9 @@ Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `inf
 
 | Farbe | Bedeutung | Beispiel |
 |---|---|---|
-| Gelb (`warning`) | Offene Aufgabe, über die jemand entscheiden muss | „Antrag offen“ in `/members` (Zeile `bg-warning/10`, linker Rand, Badge `badge-warning badge-outline`) |
+| Gelb (`warning`) | Offene Aufgabe, über die jemand entscheiden muss (Ausnahme Verleih: dort `primary`, Gelb steht für Konflikt, siehe „Zeitleisten-Listen mit Zuständen“) | „Antrag offen“ in `/members` (Zeile `bg-warning/10`, linker Rand, Badge `badge-warning badge-outline`) |
 | Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `row-missing` = `accent` 10 %, im Dark-Theme 26 %, weil sie sonst untergeht; Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
-| Rot (`error`) | Fehler, Überfälliges, Destruktives | siehe oben |
+| Rot (`error`) | Fehler, Überfälliges, Destruktives | Überfällig in `/inventory/lending`, Löschen-Buttons |
 
 Fehlt eine Info, die die Liste bei kleinem Fenster nicht als Spalte zeigt, steht zusätzlich ein Hinweisband über der Liste (`MissingBirthDateBand`: `rounded-box border border-accent/60 bg-accent/10`, Icon, Zähler, Link auf den Filter), nur für Nutzer, die es nachtragen können. Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.
 
@@ -40,7 +40,7 @@ Weitere Heading-Ebenen (`h3`) sind nicht festgelegt. Bei Bedarf hier ergänzen, 
 
 ## Icons
 
-Quelle: [Tabler Icons](https://tabler.io/icons) über `@iconify/tailwind4`. Icons nur als `<Icon name="icon-[tabler--trash]" />` mit vollständigem Klassenliteral (nie zusammengesetzt, sonst erzeugt Tailwind sie nicht); Namen stehen auf tabler.io. Das Icon `cross` gibt es bei Tabler als `icon-[tabler--cross]`. Hinweis: Die Strichstärke ist die Tabler-Standardstärke 2 (früher 1,5).
+Quelle: [Tabler Icons](https://tabler.io/icons) über `@iconify/tailwind4`. Icons nur als `<Icon name="icon-[tabler--trash]" />` mit vollständigem Klassenliteral (nie zusammengesetzt, sonst erzeugt Tailwind sie nicht); Namen stehen auf tabler.io. Hinweis: Die Strichstärke ist die Tabler-Standardstärke 2 (früher 1,5).
 
 ## Formulare & Labels
 
@@ -96,11 +96,11 @@ Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-sear
 - Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
   - **„Zurücksetzen“** steht als Text-Button (`btn btn-ghost btn-sm text-primary`) rechts in der Titelzeile des Dialogs, nicht in der Aktionsleiste, immer sichtbar (auch bei noch nicht angewendeten Änderungen). Die Aktionsleiste enthält nur „Abbrechen“ und „Anwenden“. Es setzt nur die Felder im Dialog auf den Standard zurück (bei `QuickRangeFilter` über `base` der Seiten-Standard); der Dialog bleibt offen, es wird nichts gesendet, erst „Anwenden“ wendet an. Es gibt keinen Reset-Link (`resetHref` entfällt).
 
-⚠️ Abweichung im Code: `roles`, `anniversary-years` (Aktiv/Passiv- bzw. Art-Pillen als `ToggleFilter`), `import` (Zusammenfassung mit Aktionen) und `admin` (Konfiguration: Schalter „nur schreibbare“) behalten die Klasse `filter-bar` (`src/styles/app.css`); Sticky-Verhalten siehe „Sticky“. Neue Seiten nutzen sie nicht.
+⚠️ Abweichung im Code: `import` (Zusammenfassung mit Aktionen) und `admin` (Konfiguration: Schalter „nur schreibbare“) behalten die Klasse `filter-bar` (`src/styles/app.css`); Sticky-Verhalten siehe „Sticky“. Neue Seiten nutzen sie nicht.
 
 ### Zeitraum-Filter
 
-Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ" und „Benutzerdefiniert"; Datumsfelder erscheinen nur bei „Benutzerdefiniert". Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
+Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ“ und „Benutzerdefiniert“; Datumsfelder erscheinen nur bei „Benutzerdefiniert“. Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
 
 ### Status-Filter
 
@@ -108,16 +108,16 @@ Wenige feste Zustände (z. B. Alle/Anstehend/Erledigt) sind ein `select`-Abschni
 
 ### Formulare im Seitenkopf
 
-Speichern/Abbrechen/Löschen stehen im Kopf, nicht unter dem Formular. Jedes Formular bekommt eine feste `id`; der Kopf-Button verweist per `form="<id>"` darauf (kein JS, Enter im Feld funktioniert weiter). Löschen = eigenes kleines `<form>` im Inhalt, Button im Kopf zeigt per `form=` darauf. Bei mehreren Formularen zeigt der Kopf nur auf das Hauptformular.
+Speichern/Abbrechen/Verwerfen stehen im Kopf, nicht unter dem Formular. Löschen steht bei Detailseiten nur in der Read-only-Ansicht (siehe „Detail-Seiten“), sonst ebenfalls im Kopf. Jedes Formular bekommt eine feste `id`; der Kopf-Button verweist per `form="<id>"` darauf (kein JS, Enter im Feld funktioniert weiter). Löschen = eigenes kleines `<form>` im Inhalt, Button im Kopf zeigt per `form=` darauf. Bei mehreren Formularen zeigt der Kopf nur auf das Hauptformular.
 
 **Ausnahme Handy (Kassenbuchung `/cash/new`, `/cash/:id/edit`):** Unter `md` stehen Speichern und Speichern & Neu in einer festen Leiste am unteren Rand (`fixed inset-x-0 bottom-0`, `env(safe-area-inset-bottom)`), zusammen mit Betrag und Kurzfassung; der Kopf zeigt dort nur Abbrechen. Umsetzung: `FormActions mobileBar` blendet die Kopf-Buttons unter `md` aus, das Formular rendert die Leiste (beide Buttons verweisen per Submit auf dasselbe Formular). Nur für lange Formulare mit Live-Zusammenfassung verwenden.
 
 ### Icon-only (Container-Queries)
 
-Eine einzige Schwelle für alle Seiten, gemessen an der Header-Breite (Container, nicht Viewport): **`@2xl` = 672 px** (Tablet hochkant und größer).
+Eine Leitschwelle für alle Seiten (dazu kommen `@xl` für die Hauptaktion und die zwei `hideLabel`-Ausnahmen unten), gemessen an der Header-Breite (Container, nicht Viewport): **`@2xl` = 672 px** (Tablet hochkant und größer).
 
-- **Unter `@2xl`** (Handy hochkant und quer): `TitleSwitch` als Dropdown, alle `HeaderAction`/`ActionMenu`-Buttons nur Icon (`aria-label`/`title` tragen den Namen).
-- **Ab `@2xl`**: alle Buttons mit Label, `TitleSwitch` als Dropdown (< 672 px), Icons (< 890 px) oder Text, per Container-Query.
+- **Unter `@2xl`** (Handy hochkant und quer): `TitleSwitch` als Dropdown, Nebenfunktionen (`HeaderAction`/`ActionMenu`) nur Icon (`aria-label`/`title` tragen den Namen). Die Hauptaktion siehe unten.
+- **Ab `@2xl`**: alle Buttons mit Label, `TitleSwitch` als Icon-Leiste (< 890 px) oder Text, per Container-Query.
 - **Hauptaktion (`variant="primary"`) behält ihr Label bis `@xl` (576 px)**, Nebenfunktionen verlieren es schon unter `@2xl`. Unter `@xl` ist alles icon-only. Gilt zentral über `ActionContent`; Hauptaktionen mit Handbau-Label (z. B. `CalendarSwitch`) nutzen `@max-xl:hidden`.
 - **Kein `hideLabel` mit eigener Schwelle.** Ausnahmen: `/cash?view=report` blendet die Labels der Nebenfunktionen bis 1090 px aus (`hideLabel="@max-[1090px]:hidden"`), damit der Umschalter dort mit 890 px auskommt; dieselbe Schwelle nutzen die Gruppierungs-Buttons in `/members?view=training` (Titel als Text plus drei beschriftete Buttons braucht ca. 1090 px Header-Breite); außerdem `hideLabel="hidden"` für Buttons, die auf jeder Breite nur Icon zeigen (z. B. der Mail-Protokoll-Button in `/events/:id`), weil Titel plus Labels sonst nicht passen. Eigene `@max-…`-Schwellen pro Seite sind nicht erlaubt. Gilt auch für Labels in Kopfzeilen-Nebenelementen (`@max-xl`/`@max-2xl` bei Statistik-Umschaltern bleiben davon unberührt).
 - **Platzbedarf prüfen:** Der Kopf mit dem größten Bedarf ist `/cash?view=report` (ca. 651 px bei Icon-Leiste + 4 beschrifteten Buttons). Neue Köpfe müssen bei 672 px Header-Breite ohne Überlauf passen; wer mehr braucht, bündelt Nebenfunktionen in `ActionMenu` oder lässt Labels per `hideLabel="hidden"` weg.
@@ -140,13 +140,14 @@ Gestapelt von oben nach unten, jede Ebene klebt direkt unter der vorigen:
 | 1 | Hauptnav | 40 | immer |
 | 2 | `PageHeader` | 20 | immer |
 | 3 | `.filter-bar` (nur die Sonderfälle oben) | 15 | ab `md` (darunter `static`, da mehrzeilig zu hoch) |
+| 3 | `.month-row td` (Monatszeilen der Jubiläumsliste, `/anniversaries`) | 10 | immer (auch unter `md`) |
 | 3 | `.group-head` (gemeinsamer Spaltenkopf der gruppierten Ausbildungsliste, `/members?view=training`) | 10 | ab `md` (darunter entfällt er, die Karten tragen `data-label`) |
 
 Der `Pager` klebt unten am Viewport (`z-10`, `z-30` solange die Seitenwahl offen ist) und ist immer sichtbar; Details siehe „Haupt-Listen-Tabellen“.
 
 - Offsets laufen über CSS-Variablen in `app.css` (`--nav-h`, `--header-h`); nie feste Pixel/rem-Werte inline. Neue sticky Ebene = neue Variable + Eintrag in dieser Tabelle.
 - Sticky-Elemente brauchen einen deckenden Hintergrund (`bg-base-100`/`bg-base-300`).
-- Popover/Dropdowns (`QuickRangeFilter`, `TitleSwitch`, Pager-Seitenwahl) liegen über allen sticky Ebenen (`z-20` bis `z-50` bzw. Top Layer); neue sticky Ebenen bleiben unter 20.
+- Popover/Dropdowns (`QuickRangeFilter`, `TitleSwitch`, Pager-Seitenwahl) liegen über allen Ebenen unterhalb der Hauptnav (`z-20` bis `z-50` bzw. Top Layer); neue sticky Ebenen bleiben unter dem `PageHeader` (z-index < 20).
 - Kein Vorfahr darf `overflow` ≠ `visible` haben, sonst bricht Sticky. Deshalb stehen Pager und `.filter-bar` **außerhalb** von `overflow-x-auto`-Wrappern.
 - Sticky gilt nur innerhalb des Eltern-Elements: `.filter-bar` und Liste/Tabelle müssen im selben Container liegen, ohne Zwischen-Wrapper mit kurzer Höhe. Fehlerbild: Die Leiste scrollt nach kurzer Strecke weg (so zuvor in `/anniversaries`).
 - `display: contents` am Sticky-Element selbst ist wirkungslos; Klasse an das umgebende `<div>` setzen.
@@ -158,20 +159,20 @@ Dialoge mit Suchfeld (z. B. `AssignmentModalForm` in `src/routes/members.tsx`) d
 
 - `focus()` nur mit `!matchMedia('(pointer:coarse)').matches` aufrufen.
 - Nach `showModal()` auf Touch den Standardfokus mit `document.activeElement.blur()` entziehen, denn `showModal()` fokussiert das erste fokussierbare Element selbst.
-- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail-templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt (auf dem Gerät geprüft). Vermutung, nicht gemessen: Das Problem entsteht nur, wenn der Fokus ohne Geste gesetzt wird (`setTimeout`, nach htmx-Request).
+- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail/templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt (auf dem Gerät geprüft). Vermutung, nicht gemessen: Das Problem entsteht nur, wenn der Fokus ohne Geste gesetzt wird (`setTimeout`, nach htmx-Request).
 - Belegt per Einzeltest im iOS-Simulator (iPhone 13 Pro): Allein der Fokus war die Ursache. `max-h-dvh`, `transition-none`, `overscroll-contain touch-pan-y` und eine kleinere Listenhöhe waren nicht nötig. Chrome zeigt das Problem nicht.
 
 ## Ansichten-Umschalter
 
 Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B. `/donations`: Zuwendungen | Spender; `/roles`: Funktionen | Funktionstypen), stehen sie als Umschalter im Seitentitel statt als eigene Menüeinträge: `TitleSwitch` (`src/components/title-switch.tsx`) als `title` des `PageHeader`.
-- Ansicht in der URL (`?view=…`), Links behalten Suche, Zeitraum und `pageSize`; Seite und Sortierung beginnen neu. Standardansicht = kein Parameter. Der Browser-Titel nennt die Ansicht („Spender · Spenden").
+- Ansicht in der URL (`?view=…`), Links behalten Suche, Zeitraum und `pageSize`; Seite und Sortierung beginnen neu. Standardansicht = kein Parameter. Der Browser-Titel nennt die Ansicht („Spender · Spenden“).
 - Die Stufe folgt der **Breite des `.page-header`** (Container-Query, kein Script) und ist auf **allen Seiten gleich**: unter 672 px Dropdown, bis 890 px Icon-Leiste, darüber Text. 890 px ist der Bedarf der breitesten Seite (`/cash?view=report`, dort mit Icon-only-Nebenfunktionen bis 1090 px); wird eine Seite breiter, den Wert in `TitleSwitch` und in den Hilfe-Links (`@max-[890px]`) anheben. Es gibt keine Überlauf-Prüfung.
-- Stufe „Text": feste Reihenfolge, dünner Trenner (1 px, `bg-base-content/20`). Aktiv: `text-2xl` (Header-Standard), fett, Linie `border-b-2 border-gold/60`, `aria-current="page"`. Inaktiv: `text-xl`, `font-normal`, `text-base-content/50`; Hover voller Text plus 1-px-Unterstreichung.
-- `icon` je Eintrag ist **Pflicht** (Tabler-Icon, `TitleSwitchItem.icon`): In der Stufe „Icons" zeigen inaktive Ansichten nur das Icon (Label als `sr-only`). Jeder Link trägt das Label als `title` (Tooltip). Drei Stufen also: Text → Icons → Dropdown.
-- Ein Eintrag kann einen Zähler (`count`, `badge badge-sm badge-warning`) tragen; er erscheint nur, solange die Ansicht **nicht** aktiv ist
+- Stufe „Text“: feste Reihenfolge, dünner Trenner (1 px, `bg-base-content/20`). Aktiv: `text-2xl` (Header-Standard), fett, Linie `border-b-2 border-gold/60`, `aria-current="page"`. Inaktiv: `text-xl`, `font-normal`, `text-base-content/50`; Hover voller Text plus 1-px-Unterstreichung.
+- `icon` je Eintrag ist **Pflicht** (Tabler-Icon, `TitleSwitchItem.icon`): In der Stufe „Icons“ zeigen inaktive Ansichten nur das Icon (Label als `sr-only`). Jeder Link trägt das Label als `title` (Tooltip). Drei Stufen also: Text → Icons → Dropdown.
+- Ein Eintrag kann einen Zähler (`count`, `badge badge-sm badge-warning`) tragen; er erscheint nur, solange die Ansicht **nicht** aktiv ist.
 - Ansichten mit eigenen Rechten (`/roles`): der Umschalter zeigt nur die lesbaren Ansichten; bleibt eine, entfällt er und es steht nur der Titel.
-- Hilfe-Link: Verweist die Seite auf eine Hilfeseite (z. B. `/help/members`), steht er als kleiner Icon-Button **direkt rechts neben dem Umschalter** im `title` des `PageHeader`: `<a class="btn btn-ghost btn-circle btn-sm ml-2 align-middle opacity-60 hover:opacity-100">` mit `icon-[tabler--help]`, `aria-label` und `title` = „Hilfe zu …", Ziel mit Anker (`#status`); Aufbau der Hilfeseiten: [Hilfeseiten](#hilfeseiten). Nicht in `actions` und nicht im „⋯"-Menü; bewusst dezent, kein Primär-/Neutral-Button. Ohne Umschalter steht er ebenso hinter dem Titel. Zeigt der Umschalter nur Icons (`@2xl:@max-[890px]:`), bekommt der Hilfe-Link zusätzlich einen Rahmen (`@2xl:@max-[890px]:border @2xl:@max-[890px]:border-info/50 @2xl:@max-[890px]:text-info @2xl:@max-[890px]:opacity-100`) und mehr Abstand, damit er nicht wie eine Ansicht wirkt.
-- Nicht für Unterseiten mit eigenen Zählern (dort Sidebar) und nicht für Filter (dort `FilterDialog`). Ansichtsspezifische Filter und Aktionen (z. B. Quittungsfilter, „Neuer Spender") erscheinen nur in ihrer Ansicht.
+- Hilfe-Link: Verweist die Seite auf eine Hilfeseite (z. B. `/help/members`), steht er als kleiner Icon-Button **direkt rechts neben dem Umschalter** im `title` des `PageHeader`: `<a class="btn btn-ghost btn-circle btn-sm ml-2 align-middle opacity-60 hover:opacity-100">` mit `icon-[tabler--help]`, `aria-label` und `title` = „Hilfe zu …“, Ziel mit Anker (`#status`); Aufbau der Hilfeseiten: [Hilfeseiten](#hilfeseiten). Nicht in `actions` und nicht im „⋯“-Menü; bewusst dezent, kein Primär-/Neutral-Button. Ohne Umschalter steht er ebenso hinter dem Titel. Zeigt der Umschalter nur Icons (`@2xl:@max-[890px]:`), bekommt der Hilfe-Link zusätzlich einen Rahmen (`@2xl:@max-[890px]:border @2xl:@max-[890px]:border-info/50 @2xl:@max-[890px]:text-info @2xl:@max-[890px]:opacity-100`) und mehr Abstand, damit er nicht wie eine Ansicht wirkt.
+- Nicht für Unterseiten mit eigenen Zählern (dort Sidebar) und nicht für Filter (dort `FilterDialog`). Ansichtsspezifische Filter und Aktionen (z. B. Quittungsfilter, „Neuer Spender“) erscheinen nur in ihrer Ansicht.
 
 ## Hilfeseiten
 
@@ -190,20 +191,19 @@ Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B.
 
 Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`, `/cash`); als Überblick, nicht als Daten.
 
-- Wrapper `hidden sm:block @container mb-6` (unter `sm` aus), darin `grid grid-cols-2 @4xl:grid-cols-<N> gap-2 @4xl:gap-4`; ab sechs Karten zusätzlich `@xl:grid-cols-3`.
+- Raster über `StatGrid` (`src/components/stat-card.tsx`, `cols` = Kartenzahl): Wrapper `@container mb-6`; unter `@xl` wischbare Leiste (Scroll-Snap, Kartenbreite 44 %), ab `@xl` 3 Spalten, ab `@4xl` alle Karten in einer Zeile, bei sieben und mehr Karten erst ab `@6xl`.
 - Karte: immer über `StatCard` (`src/components/stat-card.tsx`), nie lokal nachbauen: `stat bg-base-200 rounded-box px-3 py-2 @4xl:p-4` mit `stat-title text-xs`, `stat-value text-2xl @4xl:text-3xl`, optional `stat-desc text-sm`.
 - Zahlenfarbe nur mit Bedeutung: `text-error` Überfälliges (nur bei > 0), `text-warning` Offenes, `text-info`/`text-success` Zustände; sonst neutral.
 - Geldbeträge (Kasse): Einnahme `text-success`, Ausgabe `text-error`; Kassenstand grün bei > 0, rot bei < 0, sonst neutral; Ergebnis nur bei < 0 rot. Stornierte/gegenbuchte Einträge `opacity-50 line-through`. Ein Zusatz wie „nach offenen Posten“ steht neutral als `stat-desc`. Der gedruckte Kassenbericht bleibt ungefärbt.
-- Klickbare Karte (`href`): `hover:bg-base-300`, `focus-visible`-Rahmen und ein Icon oben rechts (`opacity-50`), das auch auf Touch sichtbar ist: `funnel` = filtert die Liste, `arrow-right` = wechselt die Ansicht. Eine Filterkarte ist nur klickbar, wenn sie etwas zählt (Wert > 0); bei Wert 0 ist sie reine Anzeige ohne Link und ohne Icon (so `/members`, `/training`, `/cash`). Nicht klickbare Karten haben kein Icon. *Bekannte Abweichung im Bestand:* `/donations` („Offen“) und `/inventory/lending` („Überfällig“, „Anfragen“, „Geplant“) lassen die Karte auch bei Wert 0 klickbar; sie werden nicht stillschweigend übernommen.
+- Klickbare Karte (`href`): `hover:bg-base-300`, `focus-visible`-Rahmen und ein Icon oben rechts (`opacity-50`), das auch auf Touch sichtbar ist: `filter` = filtert die Liste, `arrow-right` = wechselt die Ansicht. Eine Filterkarte ist nur klickbar, wenn sie etwas zählt (Wert > 0); bei Wert 0 ist sie reine Anzeige ohne Link und ohne Icon (so `/members`, `/training`, `/cash`). Nicht klickbare Karten haben kein Icon. *Bekannte Abweichung im Bestand:* `/donations` („Offen“) und `/inventory/lending` („Überfällig“, „Anfragen“, „Geplant“) lassen die Karte auch bei Wert 0 klickbar; sie werden nicht stillschweigend übernommen.
 - Trifft der Filter der Liste genau eine Karte (exakter Vergleich der Filterwerte, ohne Suche/Rollenfilter), hat sie `ring-2 ring-primary`, `aria-current` und das Icon `x`; Klick hebt den Filter auf (`selected`). Eine gewählte Karte bleibt auch bei Wert 0 klickbar, sonst ließe sich der Filter über die Karte nicht mehr aufheben. Bei mehreren oder keinen Treffern keine Hervorhebung.
 - Zustandszahlen (Anzahl je Status, z. B. Mitglieder, Verleih) zählen über den ganzen Bestand und ignorieren Suche und Filter der Liste. Summen und Durchschnitte über einen Zeitraum (z. B. Spenden) folgen dem Filter der Liste; der Zeitraum steht im Filter sichtbar daneben.
 - Der Link einer Karte muss die Liste so öffnen, dass sie dieselbe Zahl zeigt: Zustandskarten heben einen Standardzeitraum der Liste auf (z. B. `start=&end=` im Verleih), Zeitraumkarten behalten die aktuellen Filter (z. B. Spenden „Offen“).
 - Umschalter: Karten immer in `StatsBar` (`src/components/stats-bar.tsx`) – antippbare Leiste mit Chevron, eingeklappt ohne Label, dafür mit Kurzfassung als `SummaryBadge`s (`summary`) mit Stufe: 0 immer, 1 ab `@sm`, 2 ab `@2xl`, 3 ab `@4xl`, 4 ab `@6xl` (dort alle Kennzahlen der Karten); darunter wischbar statt abgeschnitten. Animiert (`grid-template-rows`), Zustand in `localStorage` unter `<seite>_statsVisible` (`"0"` = eingeklappt). Nur in der Ansicht, die Karten hat; kein Schalter im Seitenkopf.
-- Unter `@xl` sind die Karten eine wischbare Leiste (Scroll-Snap, Kartenbreite 44 %), darüber das Raster.
 
 ## Tabs
 
-Tabs (`role="tablist"`, daisyUI `tabs`) schalten Inhalte **innerhalb eines Formulars oder Panels** um. Seitenweite Ansichten sind Sache von `TitleSwitch`, Filter von `filter`/`ToggleFilter`.
+Tabs (`role="tablist"`, daisyUI `tabs`) schalten Inhalte **innerhalb eines Formulars oder Panels** um. Seitenweite Ansichten sind Sache von `TitleSwitch`, Filter von `FilterDialog`.
 
 - **Panel mit Inhalt** (z. B. Bearbeiten/Vorschau im Vorlagen-Editor): `tabs tabs-lift`, Inhalt in `tab-content bg-base-100 border-base-300 p-4`. Umschaltung per Radio-`input.tab` (kein JS), `aria-label` trägt den Namen.
 - **Auswahlleiste ohne eigenes Panel** (z. B. Rollen-Typ-Auswahl): `tabs tabs-border`, `button.tab` mit `tab-active`.
@@ -219,7 +219,7 @@ Die Bedeutung hängt an der Farb-/Outline-Kombination:
 | `btn btn-outline btn-error` | Destruktiver **Trigger**, der zuerst einen Bestätigungsdialog öffnet — solid nur für den ausführenden Button im Dialog |
 | `btn rsvp-yes` / `rsvp-no` (`app.css`) | Zu-/Absage und Ausladen (Termine): getönte Fläche mit farbigem Text/Icon statt transparenter Kontur. Offen: beide getönt; gewählt: `btn-success`/`btn-error` gefüllt, Gegenseite schwächer getönt (`rsvp-dim`); gesperrt: grau (`rsvp-lock`), eine schon gegebene Antwort behält ihre Farbe (`rsvp-keep-yes`/`rsvp-keep-no`). In `join` mit `ms-0!`, damit die Mittel-Border nicht überlappt. Siehe `rsvpTone` in `src/routes/events.tsx` |
 | `btn btn-ghost` | Sekundäre/tertiäre Aktion, Navigation (Navbar-Links, Dropdown-Trigger) |
-| `btn btn-outline btn-primary` (in `join-item`-Gruppe) | Aktiver Zustand in Filter-/Quick-Link-Pillen; inaktive Geschwister nutzen `btn-ghost` |
+| Pillen im `FilterDialog` (Chips, Schnellauswahl) | Aktiv = gefüllt, inaktiv = `btn-outline` (siehe „Such- und Filterbedienung“) |
 | `btn` (ohne Farb-Modifier, `join-item`) | Neutrale Pagination-Controls; Ausnahme: aktuelle Seite = `btn btn-primary` |
 
 Größen: `btn` (ohne Modifier) für Aktionen innerhalb einer Seite (Header-Zeile), `btn-sm` für kompakte, `btn-xs` für sehr kompakte Kontexte (z. B. Tabellenzelle).
@@ -233,7 +233,7 @@ Zwei Kategorien. Entscheidend ist nur, ob die Tabelle die **primäre Datenliste 
 
 - `class="table table-zebra w-full"`
 - Sortierbare Spalten, wo fachlich sinnvoll (Klick auf Spaltenkopf, `SortIcon` als Indikator).
-- Pagination bei potenziell langen Listen: `Pager` (`src/components/pager.tsx`, gekürztes Fenster: erste/letzte Seite, aktuelle ±1, „…“; ab 8 Seiten Sprechblase zur Seitenwahl) mit `sticky bottom-0 z-10 bg-base-100 border-t` (klebt am unteren Rand des Scroll-Containers; es gibt keinen fixen Footer mehr). Der Pager steht **außerhalb** des `overflow-x-auto`-Wrappers (siehe Sticky-Regeln). Unter `md` bricht er nie um: Zähler, Seitengrößen-Select (nur `aria-label`) und aktuelle Seite; die Seitenwahl läuft immer über die Sprechblase, auch bei ≤ 7 Seiten.
+- Pagination bei potenziell langen Listen: `Pager` (`src/components/pager.tsx`, gekürztes Fenster: erste/letzte Seite, aktuelle ±1, „…“; ab 8 Seiten Sprechblase zur Seitenwahl) mit `sticky bottom-0 z-10 bg-base-100 border-t` (klebt unten am Viewport; es gibt keinen fixen Footer mehr). Der Pager steht **außerhalb** des `overflow-x-auto`-Wrappers (siehe Sticky-Regeln). Unter `md` bricht er nie um: Zähler, Seitengrößen-Select (nur `aria-label`) und aktuelle Seite; die Seitenwahl läuft immer über die Sprechblase, auch bei ≤ 7 Seiten.
 - Empty State: Ist die Liste leer, entfällt die Tabelle samt Kopf. Stattdessen steht `<p class="text-center opacity-50 py-8">{leerer-Text}</p>`, der erklärt, warum nichts angezeigt wird (z. B. Filter, Zeitraum). Pager (und Navbar-Filter) bleiben sichtbar. Umgesetzt in members (inkl. Bewerbungen, `/applications` leitet auf `/members?status=requested`), donations (Spenden und Spender), Ausbildungsübersicht, Inventar (Liste, Felder, Vorlagen, Prüfvorlagen, Prüfungsübersicht). Jubiläen und Termine zeigen bei leerer Liste ebenfalls nur den Absatz. `admin.tsx` hat keine Leerzeile; leere Listen dort wurden nicht gemessen.
 
 ### Kleine Inline-Sub-Tabellen
@@ -249,13 +249,13 @@ Nur Termine (`events.tsx`, CSS in `app.css`): Die Zu-/Absage-Buttons einer Zeile
 
 ### Karten unter `md` (`table-cards`)
 
-Breite Tabellen (viele Spalten, kein sinnvolles Ausblenden) werden unter `md` zu Karten: `table-cards` auf `<table>`, `data-label={Spaltenname}` auf jedem `<td>` (CSS in `app.css`). `thead` entfällt, leere Zellen werden ausgeblendet, Zellen zeigen Label links und Wert rechts. Kein `overflow-x-auto` nötig. Zellen ohne Wert bekommen `data-empty` und entfallen in der Karte. Zellen ohne `data-label` (z. B. Name/Titel) erscheinen als Kartenkopf ohne Label; mit `max-md:col-start-*`/`row-start-*` ordnest du das Grid je Zeile an. Im Einsatz u. a. in Mitglieder, Ausbildung, Spenden, Leihe, Inventar (Felder, Vorlagen, Prüfungen) und Admin-Benutzer; weitere Listen werden schrittweise umgestellt. Klickbare Zeilen (`onclick`) bleiben unverändert.
+Breite Tabellen (viele Spalten, kein sinnvolles Ausblenden) werden unter `md` zu Karten: `table-cards` auf `<table>`, `data-label={Spaltenname}` auf jedem `<td>` (CSS in `app.css`). `thead` entfällt, leere Zellen werden ausgeblendet, Zellen zeigen Label links und Wert rechts. Kein `overflow-x-auto` nötig. Zellen ohne Wert bekommen `data-empty` und entfallen in der Karte. Zellen ohne `data-label` (z. B. Name/Titel) erscheinen als Kartenkopf ohne Label; mit `max-md:col-start-*`/`row-start-*` wird das Grid je Zeile angeordnet. Im Einsatz u. a. in Mitglieder, Ausbildung, Spenden, Leihe, Inventar (Felder, Vorlagen, Prüfungen) und Admin-Benutzer; weitere Listen werden schrittweise umgestellt. Klickbare Zeilen (`onclick`) bleiben unverändert.
 
 Mitgliederliste: Der linke Rand trägt den Status in der Farbe des `StatusBadge`: aktiv `success`, Jugend `secondary`, Kinderfeuerwehr `info`; andere Status ohne Farbe. Ab `md` als `border-l-4` an der ersten Zelle (sonst transparent), unter `md` am Kartenrand (`max-md:border-l-4!` am `tr`). Bewerbungen bleiben `warning`.
 
 ### Zeilenaktionen
 
-Jede Aktion in einer Tabellenzeile (Bearbeiten, Löschen inkl. Modal-Auslöser, Kopieren, Aktivieren, ↑/↓) ist eine `RowAction` (`src/components/row-action.tsx`): `btn btn-xs` mit Icon, das Label verschwindet unter `md` (`max-md:hidden`). `aria-label` ist immer das Label, `title` standardmäßig ebenfalls; bei deaktivierten Buttons trägt `title` die Begründung. Icons: Bearbeiten `pencil`, Löschen `trash`, Kopieren `document-duplicate`, Aktivieren `check`, Ablehnen `x-mark`, Deaktivieren `no-symbol`, ↑/↓ `arrow-up`/`arrow-down`. Nicht betroffen: Buttons außerhalb von Tabellenzeilen.
+Jede Aktion in einer Tabellenzeile (Bearbeiten, Löschen inkl. Modal-Auslöser, Kopieren, Aktivieren, ↑/↓) ist eine `RowAction` (`src/components/row-action.tsx`): `btn btn-xs` mit Icon, das Label verschwindet unter `md` (`max-md:hidden`). `aria-label` ist immer das Label, `title` standardmäßig ebenfalls; bei deaktivierten Buttons trägt `title` die Begründung. Icons (Tabler): Bearbeiten `pencil`, Löschen `trash`, Kopieren `copy`, Aktivieren `check`, Ablehnen `x`, Deaktivieren `ban`, ↑/↓ `arrow-up`/`arrow-down`. Nicht betroffen: Buttons außerhalb von Tabellenzeilen.
 
 ## Terminliste (Datumsblock-Liste)
 
@@ -308,13 +308,13 @@ Seiten ohne Datensatz-Detailansicht gliedern sich in Abschnitte: `<section class
 
 ## Auswahl-Cards
 
-Muster für „eine von wenigen Optionen wählen" (z. B. Vorlagenauswahl in `GET /inventory/new`); nicht für Listen oder Daten.
+Muster für „eine von wenigen Optionen wählen“ (z. B. Vorlagenauswahl in `GET /inventory/new`); nicht für Listen oder Daten.
 
 - Raster: 1 Spalte, ab `sm` 2, ab `lg` 3, ab `2xl` auf `max-w-6xl` begrenzt; alle Cards gleich hoch (`h-full`), ab `sm` mindestens `min-h-28`.
 - Größe wächst mit dem Viewport: bis `sm` `p-4`, Avatar `size-10`; ab `sm` `p-5`, `size-12`, `gap-4`; ab `lg` `p-6`, `size-14`, Titel `text-lg`, Beschreibung `line-clamp-3`. Inhalt oben ausgerichtet.
 - Die ganze Card ist ein Link (`card card-border bg-base-100 border-base-300`), Hover `border-primary`, Tastaturfokus `focus-visible`-Rahmen.
 - Inhalt: `TagAvatar` (Icon + Farbe aus `TAG_STYLES`, ohne Eintrag dezent neutral) links, rechts Textblock mit `space-y-1` (ab `lg` `space-y-1.5`): Titel (`font-medium`), Beschreibung (`text-sm opacity-70 line-clamp-2`), Zählzeile (`text-sm opacity-60`, Nullteile entfallen).
-- Die Option „leer/ohne" steht zuerst und ist gestrichelt (`border-dashed`).
+- Die Option „leer/ohne“ steht zuerst und ist gestrichelt (`border-dashed`).
 
 ### Kassen-Veranstaltungen (`/cash?view=events`, `/cash/events/:id`)
 
@@ -331,7 +331,7 @@ Jede Detailseite im Umfang (members, inventory, events, roles, role-types, donor
 - `GET /:id` = Read-only-Ansicht (`ViewGrid` + `ViewField` aus `src/components/field.tsx`, nie lokal neu definieren), `GET /:id/edit` = Formular. Ohne Schreibrecht leitet `/:id/edit` auf `/:id` um (entfällt bei `/inventory/fields`, `/inventory/inspection-templates`, `/inventory/templates`: ein einziges Recht `inventory:configure`, kein Leserecht). „Neu“-Formulare öffnen direkt im Bearbeiten-Modus.
 - Listen-Zeilenklick (auch bei Einträgen der Terminliste) führt auf `/:id`. Jede Zeile mit `onclick`-Navigation enthält in der Hauptzelle zusätzlich einen `RowLink` (`src/components/row-link.tsx`) mit demselben Ziel, damit sie per Tastatur und Screenreader erreichbar ist. Nach Speichern: Redirect auf `/:id` + Toast; bei Validierungsfehler im Formular bleiben.
 - Read-only-Header: `DetailActions` (`src/components/page-header.tsx`) – „Löschen“ (`btn-outline btn-error`, nur mit Löschrecht), optional „Kopieren“ (`copyHref`, `btn-outline btn-primary`), rechts davon „Bearbeiten“ (`btn-primary`, `pencil`, nur mit Schreibrecht).
-- Formular-Header: `FormActions` mit `cancelHref` (Abbrechen → `/:id`, Rückfrage bei Änderungen), Verwerfen, Speichern. Kein Löschen im Formular.
+- Formular-Header: `FormActions` mit `cancelHref` (Abbrechen → `/:id`, Rückfrage bei Änderungen), Verwerfen (nur bei ungespeicherten Änderungen sichtbar), Speichern. Kein Löschen im Formular.
 - Ausgenommen: anniversary-years, applications, Einstellungsseiten ohne Datensatz (`/admin/config`, `/organisation`, `/account`).
 
 ### Detailseiten mit Frist-Status (Schulung `/training/:id`, Katalog `/training/catalog/:id`)
@@ -346,7 +346,7 @@ Abweichung vom `ViewGrid`-Muster, weil der Status die Hauptinformation ist:
 
 ## Responsive Schwellen
 
-- **Mobil = `md` (768 px / `48rem`).** Darunter: Burger-Menü, kompakter Pager, icon-only Zeilenaktionen, statische `.filter-bar`. Neue Mobil-Umschaltungen nutzen `md`, nicht `sm`.
+- **Mobil = `md` (768 px / `48rem`).** Darunter: kompakter Pager, icon-only Zeilenaktionen, statische `.filter-bar`. Neue Mobil-Umschaltungen nutzen `md`, nicht `sm`. Ausnahme: Die Hauptnavigation (Drawer/Burger-Menü, Sidebar, Globalsuche) wechselt bei `lg` (siehe „Navigation“).
 - **Ausnahmen:** `sm:` für Formular-Grids (`sm:grid-cols-`, `sm:col-span-`) und das Label des `ApplyButton`; Spalten-Ausblendung (`md:`/`lg:`/`xl:table-cell`); Container-Queries im Seitenkopf (`HeaderAction`) und in der Kategorie-Auswahl des Inventar-Formulars (`@container`: `<select>` unter `@sm`, nur Icons bis `@xl`, darüber Icon + Text; Radios bleiben die einzige submittete Quelle, das `<select>` hat keinen `name`); PageHeader und Monatszeilen der Jubiläumsliste bleiben auch unter `md` sticky.
 
 ## Touch-Ziele
