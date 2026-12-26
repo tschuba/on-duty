@@ -4,7 +4,7 @@ Werkzeugkasten für Wehr und Verein (entstanden bei der Freiwilligen Feuerwehr A
 
 ## UI-Arbeit
 
-Bei allem, was Layout, Farben, Typografie, Tabellen oder Buttons betrifft: [docs/style-guide.md](docs/style-guide.md) befolgen. Der dort definierte Soll-Zustand gilt für neuen Code; bekannte Abweichungen im Bestand sind im Dokument markiert und werden nicht stillschweigend übernommen.
+Bei allem, was Layout, Farben, Typografie, Tabellen oder Buttons betrifft: [docs/style-guide.md](docs/style-guide.md) befolgen. Der dort definierte Soll-Zustand gilt für neuen Code; bekannte Abweichungen im Bestand sind im Dokument markiert und werden nicht stillschweigend übernommen. Oben im Dokument steht eine Tabelle „Aufgabe → Abschnitt“; gemeinsame Komponenten stehen im Komponentenindex und werden nie nachgebaut. Wer eine dort genannte Komponente, Schwelle oder Farbregel ändert, pflegt den Abschnitt mit und führt `pnpm test src/tests/style-guide-drift.test.ts` aus (prüft Pfade, Anker, Komponentenindex und Code-Verweise). Historie und Messwerte stehen in [docs/style-guide-rationale.md](docs/style-guide-rationale.md), nicht im Regeltext.
 
 ## Beitragen
 
