@@ -48,6 +48,21 @@ describe("style-guide drift", () => {
     expect(anchors.filter((a) => !slugs.has(a))).toEqual([]);
   });
 
+  it("Verweise auf die Rationale-Datei zeigen auf existierende Abschnitte", () => {
+    const rationale = readFileSync("docs/style-guide-rationale.md", "utf8");
+    const slugs = new Set(
+      rationale
+        .split("\n")
+        .filter((l) => /^#{1,6}\s/.test(l))
+        .map((l) => slug(l.replace(/^#+\s+/, ""))),
+    );
+    const anchors = [...guide.matchAll(/\]\(style-guide-rationale\.md#([^)]+)\)/g)].map(
+      (m) => m[1],
+    );
+    expect(anchors.length).toBeGreaterThan(0);
+    expect(anchors.filter((a) => !slugs.has(a))).toEqual([]);
+  });
+
   it("Verweise aus dem Code auf den Guide zeigen auf existierende Abschnitte", () => {
     const broken: string[] = [];
     const files = walk("src").filter((f) => /\.(tsx?|css)$/.test(f));

@@ -67,7 +67,7 @@ Weitere Heading-Ebenen (`h3`) sind nicht festgelegt. Bei Bedarf hier ergänzen, 
 
 ## Icons
 
-Quelle: [Tabler Icons](https://tabler.io/icons) über `@iconify/tailwind4`. Icons nur als `<Icon name="icon-[tabler--trash]" />` mit vollständigem Klassenliteral (nie zusammengesetzt, sonst erzeugt Tailwind sie nicht); Namen stehen auf tabler.io. Hinweis: Die Strichstärke ist die Tabler-Standardstärke 2 (früher 1,5).
+Quelle: [Tabler Icons](https://tabler.io/icons) über `@iconify/tailwind4`. Icons nur als `<Icon name="icon-[tabler--trash]" />` mit vollständigem Klassenliteral (nie zusammengesetzt, sonst erzeugt Tailwind sie nicht); Namen stehen auf tabler.io. Strichstärke: Tabler-Standard 2 ([Begründung](style-guide-rationale.md#icons)).
 
 ## Buttons
 
@@ -128,7 +128,7 @@ Alle Schwellen an einer Stelle. `@…` sind Container-Queries (Breite des Contai
 
 daisyUI v5. Die v4-Klassen `form-control`, `label-text`, `input-bordered`, `select-bordered` sind verboten (Grep-Test `daisyui-v4-classes.test.ts`).
 
-- **Text/Select/Textarea/Datum** (`date`, `datetime-local`, `month`): `Field` (`src/components/field.tsx`) mit Floating Label; `placeholder` wiederholt den Labeltext. Pflichtstern (`text-error ml-1`) sitzt in `Field`. Bei leeren, nicht fokussierten Pflichtfeldern zeigt `.req-star` (Script im Layout) den Stern hinter dem Placeholder; er greift bei `required` am Input oder `Field required` (`data-required`), auch ohne natives `required`. Das native Datumsformat kollidiert nicht mit dem Floating Label (geprüft in `inventory.tsx`, leer und vorbelegt, Desktop und mobil).
+- **Text/Select/Textarea/Datum** (`date`, `datetime-local`, `month`): `Field` (`src/components/field.tsx`) mit Floating Label; `placeholder` wiederholt den Labeltext. Pflichtstern (`text-error ml-1`) sitzt in `Field`. Bei leeren, nicht fokussierten Pflichtfeldern zeigt `.req-star` (Script im Layout) den Stern hinter dem Placeholder; er greift bei `required` am Input oder `Field required` (`data-required`), auch ohne natives `required`. Das native Datumsformat kollidiert nicht mit dem Floating Label ([Begründung](style-guide-rationale.md#datumsfelder)).
 - **Checkbox/Toggle/Radio:** `<label class="label cursor-pointer justify-start gap-2 pointer-coarse:min-h-11">` um Input + Text.
 - **Gruppen** (Radio-Liste, Von/Bis, Kategorie-/Rollen-Auswahl): `Field floating={false}` (`fieldset` + festes Label darüber) bzw. `FieldGroup`.
 - **Adressen:** immer `AddressFields` (Formular) bzw. `AddressView` (Ansicht) aus `src/components/address.tsx`: Straße (3) | Nr. (1) / PLZ (1) | Ort (3), mobil einspaltig. `Address` bleibt der Fließtext für Tabellen und Kurzanzeigen.
@@ -148,8 +148,8 @@ Dialoge mit Suchfeld (z. B. `AssignmentModalForm` in `src/routes/members.tsx`) d
 
 - `focus()` nur mit `!matchMedia('(pointer:coarse)').matches` aufrufen.
 - Nach `showModal()` auf Touch den Standardfokus mit `document.activeElement.blur()` entziehen, denn `showModal()` fokussiert das erste fokussierbare Element selbst.
-- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail/templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt (auf dem Gerät geprüft). Vermutung, nicht gemessen: Das Problem entsteht nur, wenn der Fokus ohne Geste gesetzt wird (`setTimeout`, nach htmx-Request).
-- Belegt per Einzeltest im iOS-Simulator (iPhone 13 Pro): Allein der Fokus war die Ursache. `max-h-dvh`, `transition-none`, `overscroll-contain touch-pan-y` und eine kleinere Listenhöhe waren nicht nötig. Chrome zeigt das Problem nicht.
+- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail/templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt.
+- Allein der Fokus ist die Ursache; `max-h-dvh`, `transition-none`, `overscroll-contain touch-pan-y` und eine kleinere Listenhöhe sind nicht nötig. Chrome zeigt das Problem nicht ([Begründung](style-guide-rationale.md#dialoge-ios-safari)).
 
 ## Navigation
 
@@ -222,7 +222,7 @@ Der `Pager` klebt unten am Viewport (`z-10`, `z-30` solange die Seitenwahl offen
 - Sticky-Elemente brauchen einen deckenden Hintergrund (`bg-base-100`/`bg-base-300`).
 - Popover/Dropdowns (`QuickRangeFilter`, `TitleSwitch`, Pager-Seitenwahl) liegen über allen Ebenen unterhalb der Hauptnav (`z-20` bis `z-50` bzw. Top Layer); neue sticky Ebenen bleiben unter dem `PageHeader` (z-index < 20).
 - Kein Vorfahr darf `overflow` ≠ `visible` haben, sonst bricht Sticky. Deshalb stehen Pager und `.filter-bar` **außerhalb** von `overflow-x-auto`-Wrappern.
-- Sticky gilt nur innerhalb des Eltern-Elements: `.filter-bar` und Liste/Tabelle müssen im selben Container liegen, ohne Zwischen-Wrapper mit kurzer Höhe. Fehlerbild: Die Leiste scrollt nach kurzer Strecke weg (so zuvor in `/anniversaries`).
+- Sticky gilt nur innerhalb des Eltern-Elements: `.filter-bar` und Liste/Tabelle müssen im selben Container liegen, ohne Zwischen-Wrapper mit kurzer Höhe. Fehlerbild: Die Leiste scrollt nach kurzer Strecke weg.
 - `display: contents` am Sticky-Element selbst ist wirkungslos; Klasse an das umgebende `<div>` setzen.
 - `--header-h` ist geschätzt (4rem). Ändert sich die Höhe des `PageHeader`, muss der Wert mit.
 
@@ -272,8 +272,8 @@ Zwei Kategorien. Entscheidend ist nur, ob die Tabelle die **primäre Datenliste 
 
 - `class="table table-zebra w-full"`
 - Sortierbare Spalten, wo fachlich sinnvoll (Klick auf Spaltenkopf, `SortIcon` als Indikator).
-- Pagination bei potenziell langen Listen: `Pager` (`src/components/pager.tsx`, gekürztes Fenster: erste/letzte Seite, aktuelle ±1, „…“; ab 8 Seiten Sprechblase zur Seitenwahl) mit `sticky bottom-0 z-10 bg-base-100 border-t` (klebt unten am Viewport; es gibt keinen fixen Footer mehr). Der Pager steht **außerhalb** des `overflow-x-auto`-Wrappers (siehe Sticky-Regeln). Unter `md` bricht er nie um: Zähler, Seitengrößen-Select (nur `aria-label`) und aktuelle Seite; die Seitenwahl läuft immer über die Sprechblase, auch bei ≤ 7 Seiten.
-- Empty State: Ist die Liste leer, entfällt die Tabelle samt Kopf. Stattdessen steht `<p class="text-center opacity-50 py-8">{leerer-Text}</p>`, der erklärt, warum nichts angezeigt wird (z. B. Filter, Zeitraum). Pager (und Navbar-Filter) bleiben sichtbar. Umgesetzt in members (inkl. Bewerbungen, `/applications` leitet auf `/members?status=requested`), donations (Spenden und Spender), Ausbildungsübersicht, Inventar (Liste, Felder, Vorlagen, Prüfvorlagen, Prüfungsübersicht). Jubiläen und Termine zeigen bei leerer Liste ebenfalls nur den Absatz. `admin.tsx` hat keine Leerzeile; leere Listen dort wurden nicht gemessen.
+- Pagination bei potenziell langen Listen: `Pager` (`src/components/pager.tsx`, gekürztes Fenster: erste/letzte Seite, aktuelle ±1, „…“; ab 8 Seiten Sprechblase zur Seitenwahl) mit `sticky bottom-0 z-10 bg-base-100 border-t` (klebt unten am Viewport). Der Pager steht **außerhalb** des `overflow-x-auto`-Wrappers (siehe Sticky-Regeln). Unter `md` bricht er nie um: Zähler, Seitengrößen-Select (nur `aria-label`) und aktuelle Seite; die Seitenwahl läuft immer über die Sprechblase, auch bei ≤ 7 Seiten.
+- Empty State: Ist die Liste leer, entfällt die Tabelle samt Kopf. Stattdessen steht `<p class="text-center opacity-50 py-8">{leerer-Text}</p>`, der erklärt, warum nichts angezeigt wird (z. B. Filter, Zeitraum). Pager (und Navbar-Filter) bleiben sichtbar. Umgesetzt in members (inkl. Bewerbungen, `/applications` leitet auf `/members?status=requested`), donations (Spenden und Spender), Ausbildungsübersicht, Inventar (Liste, Felder, Vorlagen, Prüfvorlagen, Prüfungsübersicht). Jubiläen und Termine zeigen bei leerer Liste ebenfalls nur den Absatz. `admin.tsx` hat keine Leerzeile ([Begründung](style-guide-rationale.md#empty-state)).
 
 ### Kleine Inline-Sub-Tabellen
 (alle Tabellen, die nicht die primäre Datenliste sind, z. B. Rollen-/Berechtigungs-Listen in `admin.tsx`, Zuweisungen in `members.tsx`, Teilnehmer-/Prüfungs-Tabellen in `events`, `training`, `inventory`, `import`)
@@ -288,7 +288,7 @@ Nur Termine (`events.tsx`, CSS in `app.css`): Die Zu-/Absage-Buttons einer Zeile
 
 ### Karten unter `md` (`table-cards`)
 
-Breite Tabellen (viele Spalten, kein sinnvolles Ausblenden) werden unter `md` zu Karten: `table-cards` auf `<table>`, `data-label={Spaltenname}` auf jedem `<td>` (CSS in `app.css`). `thead` entfällt, leere Zellen werden ausgeblendet, Zellen zeigen Label links und Wert rechts. Kein `overflow-x-auto` nötig. Zellen ohne Wert bekommen `data-empty` und entfallen in der Karte. Zellen ohne `data-label` (z. B. Name/Titel) erscheinen als Kartenkopf ohne Label; mit `max-md:col-start-*`/`row-start-*` wird das Grid je Zeile angeordnet. Im Einsatz u. a. in Mitglieder, Ausbildung, Spenden, Leihe, Inventar (Felder, Vorlagen, Prüfungen) und Admin-Benutzer; weitere Listen werden schrittweise umgestellt. Klickbare Zeilen (`onclick`) bleiben unverändert.
+Breite Tabellen (viele Spalten, kein sinnvolles Ausblenden) werden unter `md` zu Karten: `table-cards` auf `<table>`, `data-label={Spaltenname}` auf jedem `<td>` (CSS in `app.css`). `thead` entfällt, leere Zellen werden ausgeblendet, Zellen zeigen Label links und Wert rechts. Kein `overflow-x-auto` nötig. Zellen ohne Wert bekommen `data-empty` und entfallen in der Karte. Zellen ohne `data-label` (z. B. Name/Titel) erscheinen als Kartenkopf ohne Label; mit `max-md:col-start-*`/`row-start-*` wird das Grid je Zeile angeordnet. Im Einsatz u. a. in Mitglieder, Ausbildung, Spenden, Leihe, Inventar (Felder, Vorlagen, Prüfungen) und Admin-Benutzer; weitere Listen folgen ([Begründung](style-guide-rationale.md#table-cards)). Klickbare Zeilen (`onclick`) bleiben unverändert.
 
 ### Linker Statusrand
 
@@ -307,7 +307,7 @@ Jede Aktion in einer Tabellenzeile (Bearbeiten, Löschen inkl. Modal-Auslöser, 
 
 ## Terminliste (Datumsblock-Liste)
 
-Chronologische Einträge mit hervorgehobenem Datum (`/events`, `/events/public`, Komponente `EventCards`) sind **keine Tabelle und keine Card**: kein Zebra, kein Rahmen, kein Schatten, keine Kartenfläche (Rahmen/Schatten wirkten im Test unschön); Trennung allein durch Abstand.
+Chronologische Einträge mit hervorgehobenem Datum (`/events`, `/events/public`, Komponente `EventCards`) sind **keine Tabelle und keine Card**: kein Zebra, kein Rahmen, kein Schatten, keine Kartenfläche ([Begründung](style-guide-rationale.md#terminliste)); Trennung allein durch Abstand.
 
 - Monatsüberschrift `h2 text-xl font-bold` über dem ersten Eintrag des Monats (technisch im Wrapper dieses Eintrags).
 - Eintrag: `flex gap-3 sm:gap-4`, Wrapper mit `mb-6`. Links der Datumsblock (siehe unten), rechts Textspalte `min-w-0` (Titel `font-medium`, Zeitzeile/Beschreibung `text-sm opacity-70`, Tag-Badges zuletzt).
