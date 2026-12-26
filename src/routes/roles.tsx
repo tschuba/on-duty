@@ -262,14 +262,28 @@ export const rolesPage = async (
         {shownTypes.map((ty) => {
           const typeRoles = rolesWithCount.filter((r) => r.typeId === ty.id);
           const locked = ty.allowsActiveStatus ? (flaggedCounts.get(ty.id) ?? 0) : 0;
+          // Ohne Einträge gibt es nichts einzuklappen: Bereich bleibt zugeklappt, ohne Pfeil.
+          const empty = typeRoles.length === 0;
           return (
             <details
               key={ty.id}
               data-section={ty.id}
-              open
+              open={!empty}
               class="group collapse overflow-visible focus-within:z-30 border border-base-300 bg-base-100 mb-3"
             >
-              <summary class="collapse-title bg-base-300 pe-4">
+              <summary
+                class={`collapse-title bg-base-300 pe-4${empty ? " cursor-default!" : ""}`}
+                onclick={
+                  empty
+                    ? "if(event.target===event.currentTarget||!event.target.closest('a,button,label,input,form'))event.preventDefault()"
+                    : undefined
+                }
+                onkeydown={
+                  empty
+                    ? "if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' '))event.preventDefault()"
+                    : undefined
+                }
+              >
                 <div class="flex items-center gap-2">
                   <div
                     class="flex-1 min-w-0 text-lg font-bold flex items-center gap-2"
@@ -420,19 +434,23 @@ export const rolesPage = async (
                         </>
                       );
                     })()}
-                    <Icon
-                      name="icon-[tabler--chevron-down]"
-                      class={`h-5 w-5 shrink-0 transition-transform group-open:rotate-180${ty.description ? " max-md:hidden" : ""}`}
-                    />
+                    {!empty && (
+                      <Icon
+                        name="icon-[tabler--chevron-down]"
+                        class={`h-5 w-5 shrink-0 transition-transform group-open:rotate-180${ty.description ? " max-md:hidden" : ""}`}
+                      />
+                    )}
                   </div>
                 </div>
                 {ty.description && (
                   <div class="flex items-center gap-2 text-sm font-normal opacity-70">
                     <span class="flex-1 min-w-0">{ty.description}</span>
-                    <Icon
-                      name="icon-[tabler--chevron-down]"
-                      class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180 md:hidden"
-                    />
+                    {!empty && (
+                      <Icon
+                        name="icon-[tabler--chevron-down]"
+                        class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180 md:hidden"
+                      />
+                    )}
                   </div>
                 )}
               </summary>
