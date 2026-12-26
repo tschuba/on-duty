@@ -108,6 +108,8 @@ export const env = {
   SENTRY_DSN_FILE: process.env.SENTRY_DSN_FILE,
   // Link shown in /admin/config (opt-in); not read by lib/sentry.ts, purely informational.
   ERROR_TRACKER_URL: process.env.ERROR_TRACKER_URL,
+  // Link zum Monitoring (z. B. OpenObserve) in Menü und /admin/config; rein informativ.
+  OBSERVABILITY_URL: process.env.OBSERVABILITY_URL,
   // OpenTelemetry traces/metrics (opt-in); read in lib/otel.ts, which loads before this module
   OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
   OTEL_EXPORTER_OTLP_HEADERS: process.env.OTEL_EXPORTER_OTLP_HEADERS,
@@ -131,4 +133,5 @@ export const ENV_META: { key: keyof typeof env; value: string | number | undefin
   { key: "SMTP_HOST", value: env.SMTP_HOST },
   { key: "SMTP_FROM", value: env.SMTP_FROM },
   { key: "ERROR_TRACKER_URL", value: env.ERROR_TRACKER_URL },
+  { key: "OBSERVABILITY_URL", value: env.OBSERVABILITY_URL },
 ];

@@ -39,6 +39,8 @@ services:
       SENTRY_DSN_FILE: ${SENTRY_DSN_FILE:-/bugsink/dsn}
       # Link shown in /admin/config; defaults to the Bugsink issue list, empty when the `errors` profile is off.
       ERROR_TRACKER_URL: ${ERROR_TRACKER_URL:-${SERVICE_FQDN_BUGSINK:+https://${SERVICE_FQDN_BUGSINK}/issues/}}
+      # Link shown in admin menu and /admin/config; defaults to OpenObserve, empty when the `observability` profile is off.
+      OBSERVABILITY_URL: ${OBSERVABILITY_URL:-${SERVICE_FQDN_OPENOBSERVE:+https://${SERVICE_FQDN_OPENOBSERVE}/}}
       # Optional OpenTelemetry traces/metrics (OTLP/HTTP, e.g. OpenObserve). Empty endpoint = off.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-${SERVICE_FQDN_OPENOBSERVE:+http://openobserve:5080/api/default}}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}

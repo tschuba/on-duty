@@ -959,6 +959,7 @@ export const de = {
   "admin.tabs.roles": "Funktionen",
   "admin.tabs.config": "Konfiguration",
   "admin.tabs.errorTracker": "Fehlerberichte",
+  "admin.tabs.observability": "Monitoring",
 
   // ── Admin – Users ────────────────────────────────────────────────────────────
   "admin.users.title": "Benutzer",
@@ -1219,6 +1220,8 @@ export const de = {
   "admin.config.desc.SMTP_FROM": "Absenderadresse für E-Mail-Benachrichtigungen.",
   "admin.config.desc.ERROR_TRACKER_URL":
     "Link zu den Fehlerberichten (leer = keine Fehlerberichte eingerichtet).",
+  "admin.config.desc.OBSERVABILITY_URL":
+    "Link zum Monitoring mit Traces und Metriken (leer = kein Monitoring eingerichtet).",
 
   // ── Admin – Org-Config ───────────────────────────────────────────────────────
   "admin.orgConfig.title": "Organisation",
