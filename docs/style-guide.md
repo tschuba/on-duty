@@ -4,6 +4,21 @@ Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang
 
 **Noch nicht abgedeckt:** allgemeine Modals (nur Fokusverhalten, siehe „Dialoge (iOS Safari)“), allgemeine Cards (nur die unten beschriebenen Varianten), allgemeine Dropdowns, Terminologie/Wortwahl.
 
+## Einstieg: Aufgabe → Abschnitt
+
+| Aufgabe | Abschnitt |
+|---|---|
+| Farbe, Status, Badge wählen | [Farben/Theme](#farbentheme) (Farbsemantik), [Badges](#badges), [Linker Statusrand](#linker-statusrand) |
+| Button, Aktion | [Buttons](#buttons), [Zeilenaktionen](#zeilenaktionen), [Seitenkopf](#seitenkopf) |
+| Breite, Mobil, Container-Queries | [Responsive Schwellen](#responsive-schwellen) |
+| Formular, Dialog | [Formulare & Labels](#formulare--labels), [Formulare im Seitenkopf](#formulare-im-seitenkopf), [Dialoge (iOS Safari)](#dialoge-ios-safari) |
+| Seitenkopf, Umschalter, „Zurück“ | [Seitenaufbau und Seitenkopf](#seitenaufbau-und-seitenkopf), [Ansichten-Umschalter](#ansichten-umschalter) |
+| Suche, Filter, Zeitraum | [Such- und Filterbedienung](#such--und-filterbedienung) |
+| Liste, Tabelle | [Tabellen](#tabellen), [Terminliste](#terminliste-datumsblock-liste), [Zeitleisten-Listen](#zeitleisten-listen-mit-zuständen-verleih) |
+| Kennzahlen über der Liste | [Statistikkarten](#statistikkarten) |
+| Detail-, Einstellungs-, Hilfeseite | [Detail-Seiten](#detail-seiten-read-onlyedit), [Einstellungsseiten](#einstellungsseiten-account-organisation), [Hilfeseiten](#hilfeseiten) |
+| Rechte anzeigen, Auswahl-Cards, QR | [Rechteübersicht](#rechteübersicht-permissionmatrix), [Auswahl-Cards](#auswahl-cards), [QR-Codes](#qr-codes) |
+
 ## Farben/Theme
 
 Definiert in `src/styles/app.css`. daisyUI liest die Farbtokens aus `:root`, daher stehen die Werte absichtlich doppelt in `@theme` und `:root` (Workaround, siehe Kommentar dort).
@@ -11,10 +26,22 @@ Definiert in `src/styles/app.css`. daisyUI liest die Farbtokens aus `:root`, dah
 | Token | Wert | Verwendung |
 |---|---|---|
 | `--color-primary` | `#2a5280` (Dark: `#5b8fd0`) | Blau; treibt alle daisyUI-`primary`-Klassen (`btn-primary`, `text-primary`, Badges, Datumsblock) |
-| `--color-error` | `#cc0000` (Dark: `#ff6b6b`) | Feuerwehr-Rot, nur für Fehler und Destruktives |
-| `--color-gold` | `#ffc107` | Menü-Icons (`text-gold`) und die Globus-Plakette „Öffentlich“ am Datumsblock (`bg-gold text-black`); nie als Textfarbe |
+| `--color-error` | `#cc0000` (Dark: `#ff6b6b`) | Feuerwehr-Rot für Fehler, Überfälliges und Destruktives (siehe Farbsemantik) |
+| `--color-gold` | `#ffc107` | Menü-Icons (`text-gold`), die Globus-Plakette „Öffentlich“ am Datumsblock (`bg-gold text-black`, siehe „Datumsblock“) und die Aktiv-Linie des `TitleSwitch` (`border-gold/60`); nie als Textfarbe |
 
 Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `info`, `warning`, `neutral`), keine Hex-Werte oder Arbitrary-Values im Markup.
+
+**Farbsemantik (Überblick):** Eine Farbe hat eine Bedeutung, unabhängig vom Träger (Zeilenfläche, Rand, Badge, Zahl, Band, Button).
+
+| Farbe | Bedeutung | Träger (Details im jeweiligen Abschnitt) |
+|---|---|---|
+| `error` (Rot) | Fehler, Überfälliges, Destruktives; negative Geldwerte; Pflichtstern | Zeilenrand/Badge Verleih „Überfällig“, `btn-error`, `text-error` in Statistikkarten, Ausgabe/Kassenstand < 0, Statusband „abgelaufen“, Pflichtstern in `Field` |
+| `warning` (Gelb) | Offene Aufgabe zur Entscheidung; bald fällig; drohender Konflikt | Zeile „Antrag offen“, Statusband „bald fällig“, offene Buchungen, Verleih-Konflikt, Navigationszähler |
+| `success` (Grün) | Gültig, aktiv, Einnahme | Mitgliederrand „aktiv“, Statusband „gültig“, Einnahme/Kassenstand > 0, ✓ „vergeben“ |
+| `primary` (Blau) | Primäraktion, wartet auf Entscheidung (nur Verleih), Fristzähler, laufend | `btn-primary`, Datumsblock, Verleih „Offene Anfrage“, laufende Kassen-Veranstaltung |
+| `accent` (Türkis) | Fehlende Information | „Geburtsdatum fehlt“; außerdem Inventar-Tag „PSA“ und QR-Code |
+| `info`, `secondary` | Zustände bzw. Statuswerte ohne Handlungsbedarf | Kinderfeuerwehr `info`, Jugend `secondary`, Tags (`TAG_STYLES`) |
+| `gold` | Dekor, nie Text | siehe Tabelle oben |
 
 **Hervorgehobene Listenzeilen:** Die Farbe sagt, was zu tun ist, deshalb nie dieselbe Farbe für verschiedene Bedeutungen.
 
@@ -62,7 +89,7 @@ Größen: `btn` (ohne Modifier) für Aktionen innerhalb einer Seite (Header-Zeil
 
 - Tag-Badges: `badge badge-sm`, neutral (`badge-ghost`) als Standard.
 - Die mitgelieferten Vorlagennamen haben feste Stile (`TAG_STYLES` in `components/tag-badges.tsx`, Name ohne Groß-/Kleinschreibung): Fahrzeug `badge-primary`, Atemschutz `badge-info`, Gerät `badge-secondary`, PSA `badge-accent`, Sonstiges `badge-neutral`, Hydrant `badge-secondary badge-outline`. Bei mehreren Treffern erscheinen alle als Badge, das Icon trägt der erste.
-- Sichtbarkeit (Termine): `VisibilityBadge` (`components/visibility-badge.tsx`), `badge badge-sm` mit Icon. „Öffentlich“ `badge-primary font-semibold` (gefüllt, Globus), „Alle eingeloggten Nutzer“ und „Nur ausgewählte Mitglieder“ `badge-ghost` (Users, Schloss). In der Terminliste (intern) steht über dem Titel eine Überzeile (`text-xs font-bold uppercase tracking-wider`): „Öffentlich“ in `text-primary` (Gold nie als Text, nur als Plakette), sonst „Intern“ in `opacity-60`. Der Datumsblock hat feste Höhe (`h-16 self-start`, nicht `py-*`), damit er unabhängig von der Zeilenhöhe gleich groß bleibt. Er ist bei öffentlichen Terminen gefüllt (`bg-primary`) mit Globus-Plakette `bg-gold text-black` (Icon immer dunkel, auch im Dark Mode) an der Ecke, bei internen nur Umriss (`border-2 border-primary text-primary`). Kein Label-Feld in der Detailansicht.
+- Sichtbarkeit (Termine): `VisibilityBadge` (`components/visibility-badge.tsx`), `badge badge-sm` mit Icon. „Öffentlich“ `badge-primary font-semibold` (gefüllt, Globus), „Alle eingeloggten Nutzer“ und „Nur ausgewählte Mitglieder“ `badge-ghost` (Users, Schloss). In der Terminliste (intern) steht über dem Titel eine Überzeile (`text-xs font-bold uppercase tracking-wider`): „Öffentlich“ in `text-primary`, sonst „Intern“ in `opacity-60`. Der Datumsblock trägt die Sichtbarkeit zusätzlich (siehe „Datumsblock“). Kein Label-Feld in der Detailansicht.
 - Termin-Tags (`EventTagBadges`): `badge badge-sm badge-outline` plus Farbe des Tags (`badge-error` Pflicht, `badge-info` Übung usw. aus `lib/event-tags.ts`); das ist die Ausnahme zum Status-Vorbehalt unten. Die Sichtbarkeit steht als gefülltes Badge davor.
 - Ergebnis-Anzeige (z. B. Prüfergebnis): daisyUI-`status`-Punkt (`status status-success` / `status-error` / `status-neutral`) mit Klartext daneben, kein Badge.
 - `badge-success`, `badge-warning` und `badge-error` sind dem Status vorbehalten (Prüffrist, Verleih), nie für Tags.
@@ -72,6 +99,23 @@ Größen: `btn` (ohne Modifier) für Aktionen innerhalb einer Seite (Header-Zeil
 Bei `pointer: coarse` (Handy, Tablet) sind interaktive Elemente mindestens 44×44 px. Das regelt zentral `src/styles/app.css` (`min-height: 2.75rem` für `.btn`, `.join-item`, Menü-Einträge; `min-width` nur für icon-only Buttons). Checkboxen bleiben klein (daisyUI-Größe); die Trefferfläche entsteht über das umgebende `<label>` mit `pointer-coarse:min-h-11`. Einzelne Buttons bekommen dafür keine eigenen Klassen.
 
 ## Responsive Schwellen
+
+Alle Schwellen an einer Stelle. `@…` sind Container-Queries (Breite des Containers, nicht des Viewports), `sm`/`md`/`lg` Viewport-Breakpoints.
+
+| Schwelle | Breite | Wirkung | Abschnitt |
+|---|---|---|---|
+| `sm` | 640 px | Formular-Grids, Label des `ApplyButton`, Terminliste (Abstand, Datumsblock `w-16`), Auswahl-Cards (2 Spalten), feste Leiste der Anmeldetabelle | siehe Ausnahmen unten |
+| `md` | 768 px | **Mobil**: kompakter Pager, icon-only `RowAction`, `table-cards`, statische `.filter-bar`, Leiste für Kassenbuchungen | unten |
+| `lg` | 1024 px | Hauptnavigation: Sidebar statt Drawer, Globalsuche als Feld statt Lupe | „Navigation“ |
+| `@sm` | 384 px | Kategorie-Auswahl Inventar (`<select>` darunter), `SummaryBadge` Stufe 1 | „Statistikkarten“ |
+| `@md` | 448 px | `ActionMenu`: inline darüber, „⋯“-Menü darunter | „Nebenfunktionen im „⋯“-Menü“ |
+| `@xl` | 576 px | Hauptaktion verliert darunter ihr Label; `StatGrid` 3 Spalten statt Wischleiste; Kategorie-Auswahl: nur Icons bis hier | „Icon-only“, „Statistikkarten“ |
+| `@2xl` | 672 px | **Leitschwelle Seitenkopf**: Nebenfunktionen mit Label; `TitleSwitch` darunter Dropdown; `SummaryBadge` Stufe 2 | „Icon-only“ |
+| `@3xl` | 768 px | Ausnahme `/events/:id`: Labels der Nebenfunktionen bis hier aus | „Icon-only“ |
+| `@4xl` | 896 px | `StatGrid`: alle Karten in einer Zeile (bei < 7 Karten), größeres `StatCard`-Padding; `SummaryBadge` Stufe 3 | „Statistikkarten“ |
+| `@6xl` | 1152 px | `StatGrid` ab 7 Karten in einer Zeile; `SummaryBadge` Stufe 4 | „Statistikkarten“ |
+| 890 px | Header-Breite | `TitleSwitch`: darunter Icon-Leiste, darüber Text; Hilfe-Link-Rahmen (`@max-[890px]`) | „Ansichten-Umschalter“ |
+| 1090 px | Header-Breite | Ausnahme `hideLabel` in `/cash?view=report` und `/members?view=training` | „Icon-only“ |
 
 - **Mobil = `md` (768 px / `48rem`).** Darunter: kompakter Pager, icon-only Zeilenaktionen, statische `.filter-bar`. Neue Mobil-Umschaltungen nutzen `md`, nicht `sm`. Ausnahme: Die Hauptnavigation (Drawer/Burger-Menü, Sidebar, Globalsuche) wechselt bei `lg` (siehe „Navigation“).
 - **Ausnahmen:** `sm:` für Formular-Grids (`sm:grid-cols-`, `sm:col-span-`) und das Label des `ApplyButton`; Spalten-Ausblendung (`md:`/`lg:`/`xl:table-cell`); Container-Queries im Seitenkopf (`HeaderAction`) und in der Kategorie-Auswahl des Inventar-Formulars (`@container`: `<select>` unter `@sm`, nur Icons bis `@xl`, darüber Icon + Text; Radios bleiben die einzige submittete Quelle, das `<select>` hat keinen `name`); PageHeader und Monatszeilen der Jubiläumsliste bleiben auch unter `md` sticky.
@@ -113,7 +157,7 @@ Dialoge mit Suchfeld (z. B. `AssignmentModalForm` in `src/routes/members.tsx`) d
 - Untermenüs sind `<details name="nav">` (Akkordeon); die Menüstruktur steht nur in `menuDefinition()`. Neue Seiten dort eintragen, nicht pro Route.
 - Dritte Ebene: Ein Eintrag kann `children` haben (z. B. Inventar > Bestand > Prüfvorlagen/Felder). Er bleibt ein Link; die Kinder stehen als verschachteltes `<ul>` (daisyUI-`menu`) darunter und sind nur sichtbar, wenn er oder ein Kind aktiv ist. Kinder erscheinen nur bei sichtbarem Eltern-Eintrag.
 - Globale Suche (`src/components/global-search.tsx`, `src/routes/search.tsx`): ab `lg` Feld in der Navbar-Mitte, darunter Lupen-Button mit `<dialog class="modal">`. Kürzel `Strg/Cmd+K` (überall) und `/` (nicht in Eingabefeldern). Treffer gruppiert (Menü, Mitglieder, Inventar, Termine), je Zeile Icon, Titel, gedämpfter Zusatz; max. 5 je Quelle. Neue Quelle = eigener Provider in `search.tsx` mit eigener Rechteprüfung, nie Treffer über Rollengrenzen.
-- Suche und Filter der Seite laufen über dieselbe Navbar (siehe „Such- und Filterbedienung“): erster Eintrag „Auf dieser Seite suchen“ ab 1 Zeichen, Filter-Button rechts vom Feld.
+- Suche und Filter der Seite laufen über dieselbe Navbar, siehe „Such- und Filterbedienung“.
 - Aktive Unterseite `menu-active`, Obermenü der aktiven Seite fett und offen. Zähler `badge badge-sm badge-warning` (`badge-primary` für Fristen, `badge-error`, sobald im Eintrag etwas überfällig ist, z. B. Verleih); Obermenü zeigt die Summe, außer es ist aktiv.
 
 ## Seitenaufbau und Seitenkopf
@@ -198,16 +242,16 @@ Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B.
 
 Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-search.tsx`) bedient beides:
 
-- **Suche:** Die Seite rendert `PageSearch` (`src/components/page-search.tsx`), ein unsichtbares GET-Formular mit `<input data-page-search data-label="…">` (Parameter `name`, Standard `search`). `hidden` trägt Sortierung, View und aktive Filter mit. In der Navbar erscheint ab 1 Zeichen als erster Treffer „Auf dieser Seite suchen: «q»“. Keine Live-Filterung; erst Klick oder Enter sendet das Formular (Vollreload, kein htmx). Der aktive Begriff steht danach im Navbar-Feld hinter einem Badge mit Seitenname und ✕ (setzt nur die Seitensuche zurück); auf Mobil zeigt ein Punkt an der Lupe die aktive Suche.
+- **Suche:** Die Seite rendert `PageSearch` (`src/components/page-search.tsx`), ein unsichtbares GET-Formular mit `<input data-page-search data-label="…">` (Parameter `name`, Standard `search`). In der Navbar erscheint ab 1 Zeichen als erster Treffer „Auf dieser Seite suchen: «q»“. Keine Live-Filterung; erst Klick oder Enter sendet das Formular (Vollreload, kein htmx). Der aktive Begriff steht danach im Navbar-Feld hinter einem Badge mit Seitenname und ✕ (setzt nur die Seitensuche zurück); auf Mobil zeigt ein Punkt an der Lupe die aktive Suche.
 - **Client-Suche:** `PageSearch client` rendert nur das Feld (ohne Formular, Marker `data-client`); die Navbar löst dann ein `input`-Event aus und die Seite filtert selbst (`/admin`). Der Begriff steht nicht in der URL.
 - **Einschränkung ohne Eingabe:** `PageSearch chip={{ label, href }}` zeigt eine Plakette im Navbar-Feld, ✕ folgt `href` (Beispiel: Gegenstand im Verleih).
 - **Filter:** `FilterDialog` mit `navbar` (`src/components/filter-dialog.tsx`) rendert nur den Dialog (`data-page-filter`, `data-count`); der Button sitzt rechts vom Suchfeld, auf Mobil neben der Lupe, mit Badge für aktive Filter, und ist nur sichtbar, wenn die Seite einen Dialog hat. Pro Seite und aktiver View höchstens ein Dialog. Abschnittstypen: `chips`, `list`, `toggle`, `select` (Einzelauswahl, „alle“ = leer), `custom` (eigener Inhalt, z. B. `QuickRangeFilter bare`). Beschriftungen: `navFilterLabels()`.
   - **Aufbau:** Abschnittsüberschriften klein, grau, in Großbuchstaben (`text-xs font-semibold uppercase`). Der Titel nennt das Thema („Status“, „Tags“), nicht den Zustand („Alle Status“). `chips` sind runde Pills (`rounded-full`).
   - **Schnellauswahl** (`quick`): setzt nur die Felder darunter, gesendet wird erst mit „Anwenden“. Die zur Auswahl passende ist gefüllt, die übrigen `btn-outline`. Labels sagen selbst, was sie enthalten („Nicht ausgeschieden“), ohne Zusatztext.
   - **Chip-Farben** (`FilterOption.tone`): wie die Badges des Werts (`STATUS_BADGE_CLASS`), z. B. Aktiv `btn-success`; ohne Badge-Farbe neutral. Aktiv = gefüllt, inaktiv = `btn-outline`.
-- **Zwei Formulare:** Suche und Filterdialog sind getrennte GET-Formulare. Jedes trägt den Zustand des anderen als Hidden-Felder mit, sonst geht er beim Absenden verloren.
-- Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
-  - **„Zurücksetzen“** steht als Text-Button (`btn btn-ghost btn-sm text-primary`) rechts in der Titelzeile des Dialogs, nicht in der Aktionsleiste, immer sichtbar (auch bei noch nicht angewendeten Änderungen). Die Aktionsleiste enthält nur „Abbrechen“ und „Anwenden“. Es setzt nur die Felder im Dialog auf den Standard zurück (bei `QuickRangeFilter` über `base` der Seiten-Standard); der Dialog bleibt offen, es wird nichts gesendet, erst „Anwenden“ wendet an. Es gibt keinen Reset-Link (`resetHref` entfällt).
+- **Zwei Formulare:** Suche und Filterdialog sind getrennte GET-Formulare. Jedes trägt den Zustand des anderen sowie Sortierung und View als Hidden-Felder mit, sonst geht er beim Absenden verloren.
+- **Anwenden:** Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
+- **„Zurücksetzen“** steht als Text-Button (`btn btn-ghost btn-sm text-primary`) rechts in der Titelzeile des Dialogs, nicht in der Aktionsleiste, immer sichtbar (auch bei noch nicht angewendeten Änderungen). Die Aktionsleiste enthält nur „Abbrechen“ und „Anwenden“. Es setzt nur die Felder im Dialog auf den Standard zurück (bei `QuickRangeFilter` über `base` der Seiten-Standard); der Dialog bleibt offen, es wird nichts gesendet. Es gibt keinen Reset-Link (`resetHref` entfällt).
 
 ⚠️ Abweichung im Code: `import` (Zusammenfassung mit Aktionen) und `admin` (Konfiguration: Schalter „nur schreibbare“) behalten die Klasse `filter-bar` (`src/styles/app.css`); Sticky-Verhalten siehe „Sticky“. Neue Seiten nutzen sie nicht.
 
@@ -246,7 +290,16 @@ Nur Termine (`events.tsx`, CSS in `app.css`): Die Zu-/Absage-Buttons einer Zeile
 
 Breite Tabellen (viele Spalten, kein sinnvolles Ausblenden) werden unter `md` zu Karten: `table-cards` auf `<table>`, `data-label={Spaltenname}` auf jedem `<td>` (CSS in `app.css`). `thead` entfällt, leere Zellen werden ausgeblendet, Zellen zeigen Label links und Wert rechts. Kein `overflow-x-auto` nötig. Zellen ohne Wert bekommen `data-empty` und entfallen in der Karte. Zellen ohne `data-label` (z. B. Name/Titel) erscheinen als Kartenkopf ohne Label; mit `max-md:col-start-*`/`row-start-*` wird das Grid je Zeile angeordnet. Im Einsatz u. a. in Mitglieder, Ausbildung, Spenden, Leihe, Inventar (Felder, Vorlagen, Prüfungen) und Admin-Benutzer; weitere Listen werden schrittweise umgestellt. Klickbare Zeilen (`onclick`) bleiben unverändert.
 
-Mitgliederliste: Der linke Rand trägt den Status in der Farbe des `StatusBadge`: aktiv `success`, Jugend `secondary`, Kinderfeuerwehr `info`; andere Status ohne Farbe. Ab `md` als `border-l-4` an der ersten Zelle (sonst transparent), unter `md` am Kartenrand (`max-md:border-l-4!` am `tr`). Bewerbungen bleiben `warning`.
+### Linker Statusrand
+
+Listenzeilen tragen ihren Zustand als linken Rand. Mechanik für alle Listen: ab `md` `border-l-4` an der **ersten Zelle** (am `tr` wird er dort nicht gezeichnet), ohne Zustand `border-l-transparent`; unter `md` (Karten) am `tr` (`max-md:border-l-4!` plus `max-md:border-l-<farbe>!`). Die Farben folgen der Farbsemantik.
+
+| Liste | Farbe → Zustand |
+|---|---|
+| Mitglieder (`/members`) | Farbe des `StatusBadge`: aktiv `success`, Jugend `secondary`, Kinderfeuerwehr `info`; andere Status ohne Farbe; Bewerbungen `warning` |
+| Verleih (`/inventory/lending`) | überfällig `error`, offene Anfrage `primary`, Konflikt `warning` (Tabelle siehe „Zeitleisten-Listen mit Zuständen“) |
+| Kassen-Veranstaltungen | laufend `primary`; vergangen mit offenen Buchungen `warning` |
+| Katalogeintrag (Nachweisliste) | abgelaufen `error`, bald fällig `warning`, sonst transparent |
 
 ### Zeilenaktionen
 
@@ -257,12 +310,22 @@ Jede Aktion in einer Tabellenzeile (Bearbeiten, Löschen inkl. Modal-Auslöser, 
 Chronologische Einträge mit hervorgehobenem Datum (`/events`, `/events/public`, Komponente `EventCards`) sind **keine Tabelle und keine Card**: kein Zebra, kein Rahmen, kein Schatten, keine Kartenfläche (Rahmen/Schatten wirkten im Test unschön); Trennung allein durch Abstand.
 
 - Monatsüberschrift `h2 text-xl font-bold` über dem ersten Eintrag des Monats (technisch im Wrapper dieses Eintrags).
-- Eintrag: `flex gap-3 sm:gap-4`, Wrapper mit `mb-6`. Links Datumsblock `bg-primary text-primary-content rounded-box w-14 sm:w-16` (Tag fett groß, Monat in Versalien, Jahr abgeblasst), rechts Textspalte `min-w-0` (Titel `font-medium`, Zeitzeile/Beschreibung `text-sm opacity-70`, Tag-Badges zuletzt).
+- Eintrag: `flex gap-3 sm:gap-4`, Wrapper mit `mb-6`. Links der Datumsblock (siehe unten), rechts Textspalte `min-w-0` (Titel `font-medium`, Zeitzeile/Beschreibung `text-sm opacity-70`, Tag-Badges zuletzt).
 - Aktionen (Löschen) rechtsbündig in der Zeile als `RowAction`.
+
+### Datumsblock
+
+Element für Termine in `EventCards`; `/cash?view=events` nutzt dieselben Farben: `bg-primary text-primary-content rounded-box w-14 sm:w-16` mit Tag (fett, groß), Monat in Versalien und Jahr abgeblasst. Feste Höhe `h-16 self-start` (nicht `py-*`), damit er unabhängig von der Zeilenhöhe gleich groß bleibt.
+
+| Variante | Darstellung |
+|---|---|
+| Öffentlicher Termin | gefüllt (`bg-primary`) mit Globus-Plakette `bg-gold text-black` an der Ecke (Icon immer dunkel, auch im Dark Mode) |
+| Interner Termin | nur Umriss (`border-2 border-primary text-primary`) |
+| Kassen-Veranstaltung (Tabelle) | `bg-primary text-primary-content`, bei vergangenen `bg-base-300` |
 
 ## Zeitleisten-Listen mit Zuständen (Verleih)
 
-`/inventory/lending` zeigt Vorgänge und offene Anfragen in einer Monats-Zeitleiste (eine Tabelle, Monatszeilen als Zwischenüberschriften, ein `thead`). Der linke Zeilenrand (`border-l-4` an der ersten Zelle, sonst transparent) trägt die Dringlichkeit:
+`/inventory/lending` zeigt Vorgänge und offene Anfragen in einer Monats-Zeitleiste (eine Tabelle, Monatszeilen als Zwischenüberschriften, ein `thead`). Der linke Zeilenrand (siehe „Linker Statusrand“) trägt die Dringlichkeit:
 
 | Zeile | Rand | Badge |
 |---|---|---|
@@ -275,10 +338,10 @@ Rot = eingetreten, Primär = wartet auf Entscheidung, Gelb = drohender Konflikt.
 
 ## Kassen-Veranstaltungen (`/cash?view=events`, `/cash/events/:id`)
 
-Abwandlung der Datumsblock-Liste als Tabelle (`table-cards` unter `md`): links Datumsblock (`bg-primary text-primary-content`, bei vergangenen `bg-base-300`), Spalten Name / Offen / Ergebnis. Laufende Veranstaltungen tragen einen Balken in `primary` und das Badge „Läuft“.
+Abwandlung der Datumsblock-Liste als Tabelle (`table-cards` unter `md`): links Datumsblock (siehe „Datumsblock“), Spalten Name / Offen / Ergebnis. Laufende Veranstaltungen tragen einen Balken in `primary` und das Badge „Läuft“.
 
 - **Gruppen:** „Laufend und anstehend“ ist immer sichtbar (`h2`), „Vergangen“ ist ein einklappbares `details` im Archiv-Stil (kleine graue Versalien-Überschrift mit Icon, Zähler und Gesamtergebnis; Tabelle auf `bg-base-200/60` mit dünnem Rand ab `md`). Jahrestrenner nur, wenn die Gruppe mehrere Jahre umfasst.
-- **Offen:** Offene Buchungen erscheinen nur als gelbes Badge („{amount} offen ({count})“), das Ergebnis schließt sie aus. Vergangene Veranstaltungen mit offenen Buchungen bekommen einen Balken in `warning`. Der Balken liegt ab `md` an der ersten `td` (am `tr` wird er nicht gezeichnet), darunter am `tr`.
+- **Offen:** Offene Buchungen erscheinen nur als gelbes Badge („{amount} offen ({count})“), das Ergebnis schließt sie aus. Vergangene Veranstaltungen mit offenen Buchungen bekommen einen Balken in `warning`.
 - **Detail:** Kopf mit Zeitraum, Termin-Link und Primäraktion „Neue Buchung“; Statistikkarten für Einnahmen, Ausgaben, Ergebnis und Offen. Die Offen-Karte ist eine filternde Kachel (Link auf `/cash?status=open&event=<id>`). Darunter Verhältnisbalken und Buchungstabelle mit offenen Buchungen zuerst.
 
 ## Statistikkarten
@@ -289,7 +352,7 @@ Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`, `/ca
 - Karte: immer über `StatCard` (`src/components/stat-card.tsx`), nie lokal nachbauen: `stat bg-base-200 rounded-box px-3 py-2 @4xl:p-4` mit `stat-title text-xs`, `stat-value text-2xl @4xl:text-3xl`, optional `stat-desc text-sm`.
 - Zahlenfarbe nur mit Bedeutung: `text-error` Überfälliges (nur bei > 0), `text-warning` Offenes, `text-info`/`text-success` Zustände; sonst neutral.
 - Geldbeträge (Kasse): Einnahme `text-success`, Ausgabe `text-error`; Kassenstand grün bei > 0, rot bei < 0, sonst neutral; Ergebnis nur bei < 0 rot. Stornierte/gegenbuchte Einträge `opacity-50 line-through`. Ein Zusatz wie „nach offenen Posten“ steht neutral als `stat-desc`. Der gedruckte Kassenbericht bleibt ungefärbt.
-- Klickbare Karte (`href`): `hover:bg-base-300`, `focus-visible`-Rahmen und ein Icon oben rechts (`opacity-50`), das auch auf Touch sichtbar ist: `filter` = filtert die Liste, `arrow-right` = wechselt die Ansicht. Eine Filterkarte ist nur klickbar, wenn sie etwas zählt (Wert > 0); bei Wert 0 ist sie reine Anzeige ohne Link und ohne Icon (so `/members`, `/training`, `/cash`). Nicht klickbare Karten haben kein Icon. *Bekannte Abweichung im Bestand:* `/donations` („Offen“) und `/inventory/lending` („Überfällig“, „Anfragen“, „Geplant“) lassen die Karte auch bei Wert 0 klickbar; sie werden nicht stillschweigend übernommen.
+- Klickbare Karte (`href`): `hover:bg-base-300`, `focus-visible`-Rahmen und ein Icon oben rechts (`opacity-50`), das auch auf Touch sichtbar ist: `filter` = filtert die Liste, `arrow-right` = wechselt die Ansicht. Eine Filterkarte ist nur klickbar, wenn sie etwas zählt (Wert > 0); bei Wert 0 ist sie reine Anzeige ohne Link (so `/members`, `/training`, `/cash`). Nicht klickbare Karten haben kein Icon. *Bekannte Abweichung im Bestand:* `/donations` („Offen“) und `/inventory/lending` („Überfällig“, „Anfragen“, „Geplant“) lassen die Karte auch bei Wert 0 klickbar; sie werden nicht stillschweigend übernommen.
 - Trifft der Filter der Liste genau eine Karte (exakter Vergleich der Filterwerte, ohne Suche/Rollenfilter), hat sie `ring-2 ring-primary`, `aria-current` und das Icon `x`; Klick hebt den Filter auf (`selected`). Eine gewählte Karte bleibt auch bei Wert 0 klickbar, sonst ließe sich der Filter über die Karte nicht mehr aufheben. Bei mehreren oder keinen Treffern keine Hervorhebung.
 - Zustandszahlen (Anzahl je Status, z. B. Mitglieder, Verleih) zählen über den ganzen Bestand und ignorieren Suche und Filter der Liste. Summen und Durchschnitte über einen Zeitraum (z. B. Spenden) folgen dem Filter der Liste; der Zeitraum steht im Filter sichtbar daneben.
 - Der Link einer Karte muss die Liste so öffnen, dass sie dieselbe Zahl zeigt: Zustandskarten heben einen Standardzeitraum der Liste auf (z. B. `start=&end=` im Verleih), Zeitraumkarten behalten die aktuellen Filter (z. B. Spenden „Offen“).
@@ -313,7 +376,7 @@ Abweichung vom `ViewGrid`-Muster, weil der Status die Hauptinformation ist:
 - **Zeitleiste** darunter (nur mit beiden Daten): Von-/Bis-Datum mit Icon, `progress` in der Statusfarbe, `text-xs` Gültigkeitsdauer.
 - **Felder** als `dl` (`sm:grid-cols-2`) mit Tabler-Icon vor dem Label. Leere Felder entfallen, kein „–“. Keine Cards, auch nicht für die Felder.
 - **Kopf:** Titel der Sache im `<h1>`, Bezug (Mitglied, Veranstalter, Aktiv/Archiviert) im `subtitle`. „Bearbeiten“ ist die Hauptaktion; „Löschen“ und Sprung zum Katalogeintrag stehen im `ActionMenu` (Ausnahme zur `DetailActions`-Regel oben, weil der Kopf sonst überläuft). Löschen mit `DeleteDialog triggerless`, ausgelöst vom Menüeintrag.
-- **Katalogeintrag:** `StatsBar` (einklappbar, `training_catalog_statsVisible`, Kurzfassung als `SummaryBadge`) mit `StatGrid` und `StatCard` (abgelaufen, bald fällig; nur bei vorhandenen Nachweisen; bei > 0 Zahl in `text-error`/`text-warning` und getönte Kachel (`border-error/60 bg-error/10`, bzw. `warning`)), darunter Notizen als Absatz und die Nachweisliste (`table-cards`). Sortierung nach Dringlichkeit (abgelaufen, bald fällig, gültig, ohne Ablauf), dann Ablaufdatum. Der linke Rand der ersten Zelle (`border-l-4`) trägt `error`/`warning`, sonst transparent. Fristen als `StatusBadge`, sonst Punkt (`status`) mit Klartext.
+- **Katalogeintrag:** `StatsBar` (einklappbar, `training_catalog_statsVisible`, Kurzfassung als `SummaryBadge`) mit `StatGrid` und `StatCard` (abgelaufen, bald fällig; nur bei vorhandenen Nachweisen; bei > 0 Zahl in `text-error`/`text-warning` und getönte Kachel (`border-error/60 bg-error/10`, bzw. `warning`)), darunter Notizen als Absatz und die Nachweisliste (`table-cards`). Sortierung nach Dringlichkeit (abgelaufen, bald fällig, gültig, ohne Ablauf), dann Ablaufdatum. Der linke Rand (siehe „Linker Statusrand“) trägt `error`/`warning`, sonst transparent. Fristen als `StatusBadge`, sonst Punkt (`status`) mit Klartext.
 
 ## Einstellungsseiten (`/account`, `/organisation`)
 
