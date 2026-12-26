@@ -80,6 +80,7 @@ Die Bedeutung hängt an der Farb-/Outline-Kombination:
 | `btn btn-outline btn-error` | Destruktiver **Trigger**, der zuerst einen Bestätigungsdialog öffnet — solid nur für den ausführenden Button im Dialog |
 | `btn rsvp-yes` / `rsvp-no` (`app.css`) | Zu-/Absage und Ausladen (Termine): getönte Fläche mit farbigem Text/Icon statt transparenter Kontur. Offen: beide getönt; gewählt: `btn-success`/`btn-error` gefüllt, Gegenseite schwächer getönt (`rsvp-dim`); gesperrt: grau (`rsvp-lock`), eine schon gegebene Antwort behält ihre Farbe (`rsvp-keep-yes`/`rsvp-keep-no`). In `join` mit `ms-0!`, damit die Mittel-Border nicht überlappt. Siehe `rsvpTone` in `src/routes/events.tsx` |
 | `btn btn-ghost` | Sekundäre/tertiäre Aktion, Navigation (Navbar-Links, Dropdown-Trigger) |
+| `btn btn-outline btn-primary` | Sekundäre Hauptaktion neben der primären (z. B. „Kopieren“ in `DetailActions`); in der `join-item`-Pillengruppe des `QuickRangeFilter`: aktives Preset, inaktive Geschwister `btn-outline btn-neutral` |
 | Pillen im `FilterDialog` (Chips, Schnellauswahl) | Aktiv = gefüllt, inaktiv = `btn-outline` (siehe „Such- und Filterbedienung“) |
 | `btn` (ohne Farb-Modifier, `join-item`) | Neutrale Pagination-Controls; Ausnahme: aktuelle Seite = `btn btn-primary` |
 
