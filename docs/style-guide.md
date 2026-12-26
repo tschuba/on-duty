@@ -42,6 +42,44 @@ Weitere Heading-Ebenen (`h3`) sind nicht festgelegt. Bei Bedarf hier ergänzen, 
 
 Quelle: [Tabler Icons](https://tabler.io/icons) über `@iconify/tailwind4`. Icons nur als `<Icon name="icon-[tabler--trash]" />` mit vollständigem Klassenliteral (nie zusammengesetzt, sonst erzeugt Tailwind sie nicht); Namen stehen auf tabler.io. Hinweis: Die Strichstärke ist die Tabler-Standardstärke 2 (früher 1,5).
 
+## Buttons
+
+Die Bedeutung hängt an der Farb-/Outline-Kombination:
+
+| Klasse | Bedeutung |
+|---|---|
+| `btn btn-primary` (solid) | Primäre Aktion / Haupt-CTA (Speichern, Anlegen) |
+| `btn btn-error` (solid) | Destruktive Aktion, die **direkt** ausführt (z. B. Löschen-Button im Bestätigungsdialog) |
+| `btn btn-outline btn-error` | Destruktiver **Trigger**, der zuerst einen Bestätigungsdialog öffnet — solid nur für den ausführenden Button im Dialog |
+| `btn rsvp-yes` / `rsvp-no` (`app.css`) | Zu-/Absage und Ausladen (Termine): getönte Fläche mit farbigem Text/Icon statt transparenter Kontur. Offen: beide getönt; gewählt: `btn-success`/`btn-error` gefüllt, Gegenseite schwächer getönt (`rsvp-dim`); gesperrt: grau (`rsvp-lock`), eine schon gegebene Antwort behält ihre Farbe (`rsvp-keep-yes`/`rsvp-keep-no`). In `join` mit `ms-0!`, damit die Mittel-Border nicht überlappt. Siehe `rsvpTone` in `src/routes/events.tsx` |
+| `btn btn-ghost` | Sekundäre/tertiäre Aktion, Navigation (Navbar-Links, Dropdown-Trigger) |
+| Pillen im `FilterDialog` (Chips, Schnellauswahl) | Aktiv = gefüllt, inaktiv = `btn-outline` (siehe „Such- und Filterbedienung“) |
+| `btn` (ohne Farb-Modifier, `join-item`) | Neutrale Pagination-Controls; Ausnahme: aktuelle Seite = `btn btn-primary` |
+
+Größen: `btn` (ohne Modifier) für Aktionen innerhalb einer Seite (Header-Zeile), `btn-sm` für kompakte, `btn-xs` für sehr kompakte Kontexte (z. B. Tabellenzelle).
+
+## Badges
+
+- Tag-Badges: `badge badge-sm`, neutral (`badge-ghost`) als Standard.
+- Die mitgelieferten Vorlagennamen haben feste Stile (`TAG_STYLES` in `components/tag-badges.tsx`, Name ohne Groß-/Kleinschreibung): Fahrzeug `badge-primary`, Atemschutz `badge-info`, Gerät `badge-secondary`, PSA `badge-accent`, Sonstiges `badge-neutral`, Hydrant `badge-secondary badge-outline`. Bei mehreren Treffern erscheinen alle als Badge, das Icon trägt der erste.
+- Sichtbarkeit (Termine): `VisibilityBadge` (`components/visibility-badge.tsx`), `badge badge-sm` mit Icon. „Öffentlich“ `badge-primary font-semibold` (gefüllt, Globus), „Alle eingeloggten Nutzer“ und „Nur ausgewählte Mitglieder“ `badge-ghost` (Users, Schloss). In der Terminliste (intern) steht über dem Titel eine Überzeile (`text-xs font-bold uppercase tracking-wider`): „Öffentlich“ in `text-primary` (Gold nie als Text, nur als Plakette), sonst „Intern“ in `opacity-60`. Der Datumsblock hat feste Höhe (`h-16 self-start`, nicht `py-*`), damit er unabhängig von der Zeilenhöhe gleich groß bleibt. Er ist bei öffentlichen Terminen gefüllt (`bg-primary`) mit Globus-Plakette `bg-gold text-black` (Icon immer dunkel, auch im Dark Mode) an der Ecke, bei internen nur Umriss (`border-2 border-primary text-primary`). Kein Label-Feld in der Detailansicht.
+- Termin-Tags (`EventTagBadges`): `badge badge-sm badge-outline` plus Farbe des Tags (`badge-error` Pflicht, `badge-info` Übung usw. aus `lib/event-tags.ts`); das ist die Ausnahme zum Status-Vorbehalt unten. Die Sichtbarkeit steht als gefülltes Badge davor.
+- Ergebnis-Anzeige (z. B. Prüfergebnis): daisyUI-`status`-Punkt (`status status-success` / `status-error` / `status-neutral`) mit Klartext daneben, kein Badge.
+- `badge-success`, `badge-warning` und `badge-error` sind dem Status vorbehalten (Prüffrist, Verleih), nie für Tags.
+
+## Touch-Ziele
+
+Bei `pointer: coarse` (Handy, Tablet) sind interaktive Elemente mindestens 44×44 px. Das regelt zentral `src/styles/app.css` (`min-height: 2.75rem` für `.btn`, `.join-item`, Menü-Einträge; `min-width` nur für icon-only Buttons). Checkboxen bleiben klein (daisyUI-Größe); die Trefferfläche entsteht über das umgebende `<label>` mit `pointer-coarse:min-h-11`. Einzelne Buttons bekommen dafür keine eigenen Klassen.
+
+## Responsive Schwellen
+
+- **Mobil = `md` (768 px / `48rem`).** Darunter: kompakter Pager, icon-only Zeilenaktionen, statische `.filter-bar`. Neue Mobil-Umschaltungen nutzen `md`, nicht `sm`. Ausnahme: Die Hauptnavigation (Drawer/Burger-Menü, Sidebar, Globalsuche) wechselt bei `lg` (siehe „Navigation“).
+- **Ausnahmen:** `sm:` für Formular-Grids (`sm:grid-cols-`, `sm:col-span-`) und das Label des `ApplyButton`; Spalten-Ausblendung (`md:`/`lg:`/`xl:table-cell`); Container-Queries im Seitenkopf (`HeaderAction`) und in der Kategorie-Auswahl des Inventar-Formulars (`@container`: `<select>` unter `@sm`, nur Icons bis `@xl`, darüber Icon + Text; Radios bleiben die einzige submittete Quelle, das `<select>` hat keinen `name`); PageHeader und Monatszeilen der Jubiläumsliste bleiben auch unter `md` sticky.
+
+## QR-Codes
+
+`QrCode` (`src/components/qr-code.tsx`) ist immer dunkel auf Weiß, auch im Dark Mode und im Druck (Scanner-Kontrast); kein `bg-base-*` oder Theme-Farben darum herum ändern. Das Mittel-Icon nennt das Ziel: `world` = Webseite teilen, `calendar` = Kalender abonnieren bzw. Termin hinzufügen.
+
 ## Formulare & Labels
 
 daisyUI v5. Die v4-Klassen `form-control`, `label-text`, `input-bordered`, `select-bordered` sind verboten (Grep-Test `daisyui-v4-classes.test.ts`).
@@ -53,6 +91,22 @@ daisyUI v5. Die v4-Klassen `form-control`, `label-text`, `input-bordered`, `sele
 - **Beispiele/Formatvorgaben:** als `hint` unter dem Feld, nicht als Placeholder.
 - **Sonderfälle:** `ChipInput` und Such-Inputs mit Icon bleiben ohne `Field`, nur v5-Klassen.
 
+## Tabs
+
+Tabs (`role="tablist"`, daisyUI `tabs`) schalten Inhalte **innerhalb eines Formulars oder Panels** um. Seitenweite Ansichten sind Sache von `TitleSwitch`, Filter von `FilterDialog`.
+
+- **Panel mit Inhalt** (z. B. Bearbeiten/Vorschau im Vorlagen-Editor): `tabs tabs-lift`, Inhalt in `tab-content bg-base-100 border-base-300 p-4`. Umschaltung per Radio-`input.tab` (kein JS), `aria-label` trägt den Namen.
+- **Auswahlleiste ohne eigenes Panel** (z. B. Rollen-Typ-Auswahl): `tabs tabs-border`, `button.tab` mit `tab-active`.
+
+## Dialoge (iOS Safari)
+
+Dialoge mit Suchfeld (z. B. `AssignmentModalForm` in `src/routes/members.tsx`) dürfen auf Touch-Geräten kein Textfeld automatisch fokussieren. Fehlerbild: Die Liste im Dialog scrollt in iOS Safari beim ersten Öffnen nicht (es scrollt der ganze Dialog), bis man einen Eintrag antippt oder das Gerät dreht; außerdem blinkt ein Cursor ohne Tastatur an einer falschen Stelle.
+
+- `focus()` nur mit `!matchMedia('(pointer:coarse)').matches` aufrufen.
+- Nach `showModal()` auf Touch den Standardfokus mit `document.activeElement.blur()` entziehen, denn `showModal()` fokussiert das erste fokussierbare Element selbst.
+- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail/templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt (auf dem Gerät geprüft). Vermutung, nicht gemessen: Das Problem entsteht nur, wenn der Fokus ohne Geste gesetzt wird (`setTimeout`, nach htmx-Request).
+- Belegt per Einzeltest im iOS-Simulator (iPhone 13 Pro): Allein der Fokus war die Ursache. `max-h-dvh`, `transition-none`, `overscroll-contain touch-pan-y` und eine kleinere Listenhöhe waren nicht nötig. Chrome zeigt das Problem nicht.
+
 ## Navigation
 
 - Sidebar (`src/components/nav-menu.tsx`) statt Tab-Leisten: ab `lg` dauerhaft links (`w-64`, einklappbar auf Icon-Leiste `w-14`), darunter Drawer per Hamburger in der Navbar.
@@ -62,7 +116,7 @@ daisyUI v5. Die v4-Klassen `form-control`, `label-text`, `input-bordered`, `sele
 - Suche und Filter der Seite laufen über dieselbe Navbar (siehe „Such- und Filterbedienung“): erster Eintrag „Auf dieser Seite suchen“ ab 1 Zeichen, Filter-Button rechts vom Feld.
 - Aktive Unterseite `menu-active`, Obermenü der aktiven Seite fett und offen. Zähler `badge badge-sm badge-warning` (`badge-primary` für Fristen, `badge-error`, sobald im Eintrag etwas überfällig ist, z. B. Verleih); Obermenü zeigt die Summe, außer es ist aktiv.
 
-## Seiten-Layout-Struktur
+## Seitenaufbau und Seitenkopf
 
 Jede Seite wird über `Layout` (`src/components/layout.tsx`) gerendert: `<main class="container mx-auto px-4 py-6">` als äußerer Wrapper, direkt darin der Seiteninhalt.
 
@@ -80,31 +134,6 @@ Seiten, die von mehreren Stellen erreichbar sind (Mitglied, Spender, Spende, Ver
 - **Sicherheit:** `returnToOf`/`safeReturnTo` lassen nur Pfade der eigenen App durch (`/…`, nicht `//…` oder `https://…`); alles andere entfällt still, es gilt der Fallback.
 - **Regel:** Jeder Link auf eine Detailseite bekommt `data-return` (bzw. `ret`/`rowClick(…, true)`), sobald die Seite von mehr als einer Stelle erreichbar ist. Das gilt auch für die Globalsuche (`Hit.ret`). Ausgenommen sind Menü- und „Neu anlegen“-Links.
 - **Nicht** Referer oder `?from=` verwenden. Der Browser-Zurück-Button bleibt der Browser-Verlauf: Nach Speichern mit Redirect liegt das Bearbeiten-Formular noch im Verlauf. Die Links der App sind der verlässliche Weg.
-
-### Such- und Filterbedienung
-
-Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-search.tsx`) bedient beides:
-
-- **Suche:** Die Seite rendert `PageSearch` (`src/components/page-search.tsx`), ein unsichtbares GET-Formular mit `<input data-page-search data-label="…">` (Parameter `name`, Standard `search`). `hidden` trägt Sortierung, View und aktive Filter mit. In der Navbar erscheint ab 1 Zeichen als erster Treffer „Auf dieser Seite suchen: «q»“. Keine Live-Filterung; erst Klick oder Enter sendet das Formular (Vollreload, kein htmx). Der aktive Begriff steht danach im Navbar-Feld hinter einem Badge mit Seitenname und ✕ (setzt nur die Seitensuche zurück); auf Mobil zeigt ein Punkt an der Lupe die aktive Suche.
-- **Client-Suche:** `PageSearch client` rendert nur das Feld (ohne Formular, Marker `data-client`); die Navbar löst dann ein `input`-Event aus und die Seite filtert selbst (`/admin`). Der Begriff steht nicht in der URL.
-- **Einschränkung ohne Eingabe:** `PageSearch chip={{ label, href }}` zeigt eine Plakette im Navbar-Feld, ✕ folgt `href` (Beispiel: Gegenstand im Verleih).
-- **Filter:** `FilterDialog` mit `navbar` (`src/components/filter-dialog.tsx`) rendert nur den Dialog (`data-page-filter`, `data-count`); der Button sitzt rechts vom Suchfeld, auf Mobil neben der Lupe, mit Badge für aktive Filter, und ist nur sichtbar, wenn die Seite einen Dialog hat. Pro Seite und aktiver View höchstens ein Dialog. Abschnittstypen: `chips`, `list`, `toggle`, `select` (Einzelauswahl, „alle“ = leer), `custom` (eigener Inhalt, z. B. `QuickRangeFilter bare`). Beschriftungen: `navFilterLabels()`.
-  - **Aufbau:** Abschnittsüberschriften klein, grau, in Großbuchstaben (`text-xs font-semibold uppercase`). Der Titel nennt das Thema („Status“, „Tags“), nicht den Zustand („Alle Status“). `chips` sind runde Pills (`rounded-full`).
-  - **Schnellauswahl** (`quick`): setzt nur die Felder darunter, gesendet wird erst mit „Anwenden“. Die zur Auswahl passende ist gefüllt, die übrigen `btn-outline`. Labels sagen selbst, was sie enthalten („Nicht ausgeschieden“), ohne Zusatztext.
-  - **Chip-Farben** (`FilterOption.tone`): wie die Badges des Werts (`STATUS_BADGE_CLASS`), z. B. Aktiv `btn-success`; ohne Badge-Farbe neutral. Aktiv = gefüllt, inaktiv = `btn-outline`.
-- **Zwei Formulare:** Suche und Filterdialog sind getrennte GET-Formulare. Jedes trägt den Zustand des anderen als Hidden-Felder mit, sonst geht er beim Absenden verloren.
-- Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
-  - **„Zurücksetzen“** steht als Text-Button (`btn btn-ghost btn-sm text-primary`) rechts in der Titelzeile des Dialogs, nicht in der Aktionsleiste, immer sichtbar (auch bei noch nicht angewendeten Änderungen). Die Aktionsleiste enthält nur „Abbrechen“ und „Anwenden“. Es setzt nur die Felder im Dialog auf den Standard zurück (bei `QuickRangeFilter` über `base` der Seiten-Standard); der Dialog bleibt offen, es wird nichts gesendet, erst „Anwenden“ wendet an. Es gibt keinen Reset-Link (`resetHref` entfällt).
-
-⚠️ Abweichung im Code: `import` (Zusammenfassung mit Aktionen) und `admin` (Konfiguration: Schalter „nur schreibbare“) behalten die Klasse `filter-bar` (`src/styles/app.css`); Sticky-Verhalten siehe „Sticky“. Neue Seiten nutzen sie nicht.
-
-### Zeitraum-Filter
-
-Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ“ und „Benutzerdefiniert“; Datumsfelder erscheinen nur bei „Benutzerdefiniert“. Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
-
-### Status-Filter
-
-Wenige feste Zustände (z. B. Alle/Anstehend/Erledigt) sind ein `select`-Abschnitt im `FilterDialog` (Einzelauswahl, leer = „Alle“, Standard); mehrere gleichzeitige Werte sind `chips` (mit `tone` in Badge-Farbe; mit `color` und `icon` als Karten bzw. Segmentleiste). Beispiele: `/cash` (Status, Richtung als Chips bzw. Karten), `/inventory/inspections` (`select`). Längere Auswahlen (Kategorien, Veranstaltungen) sind `list` mit Suche.
 
 ### Formulare im Seitenkopf
 
@@ -153,15 +182,6 @@ Der `Pager` klebt unten am Viewport (`z-10`, `z-30` solange die Seitenwahl offen
 - `display: contents` am Sticky-Element selbst ist wirkungslos; Klasse an das umgebende `<div>` setzen.
 - `--header-h` ist geschätzt (4rem). Ändert sich die Höhe des `PageHeader`, muss der Wert mit.
 
-## Dialoge (iOS Safari)
-
-Dialoge mit Suchfeld (z. B. `AssignmentModalForm` in `src/routes/members.tsx`) dürfen auf Touch-Geräten kein Textfeld automatisch fokussieren. Fehlerbild: Die Liste im Dialog scrollt in iOS Safari beim ersten Öffnen nicht (es scrollt der ganze Dialog), bis man einen Eintrag antippt oder das Gerät dreht; außerdem blinkt ein Cursor ohne Tastatur an einer falschen Stelle.
-
-- `focus()` nur mit `!matchMedia('(pointer:coarse)').matches` aufrufen.
-- Nach `showModal()` auf Touch den Standardfokus mit `document.activeElement.blur()` entziehen, denn `showModal()` fokussiert das erste fokussierbare Element selbst.
-- Ausnahme: Fokus direkt im Klick-Handler (Nutzergeste, z. B. globale Suche, Platzhalter-Popover in `/mail/templates`) ist unkritisch, die Tastatur öffnet sich wie gewollt (auf dem Gerät geprüft). Vermutung, nicht gemessen: Das Problem entsteht nur, wenn der Fokus ohne Geste gesetzt wird (`setTimeout`, nach htmx-Request).
-- Belegt per Einzeltest im iOS-Simulator (iPhone 13 Pro): Allein der Fokus war die Ursache. `max-h-dvh`, `transition-none`, `overscroll-contain touch-pan-y` und eine kleinere Listenhöhe waren nicht nötig. Chrome zeigt das Problem nicht.
-
 ## Ansichten-Umschalter
 
 Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B. `/donations`: Zuwendungen | Spender; `/roles`: Funktionen | Funktionstypen), stehen sie als Umschalter im Seitentitel statt als eigene Menüeinträge: `TitleSwitch` (`src/components/title-switch.tsx`) als `title` des `PageHeader`.
@@ -174,55 +194,30 @@ Wenn eine Seite zwei bis drei gleichwertige Ansichten derselben Daten hat (z. B.
 - Hilfe-Link: Verweist die Seite auf eine Hilfeseite (z. B. `/help/members`), steht er als kleiner Icon-Button **direkt rechts neben dem Umschalter** im `title` des `PageHeader`: `<a class="btn btn-ghost btn-circle btn-sm ml-2 align-middle opacity-60 hover:opacity-100">` mit `icon-[tabler--help]`, `aria-label` und `title` = „Hilfe zu …“, Ziel mit Anker (`#status`); Aufbau der Hilfeseiten: [Hilfeseiten](#hilfeseiten). Nicht in `actions` und nicht im „⋯“-Menü; bewusst dezent, kein Primär-/Neutral-Button. Ohne Umschalter steht er ebenso hinter dem Titel. Zeigt der Umschalter nur Icons (`@2xl:@max-[890px]:`), bekommt der Hilfe-Link zusätzlich einen Rahmen (`@2xl:@max-[890px]:border @2xl:@max-[890px]:border-info/50 @2xl:@max-[890px]:text-info @2xl:@max-[890px]:opacity-100`) und mehr Abstand, damit er nicht wie eine Ansicht wirkt.
 - Nicht für Unterseiten mit eigenen Zählern (dort Sidebar) und nicht für Filter (dort `FilterDialog`). Ansichtsspezifische Filter und Aktionen (z. B. Quittungsfilter, „Neuer Spender“) erscheinen nur in ihrer Ansicht.
 
-## Hilfeseiten
+## Such- und Filterbedienung
 
-`/help/<thema>` (`src/routes/help.tsx`); Texte unter `help.<thema>.*` in i18n.
-- Gerüst: `Layout` → `max-w-4xl mx-auto` → `PageHeader` mit `backProps(from)`; Untertitel = Hero-Text + `HelpLink(from)` (+ optional Sprunglink in die Fachseite). Die Themenkarte auf `/help` und die Route verlangen dasselbe Recht.
-- Abschnitte: `Section` mit `collapsible={false}`, `class="scroll-mt-48"` und stabiler englischer `id` (`status`, `rights`, `flow`, `tips`, `trouble` …), gleiche IDs auf allen Seiten. Reihenfolge: Erklärabschnitte, dann `tips`, zuletzt `trouble`.
-- Fehlerfälle: Komponente `HelpCases` (`<details id="case-N">`, „Ursache“/„Lösung“ aus `help.common.*`, `OpenCaseOnHash` öffnet per Anker). Fehlerfall-Titel zitieren die echte Meldung; vorhandene i18n-Keys der Meldung wiederverwenden statt neu zu formulieren.
-- Schritte: nummerierte Liste, runder `bg-primary`-Zähler (`h-7 w-7`), Überschrift fett, Text `opacity-80`.
-- Hinweise: `alert-info` für Merksätze, `alert-warning` für Fallstricke, keine weiteren Alert-Arten.
-- Kacheln: Erklärkarten `rounded-box border border-base-300 p-4` im `sm:grid-cols-2`-Raster; Themen `card card-border bg-base-100 border-base-300`. Tipps („Wusstest du schon?“) heben sich bewusst ab: `card bg-base-200` ohne Rahmen, Badge „Tipp“ (`badge badge-sm badge-ghost`). Auf `/help` steht die Tipps-Karte als Banner unter der Überschrift „Entdecken“, getrennt von den Themenkarten („Funktionen erklärt“). Auf Fachhilfeseiten höchstens zwei Tipps (`TipCards max`) plus Link „Alle Tipps ansehen“ nach `/help/tips`; Abschnittstitel „Tipps zu …“, der Name „Wusstest du schon?“ gehört nur zu `/help/tips`.
-- Rechte-Badges: `badge-primary` = Nutzer hat das Recht, `badge-ghost` = nicht. Textlinks `link link-primary`.
-- Links im Fließtext: Linkwort im i18n-Text als `[Wort]` markieren, per `linkify(text, href | null)` auflösen; kein Suchen nach Phrasen im Text. Ohne Recht auf das Ziel `null` übergeben (Klartext), nie einen toten Link zeigen.
-- Tipps: `src/lib/help-tips.ts` je Bereich (`area`) mit Titel, Text, Beispiel, `href` und `perms`.
+Listenseiten haben **keine eigene Such-/Filterleiste**. Die Navbar (`global-search.tsx`) bedient beides:
 
-## Statistikkarten
+- **Suche:** Die Seite rendert `PageSearch` (`src/components/page-search.tsx`), ein unsichtbares GET-Formular mit `<input data-page-search data-label="…">` (Parameter `name`, Standard `search`). `hidden` trägt Sortierung, View und aktive Filter mit. In der Navbar erscheint ab 1 Zeichen als erster Treffer „Auf dieser Seite suchen: «q»“. Keine Live-Filterung; erst Klick oder Enter sendet das Formular (Vollreload, kein htmx). Der aktive Begriff steht danach im Navbar-Feld hinter einem Badge mit Seitenname und ✕ (setzt nur die Seitensuche zurück); auf Mobil zeigt ein Punkt an der Lupe die aktive Suche.
+- **Client-Suche:** `PageSearch client` rendert nur das Feld (ohne Formular, Marker `data-client`); die Navbar löst dann ein `input`-Event aus und die Seite filtert selbst (`/admin`). Der Begriff steht nicht in der URL.
+- **Einschränkung ohne Eingabe:** `PageSearch chip={{ label, href }}` zeigt eine Plakette im Navbar-Feld, ✕ folgt `href` (Beispiel: Gegenstand im Verleih).
+- **Filter:** `FilterDialog` mit `navbar` (`src/components/filter-dialog.tsx`) rendert nur den Dialog (`data-page-filter`, `data-count`); der Button sitzt rechts vom Suchfeld, auf Mobil neben der Lupe, mit Badge für aktive Filter, und ist nur sichtbar, wenn die Seite einen Dialog hat. Pro Seite und aktiver View höchstens ein Dialog. Abschnittstypen: `chips`, `list`, `toggle`, `select` (Einzelauswahl, „alle“ = leer), `custom` (eigener Inhalt, z. B. `QuickRangeFilter bare`). Beschriftungen: `navFilterLabels()`.
+  - **Aufbau:** Abschnittsüberschriften klein, grau, in Großbuchstaben (`text-xs font-semibold uppercase`). Der Titel nennt das Thema („Status“, „Tags“), nicht den Zustand („Alle Status“). `chips` sind runde Pills (`rounded-full`).
+  - **Schnellauswahl** (`quick`): setzt nur die Felder darunter, gesendet wird erst mit „Anwenden“. Die zur Auswahl passende ist gefüllt, die übrigen `btn-outline`. Labels sagen selbst, was sie enthalten („Nicht ausgeschieden“), ohne Zusatztext.
+  - **Chip-Farben** (`FilterOption.tone`): wie die Badges des Werts (`STATUS_BADGE_CLASS`), z. B. Aktiv `btn-success`; ohne Badge-Farbe neutral. Aktiv = gefüllt, inaktiv = `btn-outline`.
+- **Zwei Formulare:** Suche und Filterdialog sind getrennte GET-Formulare. Jedes trägt den Zustand des anderen als Hidden-Felder mit, sonst geht er beim Absenden verloren.
+- Änderungen im Dialog wirken erst mit „Anwenden“ (kein Sofort-Anwenden).
+  - **„Zurücksetzen“** steht als Text-Button (`btn btn-ghost btn-sm text-primary`) rechts in der Titelzeile des Dialogs, nicht in der Aktionsleiste, immer sichtbar (auch bei noch nicht angewendeten Änderungen). Die Aktionsleiste enthält nur „Abbrechen“ und „Anwenden“. Es setzt nur die Felder im Dialog auf den Standard zurück (bei `QuickRangeFilter` über `base` der Seiten-Standard); der Dialog bleibt offen, es wird nichts gesendet, erst „Anwenden“ wendet an. Es gibt keinen Reset-Link (`resetHref` entfällt).
 
-Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`, `/cash`); als Überblick, nicht als Daten.
+⚠️ Abweichung im Code: `import` (Zusammenfassung mit Aktionen) und `admin` (Konfiguration: Schalter „nur schreibbare“) behalten die Klasse `filter-bar` (`src/styles/app.css`); Sticky-Verhalten siehe „Sticky“. Neue Seiten nutzen sie nicht.
 
-- Raster über `StatGrid` (`src/components/stat-card.tsx`, `cols` = Kartenzahl): Wrapper `@container mb-6`; unter `@xl` wischbare Leiste (Scroll-Snap, Kartenbreite 44 %), ab `@xl` 3 Spalten, ab `@4xl` alle Karten in einer Zeile, bei sieben und mehr Karten erst ab `@6xl`.
-- Karte: immer über `StatCard` (`src/components/stat-card.tsx`), nie lokal nachbauen: `stat bg-base-200 rounded-box px-3 py-2 @4xl:p-4` mit `stat-title text-xs`, `stat-value text-2xl @4xl:text-3xl`, optional `stat-desc text-sm`.
-- Zahlenfarbe nur mit Bedeutung: `text-error` Überfälliges (nur bei > 0), `text-warning` Offenes, `text-info`/`text-success` Zustände; sonst neutral.
-- Geldbeträge (Kasse): Einnahme `text-success`, Ausgabe `text-error`; Kassenstand grün bei > 0, rot bei < 0, sonst neutral; Ergebnis nur bei < 0 rot. Stornierte/gegenbuchte Einträge `opacity-50 line-through`. Ein Zusatz wie „nach offenen Posten“ steht neutral als `stat-desc`. Der gedruckte Kassenbericht bleibt ungefärbt.
-- Klickbare Karte (`href`): `hover:bg-base-300`, `focus-visible`-Rahmen und ein Icon oben rechts (`opacity-50`), das auch auf Touch sichtbar ist: `filter` = filtert die Liste, `arrow-right` = wechselt die Ansicht. Eine Filterkarte ist nur klickbar, wenn sie etwas zählt (Wert > 0); bei Wert 0 ist sie reine Anzeige ohne Link und ohne Icon (so `/members`, `/training`, `/cash`). Nicht klickbare Karten haben kein Icon. *Bekannte Abweichung im Bestand:* `/donations` („Offen“) und `/inventory/lending` („Überfällig“, „Anfragen“, „Geplant“) lassen die Karte auch bei Wert 0 klickbar; sie werden nicht stillschweigend übernommen.
-- Trifft der Filter der Liste genau eine Karte (exakter Vergleich der Filterwerte, ohne Suche/Rollenfilter), hat sie `ring-2 ring-primary`, `aria-current` und das Icon `x`; Klick hebt den Filter auf (`selected`). Eine gewählte Karte bleibt auch bei Wert 0 klickbar, sonst ließe sich der Filter über die Karte nicht mehr aufheben. Bei mehreren oder keinen Treffern keine Hervorhebung.
-- Zustandszahlen (Anzahl je Status, z. B. Mitglieder, Verleih) zählen über den ganzen Bestand und ignorieren Suche und Filter der Liste. Summen und Durchschnitte über einen Zeitraum (z. B. Spenden) folgen dem Filter der Liste; der Zeitraum steht im Filter sichtbar daneben.
-- Der Link einer Karte muss die Liste so öffnen, dass sie dieselbe Zahl zeigt: Zustandskarten heben einen Standardzeitraum der Liste auf (z. B. `start=&end=` im Verleih), Zeitraumkarten behalten die aktuellen Filter (z. B. Spenden „Offen“).
-- Umschalter: Karten immer in `StatsBar` (`src/components/stats-bar.tsx`) – antippbare Leiste mit Chevron, eingeklappt ohne Label, dafür mit Kurzfassung als `SummaryBadge`s (`summary`) mit Stufe: 0 immer, 1 ab `@sm`, 2 ab `@2xl`, 3 ab `@4xl`, 4 ab `@6xl` (dort alle Kennzahlen der Karten); darunter wischbar statt abgeschnitten. Animiert (`grid-template-rows`), Zustand in `localStorage` unter `<seite>_statsVisible` (`"0"` = eingeklappt). Nur in der Ansicht, die Karten hat; kein Schalter im Seitenkopf.
+### Zeitraum-Filter
 
-## Tabs
+Seiten mit Von/Bis-Filter nutzen `QuickRangeFilter` (`src/components/quick-range-filter.tsx`) und lösen die URL über `parseRange` (`src/lib/quick-range.ts`) auf. Er steht als `custom`-Abschnitt (`bare`) im `FilterDialog`. Das Popover bietet Presets, „Relativ“ und „Benutzerdefiniert“; Datumsfelder erscheinen nur bei „Benutzerdefiniert“. Das Feld zeigt bei Standard und „Benutzerdefiniert“ nur den Zeitraum („01.12.2026 – 15.03.2027“), bei Presets und „Relativ“ Name plus Zeitraum darunter. URL: `range=<preset-id>|rel|custom`; bei `rel` zusätzlich `rel=P<n><D|W|M|Y>` und `dir=past|future|both`. Angewendet wird mit dem gemeinsamen `ApplyButton` (unter `sm` nur Icon). Links, die den Bereich erhalten sollen, übernehmen `rangeParams(range)`.
 
-Tabs (`role="tablist"`, daisyUI `tabs`) schalten Inhalte **innerhalb eines Formulars oder Panels** um. Seitenweite Ansichten sind Sache von `TitleSwitch`, Filter von `FilterDialog`.
+### Status-Filter
 
-- **Panel mit Inhalt** (z. B. Bearbeiten/Vorschau im Vorlagen-Editor): `tabs tabs-lift`, Inhalt in `tab-content bg-base-100 border-base-300 p-4`. Umschaltung per Radio-`input.tab` (kein JS), `aria-label` trägt den Namen.
-- **Auswahlleiste ohne eigenes Panel** (z. B. Rollen-Typ-Auswahl): `tabs tabs-border`, `button.tab` mit `tab-active`.
-
-## Buttons
-
-Die Bedeutung hängt an der Farb-/Outline-Kombination:
-
-| Klasse | Bedeutung |
-|---|---|
-| `btn btn-primary` (solid) | Primäre Aktion / Haupt-CTA (Speichern, Anlegen) |
-| `btn btn-error` (solid) | Destruktive Aktion, die **direkt** ausführt (z. B. Löschen-Button im Bestätigungsdialog) |
-| `btn btn-outline btn-error` | Destruktiver **Trigger**, der zuerst einen Bestätigungsdialog öffnet — solid nur für den ausführenden Button im Dialog |
-| `btn rsvp-yes` / `rsvp-no` (`app.css`) | Zu-/Absage und Ausladen (Termine): getönte Fläche mit farbigem Text/Icon statt transparenter Kontur. Offen: beide getönt; gewählt: `btn-success`/`btn-error` gefüllt, Gegenseite schwächer getönt (`rsvp-dim`); gesperrt: grau (`rsvp-lock`), eine schon gegebene Antwort behält ihre Farbe (`rsvp-keep-yes`/`rsvp-keep-no`). In `join` mit `ms-0!`, damit die Mittel-Border nicht überlappt. Siehe `rsvpTone` in `src/routes/events.tsx` |
-| `btn btn-ghost` | Sekundäre/tertiäre Aktion, Navigation (Navbar-Links, Dropdown-Trigger) |
-| Pillen im `FilterDialog` (Chips, Schnellauswahl) | Aktiv = gefüllt, inaktiv = `btn-outline` (siehe „Such- und Filterbedienung“) |
-| `btn` (ohne Farb-Modifier, `join-item`) | Neutrale Pagination-Controls; Ausnahme: aktuelle Seite = `btn btn-primary` |
-
-Größen: `btn` (ohne Modifier) für Aktionen innerhalb einer Seite (Header-Zeile), `btn-sm` für kompakte, `btn-xs` für sehr kompakte Kontexte (z. B. Tabellenzelle).
+Wenige feste Zustände (z. B. Alle/Anstehend/Erledigt) sind ein `select`-Abschnitt im `FilterDialog` (Einzelauswahl, leer = „Alle“, Standard); mehrere gleichzeitige Werte sind `chips` (mit `tone` in Badge-Farbe; mit `color` und `icon` als Karten bzw. Segmentleiste). Beispiele: `/cash` (Status, Richtung als Chips bzw. Karten), `/inventory/inspections` (`select`). Längere Auswahlen (Kategorien, Veranstaltungen) sind `list` mit Suche.
 
 ## Tabellen
 
@@ -278,51 +273,27 @@ Chronologische Einträge mit hervorgehobenem Datum (`/events`, `/events/public`,
 
 Rot = eingetreten, Primär = wartet auf Entscheidung, Gelb = drohender Konflikt. Am selben Tag stehen Anfragen vor Vorgängen. Ist der Standard eines Mehrfach-Filters nicht „alles“, nennt der Button genau, was gilt („Alle außer Abgelehnt“).
 
-## Badges
-
-- Tag-Badges: `badge badge-sm`, neutral (`badge-ghost`) als Standard.
-- Die mitgelieferten Vorlagennamen haben feste Stile (`TAG_STYLES` in `components/tag-badges.tsx`, Name ohne Groß-/Kleinschreibung): Fahrzeug `badge-primary`, Atemschutz `badge-info`, Gerät `badge-secondary`, PSA `badge-accent`, Sonstiges `badge-neutral`, Hydrant `badge-secondary badge-outline`. Bei mehreren Treffern erscheinen alle als Badge, das Icon trägt der erste.
-- Sichtbarkeit (Termine): `VisibilityBadge` (`components/visibility-badge.tsx`), `badge badge-sm` mit Icon. „Öffentlich“ `badge-primary font-semibold` (gefüllt, Globus), „Alle eingeloggten Nutzer“ und „Nur ausgewählte Mitglieder“ `badge-ghost` (Users, Schloss). In der Terminliste (intern) steht über dem Titel eine Überzeile (`text-xs font-bold uppercase tracking-wider`): „Öffentlich“ in `text-primary` (Gold nie als Text, nur als Plakette), sonst „Intern“ in `opacity-60`. Der Datumsblock hat feste Höhe (`h-16 self-start`, nicht `py-*`), damit er unabhängig von der Zeilenhöhe gleich groß bleibt. Er ist bei öffentlichen Terminen gefüllt (`bg-primary`) mit Globus-Plakette `bg-gold text-black` (Icon immer dunkel, auch im Dark Mode) an der Ecke, bei internen nur Umriss (`border-2 border-primary text-primary`). Kein Label-Feld in der Detailansicht.
-- Termin-Tags (`EventTagBadges`): `badge badge-sm badge-outline` plus Farbe des Tags (`badge-error` Pflicht, `badge-info` Übung usw. aus `lib/event-tags.ts`); das ist die Ausnahme zum Status-Vorbehalt unten. Die Sichtbarkeit steht als gefülltes Badge davor.
-- Ergebnis-Anzeige (z. B. Prüfergebnis): daisyUI-`status`-Punkt (`status status-success` / `status-error` / `status-neutral`) mit Klartext daneben, kein Badge.
-- `badge-success`, `badge-warning` und `badge-error` sind dem Status vorbehalten (Prüffrist, Verleih), nie für Tags.
-
-## Rechteübersicht (`PermissionMatrix`)
-
-Zeigt, was ein Nutzer darf **und was nicht** (`/account`, `/admin/users/:id`); Komponente in `src/components/permission-badges.tsx`, nie lokal nachbauen.
-
-- Kopfzeile „X von N Rechten vergeben“, darunter Tabelle `table table-sm` (Bereich × Ansehen/Schreiben/Löschen): ✓ `text-success` = vergeben, ✕ `opacity-40` = fehlt, `·` = das Recht gibt es für den Bereich nicht. Fehlendes ist grau, nicht rot (Rot bleibt Fehlern und Destruktivem vorbehalten).
-- Rechte, die nicht ins Schema Ansehen/Schreiben/Löschen passen, stehen darunter als Liste „Weitere Einzelrechte“ (✓ bzw. ✕ plus Label, fehlende in `opacity-60`).
-- Jedes Symbol trägt einen `sr-only`-Text („Ja“, „Nein“, „Nicht vorgesehen“); die Bedeutung hängt nicht allein an Form und Farbe.
-- Die Matrix zeigt immer **alle** Rechte, auch bei Nutzern ohne Rechte. Rollen-Chips stehen darüber, nicht in der Matrix.
-- Auf `/account` steht sie in einem zugeklappten `<details class="group">` (Summary `text-sm font-semibold text-primary` mit `chevron-down`, der bei `group-open:` dreht). Auf `/admin/users/:id` ist sie ein offener Abschnitt unter den Feldern (`h2 text-lg font-semibold`).
-- Die Live-Vorschau im Benutzerformular (`EffectivePermissions` in `admin.tsx`) zeigt weiterhin nur vergebene Rechte als `PermissionBadges`.
-
-## Einstellungsseiten (`/account`, `/organisation`)
-
-Seiten ohne Datensatz-Detailansicht gliedern sich in Abschnitte: `<section class="mb-8">` mit `h2 text-xl font-semibold mb-4`, darunter `card bg-base-200 shadow` mit `card-body`. Breite `max-w-4xl mx-auto`. Aktionen in der Karte stehen in `card-actions`, damit Buttons nicht auf volle Breite wachsen.
-
-- Schalter (z. B. Benachrichtigungen) sind `toggle toggle-sm` im Label-Muster aus „Formulare & Labels“; speichern sie sofort (`onchange` mit `requestSubmit()`), steht ein Hinweis `text-xs text-base-content/60` in der Karte.
-- Der Bereich „Gefahrenbereich“ ist eine normale Karte, nicht rot umrandet; Rot steckt nur im auslösenden Button (`btn btn-outline btn-error`, siehe „Buttons“).
-- Externe Links tragen `icon-[tabler--external-link]` (kein Textzeichen „↗“).
-
-## Auswahl-Cards
-
-Muster für „eine von wenigen Optionen wählen“ (z. B. Vorlagenauswahl in `GET /inventory/new`); nicht für Listen oder Daten.
-
-- Raster: 1 Spalte, ab `sm` 2, ab `lg` 3, ab `2xl` auf `max-w-6xl` begrenzt; alle Cards gleich hoch (`h-full`), ab `sm` mindestens `min-h-28`.
-- Größe wächst mit dem Viewport: bis `sm` `p-4`, Avatar `size-10`; ab `sm` `p-5`, `size-12`, `gap-4`; ab `lg` `p-6`, `size-14`, Titel `text-lg`, Beschreibung `line-clamp-3`. Inhalt oben ausgerichtet.
-- Die ganze Card ist ein Link (`card card-border bg-base-100 border-base-300`), Hover `border-primary`, Tastaturfokus `focus-visible`-Rahmen.
-- Inhalt: `TagAvatar` (Icon + Farbe aus `TAG_STYLES`, ohne Eintrag dezent neutral) links, rechts Textblock mit `space-y-1` (ab `lg` `space-y-1.5`): Titel (`font-medium`), Beschreibung (`text-sm opacity-70 line-clamp-2`), Zählzeile (`text-sm opacity-60`, Nullteile entfallen).
-- Die Option „leer/ohne“ steht zuerst und ist gestrichelt (`border-dashed`).
-
-### Kassen-Veranstaltungen (`/cash?view=events`, `/cash/events/:id`)
+## Kassen-Veranstaltungen (`/cash?view=events`, `/cash/events/:id`)
 
 Abwandlung der Datumsblock-Liste als Tabelle (`table-cards` unter `md`): links Datumsblock (`bg-primary text-primary-content`, bei vergangenen `bg-base-300`), Spalten Name / Offen / Ergebnis. Laufende Veranstaltungen tragen einen Balken in `primary` und das Badge „Läuft“.
 
 - **Gruppen:** „Laufend und anstehend“ ist immer sichtbar (`h2`), „Vergangen“ ist ein einklappbares `details` im Archiv-Stil (kleine graue Versalien-Überschrift mit Icon, Zähler und Gesamtergebnis; Tabelle auf `bg-base-200/60` mit dünnem Rand ab `md`). Jahrestrenner nur, wenn die Gruppe mehrere Jahre umfasst.
 - **Offen:** Offene Buchungen erscheinen nur als gelbes Badge („{amount} offen ({count})“), das Ergebnis schließt sie aus. Vergangene Veranstaltungen mit offenen Buchungen bekommen einen Balken in `warning`. Der Balken liegt ab `md` an der ersten `td` (am `tr` wird er nicht gezeichnet), darunter am `tr`.
 - **Detail:** Kopf mit Zeitraum, Termin-Link und Primäraktion „Neue Buchung“; Statistikkarten für Einnahmen, Ausgaben, Ergebnis und Offen. Die Offen-Karte ist eine filternde Kachel (Link auf `/cash?status=open&event=<id>`). Darunter Verhältnisbalken und Buchungstabelle mit offenen Buchungen zuerst.
+
+## Statistikkarten
+
+Kennzahlen über der Liste (`/members`, `/donations`, `/inventory/lending`, `/cash`); als Überblick, nicht als Daten.
+
+- Raster über `StatGrid` (`src/components/stat-card.tsx`, `cols` = Kartenzahl): Wrapper `@container mb-6`; unter `@xl` wischbare Leiste (Scroll-Snap, Kartenbreite 44 %), ab `@xl` 3 Spalten, ab `@4xl` alle Karten in einer Zeile, bei sieben und mehr Karten erst ab `@6xl`.
+- Karte: immer über `StatCard` (`src/components/stat-card.tsx`), nie lokal nachbauen: `stat bg-base-200 rounded-box px-3 py-2 @4xl:p-4` mit `stat-title text-xs`, `stat-value text-2xl @4xl:text-3xl`, optional `stat-desc text-sm`.
+- Zahlenfarbe nur mit Bedeutung: `text-error` Überfälliges (nur bei > 0), `text-warning` Offenes, `text-info`/`text-success` Zustände; sonst neutral.
+- Geldbeträge (Kasse): Einnahme `text-success`, Ausgabe `text-error`; Kassenstand grün bei > 0, rot bei < 0, sonst neutral; Ergebnis nur bei < 0 rot. Stornierte/gegenbuchte Einträge `opacity-50 line-through`. Ein Zusatz wie „nach offenen Posten“ steht neutral als `stat-desc`. Der gedruckte Kassenbericht bleibt ungefärbt.
+- Klickbare Karte (`href`): `hover:bg-base-300`, `focus-visible`-Rahmen und ein Icon oben rechts (`opacity-50`), das auch auf Touch sichtbar ist: `filter` = filtert die Liste, `arrow-right` = wechselt die Ansicht. Eine Filterkarte ist nur klickbar, wenn sie etwas zählt (Wert > 0); bei Wert 0 ist sie reine Anzeige ohne Link und ohne Icon (so `/members`, `/training`, `/cash`). Nicht klickbare Karten haben kein Icon. *Bekannte Abweichung im Bestand:* `/donations` („Offen“) und `/inventory/lending` („Überfällig“, „Anfragen“, „Geplant“) lassen die Karte auch bei Wert 0 klickbar; sie werden nicht stillschweigend übernommen.
+- Trifft der Filter der Liste genau eine Karte (exakter Vergleich der Filterwerte, ohne Suche/Rollenfilter), hat sie `ring-2 ring-primary`, `aria-current` und das Icon `x`; Klick hebt den Filter auf (`selected`). Eine gewählte Karte bleibt auch bei Wert 0 klickbar, sonst ließe sich der Filter über die Karte nicht mehr aufheben. Bei mehreren oder keinen Treffern keine Hervorhebung.
+- Zustandszahlen (Anzahl je Status, z. B. Mitglieder, Verleih) zählen über den ganzen Bestand und ignorieren Suche und Filter der Liste. Summen und Durchschnitte über einen Zeitraum (z. B. Spenden) folgen dem Filter der Liste; der Zeitraum steht im Filter sichtbar daneben.
+- Der Link einer Karte muss die Liste so öffnen, dass sie dieselbe Zahl zeigt: Zustandskarten heben einen Standardzeitraum der Liste auf (z. B. `start=&end=` im Verleih), Zeitraumkarten behalten die aktuellen Filter (z. B. Spenden „Offen“).
+- Umschalter: Karten immer in `StatsBar` (`src/components/stats-bar.tsx`) – antippbare Leiste mit Chevron, eingeklappt ohne Label, dafür mit Kurzfassung als `SummaryBadge`s (`summary`) mit Stufe: 0 immer, 1 ab `@sm`, 2 ab `@2xl`, 3 ab `@4xl`, 4 ab `@6xl` (dort alle Kennzahlen der Karten); darunter wischbar statt abgeschnitten. Animiert (`grid-template-rows`), Zustand in `localStorage` unter `<seite>_statsVisible` (`"0"` = eingeklappt). Nur in der Ansicht, die Karten hat; kein Schalter im Seitenkopf.
 
 ## Detail-Seiten (Read-only/Edit)
 
@@ -344,15 +315,44 @@ Abweichung vom `ViewGrid`-Muster, weil der Status die Hauptinformation ist:
 - **Kopf:** Titel der Sache im `<h1>`, Bezug (Mitglied, Veranstalter, Aktiv/Archiviert) im `subtitle`. „Bearbeiten“ ist die Hauptaktion; „Löschen“ und Sprung zum Katalogeintrag stehen im `ActionMenu` (Ausnahme zur `DetailActions`-Regel oben, weil der Kopf sonst überläuft). Löschen mit `DeleteDialog triggerless`, ausgelöst vom Menüeintrag.
 - **Katalogeintrag:** `StatsBar` (einklappbar, `training_catalog_statsVisible`, Kurzfassung als `SummaryBadge`) mit `StatGrid` und `StatCard` (abgelaufen, bald fällig; nur bei vorhandenen Nachweisen; bei > 0 Zahl in `text-error`/`text-warning` und getönte Kachel (`border-error/60 bg-error/10`, bzw. `warning`)), darunter Notizen als Absatz und die Nachweisliste (`table-cards`). Sortierung nach Dringlichkeit (abgelaufen, bald fällig, gültig, ohne Ablauf), dann Ablaufdatum. Der linke Rand der ersten Zelle (`border-l-4`) trägt `error`/`warning`, sonst transparent. Fristen als `StatusBadge`, sonst Punkt (`status`) mit Klartext.
 
-## Responsive Schwellen
+## Einstellungsseiten (`/account`, `/organisation`)
 
-- **Mobil = `md` (768 px / `48rem`).** Darunter: kompakter Pager, icon-only Zeilenaktionen, statische `.filter-bar`. Neue Mobil-Umschaltungen nutzen `md`, nicht `sm`. Ausnahme: Die Hauptnavigation (Drawer/Burger-Menü, Sidebar, Globalsuche) wechselt bei `lg` (siehe „Navigation“).
-- **Ausnahmen:** `sm:` für Formular-Grids (`sm:grid-cols-`, `sm:col-span-`) und das Label des `ApplyButton`; Spalten-Ausblendung (`md:`/`lg:`/`xl:table-cell`); Container-Queries im Seitenkopf (`HeaderAction`) und in der Kategorie-Auswahl des Inventar-Formulars (`@container`: `<select>` unter `@sm`, nur Icons bis `@xl`, darüber Icon + Text; Radios bleiben die einzige submittete Quelle, das `<select>` hat keinen `name`); PageHeader und Monatszeilen der Jubiläumsliste bleiben auch unter `md` sticky.
+Seiten ohne Datensatz-Detailansicht gliedern sich in Abschnitte: `<section class="mb-8">` mit `h2 text-xl font-semibold mb-4`, darunter `card bg-base-200 shadow` mit `card-body`. Breite `max-w-4xl mx-auto`. Aktionen in der Karte stehen in `card-actions`, damit Buttons nicht auf volle Breite wachsen.
 
-## Touch-Ziele
+- Schalter (z. B. Benachrichtigungen) sind `toggle toggle-sm` im Label-Muster aus „Formulare & Labels“; speichern sie sofort (`onchange` mit `requestSubmit()`), steht ein Hinweis `text-xs text-base-content/60` in der Karte.
+- Der Bereich „Gefahrenbereich“ ist eine normale Karte, nicht rot umrandet; Rot steckt nur im auslösenden Button (`btn btn-outline btn-error`, siehe „Buttons“).
+- Externe Links tragen `icon-[tabler--external-link]` (kein Textzeichen „↗“).
 
-Bei `pointer: coarse` (Handy, Tablet) sind interaktive Elemente mindestens 44×44 px. Das regelt zentral `src/styles/app.css` (`min-height: 2.75rem` für `.btn`, `.join-item`, Menü-Einträge; `min-width` nur für icon-only Buttons). Checkboxen bleiben klein (daisyUI-Größe); die Trefferfläche entsteht über das umgebende `<label>` mit `pointer-coarse:min-h-11`. Einzelne Buttons bekommen dafür keine eigenen Klassen.
+## Hilfeseiten
 
-## QR-Codes
+`/help/<thema>` (`src/routes/help.tsx`); Texte unter `help.<thema>.*` in i18n.
+- Gerüst: `Layout` → `max-w-4xl mx-auto` → `PageHeader` mit `backProps(from)`; Untertitel = Hero-Text + `HelpLink(from)` (+ optional Sprunglink in die Fachseite). Die Themenkarte auf `/help` und die Route verlangen dasselbe Recht.
+- Abschnitte: `Section` mit `collapsible={false}`, `class="scroll-mt-48"` und stabiler englischer `id` (`status`, `rights`, `flow`, `tips`, `trouble` …), gleiche IDs auf allen Seiten. Reihenfolge: Erklärabschnitte, dann `tips`, zuletzt `trouble`.
+- Fehlerfälle: Komponente `HelpCases` (`<details id="case-N">`, „Ursache“/„Lösung“ aus `help.common.*`, `OpenCaseOnHash` öffnet per Anker). Fehlerfall-Titel zitieren die echte Meldung; vorhandene i18n-Keys der Meldung wiederverwenden statt neu zu formulieren.
+- Schritte: nummerierte Liste, runder `bg-primary`-Zähler (`h-7 w-7`), Überschrift fett, Text `opacity-80`.
+- Hinweise: `alert-info` für Merksätze, `alert-warning` für Fallstricke, keine weiteren Alert-Arten.
+- Kacheln: Erklärkarten `rounded-box border border-base-300 p-4` im `sm:grid-cols-2`-Raster; Themen `card card-border bg-base-100 border-base-300`. Tipps („Wusstest du schon?“) heben sich bewusst ab: `card bg-base-200` ohne Rahmen, Badge „Tipp“ (`badge badge-sm badge-ghost`). Auf `/help` steht die Tipps-Karte als Banner unter der Überschrift „Entdecken“, getrennt von den Themenkarten („Funktionen erklärt“). Auf Fachhilfeseiten höchstens zwei Tipps (`TipCards max`) plus Link „Alle Tipps ansehen“ nach `/help/tips`; Abschnittstitel „Tipps zu …“, der Name „Wusstest du schon?“ gehört nur zu `/help/tips`.
+- Rechte-Badges: `badge-primary` = Nutzer hat das Recht, `badge-ghost` = nicht. Textlinks `link link-primary`.
+- Links im Fließtext: Linkwort im i18n-Text als `[Wort]` markieren, per `linkify(text, href | null)` auflösen; kein Suchen nach Phrasen im Text. Ohne Recht auf das Ziel `null` übergeben (Klartext), nie einen toten Link zeigen.
+- Tipps: `src/lib/help-tips.ts` je Bereich (`area`) mit Titel, Text, Beispiel, `href` und `perms`.
 
-`QrCode` (`src/components/qr-code.tsx`) ist immer dunkel auf Weiß, auch im Dark Mode und im Druck (Scanner-Kontrast); kein `bg-base-*` oder Theme-Farben darum herum ändern. Das Mittel-Icon nennt das Ziel: `world` = Webseite teilen, `calendar` = Kalender abonnieren bzw. Termin hinzufügen.
+## Rechteübersicht (`PermissionMatrix`)
+
+Zeigt, was ein Nutzer darf **und was nicht** (`/account`, `/admin/users/:id`); Komponente in `src/components/permission-badges.tsx`, nie lokal nachbauen.
+
+- Kopfzeile „X von N Rechten vergeben“, darunter Tabelle `table table-sm` (Bereich × Ansehen/Schreiben/Löschen): ✓ `text-success` = vergeben, ✕ `opacity-40` = fehlt, `·` = das Recht gibt es für den Bereich nicht. Fehlendes ist grau, nicht rot (Rot bleibt Fehlern und Destruktivem vorbehalten).
+- Rechte, die nicht ins Schema Ansehen/Schreiben/Löschen passen, stehen darunter als Liste „Weitere Einzelrechte“ (✓ bzw. ✕ plus Label, fehlende in `opacity-60`).
+- Jedes Symbol trägt einen `sr-only`-Text („Ja“, „Nein“, „Nicht vorgesehen“); die Bedeutung hängt nicht allein an Form und Farbe.
+- Die Matrix zeigt immer **alle** Rechte, auch bei Nutzern ohne Rechte. Rollen-Chips stehen darüber, nicht in der Matrix.
+- Auf `/account` steht sie in einem zugeklappten `<details class="group">` (Summary `text-sm font-semibold text-primary` mit `chevron-down`, der bei `group-open:` dreht). Auf `/admin/users/:id` ist sie ein offener Abschnitt unter den Feldern (`h2 text-lg font-semibold`).
+- Die Live-Vorschau im Benutzerformular (`EffectivePermissions` in `admin.tsx`) zeigt weiterhin nur vergebene Rechte als `PermissionBadges`.
+
+## Auswahl-Cards
+
+Muster für „eine von wenigen Optionen wählen“ (z. B. Vorlagenauswahl in `GET /inventory/new`); nicht für Listen oder Daten.
+
+- Raster: 1 Spalte, ab `sm` 2, ab `lg` 3, ab `2xl` auf `max-w-6xl` begrenzt; alle Cards gleich hoch (`h-full`), ab `sm` mindestens `min-h-28`.
+- Größe wächst mit dem Viewport: bis `sm` `p-4`, Avatar `size-10`; ab `sm` `p-5`, `size-12`, `gap-4`; ab `lg` `p-6`, `size-14`, Titel `text-lg`, Beschreibung `line-clamp-3`. Inhalt oben ausgerichtet.
+- Die ganze Card ist ein Link (`card card-border bg-base-100 border-base-300`), Hover `border-primary`, Tastaturfokus `focus-visible`-Rahmen.
+- Inhalt: `TagAvatar` (Icon + Farbe aus `TAG_STYLES`, ohne Eintrag dezent neutral) links, rechts Textblock mit `space-y-1` (ab `lg` `space-y-1.5`): Titel (`font-medium`), Beschreibung (`text-sm opacity-70 line-clamp-2`), Zählzeile (`text-sm opacity-60`, Nullteile entfallen).
+- Die Option „leer/ohne“ steht zuerst und ist gestrichelt (`border-dashed`).
