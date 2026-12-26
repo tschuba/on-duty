@@ -17,7 +17,7 @@ Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang
 | Liste, Tabelle | [Tabellen](#tabellen), [Terminliste](#terminliste-datumsblock-liste), [Zeitleisten-Listen](#zeitleisten-listen-mit-zuständen-verleih) |
 | Kennzahlen über der Liste | [Statistikkarten](#statistikkarten) |
 | Detail-, Einstellungs-, Hilfeseite | [Detail-Seiten](#detail-seiten-read-onlyedit), [Einstellungsseiten](#einstellungsseiten-account-organisation), [Hilfeseiten](#hilfeseiten) |
-| Welche gemeinsame Komponente gibt es? | [Komponentenindex](#komponentenindex) |
+| Welche gemeinsame Komponente gibt es? | [Komponentenindex](#komponentenindex), [Automatisch geprüfte Regeln](#automatisch-geprüfte-regeln) |
 | Rechte anzeigen, Auswahl-Cards, QR | [Rechteübersicht](#rechteübersicht-permissionmatrix), [Auswahl-Cards](#auswahl-cards), [QR-Codes](#qr-codes) |
 
 ## Farben/Theme
@@ -450,3 +450,17 @@ Gemeinsame Komponenten werden nie lokal nachgebaut. Der Index wird vom Drift-Tes
 | `ReturnToField` | `src/components/return-to-field.tsx` | Hidden-Feld für `returnTo` |
 | `Icon` | `src/components/icon.tsx` | Tabler-Icons |
 | `ChipInput` | `src/components/chip-input.tsx` | Chip-Eingabe |
+
+## Automatisch geprüfte Regeln
+
+Diese Regeln prüft `src/tests/style-guide-rules.test.ts` (Textsuche über `src`). Ein roter Test heißt: Code anpassen, nicht die Allowlist im Test erweitern, außer die Regel hier ändert sich ebenfalls.
+
+| Regel | Abschnitt |
+|---|---|
+| `<h1>` nur in `PageHeader` (Ausnahmen: Fehlerseiten, Login, 403-Fallback in `organisation.tsx`) | Typografie |
+| Keine Hex-Farben und keine Arbitrary-Farbwerte (`bg-[#…]`, `text-[rgb(…)]`) im Markup; Ausnahmen `theme-color`-Meta und `QrCode` | Farben/Theme |
+| `hideLabel` nur mit den dokumentierten Werten; `@max-[…px]` nur 890 px und 1090 px | Icon-only |
+| Icons nur Tabler, jeder Name existiert im Iconset | Icons |
+| `StatCard`, `HelpLink`, `ViewGrid`, `ViewField`, `RowAction`, `StatGrid`, `StatsBar`, `Pager` nur einmal definiert, nicht nachgebaut | Komponentenindex |
+| `.filter-bar` nur in `admin.tsx` und `import.tsx` | Such- und Filterbedienung |
+| Keine daisyUI-v4-Klassen | Formulare & Labels (`daisyui-v4-classes.test.ts`) |

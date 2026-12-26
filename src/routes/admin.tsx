@@ -14,6 +14,7 @@ import {
   appRoleMemberScopes,
   userAppRoles,
 } from "../db/schema/index.js";
+import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
 import { PageSearch } from "../components/page-search.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -1129,14 +1130,7 @@ adminRoutes.get("/permissions", guard, async (c) => {
           title={
             <>
               <TitleSwitch items={adminViews(false)} />
-              <a
-                href="/help/rights"
-                class="btn btn-ghost btn-circle btn-sm ml-2 align-middle opacity-60 hover:opacity-100 @2xl:@max-[890px]:ml-4 @2xl:@max-[890px]:border @2xl:@max-[890px]:border-info/50 @2xl:@max-[890px]:text-info @2xl:@max-[890px]:opacity-100"
-                aria-label={t("help.rights.aria.context")}
-                title={t("help.rights.aria.context")}
-              >
-                <Icon name="icon-[tabler--help]" class="h-5 w-5" />
-              </a>
+              <HelpLink href="/help/rights" label={t("help.rights.aria.context")} />
             </>
           }
           actions={
