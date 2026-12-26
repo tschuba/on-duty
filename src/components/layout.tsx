@@ -25,7 +25,6 @@ import { loadDecoration } from "../lib/decoration.js";
 import { GlobalSearch, GLOBAL_SEARCH_SCRIPT } from "./global-search.js";
 import { Menu } from "./menu.js";
 import {
-  AdminMenuItems,
   attentionItems,
   CountBadge,
   NavMenu,
@@ -331,7 +330,6 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                             </label>
                           </li>
                         )}
-                        {counts && <AdminMenuItems user={user} counts={counts} />}
                         <li class="pointer-events-auto mt-2 border-t border-base-content/20 pt-2 hover:bg-transparent">
                           <div class="flex w-full items-center justify-center gap-2 px-3 py-1 text-xs text-base-content/60 hover:bg-transparent">
                             <a
