@@ -48,6 +48,23 @@ describe("style-guide drift", () => {
     expect(anchors.filter((a) => !slugs.has(a))).toEqual([]);
   });
 
+  it("Komponentenindex: Datei und Export existieren", () => {
+    const section = guide.split("## Komponentenindex")[1] ?? "";
+    const rows = [...section.matchAll(/^\|\s*(.+?)\s*\|\s*`(src\/[^`]+)`\s*\|/gm)];
+    expect(rows.length).toBeGreaterThan(10);
+    const missing: string[] = [];
+    for (const [, names, file] of rows) {
+      const code = existsSync(file) ? readFileSync(file, "utf8") : "";
+      for (const [, n] of names.matchAll(/`([A-Z]\w*)`/g)) {
+        const ownFile = /ToggleFilter/.test(n) ? "src/components/toggle-filter.tsx" : file;
+        const src = ownFile === file ? code : readFileSync(ownFile, "utf8");
+        if (!new RegExp(`export (async )?(function|const) ${n}\\b`).test(src))
+          missing.push(`${n} in ${ownFile}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it("Verweise auf die Rationale-Datei zeigen auf existierende Abschnitte", () => {
     const rationale = readFileSync("docs/style-guide-rationale.md", "utf8");
     const slugs = new Set(

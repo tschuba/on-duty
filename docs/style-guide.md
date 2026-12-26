@@ -17,6 +17,7 @@ Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang
 | Liste, Tabelle | [Tabellen](#tabellen), [Terminliste](#terminliste-datumsblock-liste), [Zeitleisten-Listen](#zeitleisten-listen-mit-zuständen-verleih) |
 | Kennzahlen über der Liste | [Statistikkarten](#statistikkarten) |
 | Detail-, Einstellungs-, Hilfeseite | [Detail-Seiten](#detail-seiten-read-onlyedit), [Einstellungsseiten](#einstellungsseiten-account-organisation), [Hilfeseiten](#hilfeseiten) |
+| Welche gemeinsame Komponente gibt es? | [Komponentenindex](#komponentenindex) |
 | Rechte anzeigen, Auswahl-Cards, QR | [Rechteübersicht](#rechteübersicht-permissionmatrix), [Auswahl-Cards](#auswahl-cards), [QR-Codes](#qr-codes) |
 
 ## Farben/Theme
@@ -420,3 +421,32 @@ Muster für „eine von wenigen Optionen wählen“ (z. B. Vorlagenauswahl in `G
 - Die ganze Card ist ein Link (`card card-border bg-base-100 border-base-300`), Hover `border-primary`, Tastaturfokus `focus-visible`-Rahmen.
 - Inhalt: `TagAvatar` (Icon + Farbe aus `TAG_STYLES`, ohne Eintrag dezent neutral) links, rechts Textblock mit `space-y-1` (ab `lg` `space-y-1.5`): Titel (`font-medium`), Beschreibung (`text-sm opacity-70 line-clamp-2`), Zählzeile (`text-sm opacity-60`, Nullteile entfallen).
 - Die Option „leer/ohne“ steht zuerst und ist gestrichelt (`border-dashed`).
+
+## Komponentenindex
+
+Gemeinsame Komponenten werden nie lokal nachgebaut. Der Index wird vom Drift-Test gegen den Code geprüft (Datei und Export müssen existieren).
+
+| Komponenten | Datei | Zweck |
+|---|---|---|
+| `PageHeader`, `HeaderAction`, `ActionMenu`, `FormActions`, `DetailActions` | `src/components/page-header.tsx` | Seitenkopf, Aktionen, Detail-/Formular-Header |
+| `TitleSwitch` | `src/components/title-switch.tsx` | Ansichten-Umschalter im Titel |
+| `HelpLink` | `src/components/help-link.tsx` | Hilfe-Link neben dem Titel |
+| `PageSearch` | `src/components/page-search.tsx` | Seitensuche in der Navbar |
+| `FilterDialog`, `ToggleFilter` | `src/components/filter-dialog.tsx` | Filterdialog (ToggleFilter: `src/components/toggle-filter.tsx`, nur Sonderfälle) |
+| `QuickRangeFilter`, `ApplyButton` | `src/components/quick-range-filter.tsx` | Zeitraum-Filter |
+| `StatCard`, `StatGrid` | `src/components/stat-card.tsx` | Statistikkarten und Raster |
+| `StatsBar`, `SummaryBadge` | `src/components/stats-bar.tsx` | Einklappbare Statistikleiste |
+| `RowAction` | `src/components/row-action.tsx` | Aktionen in Tabellenzeilen |
+| `RowLink` | `src/components/row-link.tsx` | Zeilenlink für Tastatur und Screenreader |
+| `Pager` | `src/components/pager.tsx` | Seitenwahl unter Listen |
+| `Field`, `FieldGroup`, `ViewGrid`, `ViewField` | `src/components/field.tsx` | Formularfelder und Read-only-Ansicht |
+| `AddressFields`, `AddressView`, `Address` | `src/components/address.tsx` | Adressen |
+| `QrCode` | `src/components/qr-code.tsx` | QR-Code |
+| `PermissionMatrix`, `PermissionBadges` | `src/components/permission-badges.tsx` | Rechteübersicht |
+| `VisibilityBadge` | `src/components/visibility-badge.tsx` | Sichtbarkeit von Terminen |
+| `StatusBadge` | `src/components/status-badge.tsx` | Mitgliedsstatus |
+| `TagAvatar` | `src/components/tag-badges.tsx` | Tag-Icon in Auswahl-Cards (`TAG_STYLES` ebenda) |
+| `DeleteDialog` | `src/components/delete-dialog.tsx` | Bestätigungsdialog zum Löschen |
+| `ReturnToField` | `src/components/return-to-field.tsx` | Hidden-Feld für `returnTo` |
+| `Icon` | `src/components/icon.tsx` | Tabler-Icons |
+| `ChipInput` | `src/components/chip-input.tsx` | Chip-Eingabe |
