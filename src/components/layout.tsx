@@ -417,7 +417,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                   aria-label={t("common.nav.toggleSidebar")}
                   class="drawer-overlay"
                 />
-                <div class="flex h-dvh w-64 flex-col overflow-hidden lg:is-drawer-close:overflow-visible bg-base-200 border-r border-base-300 lg:is-drawer-close:w-14">
+                <div class="flex h-dvh w-64 max-lg:w-80 max-lg:max-w-[88vw] flex-col overflow-hidden lg:is-drawer-close:overflow-visible bg-base-200 border-r border-base-300 lg:is-drawer-close:w-14">
                   <a
                     href="/account"
                     class="flex shrink-0 items-center gap-3 bg-primary p-4 text-primary-content lg:hidden"
@@ -434,29 +434,32 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                     <Icon name="icon-[tabler--chevron-right]" class="h-5 w-5 opacity-75" />
                   </a>
                   <NavMenu user={user} counts={counts} path={reqPath} />
-                  <div class="shrink-0 border-t border-base-300 bg-base-100 p-3 text-sm lg:hidden">
-                    <div class="flex min-h-10 items-center justify-between gap-3">
+                  <div class="shrink-0 border-t border-base-300 bg-base-100 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm lg:hidden">
+                    <div class="flex min-h-13 items-center justify-between gap-3 rounded-box px-3">
                       <span>{t("common.theme")}</span>
                       <ThemeSwitch />
                     </div>
                     {decoration && (
-                      <label class="flex min-h-10 cursor-pointer items-center justify-between gap-3">
+                      <label class="flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-box px-3 active:bg-primary/10">
                         <span>{t("common.decoration")}</span>
                         <DecorationToggle />
                       </label>
                     )}
-                    <form action="/logout" method="post">
-                      <button type="submit" class="flex min-h-10 w-full items-center gap-3">
+                    <form action="/logout" method="post" class="mt-1 border-t border-base-300 pt-1">
+                      <button
+                        type="submit"
+                        class="flex min-h-13 w-full items-center gap-3 rounded-box px-3 font-semibold text-error active:bg-error/10"
+                      >
                         <Icon name="icon-[tabler--logout]" class="h-5 w-5" />
                         {t("common.logout")}
                       </button>
                     </form>
-                    <div class="flex items-center justify-center gap-2 pt-2 text-xs text-base-content/60">
+                    <div class="flex items-center justify-center gap-1 pt-1 text-xs text-base-content/60">
                       <a
                         href={SOURCE_REPO_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="link link-hover"
+                        class="link link-hover px-2 py-3"
                       >
                         {t("common.nav.license")}
                       </a>
@@ -465,7 +468,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
                         href={`${SOURCE_REPO_URL}/releases/tag/v${APP_VERSION}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="link link-hover"
+                        class="link link-hover px-2 py-3"
                       >
                         {t("common.nav.version")} {APP_VERSION}
                       </a>
