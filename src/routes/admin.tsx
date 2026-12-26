@@ -1868,7 +1868,8 @@ adminRoutes.get("/config", guard, async (c) => {
                     </td>
                     <td class="font-mono text-sm">
                       {!r.writable ? (
-                        (r.key === "ERROR_TRACKER_URL" || r.key === "OBSERVABILITY_URL") && r.value ? (
+                        (r.key === "ERROR_TRACKER_URL" || r.key === "OBSERVABILITY_URL") &&
+                        r.value ? (
                           <a
                             href={String(r.value)}
                             target="_blank"
