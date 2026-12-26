@@ -348,7 +348,7 @@ services:
         condition: service_healthy
 
   # Setup phase 2: create the webhook target once app is running (Zitadel resolves the host on creation),
-  # then remove the bootstrap machine user. Optional — if this fails, on-duty still works.
+  # and keep the features/actions in sync (the bootstrap machine user and its PAT stay). Optional — if this fails, on-duty still works.
   zitadel-init-hooks:
     image: ghcr.io/tschuba/on-duty:${APP_VERSION:-latest}
     restart: "no"
