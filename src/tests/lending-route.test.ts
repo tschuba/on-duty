@@ -207,6 +207,8 @@ describe("GET /inventory/lending", () => {
     expect(html).toMatch(/<input type="hidden" name="dir" value="both"(?![^>]*disabled)/);
     expect(html).toMatch(/data-qrf-dir="past" checked/);
     expect(html).toMatch(/data-qrf-dir="future" checked/);
+    expect(html).toMatch(/id="qrf-[a-z0-9-]+-n"[^>]*data-qrf-n/);
+    expect(html).toMatch(/<select id="qrf-[a-z0-9-]+-unit" data-qrf-unit/);
   });
 
   it("shows the borrower's contact for lending:read", async () => {

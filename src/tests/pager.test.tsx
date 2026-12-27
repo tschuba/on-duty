@@ -18,6 +18,22 @@ describe("Pager", () => {
     expect(html).toContain("new window.URL(");
     expect(html).not.toMatch(/new URL\(/);
   });
+
+  it("gives the page size select an id (browsers flag form fields without id or name)", async () => {
+    const html = String(
+      await (
+        <Pager
+          countLabel="x"
+          page={1}
+          totalPages={2}
+          pageUrl={() => "?"}
+          pageSize={25}
+          pageSizeOptions={[10, 25]}
+        />
+      ),
+    );
+    expect(html).toContain('id="page-size"');
+  });
 });
 
 describe("pageWindow", () => {

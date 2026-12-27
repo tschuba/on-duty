@@ -779,6 +779,7 @@ describe("GET /", () => {
     findManyResult = [];
     const html = await (await memberRoutes.request("/")).text();
     expect(html).toContain('id="members-filter-dialog"');
+    expect(html).toMatch(/id="members-filter-dialog-search-role"[^>]*data-fd-search/);
     expect(html).not.toContain("data-msf-param");
     for (const v of ["active", "passive", "supporting", "left", "deceased"])
       expect(html).toContain(`name="status" value="${v}"`);
