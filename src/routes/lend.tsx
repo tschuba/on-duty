@@ -243,82 +243,10 @@ function RequestPage({
           "#lend-calendar [data-blocked] [data-vc-date-btn]{background:color-mix(in oklab,var(--color-error) 15%,transparent);color:var(--color-error);text-decoration:line-through;opacity:1}#lend-calendar{--vc-date-weekend-bg-hover:var(--color-base-200);--vc-date-weekend-hover-edge-bg:var(--color-base-200);--vc-date-weekend-outside-bg:transparent;--vc-date-weekend-outside-bg-hover:var(--color-base-200);--vc-date-weekend-outside-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-weekend-outside-color-hover:var(--color-base-content);--vc-date-range-middle-outside-bg:color-mix(in oklab,var(--color-primary) 10%,transparent);--vc-date-selected-outside-bg:var(--color-primary);--vc-bg:var(--color-base-100);--vc-color:var(--color-base-content);--vc-header-color:var(--color-base-content);--vc-week-day-color:color-mix(in oklab,var(--color-base-content) 60%,transparent);--vc-date-color:var(--color-base-content);--vc-date-color-hover:var(--color-base-content);--vc-date-hover-bg:var(--color-base-200);--vc-date-hover-edge-bg:var(--color-base-200);--vc-date-disabled-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-today-color:var(--color-primary);--vc-date-selected-bg:var(--color-primary);--vc-date-selected-color:var(--color-primary-content);--vc-date-range-middle-bg:color-mix(in oklab,var(--color-primary) 20%,transparent);--vc-date-range-middle-color:var(--color-base-content);--vc-date-weekend-color:var(--color-base-content);--vc-date-weekend-disabled-color:color-mix(in oklab,var(--color-base-content) 35%,transparent);--vc-date-weekend-selected-bg:var(--color-primary);--vc-date-weekend-selected-color:var(--color-primary-content);--vc-date-weekend-hover-bg:var(--color-base-200);--vc-date-weekend-today-color:var(--color-primary);--vc-date-range-middle-weekend-bg:color-mix(in oklab,var(--color-primary) 20%,transparent);--vc-date-range-middle-weekend-color:var(--color-base-content);--vc-week-day-off-color:color-mix(in oklab,var(--color-base-content) 60%,transparent);--vc-months-years-bg:var(--color-base-100);--vc-months-years-color:var(--color-base-content);--vc-months-years-bg-hover:var(--color-base-200);--vc-months-years-bg-selected:var(--color-primary);--vc-months-years-color-selected:var(--color-primary-content);--vc-title-color:var(--color-base-content);--vc-title-color-hover:var(--color-primary);--vc-focus-outline-color:var(--color-primary)}"
         }
       </style>
-      <script type="module" dangerouslySetInnerHTML={{ __html: CALENDAR_SCRIPT }} />
+      <script type="module" src="/js/lend-calendar.min.js" />
     </Layout>
   );
 }
-
-// Schreibt in die versteckten Felder plannedFrom/plannedTo; lädt gesperrte Tage neu,
-// wenn sich die Menge ändert, und verwirft eine nicht mehr passende Auswahl.
-const CALENDAR_SCRIPT = `
-  import { Calendar } from "/js/vanilla-calendar.min.js";
-  const root = document.getElementById("lend-calendar");
-  if (root) {
-    const fromInput = document.getElementById("lend-plannedFrom");
-    const toInput = document.getElementById("lend-plannedTo");
-    const quantityInput = document.querySelector('input[name="quantity"]');
-    let calendar;
-    const timeFrom = document.querySelector('input[name="plannedFromTime"]');
-    const timeTo = document.querySelector('input[name="plannedToTime"]');
-    const summary = document.getElementById("lend-summary");
-    const fmt = (iso) => iso.split("-").reverse().join(".");
-    function updateSummary() {
-      if (!fromInput.value) { summary.hidden = true; return; }
-      const part = (d, t) => fmt(d) + (t ? ", " + t + " Uhr" : "");
-      const from = part(fromInput.value, timeFrom.value), to = part(toInput.value, timeTo.value);
-      const d0 = Date.parse(fromInput.value), d1 = Date.parse(toInput.value);
-      const hasTimes = timeFrom.value && timeTo.value;
-      const mins = hasTimes
-        ? (d1 - d0) / 60000 + (timeTo.value.slice(0, 2) - timeFrom.value.slice(0, 2)) * 60 + (timeTo.value.slice(3, 5) - timeFrom.value.slice(3, 5))
-        : ((d1 - d0) / 86400000 + 1) * 1440;
-      const units = [[10080, "Woche", "Wochen"], [1440, "Tag", "Tage"], [60, "Std.", "Std."], [1, "Min.", "Min."]];
-      let rest = Math.max(0, Math.round(mins));
-      const parts = [];
-      for (const [size, one, many] of units) {
-        const n = Math.floor(rest / size);
-        rest -= n * size;
-        if (n) parts.push(n + " " + (n === 1 ? one : many));
-      }
-      summary.textContent = summary.dataset.label + ": " + (from === to ? from : from + " – " + to) + (parts.length ? " (" + parts.join(", ") + ")" : "");
-      summary.hidden = false;
-    }
-    timeFrom.addEventListener("input", updateSummary);
-    timeTo.addEventListener("input", updateSummary);
-    let blocked = new Set();
-    async function loadBlocked() {
-      const quantity = quantityInput ? quantityInput.value : (root.dataset.quantity || "1");
-      const res = await fetch(\`/lend/\${root.dataset.itemId}/blocked?quantity=\${quantity}\`);
-      const disableDates = res.ok ? await res.json() : [];
-      blocked = new Set(disableDates);
-      const stillValid = fromInput.value && toInput.value &&
-        !disableDates.some((d) => d >= fromInput.value && d <= toInput.value);
-      if (!stillValid) { fromInput.value = ""; toInput.value = ""; }
-      if (calendar) { calendar.set({ disableDates, selectedDates: stillValid ? [fromInput.value, toInput.value] : [] }); updateSummary(); return; }
-      calendar = new Calendar(root, {
-        selectionDatesMode: "multiple-ranged",
-        disableDates,
-        disableDatesGaps: true,
-        disableDatesPast: true,
-        onCreateDateEls(self, el) {
-          if (blocked.has(el.dataset.vcDate)) el.dataset.blocked = "";
-        },
-        locale: "de-DE",
-        firstWeekday: 1,
-        selectedDates: fromInput.value && toInput.value ? [fromInput.value, toInput.value] : [],
-        onClickDate(self) {
-          const sel = self.context.selectedDates;
-          fromInput.value = sel[0] || "";
-          toInput.value = sel[sel.length - 1] || "";
-          updateSummary();
-        },
-      });
-      calendar.init();
-      updateSummary();
-    }
-    quantityInput?.addEventListener("change", loadBlocked);
-    loadBlocked();
-  }
-`;
 
 const REQUEST_STATUS_LABEL = {
   open: t("lend.status.open"),

@@ -139,26 +139,27 @@ await build({
   format: "iife",
   target: "es2020",
 });
-// ES-Modul: der Kalender wird nicht mitgebündelt, sondern zur Laufzeit aus /js/vanilla-calendar.min.js geladen.
-await build({
-  entryPoints: [`${root}src/browser/events-calendar.ts`],
-  outfile: `${root}public/js/events-calendar.min.js`,
-  bundle: true,
-  minify: true,
-  format: "esm",
-  target: "es2020",
-  plugins: [
-    {
-      name: "vanilla-calendar-external",
-      setup(b) {
-        b.onResolve({ filter: /^vanilla-calendar-pro$/ }, () => ({
-          path: "/js/vanilla-calendar.min.js",
-          external: true,
-        }));
-      },
-    },
-  ],
-});
+// ES-Module: der Kalender wird nicht mitgebündelt, sondern zur Laufzeit aus /js/vanilla-calendar.min.js geladen.
+const vanillaCalendarExternal = {
+  name: "vanilla-calendar-external",
+  setup(b) {
+    b.onResolve({ filter: /^vanilla-calendar-pro$/ }, () => ({
+      path: "/js/vanilla-calendar.min.js",
+      external: true,
+    }));
+  },
+};
+for (const name of ["events-calendar", "lend-calendar"]) {
+  await build({
+    entryPoints: [`${root}src/browser/${name}.ts`],
+    outfile: `${root}public/js/${name}.min.js`,
+    bundle: true,
+    minify: true,
+    format: "esm",
+    target: "es2020",
+    plugins: [vanillaCalendarExternal],
+  });
+}
 await build({
   entryPoints: [`${root}src/browser/toggle-filter.ts`],
   outfile: `${root}public/js/toggle-filter.min.js`,
