@@ -11,7 +11,7 @@ Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang
 | Farbe, Status, Badge wählen | [Farben/Theme](#farbentheme) (Farbsemantik), [Badges](#badges), [Linker Statusrand](#linker-statusrand) |
 | Button, Aktion | [Buttons](#buttons), [Zeilenaktionen](#zeilenaktionen), [Seitenkopf](#seitenkopf) |
 | Breite, Mobil, Container-Queries | [Responsive Schwellen](#responsive-schwellen) |
-| Formular, Dialog | [Formulare & Labels](#formulare--labels), [Formulare im Seitenkopf](#formulare-im-seitenkopf), [Dialoge (iOS Safari)](#dialoge-ios-safari) |
+| Formular, Dialog | [Formulare & Labels](#formulare--labels), [Formulare im Seitenkopf](#formulare-im-seitenkopf), [Bearbeiten-Overlay](#bearbeiten-overlay), [Dialoge (iOS Safari)](#dialoge-ios-safari) |
 | Seitenkopf, Umschalter, „Zurück“ | [Seitenaufbau und Seitenkopf](#seitenaufbau-und-seitenkopf), [Ansichten-Umschalter](#ansichten-umschalter) |
 | Suche, Filter, Zeitraum | [Such- und Filterbedienung](#such--und-filterbedienung) |
 | Liste, Tabelle | [Tabellen](#tabellen), [Terminliste](#terminliste-datumsblock-liste), [Zeitleisten-Listen](#zeitleisten-listen-mit-zuständen-verleih) |
@@ -143,6 +143,17 @@ Tabs (`role="tablist"`, daisyUI `tabs`) schalten Inhalte **innerhalb eines Formu
 
 - **Panel mit Inhalt** (z. B. Bearbeiten/Vorschau im Vorlagen-Editor): `tabs tabs-lift`, Inhalt in `tab-content bg-base-100 border-base-300 p-4`. Umschaltung per Radio-`input.tab` (kein JS), `aria-label` trägt den Namen.
 - **Auswahlleiste ohne eigenes Panel** (z. B. Rollen-Typ-Auswahl): `tabs tabs-border`, `button.tab` mit `tab-active`.
+
+## Bearbeiten-Overlay
+
+Bearbeiten- und Anlegen-Dialoge, die per htmx nachgeladen werden, nutzen `Overlay` und `OverlayContent` (`src/components/overlay.tsx`), Verhalten in `src/browser/overlay.ts`. Nie ein eigenes `<dialog>` mit Inline-`showModal()`-Script bauen.
+
+- **Aufbau:** Kopf (Titel, ✕ nur ab `md`), scrollender Körper, feste Aktionsleiste. Abbrechen links (`OverlayCancel`, ghost), Primäraktion rechts.
+- **Größe `full`:** unter `md` Vollbild, die Aktionsleiste bleibt unten fest (Safe-Area). Für Formulare mit mehreren Feldern oder Listen. **`compact`:** unter `md` Bottom-Sheet. Ab `md` immer ein zentriertes Fenster.
+- **Öffnen:** Die Hülle einmal pro Seite rendern, der Auslöser lädt per `hx-get` mit `hx-target="#<bodyId>"` und `hx-swap="innerHTML"`. Das Overlay öffnet sich nach dem Swap von selbst; kein `<script>` im Fragment.
+- **Fehler:** Antworten mit 422 werden im Overlay angezeigt, es bleibt offen.
+- **Schließen:** `data-overlay-close` an jedem Button, der nur schließt; sonst Esc oder Backdrop.
+- **Fokus:** Das Feld mit `data-autofocus` bekommt den Fokus, auf Touch nie (siehe unten).
 
 ## Dialoge (iOS Safari)
 
@@ -447,6 +458,7 @@ Gemeinsame Komponenten werden nie lokal nachgebaut. Der Index wird vom Drift-Tes
 | `StatusBadge` | `src/components/status-badge.tsx` | Mitgliedsstatus |
 | `TagAvatar` | `src/components/tag-badges.tsx` | Tag-Icon in Auswahl-Cards (`TAG_STYLES` ebenda) |
 | `DeleteDialog` | `src/components/delete-dialog.tsx` | Bestätigungsdialog zum Löschen |
+| `Overlay`, `OverlayContent`, `OverlayCancel` | `src/components/overlay.tsx` | Bearbeiten-Overlay (htmx, mobil Vollbild) |
 | `ReturnToField` | `src/components/return-to-field.tsx` | Hidden-Feld für `returnTo` |
 | `Icon` | `src/components/icon.tsx` | Tabler-Icons |
 | `ChipInput` | `src/components/chip-input.tsx` | Chip-Eingabe |

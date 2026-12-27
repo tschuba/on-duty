@@ -65,17 +65,6 @@ export function permissionSearchText(perms: readonly Permission[]): string {
 // as a checkbox when composing a custom role in the "Berechtigungen" UI.
 const ASSIGNABLE_PERMISSIONS = PERMISSIONS.filter((p) => p !== "system:admin");
 
-export function ModalScaffold() {
-  return (
-    <dialog id="admin-modal" class="modal">
-      <div class="modal-box max-w-2xl" id="modal-content" />
-      <form method="dialog" class="modal-backdrop">
-        <button>{t("common.close")}</button>
-      </form>
-    </dialog>
-  );
-}
-
 function UserRoleBadges({ roles }: { roles: string[] }) {
   if (roles.length === 0) return <span class="text-base-content/40 text-sm">—</span>;
   if (roles.length === 1) {

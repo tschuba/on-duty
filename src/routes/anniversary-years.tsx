@@ -10,7 +10,7 @@ import { anniversaryYears } from "../db/schema/index.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
-import { ModalScaffold } from "./admin.js";
+import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
 import { SortIcon, ariaSort } from "./members.js";
 import { setFlash } from "../lib/flash.js";
 import { HTTP_STATUS } from "../lib/constants.js";
@@ -116,7 +116,7 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
                 class="btn-primary"
                 attrs={{
                   "hx-get": "/anniversary-years/new",
-                  "hx-target": "#modal-content",
+                  "hx-target": "#overlay-body",
                   "hx-swap": "innerHTML",
                 }}
               />
@@ -190,7 +190,7 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
                     {...(canWrite && {
                       class: "cursor-pointer hover",
                       "hx-get": `/anniversary-years/${year}/edit`,
-                      "hx-target": "#modal-content",
+                      "hx-target": "#overlay-body",
                       "hx-swap": "innerHTML",
                     })}
                   >
@@ -264,7 +264,7 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
         )}
       </div>
 
-      <ModalScaffold />
+      <Overlay id="overlay" bodyId="overlay-body" />
     </Layout>,
   );
 }
@@ -289,66 +289,60 @@ function YearForm({
 }) {
   const by = new Map(rows.map((r) => [r.kind, r]));
   return (
-    <>
-      <h3 class="font-bold text-lg mb-4">{heading}</h3>
-      <form method="post" action={action} class="flex flex-col gap-3">
-        <Field label={t("admin.anniversaries.modal.yearLabel")} required>
-          <input
-            type="number"
-            name="year"
-            value={year}
-            placeholder={t("admin.anniversaries.modal.yearLabel")}
-            min="1"
-            max="200"
-            class="input w-full"
-            required
-          />
-        </Field>
-        {ANNIVERSARY_KINDS.map((k) => (
-          <div class="flex flex-col gap-2">
-            <label class="label cursor-pointer justify-start gap-2 pointer-coarse:min-h-11">
-              <input
-                type="checkbox"
-                name={k}
-                value="1"
-                data-kind={k}
-                class="toggle toggle-primary"
-                checked={rows.length === 0 || by.has(k)}
-              />
-              <span>{t(`admin.anniversaries.kind.${k}`)}</span>
-            </label>
-            <Field
-              label={t("admin.anniversaries.modal.titleLabel")}
-              hint={t("admin.anniversaries.modal.titlePlaceholder")}
-            >
-              <input
-                type="text"
-                name={`title_${k}`}
-                value={by.get(k)?.title ?? ""}
-                placeholder={t("admin.anniversaries.modal.titleLabel")}
-                class="input w-full"
-              />
-            </Field>
-          </div>
-        ))}
-        <div class="modal-action mt-2">
-          <button
-            type="button"
-            class="btn btn-ghost"
-            onclick="document.getElementById('admin-modal').close()"
-          >
-            {t("common.cancel")}
-          </button>
+    <OverlayContent
+      size="compact"
+      title={heading}
+      formProps={{ method: "post", action }}
+      actions={
+        <>
+          <OverlayCancel />
           <button type="submit" class="btn btn-primary">
             {submit}
           </button>
+        </>
+      }
+    >
+      <Field label={t("admin.anniversaries.modal.yearLabel")} required>
+        <input
+          type="number"
+          name="year"
+          value={year}
+          placeholder={t("admin.anniversaries.modal.yearLabel")}
+          min="1"
+          max="200"
+          class="input w-full"
+          required
+        />
+      </Field>
+      {ANNIVERSARY_KINDS.map((k) => (
+        <div class="flex flex-col gap-2">
+          <label class="label cursor-pointer justify-start gap-2 pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              name={k}
+              value="1"
+              data-kind={k}
+              class="toggle toggle-primary"
+              checked={rows.length === 0 || by.has(k)}
+            />
+            <span>{t(`admin.anniversaries.kind.${k}`)}</span>
+          </label>
+          <Field
+            label={t("admin.anniversaries.modal.titleLabel")}
+            hint={t("admin.anniversaries.modal.titlePlaceholder")}
+          >
+            <input
+              type="text"
+              name={`title_${k}`}
+              value={by.get(k)?.title ?? ""}
+              placeholder={t("admin.anniversaries.modal.titleLabel")}
+              class="input w-full"
+            />
+          </Field>
         </div>
-        <script dangerouslySetInnerHTML={{ __html: FORM_SCRIPT }} />
-      </form>
-      <script
-        dangerouslySetInnerHTML={{ __html: "document.getElementById('admin-modal').showModal();" }}
-      />
-    </>
+      ))}
+      <script dangerouslySetInnerHTML={{ __html: FORM_SCRIPT }} />
+    </OverlayContent>
   );
 }
 
