@@ -11,10 +11,11 @@ import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
-import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
+import { Overlay } from "../components/overlay.js";
 import { SortIcon, ariaSort } from "./members.js";
 import { setFlash } from "../lib/flash.js";
 import { overlayRedirect } from "../lib/overlay-response.js";
+import { overlayOrPage } from "../lib/overlay-form.js";
 import { HTTP_STATUS } from "../lib/constants.js";
 import { t } from "../i18n/index.js";
 import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js";
@@ -258,37 +259,29 @@ const FORM_SCRIPT = `(function(){var f=document.currentScript.parentElement,b=[]
 function sync(){b.forEach(function(x){var i=f.querySelector('input[name="title_'+x.dataset.kind+'"]');i.disabled=!x.checked;i.closest('label').parentElement.classList.toggle('hidden',!x.checked)})}
 b.forEach(function(x){x.addEventListener('change',function(){if(!b.some(function(y){return y.checked}))b.filter(function(y){return y!==x})[0].checked=true;sync()})});sync()})();`;
 
-function YearForm({
-  action,
-  heading,
-  submit,
-  year,
-  rows,
-  error,
-}: {
-  error?: string;
-  action: string;
-  heading: string;
-  submit: string;
-  year?: number;
-  rows: YearRow[];
-}) {
+const YEARS_URL = "/anniversaries?view=years";
+
+function yearForm(
+  c: Context,
+  {
+    action,
+    heading,
+    submit,
+    year,
+    rows,
+    error,
+  }: {
+    error?: string;
+    action: string;
+    heading: string;
+    submit: string;
+    year?: number;
+    rows: YearRow[];
+  },
+) {
   const by = new Map(rows.map((r) => [r.kind, r]));
-  return (
-    <OverlayContent
-      size="compact"
-      title={heading}
-      error={error}
-      formProps={{ method: "post", action, "hx-post": action, "hx-swap": "none" }}
-      actions={
-        <>
-          <OverlayCancel />
-          <button type="submit" class="btn btn-primary">
-            {submit}
-          </button>
-        </>
-      }
-    >
+  const fields = (
+    <>
       <Field label={t("admin.anniversaries.modal.yearLabel")} required>
         <input
           type="number"
@@ -329,36 +322,41 @@ function YearForm({
         </div>
       ))}
       <script dangerouslySetInnerHTML={{ __html: FORM_SCRIPT }} />
-    </OverlayContent>
+    </>
   );
+  return overlayOrPage(c, {
+    title: heading,
+    action,
+    submit,
+    backHref: YEARS_URL,
+    error,
+    status: error ? HTTP_STATUS.UNPROCESSABLE_ENTITY : 200,
+    children: fields,
+  });
 }
 
-// HTMX fragment: new anniversary year modal
+// Overlay (htmx) oder Vollseite: neues Jubiläumsjahr
 yearRoutes.get("/new", yearsWrite, (c) =>
-  c.html(
-    <YearForm
-      action="/anniversary-years"
-      heading={t("admin.anniversaries.modal.create")}
-      submit={t("common.add")}
-      rows={[]}
-    />,
-  ),
+  yearForm(c, {
+    action: "/anniversary-years",
+    heading: t("admin.anniversaries.modal.create"),
+    submit: t("common.add"),
+    rows: [],
+  }),
 );
 
-// HTMX fragment: edit anniversary year modal
+// Overlay (htmx) oder Vollseite: Jubiläumsjahr bearbeiten
 yearRoutes.get("/:year/edit", yearsWrite, async (c) => {
   const year = parseInt(c.req.param("year"), 10);
   const rows = await db.select().from(anniversaryYears).where(eq(anniversaryYears.year, year));
-  if (rows.length === 0) return c.html("", HTTP_STATUS.NOT_FOUND);
-  return c.html(
-    <YearForm
-      action={`/anniversary-years/${year}`}
-      heading={t("admin.anniversaries.modal.edit")}
-      submit={t("common.save")}
-      year={year}
-      rows={rows}
-    />,
-  );
+  if (rows.length === 0) return c.notFound();
+  return yearForm(c, {
+    action: `/anniversary-years/${year}`,
+    heading: t("admin.anniversaries.modal.edit"),
+    submit: t("common.save"),
+    year,
+    rows,
+  });
 });
 
 // Liest das Formular: Jahr + ausgewählte Arten (immer mindestens eine). null = ungültig.
@@ -384,17 +382,14 @@ function yearError(
   parsed: Awaited<ReturnType<typeof parseYearForm>>,
   message: string,
 ) {
-  return c.html(
-    <YearForm
-      action={action}
-      heading={heading}
-      submit={submit}
-      year={parsed.yearValue}
-      rows={parsed.rows as YearRow[]}
-      error={message}
-    />,
-    HTTP_STATUS.UNPROCESSABLE_ENTITY,
-  );
+  return yearForm(c, {
+    action,
+    heading,
+    submit,
+    year: parsed.yearValue,
+    rows: parsed.rows as YearRow[],
+    error: message,
+  });
 }
 
 // POST /anniversary-years — create
@@ -418,7 +413,7 @@ yearRoutes.post("/", yearsWrite, async (c) => {
   if (exists) return fail(t("admin.anniversaries.flash.yearExists", { year: form.year }));
   await db.insert(anniversaryYears).values(form.rows);
   setFlash(c, t("admin.anniversaries.flash.added", { year: form.year }), "success");
-  return overlayRedirect(c, "/anniversaries?view=years");
+  return overlayRedirect(c, YEARS_URL);
 });
 
 // POST /anniversary-years/:year — update (ersetzt alle Arten des Jahres)
@@ -454,7 +449,7 @@ yearRoutes.post("/:year", yearsWrite, async (c) => {
     await tx.insert(anniversaryYears).values(form.rows);
   });
   setFlash(c, t("admin.anniversaries.flash.saved"), "success");
-  return overlayRedirect(c, "/anniversaries?view=years");
+  return overlayRedirect(c, YEARS_URL);
 });
 
 // POST /anniversary-years/:year/delete — löscht alle Arten des Jahres
