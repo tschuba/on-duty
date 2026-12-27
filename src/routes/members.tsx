@@ -1071,6 +1071,7 @@ export function AssignmentModalForm({
             <Icon name="icon-[tabler--search]" class="w-4 h-4 opacity-60" />
             <input
               type="text"
+              id="role-picker-search"
               autocomplete="off"
               role="searchbox"
               aria-controls="role-picker-list"

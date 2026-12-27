@@ -490,7 +490,13 @@ function BatchAssignmentFields({ assignments }: { assignments: AssignmentInput[]
             data-member-name={a.name}
           >
             <span class="flex-1 text-sm">{a.name}</span>
-            <input type="number" min="1" value={a.quantity} class="input-sm w-20 assignment-qty" />
+            <input
+              type="number"
+              id={`assignment-qty-${a.memberId}`}
+              min="1"
+              value={a.quantity}
+              class="input-sm w-20 assignment-qty"
+            />
             <button
               type="button"
               class="btn btn-ghost btn-sm assignment-remove"
@@ -534,6 +540,7 @@ function BatchAssignmentFields({ assignments }: { assignments: AssignmentInput[]
                 '<input type="number" min="1" value="1" class="input-sm w-20 assignment-qty" />' +
                 '<button type="button" class="btn btn-ghost btn-sm assignment-remove" aria-label="${t("common.remove")}">×</button>';
               row.querySelector('span').textContent = d.name;
+              row.querySelector('.assignment-qty').id = 'assignment-qty-' + d.id;
               list.appendChild(row);
               syncBatchAssignments();
             }
@@ -3428,7 +3435,11 @@ function InspectionList({
       <div class="mt-8 flex items-center justify-between">
         <div class="text-sm opacity-60">{t("inventory.inspection.history")}</div>
         <label class="select select-sm w-auto">
-          <select aria-label={t("inventory.inspection.history")} onchange="filterHistory(this)">
+          <select
+            id="inspection-history"
+            aria-label={t("inventory.inspection.history")}
+            onchange="filterHistory(this)"
+          >
             <option value="">{t("inventory.inspection.historyAll")}</option>
             {rows.map((r) => (
               <option value={r.id}>{r.name}</option>
