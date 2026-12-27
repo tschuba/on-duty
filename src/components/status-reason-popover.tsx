@@ -51,25 +51,7 @@ export function statusReasonText(status: MemberStatus, r: StatusReason): string 
   }
 }
 
-// Hover (nur Maus) blendet ein/aus, Klick heftet an bzw. löst; Esc/Klick daneben schließt.
-const SCRIPT = `
-if (!window.__statusReasonBound) {
-  window.__statusReasonBound = true;
-  const pop = (el) => { const b = el.closest && el.closest('[data-status-reason]'); return b && { b, p: document.getElementById(b.dataset.statusReason) }; };
-  const show = (x) => { x.p.showPopover(); x.b.setAttribute('aria-expanded', 'true'); };
-  const hide = (x) => { if (x.p.matches(':popover-open')) x.p.hidePopover(); x.b.setAttribute('aria-expanded', 'false'); x.b.dataset.pinned = ''; };
-  const wrap = (el) => el.closest && el.closest('[data-status-reason-wrap]');
-  document.addEventListener('pointerover', (e) => { const w = wrap(e.target); if (e.pointerType !== 'mouse' || !w || w.contains(e.relatedTarget)) return; show(pop(w.querySelector('[data-status-reason]'))); });
-  document.addEventListener('pointerout', (e) => { const w = wrap(e.target); if (e.pointerType !== 'mouse' || !w || w.contains(e.relatedTarget)) return; const x = pop(w.querySelector('[data-status-reason]')); if (!x.b.dataset.pinned) hide(x); });
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest && e.target.closest('.status-reason-popover a');
-    if (a && !matchMedia('(display-mode: standalone)').matches) { a.target = '_blank'; a.rel = 'noopener'; }
-    const x = e.target.closest && pop(e.target);
-    if (x && e.target.closest('button')) { if (x.b.dataset.pinned) hide(x); else { x.b.dataset.pinned = '1'; show(x); } return; }
-    document.querySelectorAll('[data-status-reason][data-pinned="1"]').forEach((b) => { if (!wrap(e.target) || wrap(e.target) !== wrap(b)) hide({ b, p: document.getElementById(b.dataset.statusReason) }); });
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('[data-status-reason]').forEach((b) => hide({ b, p: document.getElementById(b.dataset.statusReason) })); });
-}`;
+// Verhalten (Hover nur Maus, Klick heftet an, Esc/Klick daneben schließt): src/browser/popovers.ts, global im Layout geladen.
 
 let seq = 0;
 
@@ -109,7 +91,6 @@ export function StatusReasonPopover({
           {t("members.statusReason.more")}
         </a>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
     </span>
   );
 }
