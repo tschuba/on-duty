@@ -307,4 +307,9 @@ describe("Kasse: Overlay oder Vollseite (HX-Request)", () => {
     expect(plain.headers.get("HX-Redirect")).toBeNull();
     vi.mocked(cash.listTags).mockResolvedValue([] as never);
   });
+
+  it("non-UUID ids on the detail route answer 404 instead of 500 (/tags, /events)", async () => {
+    expect((await cashRoutes.request("/tags")).status).toBe(404);
+    expect((await cashRoutes.request("/events")).status).toBe(404);
+  });
 });

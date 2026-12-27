@@ -831,7 +831,14 @@ export async function listEntries(f: EntryFilter, page: number, pageSize: number
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(v: string): boolean {
+  return UUID_RE.test(v);
+}
+
 export async function loadEntry(id: string, exec: Exec = db) {
+  if (!isUuid(id)) return undefined;
   const [e] = await exec.select().from(cashEntries).where(eq(cashEntries.id, id));
   if (!e) return undefined;
   const items = await exec.select().from(cashEntryItems).where(eq(cashEntryItems.entryId, id));
