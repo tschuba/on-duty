@@ -13,6 +13,8 @@ import { TitleSwitch } from "../components/title-switch.js";
 import { Layout } from "../components/layout.js";
 import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
+import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
+import { isOverlayRequest, overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { TemplateLinks } from "../components/template-links.js";
 import { setFlash } from "../lib/flash.js";
@@ -83,10 +85,12 @@ export async function renderFieldList(c: any) {
             icon="icon-[tabler--plus]"
             label={t("inventory.fields.new")}
             href={`${BASE}/new`}
+            attrs={overlayTrigger(`${BASE}/new`)}
             class="btn-primary"
           />
         }
       />
+      <Overlay id="overlay" bodyId="overlay-body" />
       <p class="text-sm opacity-70 max-w-3xl mb-4">{t("inventory.fields.hint")}</p>
       <PageSearch
         action="/inventory"
@@ -140,6 +144,48 @@ export async function renderFieldList(c: any) {
 
 inventoryFieldRoutes.get("/", configure, (c) => c.redirect(LIST));
 
+function FieldFormFields({ id, type, values }: { id?: string; type: string; values?: Values }) {
+  return (
+    <>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label={t("inventory.fields.name")} required>
+          <input
+            type="text"
+            name="name"
+            required
+            value={values?.name ?? ""}
+            class="input w-full"
+            placeholder={t("inventory.fields.name")}
+          />
+        </Field>
+        {!id && (
+          <Field label={t("inventory.fields.type")} required>
+            <select name="type" class="select w-full">
+              {TYPES.map((ty) => (
+                <option value={ty} selected={ty === type}>
+                  {t(`inventory.fields.type.${ty}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </div>
+      {(!id || type === "select") && (
+        <Field label={t("inventory.fields.options")} hint={t("inventory.fields.optionsHint")}>
+          <textarea
+            name="options"
+            rows={4}
+            class="textarea w-full"
+            placeholder={t("inventory.fields.options")}
+          >
+            {values?.options ?? ""}
+          </textarea>
+        </Field>
+      )}
+    </>
+  );
+}
+
 // Neu: Typ und Auswahlwerte wählbar; Bearbeiten: der Typ bleibt fix.
 async function renderForm(
   c: any,
@@ -156,6 +202,27 @@ async function renderForm(
   }
   const type = values?.type ?? "text";
   const title = t(id ? "inventory.fields.edit" : "inventory.fields.new");
+  const action = id ? `${BASE}/${id}` : BASE;
+  if (isOverlayRequest(c))
+    return c.html(
+      <OverlayContent
+        size="compact"
+        title={title}
+        error={opts.error}
+        formProps={{ method: "post", action, "hx-post": action, "hx-swap": "none" }}
+        actions={
+          <>
+            <OverlayCancel />
+            <button type="submit" class="btn btn-primary">
+              {t("common.save")}
+            </button>
+          </>
+        }
+      >
+        <FieldFormFields id={id} type={type} values={values} />
+      </OverlayContent>,
+      opts.status ?? 200,
+    );
   return c.html(
     <Layout title={title} user={c.get("user")!}>
       <PageHeader
@@ -174,41 +241,7 @@ async function renderForm(
         action={id ? `${BASE}/${id}` : BASE}
         class="flex flex-col gap-4 max-w-2xl"
       >
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t("inventory.fields.name")} required>
-            <input
-              type="text"
-              name="name"
-              required
-              value={values?.name ?? ""}
-              class="input w-full"
-              placeholder={t("inventory.fields.name")}
-            />
-          </Field>
-          {!id && (
-            <Field label={t("inventory.fields.type")} required>
-              <select name="type" class="select w-full">
-                {TYPES.map((ty) => (
-                  <option value={ty} selected={ty === type}>
-                    {t(`inventory.fields.type.${ty}`)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-        </div>
-        {(!id || type === "select") && (
-          <Field label={t("inventory.fields.options")} hint={t("inventory.fields.optionsHint")}>
-            <textarea
-              name="options"
-              rows={4}
-              class="textarea w-full"
-              placeholder={t("inventory.fields.options")}
-            >
-              {values?.options ?? ""}
-            </textarea>
-          </Field>
-        )}
+        <FieldFormFields id={id} type={type} values={values} />
       </form>
     </Layout>,
     opts.status ?? 200,
@@ -261,8 +294,15 @@ async function renderDetail(c: any, id: string, opts: { error?: string; status?:
       <PageHeader
         title={def.name}
         backHref={LIST}
-        actions={<DetailActions editHref={`${BASE}/${id}/edit`} remove={remove} />}
+        actions={
+          <DetailActions
+            editHref={`${BASE}/${id}/edit`}
+            editAttrs={overlayTrigger(`${BASE}/${id}/edit`)}
+            remove={remove}
+          />
+        }
       />
+      <Overlay id="overlay" bodyId="overlay-body" />
       {opts.error && (
         <div class="alert alert-error max-w-2xl mb-4" role="alert">
           {opts.error}
@@ -320,7 +360,7 @@ inventoryFieldRoutes.post("/", configure, async (c) => {
     .values({ name: values.name, type, options })
     .returning();
   setFlash(c, t("inventory.fields.flash.created"), "success");
-  return c.redirect(`${BASE}/${id}`);
+  return overlayRedirect(c, `${BASE}/${id}`);
 });
 
 // Umbenennen und Auswahlwerte pflegen; der Typ bleibt fix, verwendete Auswahlwerte lassen sich nicht entfernen.
@@ -362,7 +402,7 @@ inventoryFieldRoutes.post("/:id", configure, async (c) => {
   }
   await db.update(inventoryFieldDefs).set(set).where(eq(inventoryFieldDefs.id, id));
   setFlash(c, t("inventory.fields.flash.saved"), "success");
-  return c.redirect(`${BASE}/${id}`);
+  return overlayRedirect(c, `${BASE}/${id}`);
 });
 
 inventoryFieldRoutes.post("/:id/archive", configure, async (c) => {
