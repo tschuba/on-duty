@@ -15,12 +15,7 @@ export function ToggleFilter({ items }: { items: ToggleItem[] }) {
           <span class="text-sm">{i.label}</span>
         </label>
       ))}
-      <script
-        dangerouslySetInnerHTML={{
-          __html:
-            "document.addEventListener('change',function(e){var h=e.target.dataset&&e.target.dataset.href;if(h)location.href=h;});",
-        }}
-      />
+      <script src="/js/toggle-filter.min.js" defer />
     </>
   );
 }
