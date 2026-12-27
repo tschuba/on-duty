@@ -237,65 +237,35 @@ export function ApplicationFormSettings({ forms }: { forms: Forms }) {
         );
       })}
       <script
+        type="application/json"
+        data-app-form-i18n
         dangerouslySetInnerHTML={{
-          __html: `
-        (function() {
-          document.querySelectorAll('.apply-link-copy').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-              if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-                navigator.share({ url: btn.dataset.url }).catch(function() {});
-                return;
-              }
-              navigator.clipboard.writeText(btn.dataset.url).then(function() {
-                document.body.dispatchEvent(new CustomEvent('showToast', { detail: { message: ${JSON.stringify(t("applications.links.copied"))}, type: 'info' } }));
-              });
-            });
-          });
-
-          var labels = {
-            active: { start: ${JSON.stringify(t("applications.formSettings.startDate"))}, end: ${JSON.stringify(t("applications.formSettings.endDate"))} },
-            inactive: { start: ${JSON.stringify(t("applications.formSettings.inactiveStartDate"))}, end: ${JSON.stringify(t("applications.formSettings.inactiveEndDate"))} },
-          };
-          var statusText = {
-            active: ${JSON.stringify(t("applications.formStatus.active"))},
-            inactive: ${JSON.stringify(t("applications.formStatus.inactive"))},
-            activeFrom: ${JSON.stringify(t("applications.formStatus.activeFrom"))},
-            activeUntil: ${JSON.stringify(t("applications.formStatus.activeUntil"))},
-            activeRange: ${JSON.stringify(t("applications.formStatus.activeRange"))},
-            inactiveFrom: ${JSON.stringify(t("applications.formStatus.inactiveFrom"))},
-            inactiveUntil: ${JSON.stringify(t("applications.formStatus.inactiveUntil"))},
-            inactiveRange: ${JSON.stringify(t("applications.formStatus.inactiveRange"))},
-          };
-          function fmt(iso) {
-            var p = iso.split('-');
-            return p[2] + '.' + p[1] + '.' + p[0];
-          }
-          document.querySelectorAll('.form-settings-form').forEach(function(form) {
-            var startInput = form.querySelector('input[name="startDate"]');
-            var endInput = form.querySelector('input[name="endDate"]');
-            var startLabel = form.querySelector('.form-start label > span');
-            var endLabel = form.querySelector('.form-end label > span');
-            var preview = form.querySelector('.form-status-preview');
-            function update() {
-              var mode = form.querySelector('input[name="status"]').checked ? 'active' : 'inactive';
-              startLabel.textContent = labels[mode].start;
-              endLabel.textContent = labels[mode].end;
-              var start = startInput.value, end = endInput.value;
-              if (!start && !end) preview.textContent = statusText[mode];
-              else if (start && !end) preview.textContent = statusText[mode + 'From'].replace('{date}', fmt(start));
-              else if (!start && end) preview.textContent = statusText[mode + 'Until'].replace('{date}', fmt(end));
-              else preview.textContent = statusText[mode + 'Range'].replace('{start}', fmt(start)).replace('{end}', fmt(end));
-            }
-            form.querySelector('input[name="status"]').addEventListener('change', update);
-            startInput.addEventListener('input', update);
-            endInput.addEventListener('input', update);
-            form.closest('dialog').addEventListener('close', function() { form.reset(); update(); });
-            update();
-          });
-        })();
-      `,
+          __html: JSON.stringify({
+            copied: t("applications.links.copied"),
+            labels: {
+              active: {
+                start: t("applications.formSettings.startDate"),
+                end: t("applications.formSettings.endDate"),
+              },
+              inactive: {
+                start: t("applications.formSettings.inactiveStartDate"),
+                end: t("applications.formSettings.inactiveEndDate"),
+              },
+            },
+            status: {
+              active: t("applications.formStatus.active"),
+              inactive: t("applications.formStatus.inactive"),
+              activeFrom: t("applications.formStatus.activeFrom"),
+              activeUntil: t("applications.formStatus.activeUntil"),
+              activeRange: t("applications.formStatus.activeRange"),
+              inactiveFrom: t("applications.formStatus.inactiveFrom"),
+              inactiveUntil: t("applications.formStatus.inactiveUntil"),
+              inactiveRange: t("applications.formStatus.inactiveRange"),
+            },
+          }).replace(/</g, "\\u003c"),
         }}
       />
+      <script src="/js/application-links.min.js" defer />
     </>
   );
 }

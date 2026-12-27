@@ -124,6 +124,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/application-links.ts`],
+  outfile: `${root}public/js/application-links.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/toggle-filter.ts`],
   outfile: `${root}public/js/toggle-filter.min.js`,
   bundle: true,
