@@ -216,6 +216,11 @@ describe("Anlegen auf eigener Seite", () => {
     expect(res.status).toBe(422);
     expect(inserts).toHaveLength(0);
   });
+  it("full page keeps the catalog link", async () => {
+    selectResults = [[{ f: "A", l: "B" }]];
+    const html = await (await trainingRoutes.request(`/training/new?memberId=${MID}`)).text();
+    expect(html).toContain('href="/training/catalog"');
+  });
   it("overlay: new/edit return a fragment for htmx, 422 stays a fragment, success sends HX-Redirect", async () => {
     const hx = { "HX-Request": "true" };
     selectResults = [[{ f: "A", l: "B" }]];
@@ -224,6 +229,7 @@ describe("Anlegen auf eigener Seite", () => {
     ).text();
     expect(frag).toContain("data-overlay-close");
     expect(frag).not.toContain("<html");
+    expect(frag).not.toContain('href="/training/catalog"');
     selectResults = [[{ id: "t1", title: "Truppmann", completedAt: "2020-01-01" }]];
     const edit = await trainingRoutes.request("/members/m1/training/t1/edit", { headers: hx });
     expect(edit.status).toBe(200);

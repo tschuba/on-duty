@@ -53,7 +53,7 @@ import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { SortIcon, ariaSort, memberViews } from "./members.js";
 import { Overlay } from "../components/overlay.js";
 import { overlayOrPage } from "../lib/overlay-form.js";
-import { overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
+import { isOverlayRequest, overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
 import { TitleSwitch } from "../components/title-switch.js";
 
 export const trainingRoutes = new Hono<{ Variables: Variables }>();
@@ -314,7 +314,13 @@ function SectionHead({ children }: { children: unknown }) {
   );
 }
 
-function TrainingFields({ values = {} }: { values?: FormValues }) {
+function TrainingFields({
+  values = {},
+  showCatalogLink = true,
+}: {
+  values?: FormValues;
+  showCatalogLink?: boolean;
+}) {
   return (
     <>
       <Field label={t("training.form.training")} required floating={false}>
@@ -345,14 +351,16 @@ function TrainingFields({ values = {} }: { values?: FormValues }) {
           data-restore={t("training.pick.restoreConfirm", { name: "{name}" })}
           data-required={t("training.pick.required")}
         />
-        <a
-          class="link link-hover text-xs opacity-70 inline-flex items-center gap-1 mt-1"
-          data-return
-          href="/training/catalog"
-        >
-          <span class="icon-[tabler--list-details] size-4" aria-hidden="true" />
-          {t("training.form.catalogOnly")}
-        </a>
+        {showCatalogLink && (
+          <a
+            class="link link-hover text-xs opacity-70 inline-flex items-center gap-1 mt-1"
+            data-return
+            href="/training/catalog"
+          >
+            <span class="icon-[tabler--list-details] size-4" aria-hidden="true" />
+            {t("training.form.catalogOnly")}
+          </a>
+        )}
       </Field>
       <SectionHead>{t("training.form.section.period")}</SectionHead>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -435,7 +443,7 @@ function trainingForm(
             </Field>
           </>
         )}
-        <TrainingFields values={values} />
+        <TrainingFields values={values} showCatalogLink={!isOverlayRequest(c)} />
       </>
     ),
   });
