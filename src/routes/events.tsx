@@ -487,7 +487,7 @@ function monthFragment(
 }
 
 // Ein Schalter im PageHeader: ab lg blendet er den Kalender neben der Liste ein/aus (gedrückt = sichtbar),
-// darunter wechselt er zwischen Liste und Kalender (Label der jeweils anderen Ansicht). Zustand setzt EVENTS_SCRIPT.
+// darunter wechselt er zwischen Liste und Kalender (Label der jeweils anderen Ansicht). Zustand setzt src/browser/events-calendar.ts.
 const feedHttp = () => new URL("/events/public.ics", env.OIDC_APP_URL).toString();
 const pageUrl = () => new URL("/events/public", env.OIDC_APP_URL).toString();
 const feedWebcal = () => feedHttp().replace(/^https?:/, "webcal:");
@@ -745,157 +745,10 @@ function EventsBrowser({
       />
       <link rel="stylesheet" href="/css/vanilla-calendar.css" />
       <style>{`#ev-calendar [data-vc-date][data-vc-date-month=prev],#ev-calendar [data-vc-date][data-vc-date-month=next]{visibility:hidden}@media(min-width:1024px) and (max-width:1279px){#ev-calendar .vc-column:nth-child(3){display:none}}@media(min-width:1280px){#ev-calendar .vc-column:nth-child(2){display:none}#ev-calendar .vc-column:nth-child(3){display:none}}@media(min-width:1280px) and (min-height:900px){#ev-calendar .vc-column:nth-child(2){display:block}}@media(min-width:1280px) and (min-height:1180px){#ev-calendar .vc-column:nth-child(3){display:block}}#ev-calendar [data-vc=grid]{column-gap:2.5rem;justify-content:center}#ev-calendar .vc-column{flex:0 0 auto;width:17.5rem}#ev-calendar{--vc-date-disabled-color:color-mix(in oklab,var(--color-base-content) 55%,transparent);--vc-date-weekend-disabled-color:color-mix(in oklab,var(--color-error) 55%,transparent)}#ev-calendar [data-vc-date-disabled] [data-vc-date-btn]{opacity:1}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{font-weight:700}#ev-calendar [data-vc-date-today] [data-vc-date-btn]{outline:2px solid var(--color-primary);outline-offset:-2px;border-radius:.5rem;opacity:1;font-weight:700}#ev-calendar [data-vc-date]:not([data-vc-date-disabled]) [data-vc-date-btn]{background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--ev-dot,currentColor) 2.5px,transparent 3px)}`}</style>
-      <script type="module" dangerouslySetInnerHTML={{ __html: EVENTS_SCRIPT }} />
+      <script type="module" src="/js/events-calendar.min.js" />
     </>
   );
 }
-
-const EVENTS_SCRIPT = `
-  import { Calendar, months as monthsExt } from "/js/vanilla-calendar.min.js";
-  const cfg = JSON.parse(document.getElementById("ev-data").textContent);
-  const { days, months } = cfg;
-  const wrap = document.getElementById("ev-wrap");
-  const tbody = document.getElementById("ev-rows");
-  const ITEM = "[data-month]";
-  const sw = document.getElementById("ev-switch");
-  const rows = (sel) => [...tbody.querySelectorAll(sel)];
-  const isDesktop = () => matchMedia("(min-width: 1024px)").matches;
-  const isWide = () => matchMedia("(min-width: 1280px)").matches; // ab xl steht der Kalender neben der Liste
-  const pad = (n) => String(n).padStart(2, "0");
-
-  wrap.dataset.dc = localStorage.getItem("ev-cal") === "0" ? "0" : "1";
-  // Das Icon zeigt den Zustand nach dem Klick. Gleicher Button auf allen Breiten: Desktop = Kalender neben der Liste an/aus; mobil = Kalender- statt Listenansicht.
-  function syncSwitch() {
-    const on = isDesktop() ? wrap.dataset.dc === "1" : wrap.dataset.m === "cal";
-    sw.setAttribute("aria-pressed", String(on));
-    sw.classList.toggle("btn-outline", !on); sw.classList.toggle("btn-soft", on); sw.blur();
-    sw.querySelector("[data-ev-icon]").className = (on ? "icon-[tabler--calendar-off]" : "icon-[tabler--calendar]") + " h-5 w-5";
-  }
-  sw.onclick = () => {
-    if (isDesktop()) { wrap.dataset.dc = wrap.dataset.dc === "1" ? "0" : "1"; localStorage.setItem("ev-cal", wrap.dataset.dc); syncOff(); }
-    else wrap.dataset.m = wrap.dataset.m === "cal" ? "list" : "cal";
-    syncSwitch();
-  };
-  addEventListener("resize", syncSwitch);
-
-  const idxOf = (m) => { const i = months.findIndex((x) => x >= m); return i < 0 ? months.length - 1 : i; };
-  // Die Liste scrollt unter dem klebenden Kalender: dessen Höhe wird zum oberen Versatz für Ankerzeile und Scroll-Ziel.
-  const calEl = document.getElementById("ev-calendar").parentElement;
-  let off = 80;
-  const hdrBottom = () => { const h = document.querySelector(".page-header"); return h ? h.getBoundingClientRect().bottom + 8 : 80; }; // Liste nicht unter den klebenden Kopf scrollen
-  const syncOff = () => { const top = isDesktop() ? parseFloat(getComputedStyle(calEl).top) || 80 : hdrBottom(); off = top + (isDesktop() && !isWide() && wrap.dataset.dc === "1" ? calEl.offsetHeight : 0); wrap.style.setProperty("--ev-off", off + "px"); };
-  new ResizeObserver(syncOff).observe(calEl);
-  addEventListener("resize", syncOff);
-  syncSwitch();
-  const topRow = () => rows(ITEM).find((tr) => tr.getBoundingClientRect().bottom > off + 10) || null;
-
-  // Fenster = Monate i-1..i+2 (ein Monat Vorlauf, damit das Seitenende nie erst nach dem Kürzen nachwächst und springt); ältere/entfernte Monate fliegen raus, Scrollposition wird am obersten Eintrag festgehalten.
-  async function ensureWindow(i, extra = 0) {
-    const want = months.slice(Math.max(0, i - 1), i + 3 + extra);
-    const have = new Set(rows(ITEM).map((tr) => tr.dataset.month));
-    const need = want.filter((m) => !have.has(m));
-    const drop = [...have].filter((m) => !want.includes(m));
-    if (!need.length && !drop.length) return fill(i, extra);
-    const qs = cfg.tags.map((t) => "&tag=" + encodeURIComponent(t)).join("");
-    const parts = await Promise.all(need.map(async (m) => {
-      const res = await fetch(cfg.base + "?rows=" + m + qs);
-      return [m, res.ok ? await res.text() : ""];
-    }));
-    const anchor = topRow();
-    const before = anchor ? anchor.getBoundingClientRect().top : 0;
-    rows(ITEM).forEach((tr) => { if (drop.includes(tr.dataset.month)) tr.remove(); });
-    for (const [m, html] of parts) {
-      const tpl = document.createElement("template");
-      tpl.innerHTML = html;
-      tbody.insertBefore(tpl.content, rows(ITEM).find((tr) => tr.dataset.month > m) || null);
-    }
-    if (anchor && anchor.isConnected) scrollBy(0, anchor.getBoundingClientRect().top - before);
-    if (window.localTimes) window.localTimes(tbody);
-    return fill(i, extra);
-  }
-  // Passt die Liste in den Viewport, löst Scrollen nie das Nachladen aus: Fenster so lange vergrößern, bis die Seite scrollbar ist.
-  const fill = (i, extra) => (document.documentElement.scrollHeight - innerHeight < off + 50 && i + 3 + extra < months.length ? ensureWindow(i, extra + 1) : undefined);
-  let chain = Promise.resolve();
-  const ensure = (i, extra = 0) => (chain = chain.then(() => ensureWindow(i, extra)));
-
-  let lock = 0, markedDate = "", shownYm = cfg.focus, curMonth = "";
-  function setUrl() {
-    const u = new URL(location.href);
-    u.searchParams.set("month", curMonth);
-    history.replaceState(null, "", u);
-  }
-  function mark(d) {
-    markedDate = d; shownYm = d.slice(0, 7);
-    calendar.set({ selectedDates: [d], selectedMonth: Number(d.slice(5, 7)) - 1, selectedYear: Number(d.slice(0, 4)) });
-  }
-  function flash(d) {
-    rows('[data-date="' + d + '"]').forEach((tr) => {
-      tr.style.transition = "background-color .4s, box-shadow .4s";
-      tr.style.backgroundColor = "color-mix(in oklab, var(--color-primary) 10%, transparent)";
-      tr.style.boxShadow = "0 0 0 .5rem color-mix(in oklab, var(--color-primary) 10%, transparent)";
-      setTimeout(() => { tr.style.backgroundColor = ""; tr.style.boxShadow = ""; }, 1500);
-    });
-  }
-  // target: "YYYY-MM-DD" (erster Eintrag des Tages) oder "YYYY-MM" (erster Eintrag ab diesem Monat)
-  async function jump(target, initial) {
-    lock = Infinity;
-    await ensure(idxOf(target.slice(0, 7)));
-    const tr = target.length > 7 ? rows('[data-date="' + target + '"]')[0] : rows(ITEM).find((r) => r.dataset.month >= target);
-    if (tr) {
-      tr.scrollIntoView();
-      curMonth = tr.dataset.month; if (!initial) setUrl(); // beim ersten Laden die URL nicht umschreiben
-      if (target.length > 7) flash(target);
-    }
-    lock = Date.now() + 250;
-  }
-
-  function syncFromCalendar(self) {
-    const ym = self.selectedYear + "-" + pad(self.selectedMonth + 1);
-    if (ym === shownYm) return;
-    shownYm = ym;
-    if (isDesktop()) jump(ym);
-  }
-  const first = new Date(days[0] + "T00:00:00");
-  const calendar = new Calendar(document.getElementById("ev-calendar"), {
-    locale: "de-DE", firstWeekday: 1,
-    extensions: [monthsExt], type: "multiple", displayMonthsCount: 3, // Spalten umbrechen bei schmalem Viewport (Mobil: untereinander)
-    dateMin: days[0], dateMax: days[days.length - 1],
-    disableAllDates: true, enableDates: days, enableDateToggle: false,
-    selectedMonth: Number(cfg.focus.slice(5)) - 1, selectedYear: Number(cfg.focus.slice(0, 4)),
-    onClickDate(self) {
-      const d = self.context.selectedDates[0];
-      if (!d) return;
-      markedDate = d; shownYm = d.slice(0, 7);
-      setMobile("list");
-      jump(d);
-    },
-    onCreateDateEls(self, el) {
-      const dc = cfg.dayColors[el.dataset.vcDate];
-      if (!dc) return;
-      el.firstElementChild.style.setProperty("--ev-dot", "var(--color-" + dc.c + ")");
-      el.title = dc.l;
-    },
-    onClickArrow: syncFromCalendar, onClickMonth: syncFromCalendar, onClickYear: syncFromCalendar,
-  });
-  calendar.init();
-
-  let ticking = false;
-  addEventListener("scroll", () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      ticking = false;
-      if (Date.now() < lock) return;
-      const tr = topRow();
-      if (!tr) return;
-      if (tr.dataset.date !== markedDate) mark(tr.dataset.date);
-      if (tr.dataset.month !== curMonth) { curMonth = tr.dataset.month; setUrl(); ensure(idxOf(curMonth)); }
-    });
-  }, { passive: true });
-
-  curMonth = cfg.focus;
-  jump(cfg.focus, true);
-`;
 
 // ── /events ──────────────────────────────────────────────────────────────────
 
