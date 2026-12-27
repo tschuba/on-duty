@@ -97,3 +97,35 @@ describe("menu", () => {
     expect((menu() as any).hidePopover).not.toHaveBeenCalled();
   });
 });
+
+describe("TitleSwitch", () => {
+  const ts = () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<details id="title-switch" open><summary id="sum">Titel</summary><a id="ts-link" href="#y">Ansicht</a></details>',
+    );
+    return document.getElementById("title-switch") as HTMLDetailsElement;
+  };
+  const clickEv = (id: string) => {
+    const e = new MouseEvent("click", { bubbles: true, cancelable: true });
+    document.getElementById(id)!.dispatchEvent(e);
+    return e;
+  };
+  it("schließt bei Klick außerhalb und verschluckt den Klick", () => {
+    const d = ts();
+    const e = clickEv("outside");
+    expect(d.open).toBe(false);
+    expect(e.defaultPrevented).toBe(true);
+  });
+  it("bleibt bei Klick innen offen und lässt den Klick durch", () => {
+    const d = ts();
+    const e = clickEv("ts-link");
+    expect(d.open).toBe(true);
+    expect(e.defaultPrevented).toBe(false);
+  });
+  it("lässt Klicks durch, wenn das Dropdown zu ist", () => {
+    const d = ts();
+    d.open = false;
+    expect(clickEv("outside").defaultPrevented).toBe(false);
+  });
+});

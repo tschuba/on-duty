@@ -2,22 +2,8 @@ import { RoleChip, type RoleItem } from "./role-chip.js";
 
 // Hover popover rendered in the top layer (Popover API + anchor positioning), so
 // ancestors with overflow clipping (e.g. overflow-x-auto tables) cannot cut it off.
+// Hover/Fokus-Verhalten: src/browser/popovers.ts (global im Layout geladen).
 let popoverSeq = 0;
-
-const HOVER_SCRIPT = `
-if (!window.__rolePopoverBound) {
-  window.__rolePopoverBound = true;
-  const toggle = (e, show) => {
-    const trigger = e.target.closest && e.target.closest('[data-role-popover]');
-    const pop = trigger && document.getElementById(trigger.dataset.rolePopover);
-    if (!pop) return;
-    if (show) pop.showPopover(); else if (pop.matches(':popover-open')) pop.hidePopover();
-  };
-  document.addEventListener('mouseover', (e) => toggle(e, true));
-  document.addEventListener('mouseout', (e) => toggle(e, false));
-  document.addEventListener('focusin', (e) => toggle(e, true));
-  document.addEventListener('focusout', (e) => toggle(e, false));
-}`;
 
 export function RolePopover({
   roles,
@@ -58,7 +44,6 @@ export function RolePopover({
           )}
         </div>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: HOVER_SCRIPT }} />
     </div>
   );
 }

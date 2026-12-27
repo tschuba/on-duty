@@ -92,6 +92,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/popovers.ts`],
+  outfile: `${root}public/js/popovers.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/overlay.ts`],
   outfile: `${root}public/js/overlay.min.js`,
   bundle: true,

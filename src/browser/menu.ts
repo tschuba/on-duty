@@ -41,4 +41,18 @@ document.addEventListener(
   true,
 );
 
+// TitleSwitch (src/components/title-switch.tsx): Klick außerhalb schließt nur das Dropdown und erreicht das Ziel-Element nicht.
+document.addEventListener(
+  "click",
+  (e) => {
+    const d = document.getElementById("title-switch") as HTMLDetailsElement | null;
+    if (d?.open && !d.contains(e.target as Node)) {
+      e.preventDefault();
+      e.stopPropagation();
+      d.open = false;
+    }
+  },
+  true,
+);
+
 export {};

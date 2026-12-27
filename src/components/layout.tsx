@@ -159,6 +159,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           <script src="/js/htmx.min.js" />
           <script src="/js/busy.min.js" defer />
           <script src="/js/menu.min.js" defer />
+          <script src="/js/popovers.min.js" defer />
           <script src="/js/overlay.min.js" defer />
           {decoration === "snow" && <script src="/js/snow.min.js" defer />}
           {user && readDsn() && <script src="/js/sentry.min.js" />}
