@@ -239,6 +239,11 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     await ok("POST", `/year/${y.id}/close`, { carry: "1" });
     await ok("POST", `/year/${y.id}/close`, {});
     await ok("GET", `/?view=report&year=${y.id}`);
+    // Das laufende Jahr lässt sich regulär nicht schließen (tooEarly), für die Dialog-Ansicht direkt setzen.
+    await db
+      .update(s.cashFiscalYears)
+      .set({ closedAt: new Date(), endBalance: "0" })
+      .where(sql`${s.cashFiscalYears.id} = ${y.id}`);
     const reopenHtml = await (await ok("GET", `/?view=report&year=${y.id}`)).text();
     expect(reopenHtml).toContain('id="cash-reopen"');
     expect(reopenHtml).toContain(`action="/cash/year/${y.id}/reopen"`);
