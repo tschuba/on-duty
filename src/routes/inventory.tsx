@@ -31,6 +31,7 @@ import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
 import { Menu } from "../components/menu.js";
 import { LocationPicker } from "../components/location-picker.js";
+import { OverlayCancel, OverlayContent } from "../components/overlay.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { ImpressumHint } from "../components/impressum-hint.js";
 import { TAG_STYLES, TagAvatar, TagBadges } from "../components/tag-badges.js";
@@ -3329,17 +3330,30 @@ function InspectionList({
                       <Icon name="icon-[tabler--checkup-list]" class="h-4 w-4" />
                       <span class="hidden md:inline">{t("inventory.inspection.markDone")}</span>
                     </button>
-                    <dialog id={dialogId} class="modal text-left">
-                      <div class="modal-box">
-                        <h3 class="font-bold text-lg">
-                          {t("inventory.inspection.doneTitle", { name: r.name })}
-                        </h3>
-                        <form
-                          method="post"
-                          action={`/inventory/${item.id}/inspections/${r.id}/done`}
-                          class="space-y-2 mt-2"
-                          onchange="var d=this.elements.dueDate;if(d)d.disabled=this.elements.result.value==='failed'"
-                          onsubmit={`var d=this.elements.dueDate;return !d||d.disabled||!d.value||d.value>=this.elements.inspectedAt.value||confirm(${JSON.stringify(t("inventory.inspection.dueBeforeDoneConfirm"))})`}
+                    <dialog
+                      id={dialogId}
+                      class="modal modal-bottom md:modal-middle text-left"
+                      data-overlay
+                      onclick="event.stopPropagation()"
+                    >
+                      <div class="modal-box overlay-box" data-overlay-body>
+                        <OverlayContent
+                          title={t("inventory.inspection.doneTitle", { name: r.name })}
+                          formProps={{
+                            method: "post",
+                            action: `/inventory/${item.id}/inspections/${r.id}/done`,
+                            onchange:
+                              "var d=this.elements.dueDate;if(d)d.disabled=this.elements.result.value==='failed'",
+                            onsubmit: `var d=this.elements.dueDate;return !d||d.disabled||!d.value||d.value>=this.elements.inspectedAt.value||confirm(${JSON.stringify(t("inventory.inspection.dueBeforeDoneConfirm"))})`,
+                          }}
+                          actions={
+                            <>
+                              <OverlayCancel />
+                              <button type="submit" class="btn btn-primary">
+                                {t("inventory.inspection.markDone")}
+                              </button>
+                            </>
+                          }
                         >
                           <Field label={t("inventory.inspection.doneDate")}>
                             <input
@@ -3397,19 +3411,7 @@ function InspectionList({
                               maxlength={1000}
                             />
                           </Field>
-                          <div class="modal-action">
-                            <button
-                              type="button"
-                              class="btn"
-                              onclick={`document.getElementById('${dialogId}').close()`}
-                            >
-                              {t("common.cancel")}
-                            </button>
-                            <button type="submit" class="btn btn-primary">
-                              {t("inventory.inspection.markDone")}
-                            </button>
-                          </div>
-                        </form>
+                        </OverlayContent>
                       </div>
                       <form method="dialog" class="modal-backdrop">
                         <button>{t("common.close")}</button>
