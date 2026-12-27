@@ -32,6 +32,7 @@
     "format": "biome format src scripts",
     "check": "pnpm lint && pnpm format",
     "test": "vitest run",
+    "test:db": "scripts/test-db.sh",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "postinstall": "node scripts/copy-fonts.mjs && node scripts/copy-htmx.mjs && node scripts/copy-calendar.mjs && node scripts/copy-trix.mjs && node scripts/copy-leaflet.mjs && node scripts/copy-cap.mjs && node scripts/build-browser-sentry.mjs",
