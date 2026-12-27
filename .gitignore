@@ -50,6 +50,7 @@ public/js/cash-form.min.js
 public/js/toggle-filter.min.js
 public/js/anniversary-year-form.min.js
 public/js/roles-reorder.min.js
+public/js/layout.min.js
 public/js/overlay.min.js
 public/js/fiscal-start.min.js
 public/js/open-cash.min.js
