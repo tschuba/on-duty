@@ -161,6 +161,14 @@ for (const name of ["events-calendar", "lend-calendar"]) {
   });
 }
 await build({
+  entryPoints: [`${root}src/browser/cash-form.ts`],
+  outfile: `${root}public/js/cash-form.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/stats-bar.ts`],
   outfile: `${root}public/js/stats-bar.min.js`,
   bundle: true,

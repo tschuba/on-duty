@@ -246,62 +246,6 @@ const signedEur = (v: number | string) => `${Number(v) < 0 ? "−" : "+"}${eur(M
 const SET_DATE = (id: string, offset: number) =>
   `var d=new Date();d.setDate(d.getDate()+(${offset}));document.getElementById('${id}').value=d.toLocaleDateString('sv')`;
 
-export const SUMMARY_SCRIPT = (labels: string) => `(function(){
-  var L=${labels};
-  // Betrag ohne Vorzeichen (NaN, wenn keine Zahl).
-  window.cashAmt=function(i){var n=parseFloat(i.value.trim().replace(/^[-−–+] */,'').replace(',','.'));return isFinite(n)?n:NaN};
-  // Betrag mit Vorzeichen (ohne Vorzeichen = positiv).
-  window.cashSigned=function(i){var n=window.cashAmt(i),c=i.value.trim().charAt(0);return(c==='-'||c==='\u2212'||c==='\u2013')?-n:n};
-  var eur=function(v){return v.toLocaleString('de-DE',{style:'currency',currency:'EUR'})};
-  var tone=function(el,v){el.classList.toggle('text-success',v>0);el.classList.toggle('text-error',v<0)};
-  window.cashSummary=function(){
-    var f=document.getElementById('cash-form'); if(!f) return;
-    var s=0,any=false; f.querySelectorAll('[data-amount]').forEach(function(i){var n=window.cashSigned(i);if(isFinite(n)){s+=n;any=true}});
-    s=Math.round(s*100)/100;
-    var ct=document.getElementById('cash-total'); if(ct){ct.textContent=eur(s);tone(ct,s)}
-    if(window.cashDerive)window.cashDerive(any&&s===0);
-    document.querySelectorAll('[data-sum-amount]').forEach(function(a){
-      a.textContent=(s>0?'+':s<0?'\u2212':'')+eur(Math.abs(s)); tone(a,s);
-    });
-    var dt=f.querySelector('[name=bookingDate]').value;
-    var sd=f.querySelector('[data-sum-short]');
-    f.querySelector('[data-sum-date]').textContent=dt?new Date(dt+'T00:00').toLocaleDateString('de-DE'):'';
-    var tg=[].slice.call(f.querySelectorAll('[data-chip]')).map(function(c){return c.dataset.label||c.dataset.chip});
-    f.querySelector('[data-sum-tags]').textContent=tg.join(', ');
-    var p=f.querySelector('[type=checkbox][name=paid]'); f.querySelector('[data-sum-paid]').textContent=p?(p.checked?L.paid:L.open):'';
-    if(sd) sd.textContent=tg.join(', ');
-  };
-  document.addEventListener('click',function(e){if(e.target.closest('.chip-remove,.chip-preset,[data-item] button'))setTimeout(window.cashSummary,0)});
-  // Warnungen (keine Fehler): Kategorie mit fester Art widerspricht dem Vorzeichen ihrer Position; Gesamtbetrag 0.
-  var f0=document.getElementById('cash-form');
-  window.cashDerive=function(zero){
-    if(!f0)return;
-    var bad=[];
-    f0.querySelectorAll('[data-item]').forEach(function(row){
-      var inp=row.querySelector('[data-amount]'),n=inp?window.cashSigned(inp):NaN;
-      var dir=isFinite(n)&&n!==0?(n>0?'income':'expense'):'';
-      var r=row.querySelector('[data-chip-input]'),ps=r&&r.dataset.presets?JSON.parse(r.dataset.presets):[];
-      row.querySelectorAll('[data-chip]').forEach(function(c){
-        var p=ps.filter(function(x){return x.key===c.dataset.chip})[0];
-        var on=!!(p&&p.direction&&dir&&p.direction!==dir);
-        if(on)bad.push({name:p.label,kind:p.direction,other:dir});
-        c.classList.toggle('badge-warning',on);c.classList.toggle('badge-soft',on);
-        var m=c.querySelector('[data-warn]');
-        if(on&&!m){m=document.createElement('span');m.dataset.warn='1';m.textContent='\u26A0';m.setAttribute('aria-hidden','true');c.insertBefore(m,c.firstChild)}
-        if(!on&&m)m.remove();
-      });
-    });
-    var cw=f0.querySelector('[data-cat-warning]');
-    if(cw){
-      var txt=bad.length?L.catSign.replace('{name}',bad[0].name).replace('{kind}',L[bad[0].kind]).replace('{other}',L[bad[0].other]):'';
-      cw.textContent=txt?'\u26A0 '+txt:'';cw.classList.toggle('hidden',!txt);
-    }
-    var zw=f0.querySelector('[data-zero-warning]'); if(zw)zw.classList.toggle('hidden',!zero);
-  };
-  if(f0)f0.addEventListener('chip:change',function(){window.cashSummary()});
-  window.cashSummary();
-})();`;
-
 function EntryForm({
   values,
   tags,
@@ -329,8 +273,6 @@ function EntryForm({
       method="post"
       action={action}
       class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
-      oninput="cashSummary()"
-      onchange="cashSummary()"
     >
       <div class="flex flex-col gap-3 md:gap-4 min-w-0">
         {error && (
@@ -520,18 +462,6 @@ function EntryForm({
                 suggest
               />
               <input type="hidden" name="newEvent" id="cash-newEvent" value={values.newEvent} />
-              <script
-                dangerouslySetInnerHTML={{
-                  __html: `(function(){
-              var root=document.getElementById('cash-event-picker'), nw=document.getElementById('cash-newEvent'), pk=root.querySelector('[data-picker]');
-              var inp=pk.querySelector('.picker-input'), clr=pk.querySelector('.picker-clear');
-              if(nw.value){inp.value=nw.value;inp.readOnly=true;clr.hidden=false;}
-              pk.addEventListener('picker:create',function(){nw.value=inp.value.trim();inp.readOnly=true;clr.hidden=false;window.cashSummary&&window.cashSummary();});
-              pk.addEventListener('picker:select',function(){nw.value='';window.cashSummary&&window.cashSummary();});
-              pk.addEventListener('picker:clear',function(){nw.value='';window.cashSummary&&window.cashSummary();});
-            })();`,
-                }}
-              />
             </div>
           </div>
         </details>
@@ -577,18 +507,20 @@ function EntryForm({
         </button>
       </div>
       <script
+        type="application/json"
+        id="cash-form-i18n"
         dangerouslySetInnerHTML={{
-          __html: SUMMARY_SCRIPT(
-            JSON.stringify({
-              income: t("cash.direction.income"),
-              expense: t("cash.direction.expense"),
-              paid: t("cash.form.paid"),
-              open: t("cash.form.open"),
-              catSign: t("cash.form.catSign"),
-            }),
-          ),
+          __html: JSON.stringify({
+            income: t("cash.direction.income"),
+            expense: t("cash.direction.expense"),
+            paid: t("cash.form.paid"),
+            open: t("cash.form.open"),
+            catSign: t("cash.form.catSign"),
+          }).replace(/</g, "\\u003c"),
         }}
       />
+      {/* Blockierend (kein defer) am Formularende: erste Summe steht vor dem ersten Paint. */}
+      <script src="/js/cash-form.min.js" />
     </form>
   );
 }
