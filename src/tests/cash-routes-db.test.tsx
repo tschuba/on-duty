@@ -233,9 +233,16 @@ describe.skipIf(!url)("cash routes (real DB)", () => {
     expect(await (await ok("GET", "/")).text()).toContain("+2,00");
     await c.cancelEntry(mixedId);
     expect((await req("GET", "/report.csv?year=nope")).status).toBe(404);
+    expect(await (await ok("GET", `/?view=report&year=${y.id}`)).text()).toContain(
+      'id="cash-close"',
+    );
     await ok("POST", `/year/${y.id}/close`, { carry: "1" });
     await ok("POST", `/year/${y.id}/close`, {});
     await ok("GET", `/?view=report&year=${y.id}`);
+    const reopenHtml = await (await ok("GET", `/?view=report&year=${y.id}`)).text();
+    expect(reopenHtml).toContain('id="cash-reopen"');
+    expect(reopenHtml).toContain(`action="/cash/year/${y.id}/reopen"`);
+    expect(reopenHtml).toContain('name="reason"');
     await ok("POST", `/year/${y.id}/reopen`, { reason: "" });
     await ok("POST", `/year/${y.id}/reopen`, { reason: "Korrektur" });
 

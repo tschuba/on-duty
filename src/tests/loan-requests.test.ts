@@ -151,6 +151,23 @@ describe("GET /inventory/requests/:id", () => {
   });
 });
 
+describe("Ablehnen-Dialog", () => {
+  it("rendert das Overlay mit Grundfeld und Formular-Ziel", async () => {
+    requestsFixture = [makeRequest()];
+    const html = await (await loanRequestRoutes.request("/req-1")).text();
+    expect(html).toContain('id="reject-modal"');
+    expect(html).toContain("data-overlay");
+    expect(html).toContain('action="/inventory/requests/req-1/reject"');
+    expect(html).toContain('name="rejectedReason"');
+  });
+
+  it("zeigt bei bearbeiteter Anfrage keine Ablehnen-Schaltfläche", async () => {
+    requestsFixture = [makeRequest({ status: "rejected" })];
+    const html = await (await loanRequestRoutes.request("/req-1")).text();
+    expect(html).not.toContain("document.getElementById('reject-modal').showModal()");
+  });
+});
+
 describe("returnTo (Zurück zum Aufrufer)", () => {
   const RT = "%2Finventory%2Flending%3Fstatus%3Drequested%26page%3D2";
   const form = { "content-type": "application/x-www-form-urlencoded" };
