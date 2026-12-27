@@ -14,7 +14,6 @@ import { routePath } from "hono/route";
 import { validateEnv } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { csrfProtection } from "./middleware/csrf.js";
-import { isInvalidUuidError } from "./lib/db-errors.js";
 import { initSentry, captureServerError, isAuthSessionError } from "./lib/sentry.js";
 import { auth } from "./auth.js";
 import { env } from "./env.js";
@@ -59,7 +58,7 @@ import { pwaRoutes } from "./routes/pwa.js";
 import { publicApiRoutes } from "./routes/public-api.js";
 import { logger } from "./lib/logger.js";
 import { requestLog, type LogVariables } from "./middleware/request-log.js";
-import { forbiddenPage, notFoundPage, serverErrorPage } from "./components/error-pages.js";
+import { clientErrorPage, notFoundPage, serverErrorPage } from "./components/error-pages.js";
 
 validateEnv();
 initSentry();
@@ -220,11 +219,8 @@ app.notFound((c) => notFoundPage(c, c.get("user")));
 
 // 500
 app.onError(async (err, c) => {
-  if (err instanceof HTTPException && err.status === 403) {
-    return forbiddenPage(c, c.get("user"));
-  }
-  // Malformed UUID in a path segment: not a server error, the record cannot exist.
-  if (isInvalidUuidError(err)) return notFoundPage(c, c.get("user"));
+  const clientPage = clientErrorPage(err, c, c.get("user"));
+  if (clientPage) return clientPage;
   c.get("log").error({ err }, "unhandled error");
   const user = c.get("user");
   if (!(err instanceof HTTPException && err.status < 500)) {

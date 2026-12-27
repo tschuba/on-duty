@@ -1,6 +1,8 @@
 import type { Context } from "hono";
 import type { AuthedUser } from "../middleware/auth.js";
 import { t } from "../i18n/index.js";
+import { HTTPException } from "hono/http-exception";
+import { isInvalidUuidError } from "../lib/db-errors.js";
 import { Layout } from "./layout.js";
 
 // Extracted from index.tsx's onError so it's testable without booting the whole app/server.
@@ -51,4 +53,11 @@ export function serverErrorPage(c: Context, user: AuthedUser | undefined, reques
     </Layout>,
     500,
   );
+}
+
+/** Client-caused errors (403, malformed UUID in a path) get their page; anything else is a real 500. */
+export function clientErrorPage(err: unknown, c: Context, user?: AuthedUser) {
+  if (err instanceof HTTPException && err.status === 403) return forbiddenPage(c, user);
+  if (isInvalidUuidError(err)) return notFoundPage(c, user);
+  return undefined;
 }
