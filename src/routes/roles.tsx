@@ -57,41 +57,6 @@ async function nextRoleSortOrder(typeId: string) {
   return Number(row?.max ?? 0) + 1;
 }
 
-const REORDER_SCRIPT = `
-(function () {
-  // Remember collapsed sections across reloads (reorder reloads the page).
-  var closed = JSON.parse(localStorage.getItem('roleSectionsClosed') || '[]');
-  document.querySelectorAll('details[data-section]').forEach(function (d) {
-    if (closed.indexOf(d.dataset.section) >= 0) d.open = false;
-    d.addEventListener('toggle', function () {
-      var c = Array.prototype.filter.call(document.querySelectorAll('details[data-section]'), function (x) { return !x.open; }).map(function (x) { return x.dataset.section; });
-      localStorage.setItem('roleSectionsClosed', JSON.stringify(c));
-    });
-  });
-  var drag = null;
-  document.addEventListener('dragstart', function (e) {
-    var tr = e.target.closest && e.target.closest('tr[data-id]');
-    if (tr && tr.draggable) { drag = tr; e.dataTransfer.effectAllowed = 'move'; }
-  });
-  document.addEventListener('dragover', function (e) {
-    var tr = e.target.closest && e.target.closest('tr[data-id]');
-    if (!drag || !tr || tr === drag || tr.parentNode !== drag.parentNode) return;
-    e.preventDefault();
-    var after = e.clientY > tr.getBoundingClientRect().top + tr.offsetHeight / 2;
-    tr.parentNode.insertBefore(drag, after ? tr.nextSibling : tr);
-  });
-  document.addEventListener('dragend', function () {
-    if (!drag) return;
-    var body = drag.parentNode, url = body.dataset.reorderUrl;
-    drag = null;
-    var p = new URLSearchParams();
-    body.querySelectorAll('tr[data-id]').forEach(function (r) { p.append('id', r.dataset.id); });
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: p })
-      .then(function () { window.location.reload(); });
-  });
-})();
-`;
-
 function MoveButtons({ action, id, disabled }: { action: string; id: string; disabled?: boolean }) {
   return (
     <form method="post" action={action} class="join" onclick="event.stopPropagation()">
@@ -594,7 +559,7 @@ export const rolesPage = async (
           <a class="modal-backdrop" href={ROLES_URL} aria-label={t("common.close")} />
         </dialog>
       )}
-      <script dangerouslySetInnerHTML={{ __html: REORDER_SCRIPT }} />
+      <script src="/js/roles-reorder.min.js" defer />
     </Layout>,
     error ? HTTP_STATUS.BAD_REQUEST : undefined,
   );

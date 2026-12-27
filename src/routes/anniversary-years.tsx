@@ -254,11 +254,7 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
   );
 }
 
-// Gemeinsames Formular: Jahr + je Art ein Toggle mit eigenem Titel; mindestens ein Toggle bleibt an.
-const FORM_SCRIPT = `(function(){var f=document.currentScript.parentElement,b=[].slice.call(f.querySelectorAll('input[type=checkbox][data-kind]'));
-function sync(){b.forEach(function(x){var i=f.querySelector('input[name="title_'+x.dataset.kind+'"]');i.disabled=!x.checked;i.closest('label').parentElement.classList.toggle('hidden',!x.checked)})}
-b.forEach(function(x){x.addEventListener('change',function(){if(!b.some(function(y){return y.checked}))b.filter(function(y){return y!==x})[0].checked=true;sync()})});sync()})();`;
-
+// Gemeinsames Formular: Jahr + je Art ein Toggle mit eigenem Titel; mindestens ein Toggle bleibt an (src/browser/anniversary-year-form.ts).
 const YEARS_URL = "/anniversaries?view=years";
 
 function yearForm(
@@ -321,7 +317,7 @@ function yearForm(
           </Field>
         </div>
       ))}
-      <script dangerouslySetInnerHTML={{ __html: FORM_SCRIPT }} />
+      <script src="/js/anniversary-year-form.min.js" defer />
     </>
   );
   return overlayOrPage(c, {

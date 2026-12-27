@@ -100,6 +100,30 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/toggle-filter.ts`],
+  outfile: `${root}public/js/toggle-filter.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/anniversary-year-form.ts`],
+  outfile: `${root}public/js/anniversary-year-form.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/roles-reorder.ts`],
+  outfile: `${root}public/js/roles-reorder.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/overlay.ts`],
   outfile: `${root}public/js/overlay.min.js`,
   bundle: true,
