@@ -4,16 +4,6 @@ import { t } from "../i18n/index.js";
 
 // Einklappbare Statistik: antippbare Leiste (Kurzfassung als Badges, wenn eingeklappt) + animierter Kartenbereich.
 // `storageKey` hält den Zustand in localStorage ("0" = eingeklappt). Doku: docs/style-guide.md → „Statistikkarten".
-const JS = `(function(){
-if(!window.toggleStatsBar){
-function apply(root){var show=localStorage.getItem(root.dataset.key)!=='0';
-root.querySelector('[data-stats-body]').toggleAttribute('data-collapsed',!show);
-root.querySelector('[data-stats-body]').toggleAttribute('inert',!show);
-root.querySelector('[data-stats-toggle]').setAttribute('aria-expanded',show);
-var s=root.querySelector('[data-stats-summary]');s.classList.toggle('hidden',show);s.classList.toggle('flex',!show);}
-window.toggleStatsBar=function(btn){var r=btn.closest('[data-stats-bar]');localStorage.setItem(r.dataset.key,localStorage.getItem(r.dataset.key)==='0'?'1':'0');apply(r);};
-window.initStatsBars=function(){document.querySelectorAll('[data-stats-bar]').forEach(apply);};}
-window.initStatsBars();})();`;
 
 // Stufe = ab welcher Container-Breite das Badge erscheint (0 immer); @6xl (4) zeigt wie die Karten alles.
 const TIER = [
@@ -53,7 +43,6 @@ export function StatsBar({
         data-stats-toggle
         class="group flex w-full items-center gap-2 px-1 py-0.5 mb-1 text-xs text-base-content/60 hover:text-base-content aria-[expanded=false]:rounded-box aria-[expanded=false]:bg-base-200 aria-[expanded=false]:hover:bg-base-300 aria-[expanded=false]:px-3 aria-[expanded=false]:py-2 aria-[expanded=false]:mb-3 aria-[expanded=false]:text-sm aria-[expanded=false]:text-base-content focus-visible:outline-2 focus-visible:outline-primary"
         aria-expanded="true"
-        onclick="toggleStatsBar(this)"
       >
         <Icon
           name="icon-[tabler--chevron-right]"
@@ -79,7 +68,8 @@ export function StatsBar({
       >
         <div class="min-h-0 overflow-hidden -mx-2 px-2 -my-1 py-1">{children}</div>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: JS }} />
+      {/* Blockierend (kein defer): setzt den gespeicherten Zustand vor dem ersten Paint, kein Aufblitzen. */}
+      <script src="/js/stats-bar.min.js" />
     </div>
   );
 }
