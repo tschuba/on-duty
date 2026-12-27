@@ -14,6 +14,7 @@ import { routePath } from "hono/route";
 import { validateEnv } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { csrfProtection } from "./middleware/csrf.js";
+import { isInvalidUuidError } from "./lib/db-errors.js";
 import { initSentry, captureServerError, isAuthSessionError } from "./lib/sentry.js";
 import { auth } from "./auth.js";
 import { env } from "./env.js";
@@ -222,6 +223,8 @@ app.onError(async (err, c) => {
   if (err instanceof HTTPException && err.status === 403) {
     return forbiddenPage(c, c.get("user"));
   }
+  // Malformed UUID in a path segment: not a server error, the record cannot exist.
+  if (isInvalidUuidError(err)) return notFoundPage(c, c.get("user"));
   c.get("log").error({ err }, "unhandled error");
   const user = c.get("user");
   if (!(err instanceof HTTPException && err.status < 500)) {
