@@ -105,6 +105,7 @@ export function Pager(props: {
         <div class="flex items-center gap-2 text-sm opacity-70">
           <span class="whitespace-nowrap hidden md:inline">{t("members.table.pageSize")}</span>
           <select
+            id="page-size"
             class="select"
             aria-label={t("members.table.pageSize")}
             onchange={`

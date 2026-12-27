@@ -154,6 +154,7 @@ export function FilterDialog({ id, hidden, labels, sections, quick = [], navbar 
         <Icon name="icon-[tabler--search]" class="w-4 h-4 opacity-60" />
         <input
           type="text"
+          id={`${id}-search-${s.param}`}
           placeholder={labels.searchPlaceholder}
           class="grow min-w-0"
           data-fd-search

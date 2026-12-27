@@ -357,6 +357,7 @@ export function QuickRangeFilter({
               <input
                 type="number"
                 inputmode="numeric"
+                id={`${uid}-n`}
                 data-qrf-n
                 min="1"
                 max="999"
@@ -367,7 +368,12 @@ export function QuickRangeFilter({
               />
             </Field>
             <Field label={t("filter.quick.unit")} class="flex-1">
-              <select data-qrf-unit class="select w-full min-h-11 text-base" disabled={!showRel}>
+              <select
+                id={`${uid}-unit`}
+                data-qrf-unit
+                class="select w-full min-h-11 text-base"
+                disabled={!showRel}
+              >
                 {REL_UNITS.flatMap((u) =>
                   u === "Y" && cutoff
                     ? [
