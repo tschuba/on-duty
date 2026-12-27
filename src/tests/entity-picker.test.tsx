@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
+
+// Modul einmal importieren (bindet document.body-Listener einmalig); pro Test wird nur das DOM neu aufgebaut.
+beforeAll(async () => {
+  await import("../browser/entity-picker.js");
+});
 
 function mount() {
   document.body.innerHTML = `<form>${String(<EntityPicker id="pid" name="personId" searchUrl="/s" required />)}</form>`;
-  document.querySelectorAll("script").forEach((s) => new Function(s.textContent!)());
+  (window as any).pickerSync(document.querySelector("[data-picker]"));
   const input = document.querySelector<HTMLInputElement>(".picker-input")!;
   const ul = document.querySelector<HTMLElement>(".picker-list")!;
   ul.innerHTML = String(
@@ -53,5 +58,23 @@ describe("EntityPicker", () => {
     expect(String(<PickerOptions options={[{ id: "1", name: "<b>x</b>" }]} />)).not.toContain(
       "<b>x",
     );
+  });
+});
+
+describe("EntityPicker multiple", () => {
+  it("adds a chip with the class from data-chip-class, once", () => {
+    document.body.innerHTML = String(<EntityPicker name="ids" searchUrl="/s" multiple />);
+    const root = document.querySelector<HTMLElement>("[data-picker]")!;
+    const add = (window as any).pickerAddChip;
+    expect(add(root, "7", "Anna")).toBe(true);
+    expect(add(root, "7", "Anna")).toBe(false);
+    const x = root.querySelector("[data-chip] button")!;
+    expect(x.className).toContain("picker-chip-remove");
+    expect(x.className).toBe(root.dataset.chipClass);
+    let changed = 0;
+    root.addEventListener("picker:change", () => changed++);
+    (x as HTMLElement).click();
+    expect(changed).toBe(1);
+    expect(root.querySelector("[data-chip]")).toBeNull();
   });
 });

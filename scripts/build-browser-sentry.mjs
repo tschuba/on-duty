@@ -100,6 +100,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/entity-picker.ts`],
+  outfile: `${root}public/js/entity-picker.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/toggle-filter.ts`],
   outfile: `${root}public/js/toggle-filter.min.js`,
   bundle: true,
