@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { PermissionMatrix } from "../components/permission-badges.js";
+import { OverlayContent } from "../components/overlay.js";
 import { Layout } from "../components/layout.js";
 import { Icon } from "../components/icon.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
@@ -31,40 +32,44 @@ function DeleteAccount({ email, back }: { email: string; back: "/account" | "/pe
       >
         {t("account.delete.heading")}
       </button>
-      <dialog id="delete-account" class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{t("account.delete.confirmTitle")}</h3>
-          <p class="py-2 opacity-70">{t("account.delete.confirmBody")}</p>
-          <form method="post" action="/account/delete" id="delete-account-form">
+      <dialog id="delete-account" class="modal modal-bottom md:modal-middle" data-overlay>
+        <div class="modal-box overlay-box" data-overlay-body>
+          <OverlayContent
+            title={t("account.delete.confirmTitle")}
+            size="compact"
+            formProps={{ method: "post", action: "/account/delete", id: "delete-account-form" }}
+            actions={
+              <>
+                <button type="button" class="btn" data-overlay-close>
+                  {t("common.cancel")}
+                </button>
+                <button id="delete-account-submit" type="submit" class="btn btn-error" disabled>
+                  {t("account.delete.heading")}
+                </button>
+              </>
+            }
+          >
+            <p class="opacity-70">{t("account.delete.confirmBody")}</p>
             <input type="hidden" name="back" value={back} />
-            <label class="label" for="delete-account-email">
-              {t("account.delete.emailLabel")}
-            </label>
-            <input
-              id="delete-account-email"
-              name="email"
-              type="text"
-              class="input w-full"
-              placeholder={email}
-              autocomplete="off"
-              oninput={`document.getElementById('delete-account-submit').disabled = this.value.trim().toLowerCase() !== ${JSON.stringify(email.toLowerCase()).replace(/</g, "\\u003c")}`}
-            />
-          </form>
-          <div class="modal-action">
-            <form method="dialog">
-              <button class="btn">{t("common.cancel")}</button>
-            </form>
-            <button
-              id="delete-account-submit"
-              type="submit"
-              form="delete-account-form"
-              class="btn btn-error"
-              disabled
-            >
-              {t("account.delete.heading")}
-            </button>
-          </div>
+            <div>
+              <label class="label" for="delete-account-email">
+                {t("account.delete.emailLabel")}
+              </label>
+              <input
+                id="delete-account-email"
+                name="email"
+                type="text"
+                class="input w-full"
+                placeholder={email}
+                autocomplete="off"
+                oninput={`document.getElementById('delete-account-submit').disabled = this.value.trim().toLowerCase() !== ${JSON.stringify(email.toLowerCase()).replace(/</g, "\\u003c")}`}
+              />
+            </div>
+          </OverlayContent>
         </div>
+        <form method="dialog" class="modal-backdrop">
+          <button>{t("common.close")}</button>
+        </form>
       </dialog>
     </>
   );
