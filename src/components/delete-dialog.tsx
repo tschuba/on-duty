@@ -1,6 +1,6 @@
 import type { Child } from "hono/jsx";
 import { HeaderAction } from "./page-header.js";
-import { OverlayContent } from "./overlay.js";
+import { ConfirmDialog } from "./confirm-dialog.js";
 import { RowAction } from "./row-action.js";
 import { t } from "../i18n/index.js";
 
@@ -42,36 +42,16 @@ export function DeleteDialog({
           onclick={open}
         />
       )}
-      <dialog
+      <ConfirmDialog
         id={`delete-${id}`}
-        class="modal modal-bottom md:modal-middle"
-        data-overlay
-        onclick="event.stopPropagation()"
+        action={action}
+        title={title}
+        body={body}
+        tone="error"
+        confirmLabel={confirmLabel ?? t("common.delete")}
       >
-        <div class="modal-box overlay-box" data-overlay-body>
-          <OverlayContent
-            title={title}
-            size="compact"
-            formProps={{ method: "post", action }}
-            actions={
-              <>
-                <button type="button" class="btn" data-overlay-close>
-                  {t("common.cancel")}
-                </button>
-                <button type="submit" class="btn btn-error">
-                  {confirmLabel ?? t("common.delete")}
-                </button>
-              </>
-            }
-          >
-            {body && <p class="opacity-70">{body}</p>}
-            {children}
-          </OverlayContent>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+        {children}
+      </ConfirmDialog>
     </>
   );
 }

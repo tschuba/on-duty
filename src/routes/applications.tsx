@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { loadOrgConfig } from "../lib/org-config.js";
 import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { Hono } from "hono";
@@ -488,41 +489,26 @@ applicationRoutes.get("/:id", guard, async (c) => {
             </dialog>
           )}
 
-          <dialog id="reject-modal" class="modal">
-            <div class="modal-box">
-              <h3 class="font-bold text-lg">{t("applications.reject.confirm")}</h3>
-              <form
-                id="application-reject-form"
-                method="post"
-                action={withReturnTo(`/applications/${app.id}/reject`, returnTo)}
-                class="space-y-3 mt-4"
-              >
-                <Field label={t("applications.reject.reasonLabel")}>
-                  <textarea
-                    name="rejectedReason"
-                    class="textarea w-full"
-                    rows={2}
-                    placeholder={t("applications.reject.reasonLabel")}
-                  ></textarea>
-                </Field>
-                <label class="label cursor-pointer justify-start gap-3 pointer-coarse:min-h-11">
-                  <input type="checkbox" name="notifyApplicant" class="checkbox" />
-                  <span class="text-sm">{t("applications.reject.notifyLabel")}</span>
-                </label>
-              </form>
-              <div class="modal-action">
-                <form method="dialog">
-                  <button class="btn">{t("common.cancel")}</button>
-                </form>
-                <button type="submit" form="application-reject-form" class="btn btn-error">
-                  {t("applications.reject.confirmButton")}
-                </button>
-              </div>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-              <button>{t("common.close")}</button>
-            </form>
-          </dialog>
+          <ConfirmDialog
+            id="reject-modal"
+            action={withReturnTo(`/applications/${app.id}/reject`, returnTo)}
+            title={t("applications.reject.confirm")}
+            confirmLabel={t("applications.reject.confirmButton")}
+            tone="error"
+          >
+            <Field label={t("applications.reject.reasonLabel")}>
+              <textarea
+                name="rejectedReason"
+                class="textarea w-full"
+                rows={2}
+                placeholder={t("applications.reject.reasonLabel")}
+              ></textarea>
+            </Field>
+            <label class="label cursor-pointer justify-start gap-3 pointer-coarse:min-h-11">
+              <input type="checkbox" name="notifyApplicant" class="checkbox" />
+              <span class="text-sm">{t("applications.reject.notifyLabel")}</span>
+            </label>
+          </ConfirmDialog>
         </>
       )}
     </Layout>,

@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { Hono } from "hono";
 import { RowLink, rowClick } from "../components/row-link.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -2362,60 +2363,42 @@ function RetireAction({
         class="btn-outline btn-warning"
         onclick="document.getElementById('retire-modal').showModal()"
       />
-      <dialog id="retire-modal" class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{t("inventory.retire.confirmTitle")}</h3>
-          <p class="py-2 opacity-70">{t("inventory.retire.confirmBody", { name: item.name })}</p>
-          <form
-            method="post"
-            action={withReturnTo(`/inventory/${item.id}/retire`, returnTo)}
-            class="space-y-2"
-          >
-            {isBatch && (
-              <Field label={t("inventory.retire.quantityLabel")}>
-                <input
-                  type="number"
-                  name="retireQuantity"
-                  min="1"
-                  max={Math.max(1, availableToRetire)}
-                  value={Math.max(1, availableToRetire)}
-                  class="input w-full"
-                  placeholder={t("inventory.retire.quantityLabel")}
-                />
-                <span class="text-xs opacity-60 mt-1">
-                  {t("inventory.retire.quantityHint", {
-                    available: availableToRetire,
-                    quantity: item.quantity,
-                  })}
-                </span>
-              </Field>
-            )}
-            <Field label={t("inventory.retire.reasonLabel")}>
-              <input
-                type="text"
-                name="retiredReason"
-                placeholder={t("inventory.retire.reasonLabel")}
-                class="input w-full"
-              />
-            </Field>
-            <div class="modal-action">
-              <button
-                type="button"
-                class="btn"
-                onclick="document.getElementById('retire-modal').close()"
-              >
-                {t("common.cancel")}
-              </button>
-              <button type="submit" class="btn btn-warning">
-                {t("inventory.retire.button")}
-              </button>
-            </div>
-          </form>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+      <ConfirmDialog
+        id="retire-modal"
+        action={withReturnTo(`/inventory/${item.id}/retire`, returnTo)}
+        title={t("inventory.retire.confirmTitle")}
+        body={t("inventory.retire.confirmBody", { name: item.name })}
+        confirmLabel={t("inventory.retire.button")}
+        tone="warning"
+      >
+        {isBatch && (
+          <Field label={t("inventory.retire.quantityLabel")}>
+            <input
+              type="number"
+              name="retireQuantity"
+              min="1"
+              max={Math.max(1, availableToRetire)}
+              value={Math.max(1, availableToRetire)}
+              class="input w-full"
+              placeholder={t("inventory.retire.quantityLabel")}
+            />
+            <span class="text-xs opacity-60 mt-1">
+              {t("inventory.retire.quantityHint", {
+                available: availableToRetire,
+                quantity: item.quantity,
+              })}
+            </span>
+          </Field>
+        )}
+        <Field label={t("inventory.retire.reasonLabel")}>
+          <input
+            type="text"
+            name="retiredReason"
+            placeholder={t("inventory.retire.reasonLabel")}
+            class="input w-full"
+          />
+        </Field>
+      </ConfirmDialog>
     </>
   );
 }
