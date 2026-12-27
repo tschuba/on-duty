@@ -17,9 +17,11 @@ export function overlayOrPage(
     children: Child;
     error?: string;
     status?: 200 | 404 | 422;
+    /** Validierter Rücksprungpfad des Aufrufers: Zurück-Link der Vollseite lautet dann neutral „Zurück“. */
+    returnTo?: string;
   },
 ) {
-  const { title, action, submit, backHref, children, error, status = 200 } = opts;
+  const { title, action, submit, backHref, children, error, status = 200, returnTo } = opts;
   if (isOverlayRequest(c))
     return c.html(
       <OverlayContent
@@ -46,6 +48,7 @@ export function overlayOrPage(
         <PageHeader
           title={title}
           backHref={backHref}
+          returnTo={returnTo}
           actions={<FormActions formId="overlay-form" cancelHref={backHref} />}
         />
         {error && (

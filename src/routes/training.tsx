@@ -51,6 +51,9 @@ import {
 import { t, tDynamic } from "../i18n/index.js";
 import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { SortIcon, ariaSort, memberViews } from "./members.js";
+import { Overlay } from "../components/overlay.js";
+import { overlayOrPage } from "../lib/overlay-form.js";
+import { overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
 import { TitleSwitch } from "../components/title-switch.js";
 
 export const trainingRoutes = new Hono<{ Variables: Variables }>();
@@ -280,6 +283,7 @@ export function TrainingSection({
               title={t("training.add")}
               onclick="event.stopPropagation()"
               href={`/training/new?memberId=${memberId}`}
+              {...overlayTrigger(`/training/new?memberId=${memberId}`)}
             >
               <ActionContent icon="icon-[tabler--plus]" label={t("training.add")} />
             </a>
@@ -288,6 +292,7 @@ export function TrainingSection({
       >
         <TrainingBox memberId={memberId} rows={rows} canWrite={canWrite} canDelete={canDelete} />
       </Section>
+      {canWrite && <Overlay id="overlay" bodyId="overlay-body" />}
     </>
   );
 }
@@ -300,103 +305,6 @@ type FormValues = {
   organizer?: string | null;
   notes?: string | null;
 };
-
-const TRAINING_FORM_SCRIPT = `
-  if (!window.__trainingFormBound) {
-    window.__trainingFormBound = true;
-    var tf = {
-      root: function() { return document.querySelector('[data-picker-id="training-trainingId"]'); },
-      hint: function() { return document.getElementById('training-hint'); },
-      organizer: function() { return document.querySelector('#training-form [name=organizer]'); },
-      set: function(state, name, extra) {
-        var h = tf.hint(); if (!h) return;
-        var cls = { existing: 'text-success', create: 'text-info', similar: 'text-warning' };
-        h.className = 'mt-1 text-sm flex flex-wrap items-center gap-x-2 ' + (cls[state] || '');
-        h.textContent = '';
-        if (!state) return;
-        var ico = document.createElement('span');
-        ico.className = state === 'existing' ? 'icon-[tabler--circle-check] size-4' : state === 'create' ? 'icon-[tabler--circle-plus] size-4' : 'icon-[tabler--alert-triangle] size-4';
-        ico.setAttribute('aria-hidden', 'true'); h.appendChild(ico);
-        var msg = document.createElement('span');
-        msg.textContent = state === 'existing' ? h.dataset.existing : state === 'create' ? h.dataset.create : h.dataset.similar.replace('{name}', name);
-        h.appendChild(msg);
-        if (extra) h.appendChild(extra);
-        if (state === 'create' && window.__trainingSimilar && window.__trainingSimilar.length) {
-          var s = window.__trainingSimilar[0];
-          tf.set('similar', s.name, (function() {
-            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-xs btn-warning btn-outline'; b.textContent = h.dataset.use;
-            b.addEventListener('click', function() { tf.useExisting(s); }); return b;
-          })());
-        }
-      },
-      useExisting: function(o) {
-        var r = tf.root(); if (!r) return;
-        r.querySelector('input[type=hidden]').value = o.id;
-        document.getElementById('training-title').value = '';
-        var i = r.querySelector('.picker-input'); i.value = o.name; i.readOnly = true; i.setCustomValidity('');
-        r.querySelector('.picker-clear').hidden = false;
-        tf.fill(o.organizer);
-        tf.set('existing');
-      },
-      fill: function(org) {
-        var f = tf.organizer(); if (!f) return;
-        if (org && (!f.value || f.dataset.auto === '1')) { f.value = org; f.dataset.auto = '1'; }
-        else if (!org && f.dataset.auto === '1') { f.value = ''; delete f.dataset.auto; }
-      }
-    };
-    var tfRoot = function(e) { return e.target && e.target.dataset && e.target.dataset.pickerId === 'training-trainingId'; };
-    document.addEventListener('picker:select', function(e) {
-      if (!tfRoot(e)) return;
-      var restore = document.getElementById('training-restore'); restore.value = '';
-      document.getElementById('training-title').value = '';
-      var i = e.target.querySelector('.picker-input'); i.setCustomValidity('');
-      if (e.detail.archived === '1') {
-        // Archivierte Ausbildung: nur nach ausdrücklicher Bestätigung verwenden (stellt sie wieder her).
-        if (!confirm(tf.hint().dataset.restore.replace('{name}', e.detail.name))) { e.target.querySelector('.picker-clear').click(); return; }
-        restore.value = '1';
-      }
-      tf.fill(e.detail.organizer); tf.set('existing');
-    });
-    document.addEventListener('picker:create', function(e) {
-      if (!tfRoot(e)) return;
-      var r = e.target, i = r.querySelector('.picker-input'), txt = i.value.trim();
-      if (!txt) return;
-      document.getElementById('training-title').value = txt;
-      i.readOnly = true; i.setCustomValidity(''); r.querySelector('.picker-clear').hidden = false;
-      tf.fill(null); tf.set('create');
-    });
-    document.addEventListener('picker:clear', function(e) {
-      if (!tfRoot(e)) return;
-      document.getElementById('training-title').value = ''; document.getElementById('training-restore').value = ''; window.__trainingSimilar = [];
-      tf.fill(null); tf.set(null);
-    });
-    // Ähnliche Katalogeinträge (Tippfehler) merken, bevor „Neu anlegen“ die Trefferliste leert.
-    document.body.addEventListener('htmx:afterSwap', function(e) {
-      var ul = e.target.closest && e.target.closest('.picker-list'); if (!ul || !ul.closest('[data-picker-id="training-trainingId"]')) return;
-      window.__trainingSimilar = Array.from(ul.querySelectorAll('[data-kind="near"]')).map(function(o) { return { id: o.dataset.id, name: o.dataset.name, organizer: o.dataset.organizer }; });
-    });
-    document.addEventListener('input', function(e) {
-      if (e.target.matches && e.target.matches('#training-form [name=organizer]')) delete e.target.dataset.auto;
-      if (e.target.matches && e.target.matches('#training-form .picker-input')) e.target.setCustomValidity('');
-    });
-    // Ohne ausdrückliche Wahl gilt der getippte Text als neue Ausbildung; ganz ohne Eingabe Fehlermeldung am Feld.
-    document.addEventListener('submit', function(e) {
-      var f = e.target; if (!f || f.id !== 'training-form') return;
-      var r = tf.root(); if (!r) return;
-      var id = r.querySelector('input[type=hidden]'), title = document.getElementById('training-title'), i = r.querySelector('.picker-input');
-      if (id.value || title.value) return;
-      var txt = i.value.trim();
-      if (txt) { title.value = txt; return; }
-      e.preventDefault(); i.setCustomValidity(f.dataset.requiredMsg); i.reportValidity();
-    });
-  }
-  (function() {
-    var h = document.getElementById('training-hint'), r = document.querySelector('[data-picker-id="training-trainingId"]'); if (!h || !r) return;
-    var id = r.querySelector('input[type=hidden]'), title = document.getElementById('training-title'), i = r.querySelector('.picker-input');
-    if (id.value) { h.className = 'mt-1 text-sm flex flex-wrap items-center gap-x-2 text-success'; h.innerHTML = '<span class="icon-[tabler--circle-check] size-4" aria-hidden="true"></span><span></span>'; h.lastChild.textContent = h.dataset.existing; }
-    else if (title.value) { i.value = title.value; i.readOnly = true; r.querySelector('.picker-clear').hidden = false; h.className = 'mt-1 text-sm flex flex-wrap items-center gap-x-2 text-info'; h.innerHTML = '<span class="icon-[tabler--circle-plus] size-4" aria-hidden="true"></span><span></span>'; h.lastChild.textContent = h.dataset.create; }
-  })();
-`;
 
 function SectionHead({ children }: { children: unknown }) {
   return (
@@ -435,6 +343,7 @@ function TrainingFields({ values = {} }: { values?: FormValues }) {
           data-similar={t("training.pick.similar", { name: "{name}" })}
           data-use={t("training.pick.use")}
           data-restore={t("training.pick.restoreConfirm", { name: "{name}" })}
+          data-required={t("training.pick.required")}
         />
         <a
           class="link link-hover text-xs opacity-70 inline-flex items-center gap-1 mt-1"
@@ -480,23 +389,13 @@ function TrainingFields({ values = {} }: { values?: FormValues }) {
           {values.notes ?? ""}
         </textarea>
       </Field>
-      <script dangerouslySetInnerHTML={{ __html: TRAINING_FORM_SCRIPT }} />
+      <script src="/js/training-form.min.js" defer />
     </>
   );
 }
 
-// Anlegen und Bearbeiten auf eigener Seite. `picker`: Anlegen mit Mitgliederauswahl (`fromMember`: vorbelegt aus der Detailseite, bestimmt das Rücksprungziel).
-function TrainingPage({
-  user,
-  title,
-  action,
-  back,
-  returnTo,
-  values,
-  error,
-  picker,
-}: {
-  user: AuthedUser;
+// Anlegen und Bearbeiten: Overlay (htmx) oder Vollseite. `picker`: Anlegen mit Mitgliederauswahl (`fromMember`: vorbelegt aus der Detailseite, bestimmt das Rücksprungziel).
+type TrainingFormOpts = {
   title: string;
   action: string;
   back: string;
@@ -504,49 +403,42 @@ function TrainingPage({
   values?: FormValues;
   error?: string;
   picker?: { member?: { id: string; name: string }; fromMember?: boolean };
-}) {
-  return (
-    <Layout title={title} user={user}>
-      <div class="max-w-2xl mx-auto">
-        <PageHeader
-          title={title}
-          backHref={back}
-          returnTo={returnTo}
-          actions={<FormActions formId="training-form" cancelHref={back} />}
-        />
-        <form
-          id="training-form"
-          method="post"
-          action={action}
-          class="space-y-4"
-          data-required-msg={t("training.pick.required")}
-        >
-          {error && (
-            <div class="alert alert-error text-sm" role="alert">
-              {error}
-            </div>
-          )}
-          {picker && (
-            <>
-              {picker.fromMember && <input type="hidden" name="fromMember" value="1" />}
-              <Field label={t("training.col.member")} required floating={false}>
-                <EntityPicker
-                  id="training-memberId"
-                  name="memberId"
-                  searchUrl="/training/search-members"
-                  selectedId={picker.member?.id}
-                  selectedName={picker.member?.name}
-                  placeholder={t("training.form.member")}
-                  required
-                />
-              </Field>
-            </>
-          )}
-          <TrainingFields values={values} />
-        </form>
-      </div>
-    </Layout>
-  );
+};
+
+function trainingForm(
+  c: Context<{ Variables: Variables }>,
+  { title, action, back, returnTo, values, error, picker }: TrainingFormOpts,
+) {
+  return overlayOrPage(c, {
+    title,
+    action,
+    submit: picker ? t("common.create") : t("common.save"),
+    backHref: back,
+    returnTo,
+    error,
+    status: error ? HTTP_STATUS.UNPROCESSABLE_ENTITY : 200,
+    children: (
+      <>
+        {picker && (
+          <>
+            {picker.fromMember && <input type="hidden" name="fromMember" value="1" />}
+            <Field label={t("training.col.member")} required floating={false}>
+              <EntityPicker
+                id="training-memberId"
+                name="memberId"
+                searchUrl="/training/search-members"
+                selectedId={picker.member?.id}
+                selectedName={picker.member?.name}
+                placeholder={t("training.form.member")}
+                required
+              />
+            </Field>
+          </>
+        )}
+        <TrainingFields values={values} />
+      </>
+    ),
+  });
 }
 
 // Katalogeintrag zum Formular: gewählte ID, sonst der getippte Titel (normalisiert verglichen). Archivierte Einträge nur mit bestätigter Wiederherstellung (`restoreTraining=1`).
@@ -620,16 +512,7 @@ trainingRoutes.get("/members/:id/training/:tid/edit", write, async (c) => {
   const r = await findRecord(id, c.req.param("tid"));
   if (!r) return c.notFound();
   const { action, back, returnTo } = editTarget(c, id, r.id);
-  return c.html(
-    <TrainingPage
-      user={c.get("user")}
-      title={t("training.titleEdit")}
-      action={action}
-      back={back}
-      returnTo={returnTo}
-      values={r}
-    />,
-  );
+  return trainingForm(c, { title: t("training.titleEdit"), action, back, returnTo, values: r });
 });
 
 const LIST_URL = "/members?view=training";
@@ -663,21 +546,17 @@ async function save(c: import("hono").Context<{ Variables: Variables }>, tid: st
   const { chosen, archivedError } = await findCatalog(body);
   const parsed = parseTrainingInput(chosen ? { ...body, title: chosen.title } : body, today());
   if (archivedError || !("value" in parsed)) {
-    c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     const { action, back, returnTo } = editTarget(c, id, tid, body);
-    return c.html(
-      <TrainingPage
-        user={c.get("user")}
-        title={t("training.titleEdit")}
-        action={action}
-        back={back}
-        returnTo={returnTo}
-        values={formValues(body)}
-        error={t(
-          `training.error.${archivedError || !("error" in parsed) ? "archived" : parsed.error}`,
-        )}
-      />,
-    );
+    return trainingForm(c, {
+      title: t("training.titleEdit"),
+      action,
+      back,
+      returnTo,
+      values: formValues(body),
+      error: t(
+        `training.error.${archivedError || !("error" in parsed) ? "archived" : parsed.error}`,
+      ),
+    });
   }
   await restoreIfArchived(chosen);
   const { title, ...rest } = parsed.value;
@@ -685,22 +564,19 @@ async function save(c: import("hono").Context<{ Variables: Variables }>, tid: st
     .update(trainingRecords)
     .set({ ...rest, trainingId: chosen?.id ?? (await ensureTraining(db, title)) })
     .where(eq(trainingRecords.id, tid));
-  return c.redirect(editTarget(c, id, tid, body).back);
+  return overlayRedirect(c, editTarget(c, id, tid, body).back);
 }
 
 // Anlegen (eigene Seite): Mitglied kommt aus dem Formular.
 trainingRoutes.get("/training/new", write, async (c) => {
   const id = c.req.query("memberId") ?? "";
   const name = await memberName(id);
-  return c.html(
-    <TrainingPage
-      user={c.get("user")}
-      title={t("training.titleNew")}
-      action="/training"
-      back={name ? `/members/${id}` : LIST_URL}
-      picker={{ member: name ? { id, name } : undefined, fromMember: !!name }}
-    />,
-  );
+  return trainingForm(c, {
+    title: t("training.titleNew"),
+    action: "/training",
+    back: name ? `/members/${id}` : LIST_URL,
+    picker: { member: name ? { id, name } : undefined, fromMember: !!name },
+  });
 });
 
 trainingRoutes.post("/training", write, async (c) => {
@@ -718,25 +594,21 @@ trainingRoutes.post("/training", write, async (c) => {
         ? parsed.error
         : undefined;
   if (error || !("value" in parsed)) {
-    c.status(HTTP_STATUS.UNPROCESSABLE_ENTITY);
-    return c.html(
-      <TrainingPage
-        user={c.get("user")}
-        title={t("training.titleNew")}
-        action="/training"
-        back={fromMember && name ? `/members/${id}` : LIST_URL}
-        values={formValues(body)}
-        error={t(`training.error.${error ?? "title"}`)}
-        picker={{ member: name ? { id, name } : undefined, fromMember }}
-      />,
-    );
+    return trainingForm(c, {
+      title: t("training.titleNew"),
+      action: "/training",
+      back: fromMember && name ? `/members/${id}` : LIST_URL,
+      values: formValues(body),
+      error: t(`training.error.${error ?? "title"}`),
+      picker: { member: name ? { id, name } : undefined, fromMember },
+    });
   }
   const { title, ...rest } = parsed.value;
   await restoreIfArchived(chosen);
   await db
     .insert(trainingRecords)
     .values({ ...rest, trainingId: chosen?.id ?? (await ensureTraining(db, title)), memberId: id });
-  return c.redirect(fromMember ? `/members/${id}` : LIST_URL);
+  return overlayRedirect(c, fromMember ? `/members/${id}` : LIST_URL);
 });
 
 // Box neu laden + Badge im Section-Titel per OOB-Swap aktualisieren (liegt außerhalb von #training-box).
@@ -1531,6 +1403,7 @@ trainingRoutes.get("/training/:id", read, async (c) => {
   const deleteId = `record-${x.r.id}`;
   return c.html(
     <Layout title={x.r.title} user={user}>
+      {canWrite && <Overlay id="overlay" bodyId="overlay-body" />}
       <PageHeader
         title={x.r.title}
         backHref={LIST_URL}
@@ -1567,6 +1440,9 @@ trainingRoutes.get("/training/:id", read, async (c) => {
                 icon="icon-[tabler--pencil]"
                 label={t("common.edit")}
                 href={withReturnTo(`/members/${x.r.memberId}/training/${x.r.id}/edit`, self)}
+                attrs={overlayTrigger(
+                  withReturnTo(`/members/${x.r.memberId}/training/${x.r.id}/edit`, self),
+                )}
                 class="btn-primary"
               />
             )}
@@ -1885,6 +1761,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
 
   return c.html(
     <Layout title={t("training.pageTitle")} user={user}>
+      {user.permissions.has("training:write") && <Overlay id="overlay" bodyId="overlay-body" />}
       <PageHeader
         title={<TitleSwitch items={memberViews(user.permissions as Set<string>, "training")} />}
         actions={
@@ -1932,6 +1809,7 @@ export async function renderTraining(c: Context<{ Variables: Variables }>) {
                 icon="icon-[tabler--plus]"
                 label={t("training.add")}
                 href="/training/new"
+                attrs={overlayTrigger("/training/new")}
                 class="btn-primary"
               />
             )}
