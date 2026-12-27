@@ -112,6 +112,7 @@ export function ChipInput({
         })}
         <input
           type="text"
+          id={`${listId}-text`}
           class={`chip-text w-auto h-6! ms-1 grow min-w-24 outline-none bg-transparent ${placeholder ? "" : "placeholder:opacity-0 focus:placeholder:opacity-100"}`}
           placeholder={placeholder}
           {...(suggestionsFrom
