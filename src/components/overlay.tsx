@@ -23,6 +23,7 @@ export function OverlayContent({
   actions,
   children,
   formProps,
+  error,
   size = "full",
   bodyClass = "flex flex-col gap-3",
 }: {
@@ -31,6 +32,8 @@ export function OverlayContent({
   actions: Child;
   children: Child;
   formProps?: Record<string, any>;
+  /** Validierungsfehler (Antwort 422): Meldung oben im Körper, das Overlay bleibt offen. */
+  error?: string;
   bodyClass?: string;
 }) {
   return (
@@ -47,7 +50,14 @@ export function OverlayContent({
         </button>
       </div>
       <form {...formProps} class="flex flex-col min-h-0 grow">
-        <div class={`grow overflow-y-auto px-4 py-4 ${bodyClass}`}>{children}</div>
+        <div class={`grow overflow-y-auto px-4 py-4 ${bodyClass}`}>
+          {error && (
+            <div class="alert alert-error text-sm" role="alert">
+              {error}
+            </div>
+          )}
+          {children}
+        </div>
         <div class="@container flex justify-end gap-2 border-t border-base-300 bg-base-200 md:bg-base-100 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-md:[&>*]:flex-1">
           {actions}
         </div>

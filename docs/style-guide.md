@@ -151,7 +151,7 @@ Bearbeiten- und Anlegen-Dialoge, die per htmx nachgeladen werden, nutzen `Overla
 - **Aufbau:** Kopf (Titel, ✕ nur ab `md`), scrollender Körper, feste Aktionsleiste. Abbrechen links (`OverlayCancel`, ghost), Primäraktion rechts.
 - **Größe `full`:** unter `md` Vollbild, die Aktionsleiste bleibt unten fest (Safe-Area). Für Formulare mit mehreren Feldern oder Listen. **`compact`:** unter `md` Bottom-Sheet. Ab `md` immer ein zentriertes Fenster.
 - **Öffnen:** Die Hülle einmal pro Seite rendern, der Auslöser lädt per `hx-get` mit `hx-target="#<bodyId>"` und `hx-swap="innerHTML"`. Das Overlay öffnet sich nach dem Swap von selbst; kein `<script>` im Fragment.
-- **Fehler:** Antworten mit 422 werden im Overlay angezeigt, es bleibt offen.
+- **Fehler:** Antworten mit 422 werden im Overlay angezeigt, es bleibt offen. Standard für alle Overlay-Formulare: Das `<form>` sendet per `hx-post` (`hx-swap="none"`), bei Validierungsfehlern rendert der Handler dasselbe `OverlayContent` mit `error` und den eingegebenen Werten (Status 422), bei Erfolg antwortet `overlayRedirect` (`src/lib/overlay-response.ts`) mit `HX-Redirect` (ohne htmx mit 302). Kein Redirect mit Flash für Validierungsfehler.
 - **Schließen:** `data-overlay-close` an jedem Button, der nur schließt; sonst Esc oder Backdrop.
 - **Fokus:** Das Feld mit `data-autofocus` bekommt den Fokus, auf Touch nie (siehe unten).
 - **Bestätigen mit Feldern:** `ConfirmDialog` (`src/components/confirm-dialog.tsx`) für Ablehnen, Ausmustern u. ä.: `compact`, serverseitig gerendert, Felder als `children`, `tone` `error` (zerstörend), `warning` (Ausmustern) oder `primary`. `DeleteDialog` baut darauf auf.

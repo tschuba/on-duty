@@ -296,7 +296,30 @@ describe("POST /roles", () => {
       method: "POST",
       body: formBody({ title: "" }),
     });
-    expect(res.status).toBe(302);
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain(t("admin.roles.flash.requiredTitle"));
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("antwortet per htmx mit HX-Redirect statt 302", async () => {
+    const res = await roleRoutes.request("/roles", {
+      method: "POST",
+      headers: { "HX-Request": "true" },
+      body: formBody({ title: "Kassier", typeId: "t1" }),
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("HX-Redirect")).toMatch(/^\/roles\//);
+  });
+
+  it("Rollentyp ohne Namen: 422 im Overlay mit Eingaben", async () => {
+    const res = await roleRoutes.request("/role-types", {
+      method: "POST",
+      body: formBody({ name: " ", description: "Beschreibung" }),
+    });
+    expect(res.status).toBe(422);
+    const html = await res.text();
+    expect(html).toContain(t("admin.roleTypes.flash.requiredName"));
+    expect(html).toContain("Beschreibung");
     expect(insert).not.toHaveBeenCalled();
   });
 

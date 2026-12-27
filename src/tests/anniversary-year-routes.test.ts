@@ -290,8 +290,30 @@ describe("POST /anniversary-years", () => {
   const post = (b: Record<string, string>) =>
     yearRoutes.request("/", { method: "POST", body: formBody(b) });
   it.each([0, -1, 300])("rejects an out-of-range year (%d)", async (year) => {
-    expect((await post({ service: "1", year: String(year) })).status).toBe(302);
+    const res = await post({ service: "1", year: String(year) });
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain(t("admin.anniversaries.flash.invalidYear"));
     expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("zeigt Fehler im Overlay mit den eingegebenen Werten (422)", async () => {
+    yearsFixture = [makeYear({ year: 25 })];
+    const res = await post({ year: "25", service: "1", title_service: "Silber" });
+    expect(res.status).toBe(422);
+    const html = await res.text();
+    expect(html).toContain(t("admin.anniversaries.flash.yearExists", { year: 25 }));
+    expect(html).toContain("Silber");
+    expect(html).toContain('role="alert"');
+  });
+
+  it("antwortet per htmx mit HX-Redirect statt 302", async () => {
+    const res = await yearRoutes.request("/", {
+      method: "POST",
+      headers: { "HX-Request": "true" },
+      body: formBody({ year: "25", service: "1" }),
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("HX-Redirect")).toBe("/anniversaries?view=years");
   });
 
   it("rejects when no kind is selected", async () => {
