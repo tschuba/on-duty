@@ -80,6 +80,17 @@ describe("pwa", () => {
   });
 });
 
+describe("layout script", () => {
+  it("loads the browser module instead of inline helpers", async () => {
+    const app = new Hono();
+    app.get("/", (c) => c.html(<Layout>x</Layout>));
+    const html = await (await app.request("/")).text();
+    expect(html).toContain('<script src="/js/layout.min.js" defer');
+    expect(html).not.toContain("function showToast");
+    expect(html).not.toContain("draft-clear");
+  });
+});
+
 describe("user menu", () => {
   it("links to /account", async () => {
     const app = new Hono();

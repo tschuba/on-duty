@@ -233,6 +233,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/layout.ts`],
+  outfile: `${root}public/js/layout.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/busy.ts`],
   outfile: `${root}public/js/busy.min.js`,
   bundle: true,
