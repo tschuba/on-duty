@@ -72,6 +72,7 @@ import {
   listTags,
   listYears,
   loadCashSettings,
+  isUuid,
   loadEntry,
   nextYearLabel,
   openCash,
@@ -2908,6 +2909,7 @@ cashRoutes.post("/donation/:id", manage, async (c) => {
 // ── Detailseite ─────────────────────────────────────────────────────────────
 
 cashRoutes.get("/:id", read, async (c) => {
+  if (!isUuid(c.req.param("id"))) return c.notFound();
   const user = c.get("user");
   const returnTo = returnToOf(c);
   const e = await loadEntry(c.req.param("id"));
