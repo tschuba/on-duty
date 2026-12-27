@@ -293,4 +293,18 @@ describe("Kasse: Overlay oder Vollseite (HX-Request)", () => {
     expect(await bad.text()).toContain('role="alert"');
     vi.mocked(cash.listTags).mockResolvedValue([] as never);
   });
+
+  it("system tag edit: htmx gets HX-Redirect to the detail page, plain request a 302", async () => {
+    const cash = await import("../lib/cash.js");
+    vi.mocked(cash.listTags).mockResolvedValue([
+      { id: tagId, name: "Opening balance", direction: null, active: true, meaning: "opening" },
+    ] as never);
+    const htmx = await cashRoutes.request(`/tags/${tagId}/edit?returnTo=${RT}`, { headers: HX });
+    expect(htmx.status).toBe(204);
+    expect(htmx.headers.get("HX-Redirect")).toBe(`/cash/tags/${tagId}?returnTo=${RT}`);
+    const plain = await cashRoutes.request(`/tags/${tagId}/edit`);
+    expect(plain.status).toBe(302);
+    expect(plain.headers.get("HX-Redirect")).toBeNull();
+    vi.mocked(cash.listTags).mockResolvedValue([] as never);
+  });
 });

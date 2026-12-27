@@ -1198,7 +1198,11 @@ async function renderTagForm(
   opts: { returnTo?: string; values?: TagValues; error?: string },
 ) {
   const x = ((await listTags()) as TagRow[]).find((r) => r.id === id);
-  if (!x || x.meaning) return c.redirect(withReturnTo(`/cash/tags/${id}`, opts.returnTo));
+  if (!x || x.meaning) {
+    // System tags are not editable: a plain 302 would make htmx swap the whole detail page into the overlay.
+    const to = withReturnTo(`/cash/tags/${id}`, opts.returnTo);
+    return isOverlayRequest(c) ? overlayRedirect(c, to) : c.redirect(to);
+  }
   const values = opts.values ?? { name: x.name, direction: x.direction ?? "" };
   const action = withReturnTo(`/cash/tags/${id}`, opts.returnTo);
   const status = opts.error ? 422 : 200;
@@ -1582,7 +1586,11 @@ async function renderEventForm(
   let name: string | undefined;
   if (id) {
     const x = await findEvent(id);
-    if (!x || x.eventId) return c.redirect(withReturnTo(`/cash/events/${id}`, returnTo));
+    if (!x || x.eventId) {
+      // Same as for tags: no full page inside the overlay.
+      const to = withReturnTo(`/cash/events/${id}`, returnTo);
+      return isOverlayRequest(c) ? overlayRedirect(c, to) : c.redirect(to);
+    }
     values ??= x;
     name = x.name;
   }
