@@ -20,7 +20,7 @@ vi.mock("../db/index.js", () => ({
   },
 }));
 
-const { forbiddenPage, notFoundPage, serverErrorPage } = await import(
+const { clientErrorPage, forbiddenPage, notFoundPage, serverErrorPage } = await import(
   "../components/error-pages.js"
 );
 
@@ -85,5 +85,23 @@ describe("navbar without login", () => {
     for (const p of ["/403", "/404"]) {
       expect(await (await app.request(p)).text()).toContain(">FF Altenhammer</a>");
     }
+  });
+});
+
+describe("clientErrorPage", () => {
+  const run = async (err: unknown) => {
+    const app = new Hono();
+    app.get("/", (c) => clientErrorPage(err, c) ?? c.text("none", 500));
+    return app.request("/");
+  };
+
+  it("maps 403 and malformed-UUID errors to their pages, ignores the rest", async () => {
+    const { HTTPException } = await import("hono/http-exception");
+    expect((await run(new HTTPException(403))).status).toBe(403);
+    const pg = Object.assign(new Error('invalid input syntax for type uuid: "x"'), {
+      code: "22P02",
+    });
+    expect((await run(new Error("Failed query", { cause: pg }))).status).toBe(404);
+    expect(await (await run(new Error("boom"))).text()).toBe("none");
   });
 });

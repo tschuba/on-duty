@@ -58,7 +58,7 @@ import { pwaRoutes } from "./routes/pwa.js";
 import { publicApiRoutes } from "./routes/public-api.js";
 import { logger } from "./lib/logger.js";
 import { requestLog, type LogVariables } from "./middleware/request-log.js";
-import { forbiddenPage, notFoundPage, serverErrorPage } from "./components/error-pages.js";
+import { clientErrorPage, notFoundPage, serverErrorPage } from "./components/error-pages.js";
 
 validateEnv();
 initSentry();
@@ -219,9 +219,8 @@ app.notFound((c) => notFoundPage(c, c.get("user")));
 
 // 500
 app.onError(async (err, c) => {
-  if (err instanceof HTTPException && err.status === 403) {
-    return forbiddenPage(c, c.get("user"));
-  }
+  const clientPage = clientErrorPage(err, c, c.get("user"));
+  if (clientPage) return clientPage;
   c.get("log").error({ err }, "unhandled error");
   const user = c.get("user");
   if (!(err instanceof HTTPException && err.status < 500)) {
