@@ -3365,7 +3365,7 @@ function InspectionList({
                               class="input w-full"
                             />
                           </Field>
-                          <Field label={t("inventory.inspection.result")}>
+                          <Field label={t("inventory.inspection.result")} floating={false}>
                             <div class="flex gap-4">
                               <label class="label cursor-pointer gap-2">
                                 <input
