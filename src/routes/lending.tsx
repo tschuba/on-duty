@@ -1091,46 +1091,9 @@ function BorrowerPickerFields({
           {field("phone", t("members.form.phone"), "tel")}
         </div>
       </div>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function(){
-          var root = document.getElementById('borrower-picker'), fields = ['firstName', 'lastName', 'companyName', 'email', 'phone'];
-          var show = function(on, d) {
-            fields.forEach(function(f) { document.getElementById('borrower-' + f).value = (d && d[f]) || ''; });
-            document.getElementById('borrower-fields').classList.toggle('hidden', !on);
-          };
-          root.addEventListener('picker:select', function(e) { show(true, e.detail); });
-          root.addEventListener('picker:create', function() { document.getElementById('borrower-personId').value = ''; show(true); document.getElementById('borrower-companyName').focus(); });
-          root.addEventListener('picker:clear', function() { show(false); });
-        })();
-      `,
-        }}
-      />
     </div>
   );
 }
-
-// Treffer ohne Verleih-Eintrag blenden die Verleih-Optionen ein; "neu anlegen" springt mit dem
-// aktuellen Formularstand ins Inventar und kommt über returnTo mit der neuen Auswahl zurück.
-const ITEM_PICKER_SCRIPT = `
-  (function(){
-    var root = document.getElementById('item-picker'), cfg = document.getElementById('lend-config'), max = document.getElementById('lend-config-max'), form = document.getElementById('loan-new-form');
-    root.addEventListener('picker:select', function(e) {
-      var d = e.detail, pending = d.lendable !== '1';
-      cfg.classList.toggle('hidden', !pending);
-      max.classList.toggle('hidden', !(pending && Number(d.stock) > 1));
-      var q = form.elements.quantity; if (q && d.stock) q.max = d.stock;
-    });
-    root.addEventListener('picker:clear', function() { cfg.classList.add('hidden'); });
-    root.addEventListener('picker:create', function() {
-      var skip = ['q', 'inventoryItemId', 'publicRequestable', 'timesRequired', 'maxRequestQuantity'], p = new URLSearchParams();
-      new FormData(form).forEach(function(v, k) { if (v && skip.indexOf(k) < 0) p.append(k, v); });
-      var back = '/inventory/lending/loans/new?' + p.toString() + (p.toString() ? '&' : '') + 'item={id}';
-      location.href = '/inventory/new?lendable=1&returnTo=' + encodeURIComponent(back);
-    });
-  })();
-`;
 
 // Noch nicht verleihbarer Inventar-Gegenstand, der beim Anlegen des Vorgangs verleihbar gemacht wird.
 type PendingItem = { id: string; name: string; quantity: number };
@@ -1430,7 +1393,7 @@ function LoanForm({
           {errors.conflict}
         </p>
       )}
-      {withItemPicker && <script dangerouslySetInnerHTML={{ __html: ITEM_PICKER_SCRIPT }} />}
+      <script src="/js/loan-form.min.js" defer />
     </form>
   );
 }
