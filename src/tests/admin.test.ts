@@ -1171,3 +1171,46 @@ describe("effective permissions inline script", () => {
     }
   });
 });
+
+describe("Benutzerformular: Overlay oder Vollseite (HX-Request)", () => {
+  const HX = { "HX-Request": "true" };
+
+  it("GET /users/new: htmx bekommt das Fragment, sonst die Vollseite; Vary gesetzt", async () => {
+    const frag = await adminRoutes.request("/users/new", { headers: HX });
+    const fragHtml = await frag.text();
+    expect(fragHtml).toContain("data-overlay-close");
+    expect(fragHtml).toContain('hx-post="/admin/users"');
+    expect(fragHtml).not.toContain("<html");
+    expect(frag.headers.get("Vary")).toContain("HX-Request");
+    const full = await (await adminRoutes.request("/users/new")).text();
+    expect(full).toContain("<html");
+    expect(full).not.toContain("data-overlay-close");
+  });
+
+  it("boosted Navigation bekommt die Vollseite", async () => {
+    const res = await adminRoutes.request("/users/new", {
+      headers: { ...HX, "HX-Boosted": "true" },
+    });
+    expect(await res.text()).toContain("<html");
+  });
+
+  it("422 per htmx bleibt im Overlay, Erfolg liefert HX-Redirect", async () => {
+    const bad = await adminRoutes.request("/users", {
+      method: "POST",
+      headers: HX,
+      body: formBody({ name: "", email: "" }),
+    });
+    expect(bad.status).toBe(422);
+    const badHtml = await bad.text();
+    expect(badHtml).toContain('role="alert"');
+    expect(badHtml).not.toContain("<html");
+    appRolesFixture = [];
+    const ok = await adminRoutes.request("/users", {
+      method: "POST",
+      headers: HX,
+      body: formBody({ name: "A", email: "a@b.de" }),
+    });
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get("HX-Redirect")).toMatch(/^\/admin\/users\//);
+  });
+});

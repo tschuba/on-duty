@@ -33,6 +33,8 @@ import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { TitleSwitch, type TitleSwitchItem } from "../components/title-switch.js";
 import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
+import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
+import { isOverlayRequest, overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
 import { ENV_META } from "../env.js";
 import { t } from "../i18n/index.js";
 import { MEMBER_STATUSES, parseStatuses } from "../lib/member-scope.js";
@@ -214,11 +216,13 @@ adminRoutes.get("/users", guard, async (c) => {
             icon="icon-[tabler--plus]"
             label={t("admin.users.newUser")}
             href="/admin/users/new"
+            attrs={overlayTrigger("/admin/users/new")}
             class="btn-primary"
           />
         }
       />
 
+      <Overlay id="overlay" bodyId="overlay-body" />
       <ClickToEditHint />
       <div class="overflow-x-auto">
         <table class="table table-zebra table-cards w-full">
@@ -633,6 +637,68 @@ async function renderUserForm(
         .where(eq(persons.id, f.personId))
     : [];
   const title = t(f.id ? "admin.users.modal.edit" : "admin.users.modal.create");
+  const action = f.id ? `/admin/users/${f.id}` : "/admin/users";
+  const fields = (
+    <>
+      <Field label={t("admin.users.modal.nameLabel")} required>
+        <input
+          type="text"
+          name="name"
+          value={f.name}
+          placeholder={t("admin.users.modal.nameLabel")}
+          class="input w-full"
+          required
+        />
+      </Field>
+      {f.oidcLinked ? (
+        <EmailField
+          label={t("admin.users.modal.emailLabel")}
+          hint={t("admin.users.modal.emailOidcLocked")}
+          value={f.email}
+          disabled
+        />
+      ) : (
+        <EmailField
+          label={t("admin.users.modal.emailLabel")}
+          name="email"
+          value={f.email}
+          required
+        />
+      )}
+      <PersonPicker
+        userId={f.id}
+        personId={selectedPerson ? f.personId : undefined}
+        personName={
+          selectedPerson ? `${selectedPerson.firstName} ${selectedPerson.lastName}` : undefined
+        }
+      />
+      <FieldGroup legend={t("admin.users.modal.roleLabel")}>
+        <RoleCheckboxes allRoles={allRoles} permsByRole={permsByRole} checkedIds={f.checkedIds} />
+      </FieldGroup>
+      <FieldGroup legend={t("admin.users.modal.effectivePermissions")}>
+        <EffectivePermissions permsByRole={permsByRole} checkedIds={f.checkedIds} />
+      </FieldGroup>
+    </>
+  );
+  if (isOverlayRequest(c))
+    return c.html(
+      <OverlayContent
+        title={title}
+        error={f.error}
+        formProps={{ method: "post", action, "hx-post": action, "hx-swap": "none" }}
+        actions={
+          <>
+            <OverlayCancel />
+            <button type="submit" class="btn btn-primary">
+              {t("common.save")}
+            </button>
+          </>
+        }
+      >
+        {fields}
+      </OverlayContent>,
+      status,
+    );
   return c.html(
     <Layout title={title} user={c.get("user")}>
       <PageHeader
@@ -649,47 +715,10 @@ async function renderUserForm(
       <form
         id="admin-users-form"
         method="post"
-        action={f.id ? `/admin/users/${f.id}` : "/admin/users"}
+        action={action}
         class="flex flex-col gap-3 max-w-2xl"
       >
-        <Field label={t("admin.users.modal.nameLabel")} required>
-          <input
-            type="text"
-            name="name"
-            value={f.name}
-            placeholder={t("admin.users.modal.nameLabel")}
-            class="input w-full"
-            required
-          />
-        </Field>
-        {f.oidcLinked ? (
-          <EmailField
-            label={t("admin.users.modal.emailLabel")}
-            hint={t("admin.users.modal.emailOidcLocked")}
-            value={f.email}
-            disabled
-          />
-        ) : (
-          <EmailField
-            label={t("admin.users.modal.emailLabel")}
-            name="email"
-            value={f.email}
-            required
-          />
-        )}
-        <PersonPicker
-          userId={f.id}
-          personId={selectedPerson ? f.personId : undefined}
-          personName={
-            selectedPerson ? `${selectedPerson.firstName} ${selectedPerson.lastName}` : undefined
-          }
-        />
-        <FieldGroup legend={t("admin.users.modal.roleLabel")}>
-          <RoleCheckboxes allRoles={allRoles} permsByRole={permsByRole} checkedIds={f.checkedIds} />
-        </FieldGroup>
-        <FieldGroup legend={t("admin.users.modal.effectivePermissions")}>
-          <EffectivePermissions permsByRole={permsByRole} checkedIds={f.checkedIds} />
-        </FieldGroup>
+        {fields}
       </form>
     </Layout>,
     status,
@@ -735,8 +764,14 @@ adminRoutes.get("/users/:id", guard, async (c) => {
       <PageHeader
         title={u.name}
         backHref="/admin/users"
-        actions={<DetailActions editHref={`/admin/users/${id}/edit`} />}
+        actions={
+          <DetailActions
+            editHref={`/admin/users/${id}/edit`}
+            editAttrs={overlayTrigger(`/admin/users/${id}/edit`)}
+          />
+        }
       />
+      <Overlay id="overlay" bodyId="overlay-body" />
       {u.pendingEmail && (
         <div role="alert" class="alert alert-warning mb-4">
           <span>{t("admin.users.pendingEmail", { email: u.pendingEmail })}</span>
@@ -887,7 +922,7 @@ adminRoutes.post("/users", guard, async (c) => {
   if (personId) await db.update(persons).set({ userId: id }).where(eq(persons.id, personId));
 
   setFlash(c, t("admin.users.flash.created", { name }), "success");
-  return c.redirect(`/admin/users/${id}`);
+  return overlayRedirect(c, `/admin/users/${id}`);
 });
 
 // POST /admin/users/:id — update
@@ -981,7 +1016,7 @@ adminRoutes.post("/users/:id", guard, async (c) => {
   }
 
   setFlash(c, t("admin.users.flash.saved"), "success");
-  return c.redirect(`/admin/users/${id}`);
+  return overlayRedirect(c, `/admin/users/${id}`);
 });
 
 // POST /admin/users/:id/deactivate

@@ -42,6 +42,7 @@ vi.mock("../lib/cash.js", async () => {
       },
     ]),
     updateCashEvent: vi.fn(async () => undefined),
+    createCashEvent: vi.fn(async () => "new"),
     cashEventSummary: vi.fn(async () => ({ any: false })),
     listEntries: vi.fn(async () => ({ rows: [], total: 0 })),
     updateTag: vi.fn(async () => undefined),
@@ -209,5 +210,87 @@ describe("Kasse: returnTo (Zurück zum Aufrufer)", () => {
     expect(again.headers.get("location")).toBe(`/cash/new?date=2026-03-01&returnTo=${RT}`);
     const plain = await cashRoutes.request("/new", { method: "POST", body: formBody(form) });
     expect(plain.headers.get("location")).toBe("/cash");
+  });
+});
+
+describe("Kasse: Overlay oder Vollseite (HX-Request)", () => {
+  const evId = "22222222-2222-4222-8222-222222222222";
+  const tagId = "33333333-3333-4333-8333-333333333333";
+  const HX = { "HX-Request": "true" };
+
+  it("Kassenevent neu/bearbeiten: htmx bekommt das Fragment, sonst die Vollseite", async () => {
+    for (const path of ["/events/new", `/events/${evId}/edit?returnTo=${RT}`]) {
+      const frag = await cashRoutes.request(path, { headers: HX });
+      const fragHtml = await frag.text();
+      expect(fragHtml).toContain("data-overlay-close");
+      expect(fragHtml).not.toContain("<html");
+      expect(frag.headers.get("Vary")).toContain("HX-Request");
+      const full = await (await cashRoutes.request(path)).text();
+      expect(full).toContain("<html");
+      expect(full).not.toContain("data-overlay-close");
+    }
+  });
+
+  it("Kassenevent bearbeiten: Overlay postet mit returnTo, Erfolg liefert HX-Redirect", async () => {
+    const frag = await (
+      await cashRoutes.request(`/events/${evId}/edit?returnTo=${RT}`, { headers: HX })
+    ).text();
+    expect(frag).toContain(`hx-post="/cash/events/${evId}?returnTo=${RT}"`);
+    const ok = await cashRoutes.request(`/events/${evId}?returnTo=${RT}`, {
+      method: "POST",
+      headers: HX,
+      body: formBody({ name: "Fest" }),
+    });
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get("HX-Redirect")).toBe(`/cash/events/${evId}?returnTo=${RT}`);
+  });
+
+  it("Kassenevent: Fehler bleibt als 422 im Formular, Eingaben bleiben erhalten", async () => {
+    const cash = await import("../lib/cash.js");
+    vi.mocked(cash.updateCashEvent).mockRejectedValueOnce(new cash.CashError("invalidMode"));
+    const res = await cashRoutes.request(`/events/${evId}`, {
+      method: "POST",
+      headers: HX,
+      body: formBody({ name: "Neu" }),
+    });
+    expect(res.status).toBe(422);
+    const html = await res.text();
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('value="Neu"');
+    vi.mocked(cash.createCashEvent).mockRejectedValueOnce(new cash.CashError("invalidMode"));
+    const full = await cashRoutes.request("/events", {
+      method: "POST",
+      body: formBody({ name: "Neu" }),
+    });
+    expect(full.status).toBe(422);
+    expect(await full.text()).toContain("<html");
+  });
+
+  it("Tag bearbeiten: Fragment per htmx, Vollseite sonst, 422 und HX-Redirect", async () => {
+    const cash = await import("../lib/cash.js");
+    vi.mocked(cash.listTags).mockResolvedValue([
+      { id: tagId, name: "Tag", direction: null, active: true, meaning: null },
+    ] as never);
+    const frag = await cashRoutes.request(`/tags/${tagId}/edit?returnTo=${RT}`, { headers: HX });
+    expect(await frag.text()).toContain("data-overlay-close");
+    const full = await (await cashRoutes.request(`/tags/${tagId}/edit`)).text();
+    expect(full).toContain("<html");
+    expect(full).not.toContain("data-overlay-close");
+    const ok = await cashRoutes.request(`/tags/${tagId}?returnTo=${RT}`, {
+      method: "POST",
+      headers: HX,
+      body: formBody({ name: "X" }),
+    });
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get("HX-Redirect")).toBe(`/cash/tags/${tagId}?returnTo=${RT}`);
+    vi.mocked(cash.updateTag).mockRejectedValueOnce(new cash.CashError("invalidMode"));
+    const bad = await cashRoutes.request(`/tags/${tagId}`, {
+      method: "POST",
+      headers: HX,
+      body: formBody({ name: "X" }),
+    });
+    expect(bad.status).toBe(422);
+    expect(await bad.text()).toContain('role="alert"');
+    vi.mocked(cash.listTags).mockResolvedValue([] as never);
   });
 });

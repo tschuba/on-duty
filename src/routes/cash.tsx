@@ -33,6 +33,8 @@ import { Pager } from "../components/pager.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
+import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
+import { isOverlayRequest, overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
 import { formatDate } from "../lib/format.js";
 import { formatDay, resolveTimezone } from "../lib/datetime.js";
 import { loadOrgConfig } from "../lib/org-config.js";
@@ -1063,6 +1065,7 @@ cashRoutes.post("/open", manage, async (c) => {
 cashRoutes.post("/tags/:id", manage, async (c) => {
   const returnTo = returnToOf(c);
   const body = await c.req.parseBody();
+  const id = c.req.param("id");
   const patch: Parameters<typeof updateTag>[1] = {};
   if (body.name !== undefined) patch.name = String(body.name);
   if (body.active !== undefined) patch.active = body.active === "1";
@@ -1070,12 +1073,20 @@ cashRoutes.post("/tags/:id", manage, async (c) => {
     patch.direction =
       body.direction === "income" || body.direction === "expense" ? body.direction : null;
   try {
-    await updateTag(c.req.param("id"), patch);
+    await updateTag(id, patch);
     setFlash(c, t("cash.tags.saved"), "success");
   } catch (e) {
-    setFlash(c, errText(e), "error");
+    const error = errText(e);
+    // Aus dem Bearbeiten-Formular: Fehler im Formular zeigen (422), Eingaben bleiben erhalten.
+    if (body.name !== undefined)
+      return renderTagForm(c, id, {
+        returnTo,
+        error,
+        values: { name: String(body.name), direction: String(body.direction ?? "") },
+      });
+    setFlash(c, error, "error");
   }
-  return c.redirect(withReturnTo(`/cash/tags/${c.req.param("id")}`, returnTo));
+  return overlayRedirect(c, withReturnTo(`/cash/tags/${id}`, returnTo));
 });
 
 cashRoutes.get("/tags/:id", read, async (c) => {
@@ -1106,11 +1117,15 @@ cashRoutes.get("/tags/:id", read, async (c) => {
                   },
                 ]}
               />
-              <DetailActions editHref={withReturnTo(`/cash/tags/${id}/edit`, returnTo)} />
+              <DetailActions
+                editHref={withReturnTo(`/cash/tags/${id}/edit`, returnTo)}
+                editAttrs={overlayTrigger(withReturnTo(`/cash/tags/${id}/edit`, returnTo))}
+              />
             </>
           ) : undefined
         }
       />
+      {editable && <Overlay id="overlay" bodyId="overlay-body" />}
       {editable && (
         <>
           <form id="tag-toggle" method="post" action={withReturnTo(`/cash/tags/${id}`, returnTo)}>
@@ -1152,46 +1167,85 @@ cashRoutes.get("/tags/:id", read, async (c) => {
   );
 });
 
-cashRoutes.get("/tags/:id/edit", manage, async (c) => {
-  const id = c.req.param("id");
-  const returnTo = returnToOf(c);
+type TagValues = { name: string; direction: string };
+
+function TagFields({ values }: { values: TagValues }) {
+  return (
+    <>
+      <Field label={t("cash.tags.name")} required>
+        <input type="text" name="name" value={values.name} required class="input w-full" />
+      </Field>
+      <Field label={t("cash.tags.direction")}>
+        <select name="direction" class="select w-full">
+          <option value="" selected={!values.direction}>
+            {t("cash.tags.noDirection")}
+          </option>
+          {(["income", "expense"] as const).map((d) => (
+            <option value={d} selected={values.direction === d}>
+              {t(`cash.direction.${d}`)}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </>
+  );
+}
+
+// Bearbeiten-Formular für einen Tag: Overlay (htmx) oder Vollseite; mit `error` als 422.
+async function renderTagForm(
+  c: any,
+  id: string,
+  opts: { returnTo?: string; values?: TagValues; error?: string },
+) {
   const x = ((await listTags()) as TagRow[]).find((r) => r.id === id);
-  if (!x || x.meaning) return c.redirect(withReturnTo(`/cash/tags/${id}`, returnTo));
+  if (!x || x.meaning) return c.redirect(withReturnTo(`/cash/tags/${id}`, opts.returnTo));
+  const values = opts.values ?? { name: x.name, direction: x.direction ?? "" };
+  const action = withReturnTo(`/cash/tags/${id}`, opts.returnTo);
+  const status = opts.error ? 422 : 200;
+  if (isOverlayRequest(c))
+    return c.html(
+      <OverlayContent
+        size="compact"
+        title={t("cash.tags.rename")}
+        error={opts.error}
+        formProps={{ method: "post", action, "hx-post": action, "hx-swap": "none" }}
+        actions={
+          <>
+            <OverlayCancel />
+            <button type="submit" class="btn btn-primary">
+              {t("common.save")}
+            </button>
+          </>
+        }
+      >
+        <TagFields values={values} />
+      </OverlayContent>,
+      status,
+    );
   return c.html(
     <Layout title={t("cash.tags.rename")} user={c.get("user")}>
       <PageHeader
         title={x.name}
         backHref="/cash?view=tags"
-        returnTo={returnTo}
-        actions={
-          <FormActions formId="tag-form" cancelHref={withReturnTo(`/cash/tags/${id}`, returnTo)} />
-        }
+        returnTo={opts.returnTo}
+        actions={<FormActions formId="tag-form" cancelHref={action} />}
       />
-      <form
-        id="tag-form"
-        method="post"
-        action={withReturnTo(`/cash/tags/${id}`, returnTo)}
-        class="max-w-md"
-      >
-        <Field label={t("cash.tags.name")} required>
-          <input type="text" name="name" value={x.name} required class="input w-full" />
-        </Field>
-        <Field label={t("cash.tags.direction")}>
-          <select name="direction" class="select w-full">
-            <option value="" selected={!x.direction}>
-              {t("cash.tags.noDirection")}
-            </option>
-            {(["income", "expense"] as const).map((d) => (
-              <option value={d} selected={x.direction === d}>
-                {t(`cash.direction.${d}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
+      {opts.error && (
+        <div class="alert alert-error max-w-md mb-4" role="alert">
+          {opts.error}
+        </div>
+      )}
+      <form id="tag-form" method="post" action={action} class="max-w-md">
+        <TagFields values={values} />
       </form>
     </Layout>,
+    status,
   );
-});
+}
+
+cashRoutes.get("/tags/:id/edit", manage, (c) =>
+  renderTagForm(c, c.req.param("id"), { returnTo: returnToOf(c) }),
+);
 
 const MONTH_ABBR = [
   "JAN",
@@ -1476,75 +1530,113 @@ function Group({
   );
 }
 
-function EventForm({
-  id,
-  action,
-  x,
-}: {
-  id: string;
-  action: string;
-  x?: Pick<CashEventRow, "name" | "from" | "to">;
-}) {
+function EventFields({ x }: { x?: Pick<CashEventRow, "name" | "from" | "to"> }) {
   return (
-    <form id={id} method="post" action={action} class="max-w-2xl">
-      <Section title={t("cash.events.formSection")} collapsible={false}>
-        <div class="flex flex-col gap-4">
-          <Field label={t("cash.events.name")} required hint={t("cash.events.nameHint")}>
-            <input
-              type="text"
-              name="name"
-              value={x?.name ?? ""}
-              required
-              maxlength={200}
-              autofocus={!x?.name}
-              class="input w-full"
-            />
-          </Field>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label={t("cash.events.from")}>
-              <input type="date" name="from" value={x?.from ?? ""} class="input w-full" />
-            </Field>
-            <Field label={t("cash.events.to")}>
-              <input
-                type="date"
-                name="to"
-                value={x?.to ?? ""}
-                min={x?.from ?? undefined}
-                class="input w-full"
-              />
-            </Field>
-          </div>
-          <p class="text-xs opacity-70">{t("cash.events.periodHint")}</p>
-        </div>
-      </Section>
-    </form>
+    <>
+      <Field label={t("cash.events.name")} required hint={t("cash.events.nameHint")}>
+        <input
+          type="text"
+          name="name"
+          value={x?.name ?? ""}
+          required
+          maxlength={200}
+          autofocus={!x?.name}
+          class="input w-full"
+        />
+      </Field>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label={t("cash.events.from")}>
+          <input type="date" name="from" value={x?.from ?? ""} class="input w-full" />
+        </Field>
+        <Field label={t("cash.events.to")}>
+          <input
+            type="date"
+            name="to"
+            value={x?.to ?? ""}
+            min={x?.from ?? undefined}
+            class="input w-full"
+          />
+        </Field>
+      </div>
+      <p class="text-xs opacity-70">{t("cash.events.periodHint")}</p>
+    </>
   );
 }
 
-// Eingaben nach Fehlern über die Query zurückgeben, damit sie nicht verloren gehen.
-const eventDraft = (b: Record<string, unknown>) =>
-  new URLSearchParams({
-    name: trimmed(b, "name") ?? "",
-    from: trimmed(b, "from") ?? "",
-    to: trimmed(b, "to") ?? "",
-  }).toString();
-const draftOf = (q: Record<string, string | undefined>) =>
-  q.name !== undefined ? { name: q.name, from: q.from || null, to: q.to || null } : undefined;
-
 const findEvent = async (id: string) => (await listCashEvents()).find((r) => r.id === id);
 
-cashRoutes.get("/events/new", manage, (c) =>
-  c.html(
-    <Layout title={t("cash.events.new")} user={c.get("user")}>
+type EventValues = Pick<CashEventRow, "name" | "from" | "to">;
+const eventValuesOf = (b: Record<string, unknown>): EventValues => ({
+  name: trimmed(b, "name") ?? "",
+  from: trimmed(b, "from") ?? null,
+  to: trimmed(b, "to") ?? null,
+});
+
+// Formular für neue/bestehende Kassenevents: Overlay (htmx) oder Vollseite; mit `error` als 422.
+async function renderEventForm(
+  c: any,
+  opts: { id?: string; returnTo?: string; values?: EventValues; error?: string } = {},
+) {
+  const { id, returnTo } = opts;
+  let values = opts.values;
+  let name: string | undefined;
+  if (id) {
+    const x = await findEvent(id);
+    if (!x || x.eventId) return c.redirect(withReturnTo(`/cash/events/${id}`, returnTo));
+    values ??= x;
+    name = x.name;
+  }
+  const title = t(id ? "cash.events.edit" : "cash.events.new");
+  const action = id ? withReturnTo(`/cash/events/${id}`, returnTo) : "/cash/events";
+  const cancelHref = id ? action : "/cash?view=events";
+  const status = opts.error ? 422 : 200;
+  if (isOverlayRequest(c))
+    return c.html(
+      <OverlayContent
+        size="compact"
+        title={title}
+        error={opts.error}
+        formProps={{ method: "post", action, "hx-post": action, "hx-swap": "none" }}
+        actions={
+          <>
+            <OverlayCancel />
+            <button type="submit" class="btn btn-primary">
+              {t("common.save")}
+            </button>
+          </>
+        }
+      >
+        <EventFields x={values} />
+      </OverlayContent>,
+      status,
+    );
+  return c.html(
+    <Layout title={id ? t("common.edit") : title} user={c.get("user")}>
       <PageHeader
-        title={t("cash.events.new")}
+        title={title}
+        subtitle={name}
         backHref="/cash?view=events"
-        actions={<FormActions formId="event-form" cancelHref="/cash?view=events" />}
+        returnTo={returnTo}
+        actions={<FormActions formId="event-form" cancelHref={cancelHref} />}
       />
-      <EventForm id="event-form" action="/cash/events" x={draftOf(c.req.query())} />
+      {opts.error && (
+        <div class="alert alert-error max-w-2xl mb-4" role="alert">
+          {opts.error}
+        </div>
+      )}
+      <form id="event-form" method="post" action={action} class="max-w-2xl">
+        <Section title={t("cash.events.formSection")} collapsible={false}>
+          <div class="flex flex-col gap-4">
+            <EventFields x={values} />
+          </div>
+        </Section>
+      </form>
     </Layout>,
-  ),
-);
+    status,
+  );
+}
+
+cashRoutes.get("/events/new", manage, (c) => renderEventForm(c));
 
 cashRoutes.get("/events/:id", read, async (c) => {
   const user = c.get("user");
@@ -1616,6 +1708,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
                 icon="icon-[tabler--pencil]"
                 label={t("common.edit")}
                 href={withReturnTo(`/cash/events/${id}/edit`, returnTo)}
+                attrs={overlayTrigger(withReturnTo(`/cash/events/${id}/edit`, returnTo))}
                 class="btn-outline"
               />
             )}
@@ -1631,6 +1724,7 @@ cashRoutes.get("/events/:id", read, async (c) => {
           </>
         }
       />
+      {editable && <Overlay id="overlay" bodyId="overlay-body" />}
       {sum.any && (
         <>
           <StatGrid id="cash-event-stats" cols={4} class="!mb-3">
@@ -1754,66 +1848,34 @@ cashRoutes.get("/events/:id", read, async (c) => {
   );
 });
 
-cashRoutes.get("/events/:id/edit", manage, async (c) => {
-  const id = c.req.param("id");
-  const returnTo = returnToOf(c);
-  const x = await findEvent(id);
-  if (!x || x.eventId) return c.redirect(withReturnTo(`/cash/events/${id}`, returnTo));
-  return c.html(
-    <Layout title={t("common.edit")} user={c.get("user")}>
-      <PageHeader
-        title={t("cash.events.edit")}
-        subtitle={x.name}
-        backHref="/cash?view=events"
-        returnTo={returnTo}
-        actions={
-          <FormActions
-            formId="event-form"
-            cancelHref={withReturnTo(`/cash/events/${id}`, returnTo)}
-          />
-        }
-      />
-      <EventForm
-        id="event-form"
-        action={withReturnTo(`/cash/events/${id}`, returnTo)}
-        x={draftOf(c.req.query()) ?? x}
-      />
-    </Layout>,
-  );
-});
+cashRoutes.get("/events/:id/edit", manage, (c) =>
+  renderEventForm(c, { id: c.req.param("id"), returnTo: returnToOf(c) }),
+);
 
 cashRoutes.post("/events", manage, async (c) => {
   const b = await c.req.parseBody();
+  const values = eventValuesOf(b);
   try {
-    await createCashEvent({
-      name: trimmed(b, "name"),
-      from: trimmed(b, "from"),
-      to: trimmed(b, "to"),
-    });
-    setFlash(c, t("cash.events.saved"), "success");
+    await createCashEvent({ name: values.name, from: values.from, to: values.to });
   } catch (e) {
-    setFlash(c, errText(e), "error");
-    return c.redirect(`/cash/events/new?${eventDraft(b)}`);
+    return renderEventForm(c, { values, error: errText(e) });
   }
-  return c.redirect("/cash?view=events");
+  setFlash(c, t("cash.events.saved"), "success");
+  return overlayRedirect(c, "/cash?view=events");
 });
 
 cashRoutes.post("/events/:id", manage, async (c) => {
   const b = await c.req.parseBody();
   const id = c.req.param("id");
   const returnTo = returnToOf(c);
+  const values = eventValuesOf(b);
   try {
-    await updateCashEvent(id, {
-      name: trimmed(b, "name"),
-      from: trimmed(b, "from"),
-      to: trimmed(b, "to"),
-    });
-    setFlash(c, t("cash.events.saved"), "success");
+    await updateCashEvent(id, { name: values.name, from: values.from, to: values.to });
   } catch (e) {
-    setFlash(c, errText(e), "error");
-    return c.redirect(withReturnTo(`/cash/events/${id}/edit?${eventDraft(b)}`, returnTo));
+    return renderEventForm(c, { id, returnTo, values, error: errText(e) });
   }
-  return c.redirect(withReturnTo(`/cash/events/${id}`, returnTo));
+  setFlash(c, t("cash.events.saved"), "success");
+  return overlayRedirect(c, withReturnTo(`/cash/events/${id}`, returnTo));
 });
 
 cashRoutes.post("/events/:id/delete", manage, async (c) => {
@@ -2204,6 +2266,7 @@ cashRoutes.get("/", report, async (c) => {
           icon="icon-[tabler--plus]"
           label={eventsView ? t("cash.events.new") : t("cash.newEntry")}
           href={eventsView ? "/cash/events/new" : "/cash/new"}
+          attrs={eventsView ? overlayTrigger("/cash/events/new") : undefined}
           class="btn-primary"
         />
       )}
@@ -2382,6 +2445,7 @@ cashRoutes.get("/", report, async (c) => {
     return c.html(
       <Layout title={`${t("cash.view.events")} · ${t("cash.title")}`} user={user}>
         <PageHeader title={title} actions={headerActions} />
+        {canManage && <Overlay id="overlay" bodyId="overlay-body" />}
         <EventsView
           rows={await listCashEvents()}
           search={(q.search ?? "").trim()}
