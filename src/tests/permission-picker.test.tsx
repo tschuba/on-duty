@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PermissionPicker } from "../components/permission-picker.js";
 import type { Permission } from "../lib/roles.js";
 
@@ -14,7 +14,8 @@ const key = (k: string) =>
 const visible = () =>
   [...document.querySelectorAll<HTMLElement>(".pp-panel li:not([hidden])")].map((l) => l.dataset.p);
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
   delete (window as any).__permPickerBound;
   document.body.replaceWith(document.body.cloneNode(false)); // Listener des Vortests loswerden
   document.body.innerHTML = String(
@@ -24,7 +25,7 @@ beforeEach(() => {
       values={["members:read", "system:admin"]}
     />,
   );
-  new Function(document.querySelector("script")!.textContent!)(); // Skript läuft im Browser inline
+  await import("../browser/permission-picker.js"); // bindet an den neuen document.body
 });
 
 describe("PermissionPicker", () => {
