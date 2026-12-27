@@ -508,10 +508,16 @@ export function NavMenu({
         .map((i) => ({ ...i, children: i.children?.filter((k) => k.show) ?? [] })),
     }))
     .filter((g) => g.items.length > 0);
+  const admin = adminItems(user, counts);
   const active = findActiveHref(
-    groups.flatMap((g) =>
-      g.items.filter((i) => !i.external).flatMap((i) => [i.href, ...i.children.map((k) => k.href)]),
-    ),
+    [
+      ...groups.flatMap((g) =>
+        g.items
+          .filter((i) => !i.external)
+          .flatMap((i) => [i.href, ...i.children.map((k) => k.href)]),
+      ),
+      ...admin.filter((i) => !i.external).map((i) => i.href),
+    ],
     path,
   );
   const lc = (s: string) => s.toLowerCase();
@@ -610,12 +616,12 @@ export function NavMenu({
           </li>
         );
       })}
-      {adminItems(user, counts).length > 0 && (
+      {admin.length > 0 && (
         <>
           <li class="menu-title mt-2 border-t border-base-300 pt-3 is-drawer-close:hidden">
             {t("common.nav.admin")}
           </li>
-          {adminItems(user, counts).map((i) => (
+          {admin.map((i) => (
             <li>
               <a
                 href={i.href}
