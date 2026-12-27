@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { formBody } from "./test-utils.js";
@@ -209,19 +210,26 @@ describe("GET /events", () => {
     expect(body).not.toContain("<tr");
   });
 
-  it("does not rewrite the URL on initial load, only after scrolling", async () => {
+  it("loads the calendar as a module from /js and ships the data as JSON", async () => {
     eventsFindManyResult = [makeEvent()];
     const body = await (await eventRoutes.request("/")).text();
-    expect(body).toContain("jump(cfg.focus, true)");
-    expect(body).toContain("if (!initial) setUrl()");
+    expect(body).toContain('<script type="module" src="/js/events-calendar.min.js"');
+    expect(body).toContain('id="ev-data"');
+    expect(body).not.toContain("jump(cfg.focus");
   });
 
-  it("grows the month window while the page is not scrollable", async () => {
-    eventsFindManyResult = [makeEvent()];
-    const body = await (await eventRoutes.request("/")).text();
-    expect(body).toContain("async function ensureWindow(i, extra = 0)");
-    expect(body).toContain("const fill = (i, extra)");
-    expect(body).toContain("months.slice(Math.max(0, i - 1), i + 3 + extra)"); // Vorlauf: Fenster springt am Ende nicht
+  // Das Verhalten steckt im Browser-Modul; die Zusagen bleiben als Quelltext-Prüfung erhalten.
+  it("does not rewrite the URL on initial load, only after scrolling", () => {
+    const src = readFileSync(new URL("../browser/events-calendar.ts", import.meta.url), "utf8");
+    expect(src).toContain("jump(cfg.focus, true)");
+    expect(src).toContain("if (!initial) setUrl()");
+  });
+
+  it("grows the month window while the page is not scrollable", () => {
+    const src = readFileSync(new URL("../browser/events-calendar.ts", import.meta.url), "utf8");
+    expect(src).toContain("async function ensureWindow(i: number, extra = 0)");
+    expect(src).toContain("const fill = (i: number, extra: number)");
+    expect(src).toContain("months.slice(Math.max(0, i - 1), i + 3 + extra)"); // Vorlauf: Fenster springt am Ende nicht
   });
 
   it("hides the create action without events:manage", async () => {
