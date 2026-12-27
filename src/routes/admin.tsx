@@ -408,6 +408,7 @@ function RoleCheckboxes({
 }) {
   return (
     <div class="role-picker flex flex-col gap-2">
+      <script src="/js/user-roles.min.js" defer />
       <label class="input input-sm flex items-center gap-2 w-full">
         <Icon name="icon-[tabler--search]" class="w-4 h-4 opacity-60" />
         <input
@@ -415,7 +416,7 @@ function RoleCheckboxes({
           autocomplete="off"
           class="grow min-w-0"
           placeholder={t("admin.users.modal.roleSearchPlaceholder")}
-          oninput="const q=this.value.toLowerCase();this.closest('.role-picker').querySelectorAll('[data-role-item]').forEach(function(el){el.hidden=!el.dataset.roleItem.includes(q)})"
+          data-role-search
         />
       </label>
       <div class="flex flex-col gap-1">
@@ -439,7 +440,7 @@ function RoleCheckboxes({
                 type="button"
                 class="btn btn-ghost btn-xs gap-1 self-start -ml-2"
                 aria-expanded="false"
-                onclick="event.preventDefault();const p=this.nextElementSibling;p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));this.querySelector('svg').classList.toggle('rotate-180')"
+                data-role-toggle
               >
                 {t("admin.users.modal.roleDetails")}
                 <Icon name="icon-[tabler--chevron-down]" class="h-4 w-4 opacity-60" />
@@ -456,7 +457,7 @@ function RoleCheckboxes({
 }
 
 // Read-only union of the permissions of all checked roles; re-rendered client-side on every checkbox change.
-// shortcut: grouping logic is duplicated in the inline script (mirrors groupPermissionsForBadges), keep in sync.
+// shortcut: grouping logic is duplicated in src/browser/user-roles.ts (mirrors groupPermissionsForBadges), keep in sync.
 function EffectivePermissions({
   permsByRole,
   checkedIds,
@@ -476,21 +477,13 @@ function EffectivePermissions({
     full: t("admin.permissions.badge.full"),
     resourceFull: t("admin.permissions.badge.resourceFull", { resource: "{resource}" }),
   };
-  const script = `(function(){var s=document.currentScript,c=JSON.parse(s.previousElementSibling.textContent),box=s.parentElement,f=box.closest('form');
-function mk(cls,txt){var e=document.createElement('span');e.className='badge badge-sm whitespace-nowrap '+cls;e.textContent=txt;return e}
-function render(){var set={};f.querySelectorAll('input[name=roles]:checked').forEach(function(i){(c.byRole[i.value]||[]).forEach(function(p){set[p]=1})});
-var out=box.querySelector('[data-effective]');out.replaceChildren();
-if(c.all.every(function(p){return set[p]})){out.append(mk('badge-primary',c.full));return}
-var by={};c.all.forEach(function(p){if(set[p]){var r=p.split(':')[0];(by[r]=by[r]||[]).push(p)}});
-Object.keys(by).forEach(function(r){if(by[r].length>1&&by[r].length===c.totals[r])out.append(mk('badge-outline badge-primary',c.resourceFull.replace('{resource}',c.resources[r]||r)));else by[r].forEach(function(p){out.append(mk('badge-outline',c.labels[p]))})})}
-f.addEventListener('change',function(e){if(e.target.name==='roles')render()});})()`;
   return (
-    <div>
+    <div data-effective-root>
       <script
         type="application/json"
+        data-effective-config
         dangerouslySetInnerHTML={{ __html: JSON.stringify(cfg).replace(/</g, "\\u003c") }}
       />
-      <script dangerouslySetInnerHTML={{ __html: script }} />
       <div data-effective>
         <PermissionBadges permissions={union} />
       </div>
@@ -1463,11 +1456,7 @@ async function renderPermissionForm(
         </fieldset>
       </form>
       {/* Ohne JS bleibt die Eingrenzung sichtbar; der Server verwirft sie ohne members:read/write/delete. */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `(function(){var f=document.getElementById('admin-permissions-form'),b=f.querySelector('[data-scope]');function u(){b.hidden=!f.querySelector('input[name=permissions]:checked:is([value="members:read"],[value="members:write"],[value="members:delete"])')}f.addEventListener('change',u);u()})()`,
-        }}
-      />
+      <script src="/js/permission-form.min.js" defer />
     </Layout>,
     status,
   );
