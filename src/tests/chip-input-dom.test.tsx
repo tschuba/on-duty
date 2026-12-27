@@ -1,14 +1,17 @@
 // @vitest-environment happy-dom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { ChipInput } from "../components/chip-input.js";
+
+// Modul einmal importieren (bindet document.body-Listener einmalig); pro Test wird nur das DOM neu aufgebaut.
+beforeAll(async () => {
+  await import("../browser/chip-input.js");
+});
 
 function mount(extra = "") {
   document.body.innerHTML = `<form><script type="application/json" id="sg">["Übung","Atemschutz"]</script>${String(
     <ChipInput name="tags" label="T" splitOnComma caseSensitive={false} suggestionsFrom="#sg" />,
   )}${extra}</form>`;
-  document.querySelectorAll("script").forEach((s) => {
-    if (s.type !== "application/json") new Function(s.textContent!)();
-  });
+  (window as any).chipRefresh(document.querySelector("[data-chip-input]"));
   const input = document.querySelector<HTMLInputElement>(".chip-text")!;
   return input;
 }
@@ -43,9 +46,7 @@ describe("ChipInput presets", () => {
   const presets = [{ key: "drill", label: "Übung", badge: "badge-info" }];
   const mountP = () => {
     document.body.innerHTML = `<form>${String(<ChipInput name="tags" label="T" splitOnComma caseSensitive={false} presets={presets} />)}</form>`;
-    document.querySelectorAll("script").forEach((s) => {
-      new Function(s.textContent!)();
-    });
+    (window as any).chipRefresh(document.querySelector("[data-chip-input]"));
     return document.querySelector<HTMLInputElement>(".chip-text")!;
   };
   const btn = () => document.querySelector<HTMLElement>(".chip-preset")!;

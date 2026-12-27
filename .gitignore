@@ -42,6 +42,7 @@ public/js/entity-picker.min.js
 public/js/permission-picker.min.js
 public/js/multi-select-filter.min.js
 public/js/application-links.min.js
+public/js/chip-input.min.js
 public/js/toggle-filter.min.js
 public/js/anniversary-year-form.min.js
 public/js/roles-reorder.min.js

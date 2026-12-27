@@ -410,8 +410,8 @@ function NumberListField({
               single.disabled = multi;
               chipRoot.querySelectorAll('[data-chip] input[type=hidden]').forEach(function(h){ h.disabled = !multi; });
               if (was && !multi && !single.value) { var first = chipRoot.querySelector('[data-chip]'); if (first) single.value = first.dataset.chip; }
-              if (was && multi && single.value.trim()) chipAdd(chipRoot, single.value);
-              chipRefresh(chipRoot);
+              if (was && multi && single.value.trim() && window.chipAdd) window.chipAdd(chipRoot, single.value);
+              if (window.chipRefresh) window.chipRefresh(chipRoot);
             });
           }
           document.addEventListener('input', syncNumLists);
