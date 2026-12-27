@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { RowAction } from "../components/row-action.js";
 import { EmailField, Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
@@ -768,25 +769,14 @@ adminRoutes.get("/users/:id", guard, async (c) => {
           >
             {t("admin.users.unlink.button")}
           </button>
-          <dialog id={`unlink-${id}`} class="modal">
-            <div class="modal-box">
-              <h3 class="font-bold text-lg">{t("admin.users.unlink.confirmTitle")}</h3>
-              <p class="py-2 opacity-70">{t("admin.users.unlink.confirmBody", { name: u.name })}</p>
-              <div class="modal-action">
-                <form method="dialog">
-                  <button class="btn">{t("common.cancel")}</button>
-                </form>
-                <form method="post" action={`/admin/users/${id}/unlink`}>
-                  <button type="submit" class="btn btn-error">
-                    {t("admin.users.unlink.button")}
-                  </button>
-                </form>
-              </div>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-              <button>{t("common.close")}</button>
-            </form>
-          </dialog>
+          <ConfirmDialog
+            id={`unlink-${id}`}
+            action={`/admin/users/${id}/unlink`}
+            title={t("admin.users.unlink.confirmTitle")}
+            body={t("admin.users.unlink.confirmBody", { name: u.name })}
+            confirmLabel={t("admin.users.unlink.button")}
+            tone="error"
+          />
         </section>
       )}
     </Layout>,

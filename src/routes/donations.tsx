@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { Hono } from "hono";
 import { RowLink, rowClick } from "../components/row-link.js";
 import { Address } from "../components/address.js";
@@ -1369,38 +1370,23 @@ donationRoutes.get(
           </p>
         )}
         {suggest && (
-          <dialog id="cash-book" class="modal">
-            <div class="modal-box">
-              <h3 class="font-bold text-lg">{t("cash.donation.title")}</h3>
-              {suggest.moved && <p class="py-2 opacity-70">{t("cash.donation.moved")}</p>}
-              <form
-                method="post"
-                action={`/cash/donation/${d.id}`}
-                class="flex flex-col gap-4 mt-2"
-              >
-                <Field label={t("cash.donation.paidDate")} required>
-                  <input
-                    type="date"
-                    name="paidDate"
-                    value={suggest.date}
-                    max={cashToday()}
-                    class="input w-full"
-                  />
-                </Field>
-                <div class="modal-action">
-                  <button type="button" class="btn" onclick="this.closest('dialog').close()">
-                    {t("common.cancel")}
-                  </button>
-                  <button type="submit" class="btn btn-primary">
-                    {t("cash.donation.book")}
-                  </button>
-                </div>
-              </form>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-              <button>{t("common.close")}</button>
-            </form>
-          </dialog>
+          <ConfirmDialog
+            id="cash-book"
+            action={`/cash/donation/${d.id}`}
+            title={t("cash.donation.title")}
+            body={suggest.moved ? t("cash.donation.moved") : undefined}
+            confirmLabel={t("cash.donation.book")}
+          >
+            <Field label={t("cash.donation.paidDate")} required>
+              <input
+                type="date"
+                name="paidDate"
+                value={suggest.date}
+                max={cashToday()}
+                class="input w-full"
+              />
+            </Field>
+          </ConfirmDialog>
         )}
         {d.receiptStatus === "issued" && !canIssue && (
           <div class="alert alert-info max-w-xl mb-4">{t("donations.warn.receiptIssued")}</div>
