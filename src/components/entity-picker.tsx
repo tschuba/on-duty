@@ -110,6 +110,7 @@ export function EntityPicker({
           hx-get={searchUrl}
           hx-trigger={`input changed delay:${SEARCH_DEBOUNCE_MS}ms${suggest ? ", picker-suggest" : ""}`}
           hx-target={`#${listId}`}
+          hx-swap="innerHTML"
           hx-include={include}
           hx-vals={extraParams ? JSON.stringify(extraParams) : undefined}
         />
