@@ -10,12 +10,8 @@ const roleDefs: Record<string, string[]> = {
   one: [PERMISSIONS[PERMISSIONS.length - 1]],
   none: [],
 };
-const totals: Record<string, number> = {};
-for (const p of PERMISSIONS) totals[p.split(":")[0]] = (totals[p.split(":")[0]] ?? 0) + 1;
 const cfg = {
   byRole: roleDefs,
-  all: PERMISSIONS,
-  totals,
   labels: PERMISSION_LABELS,
   resources: RESOURCE_LABELS,
   full: "Alle Rechte",

@@ -1,11 +1,10 @@
 // Benutzerformular (RoleCheckboxes, EffectivePermissions): wirksame Rechte der angehakten Rollen,
 // Rollensuche und Aufklappen der Rechte-Details. Delegiert am document, damit auch per htmx
 // nachgeladene Formulare (Overlay) funktionieren.
-// shortcut: Die Gruppierung spiegelt groupPermissionsForBadges (src/lib/roles.ts), beide synchron halten.
+import { groupPermissionsForBadges, type Permission } from "../lib/roles.js";
+
 type Config = {
   byRole: Record<string, string[]>;
-  all: string[];
-  totals: Record<string, number>;
   labels: Record<string, string>;
   resources: Record<string, string>;
   full: string;
@@ -24,21 +23,16 @@ function render(box: Element, c: Config, roleIds: string[]) {
   const out = box.querySelector("[data-effective]");
   if (!out) return;
   out.replaceChildren();
-  if (c.all.every((p) => set.has(p))) {
-    out.append(badge("badge-primary", c.full));
-    return;
-  }
-  const by: Record<string, string[]> = {};
-  for (const p of c.all) if (set.has(p)) (by[p.split(":")[0]] ??= []).push(p);
-  for (const r of Object.keys(by)) {
-    if (by[r].length > 1 && by[r].length === c.totals[r])
+  for (const g of groupPermissionsForBadges([...set] as Permission[])) {
+    if (g.kind === "full") out.append(badge("badge-primary", c.full));
+    else if (g.kind === "resource-full")
       out.append(
         badge(
           "badge-outline badge-primary",
-          c.resourceFull.replace("{resource}", c.resources[r] ?? r),
+          c.resourceFull.replace("{resource}", c.resources[g.resource] ?? g.resource),
         ),
       );
-    else for (const p of by[r]) out.append(badge("badge-outline", c.labels[p]));
+    else out.append(badge("badge-outline", c.labels[g.permission]));
   }
 }
 

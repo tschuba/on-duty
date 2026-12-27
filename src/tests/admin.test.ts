@@ -1121,7 +1121,7 @@ describe("effective permissions markup", () => {
     )![1];
     const cfg = JSON.parse(json.replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
     expect(Object.keys(cfg).sort()).toEqual(
-      ["all", "byRole", "full", "labels", "resourceFull", "resources", "totals"].sort(),
+      ["byRole", "full", "labels", "resourceFull", "resources"].sort(),
     );
     expect(html).toContain("data-effective-root");
     expect(html).toContain('<script src="/js/user-roles.min.js" defer');
