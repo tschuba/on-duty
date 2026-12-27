@@ -4,6 +4,7 @@ import { ChipInput } from "../components/chip-input.js";
 import { tagSuggestionsJson } from "../lib/tags.js";
 import { PageSearch } from "../components/page-search.js";
 import { Layout } from "../components/layout.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
 import { FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { HTTP_STATUS } from "../lib/constants.js";
@@ -1101,27 +1102,13 @@ function Editor({
           </div>
         </form>
         {cf && !cf.isNew && (
-          <dialog id="delete-dialog" class="modal">
-            <div class="modal-box">
-              <p>{t("mailTemplates.delete.body")}</p>
-              <form
-                method="post"
-                action={`/mail/templates/${key}/delete${fromQs(back)}`}
-                class="modal-action"
-              >
-                <button
-                  type="button"
-                  class="btn"
-                  onclick="document.getElementById('delete-dialog').close()"
-                >
-                  {t("common.cancel")}
-                </button>
-                <button type="submit" class="btn btn-error">
-                  {t("mailTemplates.delete")}
-                </button>
-              </form>
-            </div>
-          </dialog>
+          <DeleteDialog
+            id="dialog"
+            triggerless
+            action={`/mail/templates/${key}/delete${fromQs(back)}`}
+            title={t("mailTemplates.delete")}
+            body={t("mailTemplates.delete.body")}
+          />
         )}
         {tpl.override && (
           <dialog id="reset-dialog" class="modal">

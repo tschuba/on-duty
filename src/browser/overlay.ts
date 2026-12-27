@@ -25,7 +25,11 @@ document.addEventListener("htmx:beforeSwap", (e) => {
   d.swapOverride = "innerHTML";
 });
 
-document.addEventListener("click", (e) => {
-  const btn = (e.target as Element).closest?.("[data-overlay-close]");
-  btn?.closest<HTMLDialogElement>("dialog")?.close();
-});
+document.addEventListener(
+  "click",
+  (e) => {
+    const btn = (e.target as Element).closest?.("[data-overlay-close]");
+    btn?.closest<HTMLDialogElement>("dialog")?.close();
+  },
+  true,
+); // Capture: Dialoge in klickbaren Zeilen stoppen die Propagation.

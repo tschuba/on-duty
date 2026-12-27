@@ -154,6 +154,7 @@ Bearbeiten- und Anlegen-Dialoge, die per htmx nachgeladen werden, nutzen `Overla
 - **Fehler:** Antworten mit 422 werden im Overlay angezeigt, es bleibt offen.
 - **Schließen:** `data-overlay-close` an jedem Button, der nur schließt; sonst Esc oder Backdrop.
 - **Fokus:** Das Feld mit `data-autofocus` bekommt den Fokus, auf Touch nie (siehe unten).
+- **Löschen:** `DeleteDialog` (`src/components/delete-dialog.tsx`) ist ein `compact`-Overlay, aber serverseitig mit der Seite gerendert (kein htmx-Nachladen); Auslöser per `showModal()`. Zusätzlicher Inhalt (Hinweise) als `children`, abweichender Button-Text über `confirmLabel`. Keine handgebauten Löschdialoge; Ausnahme ist das Konto löschen mit Pflichtfeld (`src/routes/account.tsx`). Der Dialog stoppt die Click-Propagation, damit er in klickbaren Zeilen nicht navigiert.
 
 ## Dialoge (iOS Safari)
 
@@ -457,7 +458,7 @@ Gemeinsame Komponenten werden nie lokal nachgebaut. Der Index wird vom Drift-Tes
 | `VisibilityBadge` | `src/components/visibility-badge.tsx` | Sichtbarkeit von Terminen |
 | `StatusBadge` | `src/components/status-badge.tsx` | Mitgliedsstatus |
 | `TagAvatar` | `src/components/tag-badges.tsx` | Tag-Icon in Auswahl-Cards (`TAG_STYLES` ebenda) |
-| `DeleteDialog` | `src/components/delete-dialog.tsx` | Bestätigungsdialog zum Löschen |
+| `DeleteDialog` | `src/components/delete-dialog.tsx` | Bestätigungsdialog zum Löschen (`compact`-Overlay) |
 | `Overlay`, `OverlayContent`, `OverlayCancel` | `src/components/overlay.tsx` | Bearbeiten-Overlay (htmx, mobil Vollbild) |
 | `ReturnToField` | `src/components/return-to-field.tsx` | Hidden-Feld für `returnTo` |
 | `Icon` | `src/components/icon.tsx` | Tabler-Icons |

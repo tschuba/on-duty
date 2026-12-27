@@ -9,6 +9,7 @@ import { db } from "../db/index.js";
 import { anniversaryYears } from "../db/schema/index.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
 import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
 import { SortIcon, ariaSort } from "./members.js";
@@ -227,32 +228,14 @@ export async function renderYears(c: Context<{ Variables: Variables }>) {
                           )}
                         </div>
                         {canDelete && (
-                          <dialog
-                            id={`delete-year-${year}`}
-                            class="modal"
-                            onclick="event.stopPropagation()"
-                          >
-                            <div class="modal-box">
-                              <p>
-                                {t("admin.anniversaries.confirmDelete.body", {
-                                  year: String(year),
-                                })}
-                              </p>
-                              <div class="modal-action">
-                                <form method="dialog">
-                                  <button class="btn">{t("common.cancel")}</button>
-                                </form>
-                                <form method="post" action={`/anniversary-years/${year}/delete`}>
-                                  <button type="submit" class="btn btn-error">
-                                    {t("common.delete")}
-                                  </button>
-                                </form>
-                              </div>
-                            </div>
-                            <form method="dialog" class="modal-backdrop">
-                              <button>{t("common.close")}</button>
-                            </form>
-                          </dialog>
+                          <DeleteDialog
+                            id={`year-${year}`}
+                            triggerless
+                            action={`/anniversary-years/${year}/delete`}
+                            title={t("admin.anniversaries.confirmDelete.body", {
+                              year: String(year),
+                            })}
+                          />
                         )}
                       </td>
                     )}

@@ -2,6 +2,7 @@ import { isOptedOut, saveTopicPrefs, setEventMailsEnabled, topicPrefs } from "..
 import { Menu } from "../components/menu.js";
 import { RowLink, rowClick } from "../components/row-link.js";
 import { TopicPrefs } from "../components/topic-prefs.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
 import { RowAction } from "../components/row-action.js";
 import type { Context } from "hono";
 import { AddressFields, AddressView } from "../components/address.js";
@@ -1630,32 +1631,19 @@ function DeleteMemberButton({
         class="btn-outline btn-error mr-6"
         onclick="document.getElementById('delete-member-modal').showModal()"
       />
-      <dialog id="delete-member-modal" class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{t("members.delete.confirmTitle")}</h3>
-          <p class="py-2 opacity-70">
-            {t("members.delete.confirmBody", { name: `${member.firstName} ${member.lastName}` })}
+      <DeleteDialog
+        id="member-modal"
+        triggerless
+        action={`/members/${member.id}/delete`}
+        title={t("members.delete.confirmTitle")}
+        body={t("members.delete.confirmBody", { name: `${member.firstName} ${member.lastName}` })}
+      >
+        {assignedItemsCount > 0 && (
+          <p class="alert alert-info text-sm mt-3">
+            {t("members.delete.hintInventory", { count: assignedItemsCount })}
           </p>
-          {assignedItemsCount > 0 && (
-            <p class="alert alert-info text-sm">
-              {t("members.delete.hintInventory", { count: assignedItemsCount })}
-            </p>
-          )}
-          <div class="modal-action">
-            <form method="dialog">
-              <button class="btn">{t("common.cancel")}</button>
-            </form>
-            <form method="post" action={`/members/${member.id}/delete`}>
-              <button type="submit" class="btn btn-error">
-                {t("common.delete")}
-              </button>
-            </form>
-          </div>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+        )}
+      </DeleteDialog>
     </>
   );
 }
