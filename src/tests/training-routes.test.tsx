@@ -216,6 +216,41 @@ describe("Anlegen auf eigener Seite", () => {
     expect(res.status).toBe(422);
     expect(inserts).toHaveLength(0);
   });
+  it("overlay: new/edit return a fragment for htmx, 422 stays a fragment, success sends HX-Redirect", async () => {
+    const hx = { "HX-Request": "true" };
+    selectResults = [[{ f: "A", l: "B" }]];
+    const frag = await (
+      await trainingRoutes.request(`/training/new?memberId=${MID}`, { headers: hx })
+    ).text();
+    expect(frag).toContain("data-overlay-close");
+    expect(frag).not.toContain("<html");
+    selectResults = [[{ id: "t1", title: "Truppmann", completedAt: "2020-01-01" }]];
+    const edit = await trainingRoutes.request("/members/m1/training/t1/edit", { headers: hx });
+    expect(edit.status).toBe(200);
+    expect(await edit.text()).toContain("hx-post");
+    selectResults = [[{ id: "t1" }]];
+    const bad = await trainingRoutes.request("/members/m1/training/t1", {
+      method: "POST",
+      headers: { ...hx, "content-type": "application/x-www-form-urlencoded" },
+      body: formBody({ title: "", completedAt: "2020-01-01" }),
+    });
+    expect(bad.status).toBe(422);
+    expect(await bad.text()).toContain("data-overlay-close");
+    selectResults = [
+      [{ id: "t1" }],
+      [
+        { id: "cat1", title: "Truppmann", archived: false },
+        { id: "cat2", title: "x", archived: false },
+      ],
+    ];
+    const ok = await trainingRoutes.request("/members/m1/training/t1", {
+      method: "POST",
+      headers: { ...hx, "content-type": "application/x-www-form-urlencoded" },
+      body: formBody({ title: "Truppmann", completedAt: "2020-01-01" }),
+    });
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get("HX-Redirect")).toBe("/members/m1");
+  });
   it("GET /training/new needs training:write", async () => {
     selectResults = [[{ f: "A", l: "B" }]];
     expect((await trainingRoutes.request(`/training/new?memberId=${MID}`)).status).toBe(200);

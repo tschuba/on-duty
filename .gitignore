@@ -32,6 +32,7 @@ public/js/mail-placeholders.min.js
 public/js/busy.min.js
 public/js/menu.min.js
 public/js/donor-picker.min.js
+public/js/training-form.min.js
 public/js/overlay.min.js
 public/js/fiscal-start.min.js
 public/js/open-cash.min.js
