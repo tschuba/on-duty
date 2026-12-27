@@ -13,7 +13,7 @@ import { Icon } from "../components/icon.js";
 import { Menu } from "../components/menu.js";
 import { RowAction } from "../components/row-action.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
-import { ModalScaffold } from "./admin.js";
+import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
 import { flagAllowed, isPermutation, moveId } from "../lib/role-types.js";
 import { setFlash } from "../lib/flash.js";
 import { HTTP_STATUS } from "../lib/constants.js";
@@ -171,7 +171,10 @@ export const rolesPage = async (
   const typeCounts = new Map<string, number>();
   const flaggedCounts = new Map<string, number>();
   const allRoleRows = await db
-    .select({ typeId: memberRoles.typeId, grants: memberRoles.grantsActiveStatus })
+    .select({
+      typeId: memberRoles.typeId,
+      grants: memberRoles.grantsActiveStatus,
+    })
     .from(memberRoles);
   for (const r of allRoleRows) {
     typeCounts.set(r.typeId, (typeCounts.get(r.typeId) ?? 0) + 1);
@@ -236,7 +239,7 @@ export const rolesPage = async (
                   class="btn-outline"
                   attrs={{
                     "hx-get": "/role-types/new",
-                    "hx-target": "#modal-content",
+                    "hx-target": "#overlay-body",
                     "hx-swap": "innerHTML",
                   }}
                 />
@@ -249,7 +252,7 @@ export const rolesPage = async (
                   class="btn-primary"
                   attrs={{
                     "hx-get": "/roles/new",
-                    "hx-target": "#modal-content",
+                    "hx-target": "#overlay-body",
                     "hx-swap": "innerHTML",
                   }}
                 />
@@ -326,7 +329,9 @@ export const rolesPage = async (
                             class="badge badge-success badge-outline badge-sm max-md:hidden"
                             title={
                               locked
-                                ? t("admin.roleTypes.lockedHint", { count: locked })
+                                ? t("admin.roleTypes.lockedHint", {
+                                    count: locked,
+                                  })
                                 : t("admin.roleTypes.table.allowsActiveLong")
                             }
                           >
@@ -336,7 +341,9 @@ export const rolesPage = async (
                             class="badge badge-success badge-outline badge-sm md:hidden"
                             title={
                               locked
-                                ? t("admin.roleTypes.lockedHint", { count: locked })
+                                ? t("admin.roleTypes.lockedHint", {
+                                    count: locked,
+                                  })
                                 : t("admin.roleTypes.table.allowsActiveLong")
                             }
                             aria-label={t("admin.roleTypes.table.allowsActiveLong")}
@@ -428,7 +435,9 @@ export const rolesPage = async (
                               id={`type-${ty.id}`}
                               action={`/role-types/${ty.id}/delete`}
                               title={t("admin.roleTypes.confirmDelete.title")}
-                              body={t("admin.roleTypes.confirmDelete.body", { name: ty.name })}
+                              body={t("admin.roleTypes.confirmDelete.body", {
+                                name: ty.name,
+                              })}
                             />
                           )}
                         </>
@@ -520,7 +529,9 @@ export const rolesPage = async (
                                     id={`role-${r.id}`}
                                     action={`/roles/${r.id}/delete`}
                                     title={t("admin.roles.confirmDelete.title")}
-                                    body={t("admin.roles.confirmDelete.body", { title: r.title })}
+                                    body={t("admin.roles.confirmDelete.body", {
+                                      title: r.title,
+                                    })}
                                   />
                                 ) : (
                                   canDeletePerm && (
@@ -556,7 +567,7 @@ export const rolesPage = async (
         })}
       </div>
 
-      <ModalScaffold />
+      <Overlay id="overlay" bodyId="overlay-body" />
       {error && (
         <dialog class="modal modal-open" role="alertdialog">
           <div class="modal-box">
@@ -700,26 +711,14 @@ function RoleForm({
 
 function ModalActions({ submit }: { submit: string }) {
   return (
-    <div class="modal-action mt-2">
-      <button
-        type="button"
-        class="btn btn-ghost"
-        onclick="document.getElementById('admin-modal').close()"
-      >
-        {t("common.cancel")}
-      </button>
+    <>
+      <OverlayCancel />
       <button type="submit" class="btn btn-primary">
         {submit}
       </button>
-    </div>
+    </>
   );
 }
-
-const SHOW_MODAL = (
-  <script
-    dangerouslySetInnerHTML={{ __html: "document.getElementById('admin-modal').showModal();" }}
-  />
-);
 
 // HTMX fragment: new role modal
 roleRoutes.get("/roles/new", rolesWrite, async (c) => {
@@ -731,14 +730,14 @@ roleRoutes.get("/roles/new", rolesWrite, async (c) => {
     if (!source) return c.html("", HTTP_STATUS.NOT_FOUND);
   }
   return c.html(
-    <>
-      <h3 class="font-bold text-lg mb-4">{t("admin.roles.modal.create")}</h3>
-      <form method="post" action="/roles" class="flex flex-col gap-3">
-        <RoleForm types={types} role={source && { ...source, title: "", isProtected: false }} />
-        <ModalActions submit={t("common.create")} />
-      </form>
-      {SHOW_MODAL}
-    </>,
+    <OverlayContent
+      size="compact"
+      title={t("admin.roles.modal.create")}
+      formProps={{ method: "post", action: "/roles" }}
+      actions={<ModalActions submit={t("common.create")} />}
+    >
+      <RoleForm types={types} role={source && { ...source, title: "", isProtected: false }} />
+    </OverlayContent>,
   );
 });
 
@@ -944,7 +943,10 @@ roleRoutes.post("/roles/:id", rolesWrite, async (c) => {
     .from(memberRoleAssignments)
     .where(eq(memberRoleAssignments.memberRoleId, id));
 
-  const changes: Partial<typeof memberRoles.$inferInsert> = { grantsActiveStatus, typeId };
+  const changes: Partial<typeof memberRoles.$inferInsert> = {
+    grantsActiveStatus,
+    typeId,
+  };
   if (typeId !== role.typeId) changes.sortOrder = await nextRoleSortOrder(typeId);
   if (cnt === 0) {
     const title = String(body.title ?? "").trim();
@@ -1044,14 +1046,14 @@ function RoleTypeForm({
 
 roleRoutes.get("/role-types/new", typesWrite, (c) =>
   c.html(
-    <>
-      <h3 class="font-bold text-lg mb-4">{t("admin.roleTypes.new")}</h3>
-      <form method="post" action="/role-types" class="flex flex-col gap-3">
-        <RoleTypeForm />
-        <ModalActions submit={t("common.create")} />
-      </form>
-      {SHOW_MODAL}
-    </>,
+    <OverlayContent
+      size="compact"
+      title={t("admin.roleTypes.new")}
+      formProps={{ method: "post", action: "/role-types" }}
+      actions={<ModalActions submit={t("common.create")} />}
+    >
+      <RoleTypeForm />
+    </OverlayContent>,
   ),
 );
 
@@ -1093,7 +1095,9 @@ roleRoutes.post("/role-types", typesWrite, async (c) => {
     return c.redirect(ROLES_URL);
   }
   const [{ max }] = await db
-    .select({ max: sql<number>`coalesce(max(${memberRoleTypes.sortOrder}), 0)` })
+    .select({
+      max: sql<number>`coalesce(max(${memberRoleTypes.sortOrder}), 0)`,
+    })
     .from(memberRoleTypes);
   const id = crypto.randomUUID();
   await db.insert(memberRoleTypes).values({

@@ -1,4 +1,6 @@
+import type { Child } from "hono/jsx";
 import { HeaderAction } from "./page-header.js";
+import { ConfirmDialog } from "./confirm-dialog.js";
 import { RowAction } from "./row-action.js";
 import { t } from "../i18n/index.js";
 
@@ -10,13 +12,17 @@ export function DeleteDialog({
   body,
   header,
   triggerless,
+  confirmLabel,
+  children,
 }: {
   id: string;
   action: string;
   title: string;
-  body: string;
+  body?: string;
   header?: boolean;
   triggerless?: boolean;
+  confirmLabel?: string;
+  children?: Child;
 }) {
   const open = `event.stopPropagation(); document.getElementById('delete-${id}').showModal()`;
   return (
@@ -36,25 +42,16 @@ export function DeleteDialog({
           onclick={open}
         />
       )}
-      <dialog id={`delete-${id}`} class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{title}</h3>
-          <p class="py-2 opacity-70">{body}</p>
-          <div class="modal-action">
-            <form method="dialog">
-              <button class="btn">{t("common.cancel")}</button>
-            </form>
-            <form method="post" action={action}>
-              <button type="submit" class="btn btn-error">
-                {t("common.delete")}
-              </button>
-            </form>
-          </div>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+      <ConfirmDialog
+        id={`delete-${id}`}
+        action={action}
+        title={title}
+        body={body}
+        tone="error"
+        confirmLabel={confirmLabel ?? t("common.delete")}
+      >
+        {children}
+      </ConfirmDialog>
     </>
   );
 }

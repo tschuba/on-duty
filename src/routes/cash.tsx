@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { Hono } from "hono";
 import { desc, eq, ilike } from "drizzle-orm";
 import { cashEntries } from "../db/schema/index.js";
@@ -2322,73 +2323,47 @@ cashRoutes.get("/", report, async (c) => {
           <ReportView rep={rep} full={full} by={by} prevLabel={prev?.label} org={org} />
         </div>
         {canManage && !rep.closed && (
-          <dialog id="cash-close" class="modal">
-            <div class="modal-box">
-              <h3 class="font-bold text-lg">{t("cash.report.closeTitle")}</h3>
-              <p class="py-2 opacity-70">{t("cash.report.closeBody")}</p>
-              <form method="post" action={`/cash/year/${yid}/close`}>
-                {carry.count > 0 && (
-                  <label class="label cursor-pointer justify-start gap-2 whitespace-normal">
-                    <input
-                      type="checkbox"
-                      name="carry"
-                      value="1"
-                      class="checkbox checkbox-sm"
-                      required
-                    />
-                    {t("cash.report.carryBody", {
-                      count: carry.count,
-                      total: carry.total.toFixed(2).replace(".", ","),
-                    })}
-                  </label>
-                )}
-                <div class="modal-action">
-                  <button type="button" class="btn" onclick="this.closest('dialog').close()">
-                    {t("common.cancel")}
-                  </button>
-                  <button type="submit" class="btn btn-primary">
-                    {t("cash.report.close")}
-                  </button>
-                </div>
-              </form>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-              <button>{t("common.close")}</button>
-            </form>
-          </dialog>
+          <ConfirmDialog
+            id="cash-close"
+            action={`/cash/year/${yid}/close`}
+            title={t("cash.report.closeTitle")}
+            body={t("cash.report.closeBody")}
+            confirmLabel={t("cash.report.close")}
+          >
+            {carry.count > 0 && (
+              <label class="label cursor-pointer justify-start gap-2 whitespace-normal">
+                <input
+                  type="checkbox"
+                  name="carry"
+                  value="1"
+                  class="checkbox checkbox-sm"
+                  required
+                />
+                {t("cash.report.carryBody", {
+                  count: carry.count,
+                  total: carry.total.toFixed(2).replace(".", ","),
+                })}
+              </label>
+            )}
+          </ConfirmDialog>
         )}
         {rep.closed && hasCash(perms, "reopen") && (
-          <dialog id="cash-reopen" class="modal">
-            <div class="modal-box">
-              <h3 class="font-bold text-lg">{t("cash.report.reopenTitle")}</h3>
-              <form
-                method="post"
-                action={`/cash/year/${yid}/reopen`}
-                class="flex flex-col gap-4 mt-2"
-              >
-                <Field label={t("cash.report.reason")} required>
-                  <input
-                    type="text"
-                    name="reason"
-                    required
-                    class="input w-full"
-                    placeholder={t("cash.report.reason")}
-                  />
-                </Field>
-                <div class="modal-action">
-                  <button type="button" class="btn" onclick="this.closest('dialog').close()">
-                    {t("common.cancel")}
-                  </button>
-                  <button type="submit" class="btn btn-primary">
-                    {t("cash.report.reopen")}
-                  </button>
-                </div>
-              </form>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-              <button>{t("common.close")}</button>
-            </form>
-          </dialog>
+          <ConfirmDialog
+            id="cash-reopen"
+            action={`/cash/year/${yid}/reopen`}
+            title={t("cash.report.reopenTitle")}
+            confirmLabel={t("cash.report.reopen")}
+          >
+            <Field label={t("cash.report.reason")} required>
+              <input
+                type="text"
+                name="reason"
+                required
+                class="input w-full"
+                placeholder={t("cash.report.reason")}
+              />
+            </Field>
+          </ConfirmDialog>
         )}
       </Layout>,
     );
@@ -3042,43 +3017,25 @@ cashRoutes.get("/:id", read, async (c) => {
         </table>
       </div>
       {canCancel && e.status === "booked" && !e.reversesEntryId && (
-        <dialog id="cash-cancel" class="modal">
-          <div class="modal-box">
-            <h3 class="font-bold text-lg">{t("cash.cancel.title")}</h3>
-            <p class="py-2 opacity-70">{t("cash.cancel.body")}</p>
-            <form
-              method="post"
-              action={withReturnTo(`/cash/${e.id}/cancel`, returnTo)}
-              class="flex flex-col gap-4"
-            >
-              <Field label={t("cash.cancel.date")} required>
-                <input
-                  type="date"
-                  name="date"
-                  value={today}
-                  min={e.paidDate ?? undefined}
-                  max={today}
-                  class="input w-full"
-                />
-              </Field>
-              <div class="modal-action">
-                <button
-                  type="button"
-                  class="btn"
-                  onclick="document.getElementById('cash-cancel').close()"
-                >
-                  {t("common.cancel")}
-                </button>
-                <button type="submit" class="btn btn-error">
-                  {t("cash.action.cancel")}
-                </button>
-              </div>
-            </form>
-          </div>
-          <form method="dialog" class="modal-backdrop">
-            <button>{t("common.close")}</button>
-          </form>
-        </dialog>
+        <ConfirmDialog
+          id="cash-cancel"
+          action={withReturnTo(`/cash/${e.id}/cancel`, returnTo)}
+          title={t("cash.cancel.title")}
+          body={t("cash.cancel.body")}
+          confirmLabel={t("cash.action.cancel")}
+          tone="error"
+        >
+          <Field label={t("cash.cancel.date")} required>
+            <input
+              type="date"
+              name="date"
+              value={today}
+              min={e.paidDate ?? undefined}
+              max={today}
+              class="input w-full"
+            />
+          </Field>
+        </ConfirmDialog>
       )}
     </Layout>,
   );

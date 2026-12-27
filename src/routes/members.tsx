@@ -2,6 +2,7 @@ import { isOptedOut, saveTopicPrefs, setEventMailsEnabled, topicPrefs } from "..
 import { Menu } from "../components/menu.js";
 import { RowLink, rowClick } from "../components/row-link.js";
 import { TopicPrefs } from "../components/topic-prefs.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
 import { RowAction } from "../components/row-action.js";
 import type { Context } from "hono";
 import { AddressFields, AddressView } from "../components/address.js";
@@ -30,6 +31,7 @@ import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
 import { StatusBadge, STATUS_LABELS } from "../components/status-badge.js";
 import { ReturnToField } from "../components/return-to-field.js";
+import { Overlay, OverlayContent } from "../components/overlay.js";
 import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import {
   ActionContent,
@@ -770,9 +772,6 @@ const sortRows = (rows: AssignmentRowData[]) =>
     (a, b) => (a.to ? 1 : 0) - (b.to ? 1 : 0) || (b.from ?? "").localeCompare(a.from ?? ""),
   );
 
-const ADD_CLICK =
-  "if(event.detail.successful){var d=document.getElementById('assignment-modal');d.showModal();if(matchMedia('(pointer:coarse)').matches&&document.activeElement)document.activeElement.blur();setTimeout(function(){var f=d.querySelector('.role-picker-search');if(f&&!matchMedia('(pointer:coarse)').matches)f.focus()},50)}";
-
 // Hinweisband über der Liste: die Spalte "Geburtsdatum" gibt es erst ab xl, die Lücke muss aber bei jeder Breite auffindbar sein.
 export function MissingBirthDateBand({ count }: { count: number }) {
   return (
@@ -864,9 +863,8 @@ function AssignmentRow({
                 label={t("common.edit")}
                 attrs={{
                   "hx-get": `/members/${memberId}/assignments/${r.id}/edit`,
-                  "hx-target": "#assignment-modal-body",
+                  "hx-target": "#assignment-overlay-body",
                   "hx-swap": "innerHTML",
-                  "hx-on::after-request": ADD_CLICK,
                 }}
               />
               <RowAction
@@ -913,9 +911,8 @@ function AssignmentAddButton({ memberId }: { memberId?: string }) {
       title={t("members.form.addAssignment")}
       onclick="event.preventDefault();event.stopPropagation()"
       hx-get={memberId ? `/members/${memberId}/assignments/new` : "/members/assignments/new"}
-      hx-target="#assignment-modal-body"
+      hx-target="#assignment-overlay-body"
       hx-swap="innerHTML"
-      {...{ "hx-on::after-request": ADD_CLICK }}
     >
       <ActionContent icon="icon-[tabler--plus]" label={t("members.form.addAssignment")} />
     </button>
@@ -967,28 +964,16 @@ function AssignmentsBox({
   );
 }
 
-// Dialog außerhalb des Hauptformulars (kein verschachteltes <form>).
+// Overlay außerhalb des Hauptformulars (kein verschachteltes <form>). Öffnen und 422 regelt src/browser/overlay.ts.
 function AssignmentModalScaffold() {
   return (
     <>
-      <dialog id="assignment-modal" class="modal">
-        <div class="modal-box max-w-xl" id="assignment-modal-body" />
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+      <Overlay id="assignment-modal" bodyId="assignment-overlay-body" />
       <script
         dangerouslySetInnerHTML={{
           __html: `
         (function () {
           var d = document.getElementById('assignment-modal');
-          // htmx swappt 4xx nicht: Validierungsfehler (422) ins Modal statt in die Tabelle.
-          document.body.addEventListener('htmx:beforeSwap', function (e) {
-            if (e.detail.xhr.status === 422 && d.contains(e.detail.requestConfig.elt)) {
-              e.detail.shouldSwap = true; e.detail.isError = false;
-              e.detail.target = document.getElementById('assignment-modal-body'); e.detail.swapOverride = 'innerHTML';
-            }
-          });
           document.body.addEventListener('assignment-modal', function (e) {
             if (e.detail.value === 'close') d.close();
             else { var t = d.querySelector('.role-picker-search'); if (t && !matchMedia('(pointer:coarse)').matches) t.focus(); }
@@ -1028,14 +1013,51 @@ export function AssignmentModalForm({
   const types = roleTypeTabs(roles);
   const activeType = selected?.typeId ?? types[0]?.id;
   return (
-    <form
-      hx-post={action}
-      hx-target="#assignments-box"
-      hx-swap="outerHTML"
-      hx-include={collect ? "#assignments-box" : undefined}
-      class="space-y-4"
+    <OverlayContent
+      title={title}
+      bodyClass="flex flex-col gap-4"
+      formProps={{
+        "hx-post": action,
+        "hx-target": "#assignments-box",
+        "hx-swap": "outerHTML",
+        "hx-include": collect ? "#assignments-box" : undefined,
+      }}
+      actions={
+        <>
+          <button
+            type="button"
+            class="btn"
+            aria-label={t("common.cancel")}
+            title={t("common.cancel")}
+            data-overlay-close
+          >
+            <ActionContent icon="icon-[tabler--x]" label={t("common.cancel")} variant="primary" />
+          </button>
+          <button
+            type="submit"
+            name="more"
+            value="1"
+            class="btn btn-outline btn-primary"
+            aria-label={t("common.saveAndNew")}
+            title={t("common.saveAndNew")}
+          >
+            <ActionContent
+              icon="icon-[tabler--stack-plus]"
+              label={t("common.saveAndNew")}
+              variant="primary"
+            />
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            aria-label={t("common.save")}
+            title={t("common.save")}
+          >
+            <ActionContent icon="icon-[tabler--check]" label={t("common.save")} variant="primary" />
+          </button>
+        </>
+      }
     >
-      <h3 class="font-bold text-lg">{title}</h3>
       {error && (
         <div class="alert alert-error text-sm" role="alert">
           {error}
@@ -1052,6 +1074,7 @@ export function AssignmentModalForm({
               role="searchbox"
               aria-controls="role-picker-list"
               class="role-picker-search grow min-w-0"
+              data-autofocus
               placeholder={t("common.searchPlaceholder")}
             />
             <button
@@ -1138,41 +1161,6 @@ export function AssignmentModalForm({
           {values.note ?? ""}
         </textarea>
       </Field>
-      <div class="modal-action @container">
-        <div class="flex w-full justify-end gap-2">
-          <button
-            type="button"
-            class="btn"
-            aria-label={t("common.cancel")}
-            title={t("common.cancel")}
-            onclick="this.closest('dialog').close()"
-          >
-            <ActionContent icon="icon-[tabler--x]" label={t("common.cancel")} variant="primary" />
-          </button>
-          <button
-            type="submit"
-            name="more"
-            value="1"
-            class="btn btn-outline btn-primary"
-            aria-label={t("common.saveAndNew")}
-            title={t("common.saveAndNew")}
-          >
-            <ActionContent
-              icon="icon-[tabler--stack-plus]"
-              label={t("common.saveAndNew")}
-              variant="primary"
-            />
-          </button>
-          <button
-            type="submit"
-            class="btn btn-primary"
-            aria-label={t("common.save")}
-            title={t("common.save")}
-          >
-            <ActionContent icon="icon-[tabler--check]" label={t("common.save")} variant="primary" />
-          </button>
-        </div>
-      </div>
       <script
         dangerouslySetInnerHTML={{
           __html: `
@@ -1230,7 +1218,7 @@ export function AssignmentModalForm({
       `,
         }}
       />
-    </form>
+    </OverlayContent>
   );
 }
 
@@ -1643,32 +1631,19 @@ function DeleteMemberButton({
         class="btn-outline btn-error mr-6"
         onclick="document.getElementById('delete-member-modal').showModal()"
       />
-      <dialog id="delete-member-modal" class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{t("members.delete.confirmTitle")}</h3>
-          <p class="py-2 opacity-70">
-            {t("members.delete.confirmBody", { name: `${member.firstName} ${member.lastName}` })}
+      <DeleteDialog
+        id="member-modal"
+        triggerless
+        action={`/members/${member.id}/delete`}
+        title={t("members.delete.confirmTitle")}
+        body={t("members.delete.confirmBody", { name: `${member.firstName} ${member.lastName}` })}
+      >
+        {assignedItemsCount > 0 && (
+          <p class="alert alert-info text-sm mt-3">
+            {t("members.delete.hintInventory", { count: assignedItemsCount })}
           </p>
-          {assignedItemsCount > 0 && (
-            <p class="alert alert-info text-sm">
-              {t("members.delete.hintInventory", { count: assignedItemsCount })}
-            </p>
-          )}
-          <div class="modal-action">
-            <form method="dialog">
-              <button class="btn">{t("common.cancel")}</button>
-            </form>
-            <form method="post" action={`/members/${member.id}/delete`}>
-              <button type="submit" class="btn btn-error">
-                {t("common.delete")}
-              </button>
-            </form>
-          </div>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+        )}
+      </DeleteDialog>
     </>
   );
 }
@@ -2656,7 +2631,7 @@ async function assignmentResult(
       {box}
       {badge}
       {more && (
-        <div id="assignment-modal-body" hx-swap-oob="innerHTML">
+        <div id="assignment-overlay-body" hx-swap-oob="innerHTML">
           {form}
         </div>
       )}

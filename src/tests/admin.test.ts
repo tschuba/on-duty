@@ -718,6 +718,23 @@ describe("POST /users/:id/deactivate", () => {
   });
 });
 
+describe("GET /users/:id (Verknüpfung lösen)", () => {
+  it("rendert den Unlink-Dialog als Overlay mit Formular-Ziel, wenn ein OIDC-Konto verknüpft ist", async () => {
+    usersFixture = [makeUser({ id: "u2" })];
+    queue(accounts, [{ id: "a1" }]);
+    const html = await (await adminRoutes.request("/users/u2")).text();
+    expect(html).toContain('id="unlink-u2"');
+    expect(html).toContain("data-overlay");
+    expect(html).toContain('action="/admin/users/u2/unlink"');
+  });
+
+  it("zeigt ohne OIDC-Konto keinen Unlink-Dialog", async () => {
+    usersFixture = [makeUser({ id: "u2" })];
+    const html = await (await adminRoutes.request("/users/u2")).text();
+    expect(html).not.toContain('id="unlink-u2"');
+  });
+});
+
 describe("POST /users/:id/unlink", () => {
   it("404s for an unknown user", async () => {
     usersFixture = [];

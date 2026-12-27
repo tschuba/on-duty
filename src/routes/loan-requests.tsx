@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { Hono } from "hono";
 import { Field } from "../components/field.js";
 import { createReceivable, hasCash } from "../lib/cash.js";
@@ -153,35 +154,20 @@ loanRequestRoutes.get("/:id", guard, async (c) => {
         )}
       </div>
 
-      <dialog id="reject-modal" class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg mb-4">{t("lend.requests.reject")}</h3>
-          <form
-            method="post"
-            action={withReturnTo(`/inventory/requests/${request.id}/reject`, returnTo)}
-            class="space-y-4"
-          >
-            <textarea
-              name="rejectedReason"
-              class="textarea w-full"
-              rows={3}
-              placeholder={t("lend.requests.internalReason")}
-            ></textarea>
-            <div class="modal-action">
-              <button
-                type="button"
-                class="btn"
-                onclick="document.getElementById('reject-modal').close()"
-              >
-                {t("common.cancel")}
-              </button>
-              <button type="submit" class="btn btn-error">
-                {t("lend.requests.reject")}
-              </button>
-            </div>
-          </form>
-        </div>
-      </dialog>
+      <ConfirmDialog
+        id="reject-modal"
+        action={withReturnTo(`/inventory/requests/${request.id}/reject`, returnTo)}
+        title={t("lend.requests.reject")}
+        confirmLabel={t("lend.requests.reject")}
+        tone="error"
+      >
+        <textarea
+          name="rejectedReason"
+          class="textarea w-full"
+          rows={3}
+          placeholder={t("lend.requests.internalReason")}
+        ></textarea>
+      </ConfirmDialog>
     </Layout>,
   );
 });

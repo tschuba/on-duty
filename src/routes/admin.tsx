@@ -1,3 +1,5 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
 import { RowAction } from "../components/row-action.js";
 import { EmailField, Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
 import { Hono, type Context } from "hono";
@@ -64,17 +66,6 @@ export function permissionSearchText(perms: readonly Permission[]): string {
 // system:admin is reserved for the built-in protected `admin` role — never offered
 // as a checkbox when composing a custom role in the "Berechtigungen" UI.
 const ASSIGNABLE_PERMISSIONS = PERMISSIONS.filter((p) => p !== "system:admin");
-
-export function ModalScaffold() {
-  return (
-    <dialog id="admin-modal" class="modal">
-      <div class="modal-box max-w-2xl" id="modal-content" />
-      <form method="dialog" class="modal-backdrop">
-        <button>{t("common.close")}</button>
-      </form>
-    </dialog>
-  );
-}
 
 function UserRoleBadges({ roles }: { roles: string[] }) {
   if (roles.length === 0) return <span class="text-base-content/40 text-sm">—</span>;
@@ -292,36 +283,16 @@ adminRoutes.get("/users", guard, async (c) => {
                               class="btn-outline btn-error"
                               onclick={`event.stopPropagation(); document.getElementById('delete-${u.id}').showModal()`}
                             />
-                            <dialog
-                              id={`delete-${u.id}`}
-                              class="modal"
-                              onclick="event.stopPropagation()"
-                            >
-                              <div class="modal-box">
-                                <h3 class="font-bold text-lg">
-                                  {t("admin.users.confirmDelete.title")}
-                                </h3>
-                                <p class="py-2 opacity-70">
-                                  {t("admin.users.confirmDelete.body", {
-                                    name: u.name,
-                                    email: u.email,
-                                  })}
-                                </p>
-                                <div class="modal-action">
-                                  <form method="dialog">
-                                    <button class="btn">{t("common.cancel")}</button>
-                                  </form>
-                                  <form method="post" action={`/admin/users/${u.id}/delete`}>
-                                    <button type="submit" class="btn btn-error">
-                                      {t("common.delete")}
-                                    </button>
-                                  </form>
-                                </div>
-                              </div>
-                              <form method="dialog" class="modal-backdrop">
-                                <button>{t("common.close")}</button>
-                              </form>
-                            </dialog>
+                            <DeleteDialog
+                              id={u.id}
+                              triggerless
+                              action={`/admin/users/${u.id}/delete`}
+                              title={t("admin.users.confirmDelete.title")}
+                              body={t("admin.users.confirmDelete.body", {
+                                name: u.name,
+                                email: u.email,
+                              })}
+                            />
                           </>
                         ) : (
                           <>
@@ -798,25 +769,14 @@ adminRoutes.get("/users/:id", guard, async (c) => {
           >
             {t("admin.users.unlink.button")}
           </button>
-          <dialog id={`unlink-${id}`} class="modal">
-            <div class="modal-box">
-              <h3 class="font-bold text-lg">{t("admin.users.unlink.confirmTitle")}</h3>
-              <p class="py-2 opacity-70">{t("admin.users.unlink.confirmBody", { name: u.name })}</p>
-              <div class="modal-action">
-                <form method="dialog">
-                  <button class="btn">{t("common.cancel")}</button>
-                </form>
-                <form method="post" action={`/admin/users/${id}/unlink`}>
-                  <button type="submit" class="btn btn-error">
-                    {t("admin.users.unlink.button")}
-                  </button>
-                </form>
-              </div>
-            </div>
-            <form method="dialog" class="modal-backdrop">
-              <button>{t("common.close")}</button>
-            </form>
-          </dialog>
+          <ConfirmDialog
+            id={`unlink-${id}`}
+            action={`/admin/users/${id}/unlink`}
+            title={t("admin.users.unlink.confirmTitle")}
+            body={t("admin.users.unlink.confirmBody", { name: u.name })}
+            confirmLabel={t("admin.users.unlink.button")}
+            tone="error"
+          />
         </section>
       )}
     </Layout>,
@@ -1216,33 +1176,13 @@ adminRoutes.get("/permissions", guard, async (c) => {
                               class="btn-outline btn-error"
                               onclick={`event.stopPropagation(); document.getElementById('delete-perm-role-${r.id}').showModal()`}
                             />
-                            <dialog
-                              id={`delete-perm-role-${r.id}`}
-                              class="modal"
-                              onclick="event.stopPropagation()"
-                            >
-                              <div class="modal-box">
-                                <h3 class="font-bold text-lg">
-                                  {t("admin.permissions.confirmDelete.title")}
-                                </h3>
-                                <p class="py-2 opacity-70">
-                                  {t("admin.permissions.confirmDelete.body", { name: r.name })}
-                                </p>
-                                <div class="modal-action">
-                                  <form method="dialog">
-                                    <button class="btn">{t("common.cancel")}</button>
-                                  </form>
-                                  <form method="post" action={`/admin/permissions/${r.id}/delete`}>
-                                    <button type="submit" class="btn btn-error">
-                                      {t("common.delete")}
-                                    </button>
-                                  </form>
-                                </div>
-                              </div>
-                              <form method="dialog" class="modal-backdrop">
-                                <button>{t("common.close")}</button>
-                              </form>
-                            </dialog>
+                            <DeleteDialog
+                              id={`perm-role-${r.id}`}
+                              triggerless
+                              action={`/admin/permissions/${r.id}/delete`}
+                              title={t("admin.permissions.confirmDelete.title")}
+                              body={t("admin.permissions.confirmDelete.body", { name: r.name })}
+                            />
                           </>
                         ) : (
                           <RowAction
@@ -1540,33 +1480,13 @@ adminRoutes.get("/permissions/:id", guard, async (c) => {
   );
   const remove = canDelete && (
     <>
-      <HeaderAction
-        icon="icon-[tabler--trash]"
-        label={t("common.delete")}
-        class="btn-outline btn-error"
-        onclick={`document.getElementById('delete-perm-role-${id}').showModal()`}
+      <DeleteDialog
+        id={`perm-role-${id}`}
+        header
+        action={`/admin/permissions/${id}/delete`}
+        title={t("admin.permissions.confirmDelete.title")}
+        body={t("admin.permissions.confirmDelete.body", { name: role.name })}
       />
-      <dialog id={`delete-perm-role-${id}`} class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{t("admin.permissions.confirmDelete.title")}</h3>
-          <p class="py-2 opacity-70">
-            {t("admin.permissions.confirmDelete.body", { name: role.name })}
-          </p>
-          <div class="modal-action">
-            <form method="dialog">
-              <button class="btn">{t("common.cancel")}</button>
-            </form>
-            <form method="post" action={`/admin/permissions/${id}/delete`}>
-              <button type="submit" class="btn btn-error">
-                {t("common.delete")}
-              </button>
-            </form>
-          </div>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>close</button>
-        </form>
-      </dialog>
     </>
   );
   return c.html(

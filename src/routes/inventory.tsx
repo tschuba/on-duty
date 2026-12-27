@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../components/confirm-dialog.js";
 import { Hono } from "hono";
 import { RowLink, rowClick } from "../components/row-link.js";
 import { FilterDialog, navFilterLabels } from "../components/filter-dialog.js";
@@ -30,6 +31,7 @@ import { HelpLink } from "../components/help-link.js";
 import { Icon } from "../components/icon.js";
 import { Menu } from "../components/menu.js";
 import { LocationPicker } from "../components/location-picker.js";
+import { OverlayCancel, OverlayContent } from "../components/overlay.js";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import { ImpressumHint } from "../components/impressum-hint.js";
 import { TAG_STYLES, TagAvatar, TagBadges } from "../components/tag-badges.js";
@@ -2362,60 +2364,42 @@ function RetireAction({
         class="btn-outline btn-warning"
         onclick="document.getElementById('retire-modal').showModal()"
       />
-      <dialog id="retire-modal" class="modal">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{t("inventory.retire.confirmTitle")}</h3>
-          <p class="py-2 opacity-70">{t("inventory.retire.confirmBody", { name: item.name })}</p>
-          <form
-            method="post"
-            action={withReturnTo(`/inventory/${item.id}/retire`, returnTo)}
-            class="space-y-2"
-          >
-            {isBatch && (
-              <Field label={t("inventory.retire.quantityLabel")}>
-                <input
-                  type="number"
-                  name="retireQuantity"
-                  min="1"
-                  max={Math.max(1, availableToRetire)}
-                  value={Math.max(1, availableToRetire)}
-                  class="input w-full"
-                  placeholder={t("inventory.retire.quantityLabel")}
-                />
-                <span class="text-xs opacity-60 mt-1">
-                  {t("inventory.retire.quantityHint", {
-                    available: availableToRetire,
-                    quantity: item.quantity,
-                  })}
-                </span>
-              </Field>
-            )}
-            <Field label={t("inventory.retire.reasonLabel")}>
-              <input
-                type="text"
-                name="retiredReason"
-                placeholder={t("inventory.retire.reasonLabel")}
-                class="input w-full"
-              />
-            </Field>
-            <div class="modal-action">
-              <button
-                type="button"
-                class="btn"
-                onclick="document.getElementById('retire-modal').close()"
-              >
-                {t("common.cancel")}
-              </button>
-              <button type="submit" class="btn btn-warning">
-                {t("inventory.retire.button")}
-              </button>
-            </div>
-          </form>
-        </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("common.close")}</button>
-        </form>
-      </dialog>
+      <ConfirmDialog
+        id="retire-modal"
+        action={withReturnTo(`/inventory/${item.id}/retire`, returnTo)}
+        title={t("inventory.retire.confirmTitle")}
+        body={t("inventory.retire.confirmBody", { name: item.name })}
+        confirmLabel={t("inventory.retire.button")}
+        tone="warning"
+      >
+        {isBatch && (
+          <Field label={t("inventory.retire.quantityLabel")}>
+            <input
+              type="number"
+              name="retireQuantity"
+              min="1"
+              max={Math.max(1, availableToRetire)}
+              value={Math.max(1, availableToRetire)}
+              class="input w-full"
+              placeholder={t("inventory.retire.quantityLabel")}
+            />
+            <span class="text-xs opacity-60 mt-1">
+              {t("inventory.retire.quantityHint", {
+                available: availableToRetire,
+                quantity: item.quantity,
+              })}
+            </span>
+          </Field>
+        )}
+        <Field label={t("inventory.retire.reasonLabel")}>
+          <input
+            type="text"
+            name="retiredReason"
+            placeholder={t("inventory.retire.reasonLabel")}
+            class="input w-full"
+          />
+        </Field>
+      </ConfirmDialog>
     </>
   );
 }
@@ -3346,17 +3330,30 @@ function InspectionList({
                       <Icon name="icon-[tabler--checkup-list]" class="h-4 w-4" />
                       <span class="hidden md:inline">{t("inventory.inspection.markDone")}</span>
                     </button>
-                    <dialog id={dialogId} class="modal text-left">
-                      <div class="modal-box">
-                        <h3 class="font-bold text-lg">
-                          {t("inventory.inspection.doneTitle", { name: r.name })}
-                        </h3>
-                        <form
-                          method="post"
-                          action={`/inventory/${item.id}/inspections/${r.id}/done`}
-                          class="space-y-2 mt-2"
-                          onchange="var d=this.elements.dueDate;if(d)d.disabled=this.elements.result.value==='failed'"
-                          onsubmit={`var d=this.elements.dueDate;return !d||d.disabled||!d.value||d.value>=this.elements.inspectedAt.value||confirm(${JSON.stringify(t("inventory.inspection.dueBeforeDoneConfirm"))})`}
+                    <dialog
+                      id={dialogId}
+                      class="modal modal-bottom md:modal-middle text-left"
+                      data-overlay
+                      onclick="event.stopPropagation()"
+                    >
+                      <div class="modal-box overlay-box" data-overlay-body>
+                        <OverlayContent
+                          title={t("inventory.inspection.doneTitle", { name: r.name })}
+                          formProps={{
+                            method: "post",
+                            action: `/inventory/${item.id}/inspections/${r.id}/done`,
+                            onchange:
+                              "var d=this.elements.dueDate;if(d)d.disabled=this.elements.result.value==='failed'",
+                            onsubmit: `var d=this.elements.dueDate;return !d||d.disabled||!d.value||d.value>=this.elements.inspectedAt.value||confirm(${JSON.stringify(t("inventory.inspection.dueBeforeDoneConfirm"))})`,
+                          }}
+                          actions={
+                            <>
+                              <OverlayCancel />
+                              <button type="submit" class="btn btn-primary">
+                                {t("inventory.inspection.markDone")}
+                              </button>
+                            </>
+                          }
                         >
                           <Field label={t("inventory.inspection.doneDate")}>
                             <input
@@ -3368,7 +3365,7 @@ function InspectionList({
                               class="input w-full"
                             />
                           </Field>
-                          <Field label={t("inventory.inspection.result")}>
+                          <Field label={t("inventory.inspection.result")} floating={false}>
                             <div class="flex gap-4">
                               <label class="label cursor-pointer gap-2">
                                 <input
@@ -3414,19 +3411,7 @@ function InspectionList({
                               maxlength={1000}
                             />
                           </Field>
-                          <div class="modal-action">
-                            <button
-                              type="button"
-                              class="btn"
-                              onclick={`document.getElementById('${dialogId}').close()`}
-                            >
-                              {t("common.cancel")}
-                            </button>
-                            <button type="submit" class="btn btn-primary">
-                              {t("inventory.inspection.markDone")}
-                            </button>
-                          </div>
-                        </form>
+                        </OverlayContent>
                       </div>
                       <form method="dialog" class="modal-backdrop">
                         <button>{t("common.close")}</button>

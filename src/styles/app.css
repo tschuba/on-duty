@@ -278,6 +278,18 @@ details:not([open]) > summary .section-actions {
   .qrf-editor[popover] { overflow-y: auto; max-height: 90dvh; }
 }
 
+/* Bearbeiten-Overlay (components/overlay.tsx): Größe kommt vom Fragment (data-size am Kind). Unter md: full = Vollbild,
+   compact = Bottom-Sheet (daisyUI modal-bottom). Ab md ein zentriertes Fenster. */
+.overlay-box { display: flex; flex-direction: column; padding: 0; overflow: hidden; max-height: 90dvh; }
+@media (min-width: 48rem) {
+  .overlay-box { max-width: 42rem; }
+  .overlay-box:has(> [data-size="compact"]) { max-width: 28rem; }
+}
+@media (max-width: 47.99rem) {
+  .overlay-box:has(> [data-size="compact"]) { border-radius: 1rem 1rem 0 0; }
+  .overlay-box:has(> [data-size="full"]) { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+}
+
 /* Touch targets >= 44px on coarse pointers (phones, tablets); mouse keeps the compact sizes. min-width only for icon-only buttons. */
 @media (pointer: coarse) {
   .btn,

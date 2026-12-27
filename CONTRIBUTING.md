@@ -116,6 +116,8 @@ pnpm test
 pnpm check
 ```
 
+`pnpm test` überspringt die DB-Tests ohne `TEST_DATABASE_URL`. Lokal mit echter DB: `pnpm test:db [Dateien]` (`scripts/test-db.sh`). Das Skript legt im Dev-Stack-Postgres eine frische Wegwerf-DB an, startet Vitest ohne parallele Dateien dagegen und löscht die DB wieder. Eine wiederverwendete DB scheitert beim zweiten Lauf an doppelten Tags.
+
 Biome prüft Lint (`pnpm lint`) und Format (`pnpm format`); `pnpm check` führt beides aus und ist, was der CI-Job `lint` (Pflicht-Check) aufruft. Beide Prüfungen sind Fehler. Zum Korrigieren die Option durchreichen: `pnpm format --write`. Der Format-Lauf von #468 steht in `.git-blame-ignore-revs`.
 
 Geteilte Test-Helper (z. B. Request-Builder) gehören nach `src/tests/test-utils.ts`, geteilte Daten-Fixtures nach `src/tests/fixtures.ts`, nicht pro Testdatei neu definieren.

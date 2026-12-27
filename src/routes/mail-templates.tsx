@@ -4,6 +4,9 @@ import { ChipInput } from "../components/chip-input.js";
 import { tagSuggestionsJson } from "../lib/tags.js";
 import { PageSearch } from "../components/page-search.js";
 import { Layout } from "../components/layout.js";
+import { ConfirmDialog } from "../components/confirm-dialog.js";
+import { DeleteDialog } from "../components/delete-dialog.js";
+import { Overlay, OverlayContent } from "../components/overlay.js";
 import { FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { HTTP_STATUS } from "../lib/constants.js";
@@ -201,10 +204,7 @@ mailTemplateRoutes.get("/", async (c) => {
                               hx-get={`/mail/templates/${x.key}/quick`}
                               data-no-busy
                               hx-target="#quick-body"
-                              {...{
-                                "hx-on::after-request":
-                                  "if(event.detail.successful)document.getElementById('quick-dialog').showModal()",
-                              }}
+                              hx-swap="innerHTML"
                               onclick="event.stopPropagation()"
                             >
                               <Icon name="icon-[tabler--search]" class="h-5 w-5" />
@@ -218,17 +218,7 @@ mailTemplateRoutes.get("/", async (c) => {
             </section>
           </>
         ))}
-        <dialog id="quick-dialog" class="modal">
-          <div class="modal-box max-w-3xl">
-            <div id="quick-body" />
-            <form method="dialog" class="modal-action">
-              <button class="btn">{t("common.close")}</button>
-            </form>
-          </div>
-          <form method="dialog" class="modal-backdrop">
-            <button aria-label={t("common.close")}>{t("common.close")}</button>
-          </form>
-        </dialog>
+        <Overlay id="quick-dialog" bodyId="quick-body" />
       </div>
     </Layout>,
   );
@@ -1101,55 +1091,29 @@ function Editor({
           </div>
         </form>
         {cf && !cf.isNew && (
-          <dialog id="delete-dialog" class="modal">
-            <div class="modal-box">
-              <p>{t("mailTemplates.delete.body")}</p>
-              <form
-                method="post"
-                action={`/mail/templates/${key}/delete${fromQs(back)}`}
-                class="modal-action"
-              >
-                <button
-                  type="button"
-                  class="btn"
-                  onclick="document.getElementById('delete-dialog').close()"
-                >
-                  {t("common.cancel")}
-                </button>
-                <button type="submit" class="btn btn-error">
-                  {t("mailTemplates.delete")}
-                </button>
-              </form>
-            </div>
-          </dialog>
+          <DeleteDialog
+            id="dialog"
+            triggerless
+            action={`/mail/templates/${key}/delete${fromQs(back)}`}
+            title={t("mailTemplates.delete")}
+            body={t("mailTemplates.delete.body")}
+          />
         )}
         {tpl.override && (
-          <dialog id="reset-dialog" class="modal">
-            <div class="modal-box">
-              <p>{t("mailTemplates.reset.body")}</p>
-              <pre class="mt-3 text-sm whitespace-pre-wrap font-mono bg-base-200 p-3 rounded-box">
-                {tpl.system.subject}
-                {"\n\n"}
-                {tpl.system.body}
-              </pre>
-              <form
-                method="post"
-                action={`/mail/templates/${key}/reset${fromQs(back)}`}
-                class="modal-action"
-              >
-                <button
-                  type="button"
-                  class="btn"
-                  onclick="document.getElementById('reset-dialog').close()"
-                >
-                  {t("common.cancel")}
-                </button>
-                <button type="submit" class="btn btn-error">
-                  {t("mailTemplates.reset")}
-                </button>
-              </form>
-            </div>
-          </dialog>
+          <ConfirmDialog
+            id="reset-dialog"
+            action={`/mail/templates/${key}/reset${fromQs(back)}`}
+            title={t("mailTemplates.reset")}
+            body={t("mailTemplates.reset.body")}
+            confirmLabel={t("mailTemplates.reset")}
+            tone="error"
+          >
+            <pre class="text-sm whitespace-pre-wrap font-mono bg-base-200 p-3 rounded-box">
+              {tpl.system.subject}
+              {"\n\n"}
+              {tpl.system.body}
+            </pre>
+          </ConfirmDialog>
         )}
         <script
           id="ph-data"
@@ -1416,12 +1380,16 @@ mailTemplateRoutes.get("/:key/quick", async (c) => {
     ? renderMail({ prefix: tpl.prefix, ...cur }, customPreviewVars(tpl.custom.meta.fields))
     : renderMail({ prefix: tpl.prefix, ...cur }, previewVars(key));
   return c.html(
-    <>
-      <h2 class="text-lg font-semibold mb-3">
-        {tpl.custom ? tpl.custom.meta.name : CATALOG[key].name}
-      </h2>
+    <OverlayContent
+      title={tpl.custom ? tpl.custom.meta.name : CATALOG[key].name}
+      actions={
+        <button type="button" class="btn" data-overlay-close>
+          {t("common.close")}
+        </button>
+      }
+    >
       <MailPreview subject={out.subject} text={out.text} />
-    </>,
+    </OverlayContent>,
   );
 });
 
