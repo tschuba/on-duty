@@ -42,11 +42,14 @@ Geprüft wird nur der PR-Titel (siehe „Pull Requests“); einzelne Commits auf
 | Bereich | Sprache |
 |---|---|
 | Quellcode, Bezeichner, Routen, Logs | Englisch |
+| Code-Kommentare, Tests (Titel, Kommentare) | Englisch |
 | Entwicklerwerkzeuge (Git-Hooks, `scripts/`: Kommentare, Ausgaben) | Englisch |
 | Dokumentation (README, Docs) | Deutsch |
 | UI-Texte | i18n-Datei `src/i18n/de.ts` |
 
 ⚠️ Abweichung im Bestand: `.githooks/` und die meisten Skripte in `scripts/` sind noch deutsch. Neue Werkzeuge sind englisch; Bestand wird angeglichen, sobald eine Datei angefasst wird.
+
+⚠️ Abweichung im Bestand: Kommentare und Tests sind überwiegend noch deutsch. Neuer Code und neue Tests sind englisch (Testtitel, Kommentare); Bestand wird angeglichen, sobald eine Datei angefasst wird. Erwartete UI-Texte in Assertions bleiben deutsch.
 
 Log-Nachrichten (Pino) sind durchgehend englisch, ohne Namen, E-Mails oder IBANs; Details als strukturierte Felder (`logger.error({ err }, "…")`).
 
