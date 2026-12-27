@@ -143,7 +143,9 @@ describe("inspection templates", () => {
 
 describe("Overlay oder Vollseite (HX-Request)", () => {
   it("GET /new: htmx bekommt das Fragment, sonst die Vollseite; Vary gesetzt", async () => {
-    const frag = await inventoryInspectionTemplateRoutes.request("/new", { headers: { "HX-Request": "true" } });
+    const frag = await inventoryInspectionTemplateRoutes.request("/new", {
+      headers: { "HX-Request": "true" },
+    });
     const fragHtml = await frag.text();
     expect(fragHtml).toContain("data-overlay-close");
     expect(fragHtml).toContain('hx-post="');
@@ -158,7 +160,9 @@ describe("Overlay oder Vollseite (HX-Request)", () => {
 
   it("boosted Navigation und History-Restore bekommen die Vollseite", async () => {
     for (const h of ["HX-Boosted", "HX-History-Restore-Request"]) {
-      const res = await inventoryInspectionTemplateRoutes.request("/new", { headers: { "HX-Request": "true", [h]: "true" } });
+      const res = await inventoryInspectionTemplateRoutes.request("/new", {
+        headers: { "HX-Request": "true", [h]: "true" },
+      });
       expect(await res.text()).toContain("<html");
     }
   });

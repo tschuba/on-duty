@@ -204,7 +204,9 @@ describe("Overlay oder Vollseite (HX-Request)", () => {
 
   it("boosted Navigation und History-Restore bekommen die Vollseite", async () => {
     for (const h of ["HX-Boosted", "HX-History-Restore-Request"]) {
-      const res = await inventoryFieldRoutes.request("/new", { headers: { "HX-Request": "true", [h]: "true" } });
+      const res = await inventoryFieldRoutes.request("/new", {
+        headers: { "HX-Request": "true", [h]: "true" },
+      });
       expect(await res.text()).toContain("<html");
     }
   });
