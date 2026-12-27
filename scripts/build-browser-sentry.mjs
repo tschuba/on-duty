@@ -60,6 +60,22 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/user-roles.ts`],
+  outfile: `${root}public/js/user-roles.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/permission-form.ts`],
+  outfile: `${root}public/js/permission-form.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/menu.ts`],
   outfile: `${root}public/js/menu.min.js`,
   bundle: true,
