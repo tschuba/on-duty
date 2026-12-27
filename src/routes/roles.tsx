@@ -13,10 +13,11 @@ import { Icon } from "../components/icon.js";
 import { Menu } from "../components/menu.js";
 import { RowAction } from "../components/row-action.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
-import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
+import { Overlay } from "../components/overlay.js";
 import { flagAllowed, isPermutation, moveId } from "../lib/role-types.js";
 import { setFlash } from "../lib/flash.js";
 import { overlayRedirect } from "../lib/overlay-response.js";
+import { overlayOrPage } from "../lib/overlay-form.js";
 import { HTTP_STATUS } from "../lib/constants.js";
 import { t } from "../i18n/index.js";
 import { TitleSwitch } from "../components/title-switch.js";
@@ -710,40 +711,24 @@ function RoleForm({
   );
 }
 
-function ModalActions({ submit }: { submit: string }) {
-  return (
-    <>
-      <OverlayCancel />
-      <button type="submit" class="btn btn-primary">
-        {submit}
-      </button>
-    </>
-  );
+function newRoleForm(
+  c: Context,
+  types: (typeof memberRoleTypes.$inferSelect)[],
+  role?: typeof memberRoles.$inferSelect,
+  error?: string,
+) {
+  return overlayOrPage(c, {
+    title: t("admin.roles.modal.create"),
+    action: "/roles",
+    submit: t("common.create"),
+    backHref: ROLES_URL,
+    error,
+    status: error ? HTTP_STATUS.UNPROCESSABLE_ENTITY : 200,
+    children: <RoleForm types={types} role={role} />,
+  });
 }
 
-function NewRoleOverlay({
-  types,
-  role,
-  error,
-}: {
-  types: (typeof memberRoleTypes.$inferSelect)[];
-  role?: typeof memberRoles.$inferSelect;
-  error?: string;
-}) {
-  return (
-    <OverlayContent
-      size="compact"
-      title={t("admin.roles.modal.create")}
-      error={error}
-      formProps={{ method: "post", action: "/roles", "hx-post": "/roles", "hx-swap": "none" }}
-      actions={<ModalActions submit={t("common.create")} />}
-    >
-      <RoleForm types={types} role={role} />
-    </OverlayContent>
-  );
-}
-
-// HTMX fragment: new role modal
+// Overlay (htmx) oder Vollseite: neue Rolle
 roleRoutes.get("/roles/new", rolesWrite, async (c) => {
   const types = await db.select().from(memberRoleTypes).orderBy(asc(memberRoleTypes.sortOrder));
   const copyFrom = c.req.query("copyFrom");
@@ -752,9 +737,7 @@ roleRoutes.get("/roles/new", rolesWrite, async (c) => {
     [source] = await db.select().from(memberRoles).where(eq(memberRoles.id, copyFrom));
     if (!source) return c.html("", HTTP_STATUS.NOT_FOUND);
   }
-  return c.html(
-    <NewRoleOverlay types={types} role={source && { ...source, title: "", isProtected: false }} />,
-  );
+  return newRoleForm(c, types, source && { ...source, title: "", isProtected: false });
 });
 
 // GET /roles/:id — read-only
@@ -860,10 +843,7 @@ roleRoutes.post("/roles", rolesWrite, async (c) => {
       grantsActiveStatus,
       isProtected: false,
     } as typeof memberRoles.$inferSelect;
-    return c.html(
-      <NewRoleOverlay types={types} role={values} error={t("admin.roles.flash.requiredTitle")} />,
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    );
+    return newRoleForm(c, types, values, t("admin.roles.flash.requiredTitle"));
   }
   const [type] = await db.select().from(memberRoleTypes).where(eq(memberRoleTypes.id, typeId));
   if (!type) return badRequest(c, t("admin.roles.flash.unknownType"));
@@ -1069,32 +1049,19 @@ function RoleTypeForm({
   );
 }
 
-function NewRoleTypeOverlay({
-  type,
-  error,
-}: {
-  type?: typeof memberRoleTypes.$inferSelect;
-  error?: string;
-}) {
-  return (
-    <OverlayContent
-      size="compact"
-      title={t("admin.roleTypes.new")}
-      error={error}
-      formProps={{
-        method: "post",
-        action: "/role-types",
-        "hx-post": "/role-types",
-        "hx-swap": "none",
-      }}
-      actions={<ModalActions submit={t("common.create")} />}
-    >
-      <RoleTypeForm type={type} />
-    </OverlayContent>
-  );
+function newRoleTypeForm(c: Context, type?: typeof memberRoleTypes.$inferSelect, error?: string) {
+  return overlayOrPage(c, {
+    title: t("admin.roleTypes.new"),
+    action: "/role-types",
+    submit: t("common.create"),
+    backHref: ROLES_URL,
+    error,
+    status: error ? HTTP_STATUS.UNPROCESSABLE_ENTITY : 200,
+    children: <RoleTypeForm type={type} />,
+  });
 }
 
-roleRoutes.get("/role-types/new", typesWrite, (c) => c.html(<NewRoleTypeOverlay />));
+roleRoutes.get("/role-types/new", typesWrite, (c) => newRoleTypeForm(c));
 
 roleRoutes.get("/role-types/:id/edit", typesRead, async (c) => {
   const id = c.req.param("id");
@@ -1135,10 +1102,7 @@ roleRoutes.post("/role-types", typesWrite, async (c) => {
       description: String(body.description ?? "").slice(0, 300),
       allowsActiveStatus: body.allowsActiveStatus === "1",
     } as typeof memberRoleTypes.$inferSelect;
-    return c.html(
-      <NewRoleTypeOverlay type={values} error={t("admin.roleTypes.flash.requiredName")} />,
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    );
+    return newRoleTypeForm(c, values, t("admin.roleTypes.flash.requiredName"));
   }
   const [{ max }] = await db
     .select({

@@ -7,6 +7,7 @@ import { Icon } from "../components/icon.js";
 import { HeaderAction, PageHeader } from "../components/page-header.js";
 import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
+import { isOverlayRequest } from "../lib/overlay-response.js";
 import { deleteOwnAccount, normalizeName, resolveAccountUrl } from "../lib/account.js";
 import { auth } from "../auth.js";
 import { env } from "../env.js";
@@ -405,9 +406,14 @@ accountRoutes.post("/delete", guard, async (c) => {
   return c.redirect("/login");
 });
 
-accountRoutes.get("/name", guard, (c) => c.html(<NameRow name={c.get("user").name} oob />));
+// Fragmente für htmx; direkter Aufruf (Reload, neuer Tab) landet auf der Kontoseite.
+accountRoutes.get("/name", guard, (c) =>
+  isOverlayRequest(c) ? c.html(<NameRow name={c.get("user").name} oob />) : c.redirect("/account"),
+);
 accountRoutes.get("/name/edit", guard, (c) =>
-  c.html(<NameRow name={c.get("user").name} editing oob />),
+  isOverlayRequest(c)
+    ? c.html(<NameRow name={c.get("user").name} editing oob />)
+    : c.redirect("/account"),
 );
 
 accountRoutes.post("/name", guard, async (c) => {

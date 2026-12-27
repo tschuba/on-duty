@@ -1928,6 +1928,26 @@ describe("POST /:id", () => {
     expect(ok.headers.get("hx-trigger")).toContain("close");
   });
 
+  it("Zuweisungsformulare: Fragment nur für htmx, sonst Weiterleitung auf die Vollseite", async () => {
+    rolesFixture = [roleAktiv];
+    findFirstResult = memberWithAssignments({}, [makeAssignment({ id: "old-a" })]);
+    const hx = { headers: { "HX-Request": "true" } };
+    const cases: [string, string][] = [
+      ["/assignments/new", "/members/new"],
+      ["/m1/assignments/new", "/members/m1/edit"],
+      ["/m1/assignments/old-a/edit", "/members/m1/edit"],
+    ];
+    for (const [path, fallback] of cases) {
+      const frag = await memberRoutes.request(path, hx);
+      expect(frag.status).toBe(200);
+      expect(await frag.text()).toContain("data-overlay-close");
+      expect(frag.headers.get("Vary")).toContain("HX-Request");
+      const direct = await memberRoutes.request(path);
+      expect(direct.status).toBe(302);
+      expect(direct.headers.get("Location")).toBe(fallback);
+    }
+  });
+
   it("saves, updates and deletes assignments immediately on the edit routes", async () => {
     rolesFixture = [roleAktiv];
     findFirstResult = memberWithAssignments({}, [makeAssignment({ id: "old-a" })]);

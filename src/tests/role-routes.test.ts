@@ -261,6 +261,38 @@ describe("GET /roles/new", () => {
   });
 });
 
+describe("Overlay oder Vollseite (HX-Request): Rollen und Rollenarten", () => {
+  it.each(["/roles/new", "/role-types/new"])(
+    "GET %s: htmx bekommt das Fragment, sonst die Vollseite",
+    async (path) => {
+      const frag = await roleRoutes.request(path, { headers: { "HX-Request": "true" } });
+      const fragHtml = await frag.text();
+      expect(fragHtml).toContain("data-overlay-close");
+      expect(fragHtml).not.toContain("<html");
+      expect(frag.headers.get("Vary")).toContain("HX-Request");
+      const full = await roleRoutes.request(path);
+      const fullHtml = await full.text();
+      expect(fullHtml).toContain("<html");
+      expect(fullHtml).not.toContain("data-overlay-close");
+      for (const h of ["HX-Boosted", "HX-History-Restore-Request"]) {
+        const res = await roleRoutes.request(path, {
+          headers: { "HX-Request": "true", [h]: "true" },
+        });
+        expect(await res.text()).toContain("<html");
+      }
+    },
+  );
+
+  it("POST mit leerem Titel: 422 als Vollseite ohne htmx", async () => {
+    const res = await roleRoutes.request("/roles", {
+      method: "POST",
+      body: formBody({ title: "" }),
+    });
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain("<html");
+  });
+});
+
 describe("GET /roles/:id/edit", () => {
   it("404s for an unknown role", async () => {
     rolesFixture = [];

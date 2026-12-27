@@ -7,6 +7,7 @@ import { RowAction } from "../components/row-action.js";
 import type { Context } from "hono";
 import { AddressFields, AddressView } from "../components/address.js";
 import { EmailField, Field, PhoneField, ViewField, ViewGrid } from "../components/field.js";
+import { isOverlayRequest } from "../lib/overlay-response.js";
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { eq, and, asc, isNull, getTableColumns } from "drizzle-orm";
@@ -2647,6 +2648,7 @@ memberRoutes.post("/assignments/rows", requireAuth("members:write"), async (c) =
 
 // GET /members/assignments/new — Modal-Inhalt der Neuanlage (kollektiert Zeilen clientseitig)
 memberRoutes.get("/assignments/new", requireAuth("members:write"), async (c) => {
+  if (!isOverlayRequest(c)) return c.redirect("/members/new");
   return c.html(
     <AssignmentModalForm
       roles={await fetchRoles()}
@@ -3594,6 +3596,7 @@ const isArchived = (m: { exitDate: string | null; deathDate: string | null }) =>
 memberRoutes.get("/:id/assignments/new", requireAuth("members:write"), async (c) => {
   const id = c.req.param("id");
   if (!(await fetchScoped(c, id, "write"))) return c.notFound();
+  if (!isOverlayRequest(c)) return c.redirect(`/members/${id}/edit`);
   return c.html(
     <AssignmentModalForm
       roles={await fetchRoles()}
@@ -3609,6 +3612,7 @@ memberRoutes.get("/:id/assignments/:aid/edit", requireAuth("members:write"), asy
     (x) => x.id === c.req.param("aid"),
   );
   if (!a) return c.notFound();
+  if (!isOverlayRequest(c)) return c.redirect(`/members/${id}/edit`);
   return c.html(
     <AssignmentModalForm
       roles={await fetchRoles()}

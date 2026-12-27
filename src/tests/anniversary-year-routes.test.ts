@@ -286,6 +286,30 @@ describe("GET /anniversary-years/new and /:year/edit", () => {
   });
 });
 
+describe("Overlay oder Vollseite (HX-Request): Jubiläumsjahre", () => {
+  it.each(["/new", "/25/edit"])(
+    "GET %s: htmx bekommt das Fragment, sonst die Vollseite",
+    async (path) => {
+      yearsFixture = [makeYear({ year: 25 })];
+      const frag = await yearRoutes.request(path, { headers: { "HX-Request": "true" } });
+      const fragHtml = await frag.text();
+      expect(fragHtml).toContain("data-overlay-close");
+      expect(fragHtml).not.toContain("<html");
+      expect(frag.headers.get("Vary")).toContain("HX-Request");
+      const full = await yearRoutes.request(path);
+      const fullHtml = await full.text();
+      expect(fullHtml).toContain("<html");
+      expect(fullHtml).not.toContain("data-overlay-close");
+      for (const h of ["HX-Boosted", "HX-History-Restore-Request"]) {
+        const res = await yearRoutes.request(path, {
+          headers: { "HX-Request": "true", [h]: "true" },
+        });
+        expect(await res.text()).toContain("<html");
+      }
+    },
+  );
+});
+
 describe("POST /anniversary-years", () => {
   const post = (b: Record<string, string>) =>
     yearRoutes.request("/", { method: "POST", body: formBody(b) });

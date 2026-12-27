@@ -160,10 +160,23 @@ describe("/account/name", () => {
     expect(await (await app.request("/account")).text()).not.toContain("/account/name/edit");
   });
   it("serves read-only and edit rows", async () => {
-    expect(await (await app.request("/account/name")).text()).toContain("/account/name/edit");
-    expect(await (await app.request("/account/name/edit")).text()).toContain(
+    const hx = { headers: { "HX-Request": "true" } };
+    expect(await (await app.request("/account/name", hx)).text()).toContain("/account/name/edit");
+    expect(await (await app.request("/account/name/edit", hx)).text()).toContain(
       'hx-post="/account/name"',
     );
+  });
+  it("leitet direkte Aufrufe und boosted Navigation auf die Kontoseite um", async () => {
+    for (const path of ["/account/name", "/account/name/edit"]) {
+      const res = await app.request(path);
+      expect(res.status).toBe(302);
+      expect(res.headers.get("Location")).toBe("/account");
+      expect(res.headers.get("Vary")).toContain("HX-Request");
+      const boosted = await app.request(path, {
+        headers: { "HX-Request": "true", "HX-Boosted": "true" },
+      });
+      expect(boosted.status).toBe(302);
+    }
   });
   it("saves and redirects", async () => {
     const res = await postName("  Erika   Muster ");
