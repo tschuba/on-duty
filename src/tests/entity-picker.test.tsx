@@ -25,6 +25,11 @@ const key = (el: Element, k: string) =>
   el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
 
 describe("EntityPicker", () => {
+  it("sets hx-swap itself so a form-level hx-swap=none (overlay) is not inherited", () => {
+    const { input } = mount();
+    expect(input.getAttribute("hx-swap")).toBe("innerHTML");
+  });
+
   it("arrow + Enter selects, × clears", () => {
     const { input, hidden } = mount();
     key(input, "ArrowDown");
