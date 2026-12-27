@@ -259,7 +259,9 @@ export function DetailActions({
   editHref,
   copyHref,
   remove,
+  editAttrs,
 }: {
+  editAttrs?: Record<string, string>; // z. B. overlayTrigger(editHref): Bearbeiten als Overlay laden
   editHref?: string;
   copyHref?: string;
   remove?: unknown;
@@ -281,6 +283,7 @@ export function DetailActions({
           icon="icon-[tabler--pencil]"
           label={t("common.edit")}
           href={editHref}
+          attrs={editAttrs}
           class="btn-primary"
         />
       )}

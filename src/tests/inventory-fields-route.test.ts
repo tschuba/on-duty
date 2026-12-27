@@ -186,3 +186,45 @@ describe("fieldActions", () => {
     expect(fieldActions({ archived: true, usage: 0 })).toEqual(["unarchive", "delete"]);
   });
 });
+
+describe("Overlay oder Vollseite (HX-Request)", () => {
+  it("GET /new: htmx bekommt das Fragment, sonst die Vollseite; Vary gesetzt", async () => {
+    const frag = await inventoryFieldRoutes.request("/new", { headers: { "HX-Request": "true" } });
+    const fragHtml = await frag.text();
+    expect(fragHtml).toContain("data-overlay-close");
+    expect(fragHtml).toContain('hx-post="');
+    expect(fragHtml).not.toContain("<html");
+    expect(frag.headers.get("Vary")).toContain("HX-Request");
+    const full = await inventoryFieldRoutes.request("/new");
+    const fullHtml = await full.text();
+    expect(fullHtml).toContain("<html");
+    expect(fullHtml).not.toContain("data-overlay-close");
+    expect(full.headers.get("Vary")).toContain("HX-Request");
+  });
+
+  it("boosted Navigation und History-Restore bekommen die Vollseite", async () => {
+    for (const h of ["HX-Boosted", "HX-History-Restore-Request"]) {
+      const res = await inventoryFieldRoutes.request("/new", {
+        headers: { "HX-Request": "true", [h]: "true" },
+      });
+      expect(await res.text()).toContain("<html");
+    }
+  });
+
+  it("422 per htmx bleibt im Overlay, Erfolg liefert HX-Redirect", async () => {
+    const bad = await inventoryFieldRoutes.request("/", {
+      method: "POST",
+      headers: { "HX-Request": "true" },
+      body: formBody({ name: "" }),
+    });
+    expect(bad.status).toBe(422);
+    expect(await bad.text()).toContain('role="alert"');
+    const ok = await inventoryFieldRoutes.request("/", {
+      method: "POST",
+      headers: { "HX-Request": "true" },
+      body: formBody({ name: "X", type: "text" }),
+    });
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get("HX-Redirect")).toMatch(/^\/inventory\//);
+  });
+});

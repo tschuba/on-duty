@@ -9,6 +9,8 @@ import { TitleSwitch } from "../components/title-switch.js";
 import { Layout } from "../components/layout.js";
 import { DetailActions, FormActions, HeaderAction, PageHeader } from "../components/page-header.js";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
+import { Overlay, OverlayCancel, OverlayContent } from "../components/overlay.js";
+import { isOverlayRequest, overlayRedirect, overlayTrigger } from "../lib/overlay-response.js";
 import { DeleteDialog } from "../components/delete-dialog.js";
 import { TemplateLinks } from "../components/template-links.js";
 import { setFlash } from "../lib/flash.js";
@@ -79,10 +81,12 @@ export async function renderTemplateList(c: any) {
             icon="icon-[tabler--plus]"
             label={t("inventory.templates.new")}
             href={`${BASE}/new`}
+            attrs={overlayTrigger(`${BASE}/new`)}
             class="btn-primary"
           />
         }
       />
+      <Overlay id="overlay" bodyId="overlay-body" />
       <p class="text-sm opacity-70 max-w-3xl mb-4">{t("inventory.templates.hint")}</p>
       <PageSearch
         action="/inventory/inspections"
@@ -122,6 +126,35 @@ export async function renderTemplateList(c: any) {
 
 inventoryInspectionTemplateRoutes.get("/", configure, (c) => c.redirect(LIST));
 
+function InspectionFields({ values }: { values?: Values }) {
+  return (
+    <>
+      <Field label={t("inventory.form.inspectionName")} required>
+        <input
+          type="text"
+          name="name"
+          required
+          maxlength={INSPECTION_NAME_MAX}
+          value={values?.name ?? ""}
+          class="input w-full"
+          placeholder={t("inventory.form.inspectionName")}
+        />
+      </Field>
+      <Field label={t("inventory.templates.interval")}>
+        <input
+          type="number"
+          name="interval"
+          min="1"
+          max="120"
+          value={values?.interval ?? ""}
+          class="input w-full"
+          placeholder={t("inventory.templates.interval")}
+        />
+      </Field>
+    </>
+  );
+}
+
 async function renderForm(
   c: any,
   opts: { id?: string; values?: Values; error?: string; status?: 200 | 422 } = {},
@@ -136,6 +169,27 @@ async function renderForm(
     values = { name: row.name, interval: intervalText(row.defaultIntervalMonths) };
   }
   const title = t(id ? "inventory.templates.edit" : "inventory.templates.new");
+  const action = id ? `${BASE}/${id}` : BASE;
+  if (isOverlayRequest(c))
+    return c.html(
+      <OverlayContent
+        size="compact"
+        title={title}
+        error={opts.error}
+        formProps={{ method: "post", action, "hx-post": action, "hx-swap": "none" }}
+        actions={
+          <>
+            <OverlayCancel />
+            <button type="submit" class="btn btn-primary">
+              {t("common.save")}
+            </button>
+          </>
+        }
+      >
+        <InspectionFields values={values} />
+      </OverlayContent>,
+      opts.status ?? 200,
+    );
   return c.html(
     <Layout title={title} user={c.get("user")!}>
       <PageHeader
@@ -156,28 +210,7 @@ async function renderForm(
         action={id ? `${BASE}/${id}` : BASE}
         class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl"
       >
-        <Field label={t("inventory.form.inspectionName")} required>
-          <input
-            type="text"
-            name="name"
-            required
-            maxlength={INSPECTION_NAME_MAX}
-            value={values?.name ?? ""}
-            class="input w-full"
-            placeholder={t("inventory.form.inspectionName")}
-          />
-        </Field>
-        <Field label={t("inventory.templates.interval")}>
-          <input
-            type="number"
-            name="interval"
-            min="1"
-            max="120"
-            value={values?.interval ?? ""}
-            class="input w-full"
-            placeholder={t("inventory.templates.interval")}
-          />
-        </Field>
+        <InspectionFields values={values} />
       </form>
     </Layout>,
     opts.status ?? 200,
@@ -211,8 +244,15 @@ inventoryInspectionTemplateRoutes.get("/:id", configure, async (c) => {
       <PageHeader
         title={row.name}
         backHref={LIST}
-        actions={<DetailActions editHref={`${BASE}/${id}/edit`} remove={remove} />}
+        actions={
+          <DetailActions
+            editHref={`${BASE}/${id}/edit`}
+            editAttrs={overlayTrigger(`${BASE}/${id}/edit`)}
+            remove={remove}
+          />
+        }
       />
+      <Overlay id="overlay" bodyId="overlay-body" />
       <ViewGrid>
         <ViewField label={t("inventory.form.inspectionName")} value={row.name} />
         <ViewField label={t("inventory.templates.interval")} value={row.defaultIntervalMonths} />
@@ -250,7 +290,7 @@ inventoryInspectionTemplateRoutes.post("/", configure, async (c) => {
     return renderForm(c, { values, error: t("inventory.templates.error.duplicate"), status: 422 });
   }
   setFlash(c, t("inventory.templates.flash.created"), "success");
-  return c.redirect(`${BASE}/${id}`);
+  return overlayRedirect(c, `${BASE}/${id}`);
 });
 
 inventoryInspectionTemplateRoutes.post("/:id", configure, async (c) => {
@@ -278,7 +318,7 @@ inventoryInspectionTemplateRoutes.post("/:id", configure, async (c) => {
     });
   }
   setFlash(c, t("inventory.templates.flash.saved"), "success");
-  return c.redirect(`${BASE}/${id}`);
+  return overlayRedirect(c, `${BASE}/${id}`);
 });
 
 // Hart löschen: Vorlagen sind nur Vorschläge, an Posten steht eine Kopie.
