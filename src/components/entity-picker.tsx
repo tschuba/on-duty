@@ -5,7 +5,7 @@ import { SEARCH_DEBOUNCE_MS } from "../lib/constants.js";
 
 // Combobox-Autocomplete für Personenauswahlen (ein <input> bleibt durchgehend im DOM). Die Suchroute
 // bleibt pro Stelle (eigene Query + requireAuth) und liefert <PickerOptions> als Ergebnis-Markup.
-// Das Script wird einmal pro Seite gebunden (wie ChipInput). Ereignisse auf dem Wurzelelement:
+// Verhalten: src/browser/entity-picker.ts (einmal pro Seite gebunden, wie ChipInput). Ereignisse auf dem Wurzelelement:
 // `picker:select` (detail = data-* der Trefferzeile), `picker:create`, `picker:clear`.
 let instanceCount = 0;
 const CHIP_REMOVE_CLASS =
@@ -59,6 +59,7 @@ export function EntityPicker({
       data-multiple={multiple ? "1" : ""}
       data-name={name ?? ""}
       data-remove-label={t("common.remove")}
+      data-chip-class={CHIP_REMOVE_CLASS}
       data-picker-id={id ?? ""}
       data-required-msg={required ? t("picker.selectPerson") : ""}
       data-suggest={suggest ? "1" : ""}
@@ -132,7 +133,7 @@ export function EntityPicker({
         hidden
         class="picker-list menu menu-sm w-full absolute left-0 right-0 top-full z-50 mt-1 max-h-60 flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 shadow"
       />
-      <script dangerouslySetInnerHTML={{ __html: PICKER_SCRIPT }} />
+      <script src="/js/entity-picker.min.js" defer />
     </div>
   );
 }
@@ -197,123 +198,3 @@ export function PickerOptions({
     </>
   );
 }
-
-const PICKER_SCRIPT = `
-  if (!window.__pickerBound) {
-    window.__pickerBound = true;
-    function pickerParts(root) {
-      return { input: root.querySelector('.picker-input'), hidden: root.querySelector('input[type=hidden]'), ul: root.querySelector('.picker-list'), clear: root.querySelector('.picker-clear') };
-    }
-    function pickerSync(root) {
-      var p = pickerParts(root);
-      if (!p.hidden) return;
-      p.input.setCustomValidity(root.dataset.requiredMsg && !p.hidden.value ? root.dataset.requiredMsg : '');
-    }
-    window.pickerSync = pickerSync;
-    function pickerOptions(ul) { return Array.from(ul.querySelectorAll('[role=option]')); }
-    function pickerClose(root) {
-      var p = pickerParts(root);
-      p.ul.hidden = true;
-      p.input.setAttribute('aria-expanded', 'false'); p.input.removeAttribute('aria-activedescendant');
-      pickerOptions(p.ul).forEach(function(o) { o.setAttribute('aria-selected', 'false'); o.firstChild.classList.remove('menu-active'); });
-    }
-    function pickerPlace(root, ul) {
-      // Unten zu wenig Platz (Fensterrand, mobile Leiste): nach oben öffnen bzw. Höhe begrenzen.
-      var r = root.getBoundingClientRect(), bar = window.innerWidth < 768 ? 88 : 0, max = 240;
-      var below = window.innerHeight - r.bottom - 12 - bar, above = r.top - 80;
-      var up = below < 160 && above > below;
-      ul.style.top = up ? 'auto' : ''; ul.style.bottom = up ? '100%' : '';
-      ul.style.marginTop = up ? '0' : ''; ul.style.marginBottom = up ? '0.25rem' : '';
-      ul.style.maxHeight = Math.max(120, Math.min(max, up ? above : below)) + 'px';
-    }
-    function pickerOpen(root) {
-      var p = pickerParts(root);
-      p.ul.hidden = !p.ul.children.length;
-      p.input.setAttribute('aria-expanded', p.ul.hidden ? 'false' : 'true');
-      if (!p.ul.hidden) pickerPlace(root, p.ul);
-    }
-    function pickerMove(root, dir) {
-      var p = pickerParts(root);
-      if (p.ul.hidden) pickerOpen(root);
-      var opts = pickerOptions(p.ul);
-      if (p.ul.hidden || !opts.length) return;
-      var cur = opts.findIndex(function(o) { return o.getAttribute('aria-selected') === 'true'; });
-      var next = cur < 0 ? (dir > 0 ? 0 : opts.length - 1) : (cur + dir + opts.length) % opts.length;
-      opts.forEach(function(o, n) { o.setAttribute('aria-selected', n === next ? 'true' : 'false'); o.firstChild.classList.toggle('menu-active', n === next); });
-      p.input.setAttribute('aria-activedescendant', opts[next].id);
-      opts[next].scrollIntoView({ block: 'nearest' });
-    }
-    function pickerEmit(root, type, detail) { root.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: detail || {} })); }
-    // Mehrfachauswahl: Chip samt Hidden-Feld anhängen (false, wenn schon vorhanden).
-    function pickerAddChip(root, id, name) {
-      var box = root.querySelector('[data-picker-chips]');
-      if (box.querySelector('[data-chip="' + id + '"]')) return false;
-      var chip = document.createElement('span');
-      chip.className = 'badge badge-outline gap-1 pr-1'; chip.dataset.chip = id;
-      var h = document.createElement('input'); h.type = 'hidden'; h.name = root.dataset.name; h.value = id;
-      var x = document.createElement('button'); x.type = 'button'; x.className = ${JSON.stringify(CHIP_REMOVE_CLASS)}; x.textContent = '×'; x.setAttribute('aria-label', root.dataset.removeLabel);
-      chip.append(h, name, x); box.appendChild(chip);
-      return true;
-    }
-    window.pickerAddChip = pickerAddChip;
-    function pickerSelect(root, li) {
-      var p = pickerParts(root);
-      pickerClose(root);
-      if (li.hasAttribute('data-create')) { p.ul.textContent = ''; pickerEmit(root, 'picker:create'); return; }
-      if (root.dataset.multiple) {
-        var added = pickerAddChip(root, li.dataset.id, li.dataset.name);
-        p.input.value = ''; p.ul.textContent = ''; p.input.focus();
-        pickerEmit(root, 'picker:select', Object.assign({}, li.dataset));
-        if (added) pickerEmit(root, 'picker:change');
-        return;
-      }
-      p.hidden.value = li.dataset.id; p.input.value = li.dataset.name; p.input.readOnly = true; p.clear.hidden = false;
-      p.ul.textContent = '';
-      pickerSync(root);
-      pickerEmit(root, 'picker:select', Object.assign({}, li.dataset));
-    }
-    function pickerReset(root) {
-      var p = pickerParts(root);
-      p.hidden.value = ''; p.input.value = ''; p.input.readOnly = false; p.clear.hidden = true;
-      p.ul.textContent = ''; pickerClose(root); pickerSync(root);
-      p.input.focus();
-      pickerEmit(root, 'picker:clear');
-    }
-    document.body.addEventListener('htmx:afterSwap', function(e) {
-      var ul = e.target.closest && e.target.closest('.picker-list'); if (!ul) return;
-      pickerOptions(ul).forEach(function(o, n) { o.id = ul.id + '-' + n; o.setAttribute('aria-selected', 'false'); });
-      pickerOpen(ul.closest('[data-picker]'));
-    });
-    document.body.addEventListener('keydown', function(e) {
-      var input = e.target.closest && e.target.closest('.picker-input'); if (!input) return;
-      var root = input.closest('[data-picker]'), ul = pickerParts(root).ul;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pickerMove(root, e.key === 'ArrowDown' ? 1 : -1); return; }
-      if (e.key === 'Escape' && !ul.hidden) { e.preventDefault(); e.stopPropagation(); pickerClose(root); return; }
-      var act = !ul.hidden && ul.querySelector('[aria-selected=true]');
-      if (e.key === 'Enter' && act) { e.preventDefault(); pickerSelect(root, act); }
-      else if (e.key === 'Tab') pickerClose(root);
-    });
-    // mousedown darf den Fokus nicht aus dem Feld nehmen, sonst schließt focusout die Liste vor dem Klick.
-    document.body.addEventListener('mousedown', function(e) {
-      if (e.target.closest && e.target.closest('.picker-list')) e.preventDefault();
-    });
-    document.body.addEventListener('click', function(e) {
-      var li = e.target.closest && e.target.closest('.picker-list [role=option]');
-      if (li) { pickerSelect(li.closest('[data-picker]'), li); return; }
-      var rm = e.target.closest && e.target.closest('.picker-chip-remove');
-      if (rm) { var r = rm.closest('[data-picker]'); rm.closest('[data-chip]').remove(); pickerEmit(r, 'picker:change'); return; }
-      var cl = e.target.closest && e.target.closest('.picker-clear');
-      if (cl) pickerReset(cl.closest('[data-picker]'));
-    });
-    document.body.addEventListener('focusin', function(e) {
-      var input = e.target.closest && e.target.closest('.picker-input'); if (!input) return;
-      var root = input.closest('[data-picker]');
-      if (root.dataset.suggest && !input.readOnly && !input.value) htmx.trigger(input, 'picker-suggest');
-    });
-    document.body.addEventListener('focusout', function(e) {
-      var root = e.target.closest && e.target.closest('[data-picker]');
-      if (root && !root.contains(e.relatedTarget)) pickerClose(root);
-    });
-  }
-  document.querySelectorAll('[data-picker]').forEach(function(r) { window.pickerSync(r); });
-`;
