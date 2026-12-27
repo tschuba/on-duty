@@ -466,12 +466,8 @@ function EffectivePermissions({
   checkedIds: Set<string>;
 }) {
   const union = [...new Set([...checkedIds].flatMap((id) => permsByRole.get(id) ?? []))];
-  const totals: Record<string, number> = {};
-  for (const p of PERMISSIONS) totals[p.split(":")[0]] = (totals[p.split(":")[0]] ?? 0) + 1;
   const cfg = {
     byRole: Object.fromEntries(permsByRole),
-    all: PERMISSIONS,
-    totals,
     labels: PERMISSION_LABELS,
     resources: RESOURCE_LABELS,
     full: t("admin.permissions.badge.full"),
