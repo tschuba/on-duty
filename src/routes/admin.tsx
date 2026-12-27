@@ -1856,31 +1856,7 @@ adminRoutes.get("/config", guard, async (c) => {
             </table>
           </div>
         </form>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(() => {
-  const form = document.getElementById('config-form');
-  const save = document.getElementById('config-save');
-  const search = document.getElementById('config-search');
-  const filter = document.getElementById('config-filter');
-  const snap = () => new URLSearchParams(new FormData(form)).toString();
-  const initial = snap();
-  const refreshSave = () => { save.disabled = snap() === initial; };
-  form.addEventListener('input', refreshSave);
-  form.addEventListener('change', refreshSave);
-  const apply = () => {
-    const q = search.value.trim().toLowerCase();
-    document.querySelectorAll('[data-config-row]').forEach((tr) => {
-      const hideW = filter.checked && tr.dataset.writable !== '1';
-      tr.hidden = hideW || (q && !tr.textContent.toLowerCase().includes(q));
-    });
-  };
-  search.addEventListener('input', apply);
-  filter.addEventListener('change', apply);
-  search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-})();`,
-          }}
-        />
+        <script src="/js/config-form.min.js" defer />
       </div>
     </Layout>,
   );
