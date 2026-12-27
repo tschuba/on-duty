@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { AddressFields, AddressView } from "../components/address.js";
 import { eq, or, ilike, asc, desc, and, exists, sql } from "drizzle-orm";
 import { Field, ViewField, ViewGrid } from "../components/field.js";
@@ -18,6 +18,8 @@ import { t } from "../i18n/index.js";
 import { setFlash } from "../lib/flash.js";
 import { buildListUrl } from "../lib/list-query.js";
 import { trimmed } from "../lib/forms.js";
+import { overlayOrPage } from "../lib/overlay-form.js";
+import { overlayRedirect } from "../lib/overlay-response.js";
 
 export const donorRoutes = new Hono<{ Variables: Variables }>();
 
@@ -196,6 +198,7 @@ export function DonorPickerFields({
       : undefined;
   return (
     <div class="space-y-3" id="donor-picker">
+      <script src="/js/donor-picker.min.js" defer />
       <div>
         <p class="fieldset-legend">{t("donations.form.donor")}</p>
         <EntityPicker
@@ -226,22 +229,6 @@ export function DonorPickerFields({
         )}
         <DonorPersonFields values={values} errors={errors} />
       </div>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function(){
-          var root = document.getElementById('donor-picker'), fields = ['firstName','lastName','street','houseNumber','zip','city','companyName'];
-          var show = function(on, d) {
-            fields.forEach(function(f) { document.getElementById('donor-' + f).value = (d && d[f]) || ''; });
-            document.getElementById('donor-fields').classList.toggle('hidden', !on);
-          };
-          root.addEventListener('picker:select', function(e) { show(true, e.detail); });
-          root.addEventListener('picker:create', function() { document.getElementById('donor-personId').value = ''; show(true); });
-          root.addEventListener('picker:clear', function() { show(false); });
-        })();
-      `,
-        }}
-      />
     </div>
   );
 }
@@ -319,49 +306,37 @@ donorRoutes.get(
   },
 );
 
-// GET /donors/new — create a donor directly (search-or-create picker)
-donorRoutes.get("/new", requireAuth("donations:record"), async (c) => {
-  const user = c.get("user");
-  return c.html(
-    <Layout title={t("donors.newDonor")} user={user}>
-      <PageHeader
-        title={t("donors.newDonor")}
-        backHref="/donations?view=donors"
-        subtitle={t("common.requiredLegend")}
-        actions={<FormActions formId="donor-form" />}
-      />
-      <form id="donor-form" method="post" action="/donors/new" class="space-y-4 max-w-xl">
-        <DonorPickerFields />
-      </form>
-    </Layout>,
-  );
-});
+// Overlay (htmx) or full page: new donor (search-or-create picker)
+function newDonorForm(
+  c: Context,
+  opts: {
+    personId?: string;
+    values?: PersonFieldInput;
+    errors?: Record<string, string>;
+  } = {},
+) {
+  return overlayOrPage(c, {
+    title: t("donors.newDonor"),
+    action: "/donors/new",
+    submit: t("common.create"),
+    backHref: "/donations?view=donors",
+    status: opts.errors && Object.keys(opts.errors).length ? 422 : 200,
+    children: <DonorPickerFields {...opts} />,
+  });
+}
+
+// GET /donors/new
+donorRoutes.get("/new", requireAuth("donations:record"), (c) => newDonorForm(c));
 
 // POST /donors/new — get-or-create by personId
 donorRoutes.post("/new", requireAuth("donations:record"), async (c) => {
-  const user = c.get("user");
   const body = await c.req.parseBody();
   const personId = trimmed(body, "personId") || undefined;
   const { values, errors } = parseDonorPersonFields(body);
   const dup = await duplicatePersonError(body, values);
   if (dup) errors.duplicate = dup;
 
-  if (Object.keys(errors).length > 0) {
-    return c.html(
-      <Layout title={t("donors.newDonor")} user={user}>
-        <PageHeader
-          title={t("donors.newDonor")}
-          backHref="/donations?view=donors"
-          subtitle={t("common.requiredLegend")}
-          actions={<FormActions formId="donor-form" />}
-        />
-        <form id="donor-form" method="post" action="/donors/new" class="space-y-4 max-w-xl">
-          <DonorPickerFields personId={personId} values={values} errors={errors} />
-        </form>
-      </Layout>,
-      422,
-    );
-  }
+  if (Object.keys(errors).length > 0) return newDonorForm(c, { personId, values, errors });
 
   const donor = await db.transaction(async (tx) => {
     let pid = personId;
@@ -375,7 +350,7 @@ donorRoutes.post("/new", requireAuth("donations:record"), async (c) => {
   });
 
   setFlash(c, t("donors.flash.created"), "success");
-  return c.redirect(`/donors/${donor.id}`);
+  return overlayRedirect(c, `/donors/${donor.id}`);
 });
 
 async function fetchDonorWithPerson(id: string) {

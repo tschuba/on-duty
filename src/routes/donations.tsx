@@ -31,6 +31,8 @@ import { readableMemberIds } from "../lib/member-scope.js";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { ClickToEditHint, Layout } from "../components/layout.js";
 import { t } from "../i18n/index.js";
+import { Overlay } from "../components/overlay.js";
+import { overlayTrigger } from "../lib/overlay-response.js";
 import { setFlash } from "../lib/flash.js";
 import {
   loadOrgConfig,
@@ -926,6 +928,7 @@ donationRoutes.get(
                     icon="icon-[tabler--plus]"
                     label={t("donors.addDonor")}
                     href="/donors/new"
+                    attrs={overlayTrigger("/donors/new")}
                     class="btn-primary"
                   />
                 ) : (
@@ -1183,6 +1186,7 @@ donationRoutes.get(
           </div>
         )}
 
+        {canRecord && donorView && <Overlay id="overlay" bodyId="overlay-body" />}
         <Pager
           countLabel={t(donorView ? "donors.table.count" : "donations.table.countLabel", {
             count: total,
