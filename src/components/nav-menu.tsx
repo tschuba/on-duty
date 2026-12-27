@@ -475,20 +475,9 @@ export function findActiveHref(hrefs: string[], path: string): string | null {
   return best;
 }
 
-// Inline-Script: Sidebar-Zustand (nur ab lg), Klick auf Icon-Leiste, Suche.
+// Inline-Script (vor dem ersten Paint): Sidebar-Zustand, nur ab lg. Das Aufklappen per Klick auf die
+// Icon-Leiste steckt in src/browser/nav-menu.ts (layout.min.js).
 export const NAV_STATE_SCRIPT = `(function(){var c=document.getElementById("nav-drawer");if(!c)return;var lg=matchMedia("(min-width: 1024px)");try{c.checked=lg.matches&&localStorage.getItem("nav-collapsed")!=="1"}catch(e){c.checked=lg.matches}c.addEventListener("change",function(){if(!c.checked)document.querySelectorAll("#nav-menu details[open]").forEach(function(d){d.removeAttribute("open")});if(lg.matches)try{localStorage.setItem("nav-collapsed",c.checked?"0":"1")}catch(e){}})})();`;
-
-export const NAV_SCRIPT = `(function(){
-var c=document.getElementById("nav-drawer"),nav=document.getElementById("nav-menu");
-if(!c||!nav)return;
-var lg=matchMedia("(min-width: 1024px)");
-nav.addEventListener("click",function(e){
-  if(lg.matches&&!c.checked){
-    var s=e.target.closest("summary");
-    if(s){e.preventDefault();c.checked=true;c.dispatchEvent(new Event("change"));s.parentNode.open=true}
-  }
-});
-})();`;
 
 export function NavMenu({
   user,

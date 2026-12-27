@@ -1,6 +1,7 @@
 // Seitenweite Helfer des Layouts: Toast + Flash-Cookie, Verwerfen-Button, Link-Gedächtnis,
 // Pflichtstern für Floating Labels, draft-clear-Cookie.
-export {};
+import { initGlobalSearch } from "./global-search.js";
+import { initNavMenu } from "./nav-menu.js";
 
 type ToastType = "error" | "info" | "success" | undefined;
 
@@ -194,4 +195,6 @@ if (document.body.dataset.layoutInit !== "1") {
   initLinkMemory();
   initStars();
   clearDraft();
+  initNavMenu();
+  initGlobalSearch();
 }
