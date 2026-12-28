@@ -329,6 +329,22 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/event-form.ts`],
+  outfile: `${root}public/js/event-form.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/rsvp-filter.ts`],
+  outfile: `${root}public/js/rsvp-filter.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/sentry.ts`],
   outfile: `${root}public/js/sentry.min.js`,
   bundle: true,
