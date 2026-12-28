@@ -451,7 +451,11 @@ function BatchAssignmentFields({ assignments }: { assignments: AssignmentInput[]
   return (
     <div class="flex flex-col" data-field="assignments" data-show-batch="true">
       <p class="fieldset-legend">{t("inventory.form.assignedMembers")}</p>
-      <div id="batch-assign-list" class="space-y-1 mb-2 empty:mb-0">
+      <div
+        id="batch-assign-list"
+        class="space-y-1 mb-2 empty:mb-0"
+        data-remove-label={t("common.remove")}
+      >
         {assignments.map((a) => (
           <div
             class="flex items-center gap-2 border border-base-300 rounded-box px-2 py-1"
@@ -484,51 +488,7 @@ function BatchAssignmentFields({ assignments }: { assignments: AssignmentInput[]
         />
       </div>
       <input type="hidden" id="inventory-assignments" name="assignments" value={serialized} />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        if (!window.__batchAssignBound) {
-          window.__batchAssignBound = true;
-          function syncBatchAssignments() {
-            var rows = document.querySelectorAll('#batch-assign-list [data-assignment]');
-            var list = Array.from(rows).map(function(row) {
-              return { memberId: row.dataset.memberId, quantity: Math.max(1, parseInt(row.querySelector('.assignment-qty').value, 10) || 1) };
-            });
-            document.getElementById('inventory-assignments').value = JSON.stringify(list);
-          }
-          document.getElementById('batch-assign-search').addEventListener('picker:select', function(e) {
-            var d = e.detail;
-            var list = document.getElementById('batch-assign-list');
-            var picker = document.getElementById('batch-assign-search').querySelector('[data-picker]');
-            if (!list.querySelector('[data-member-id="' + d.id + '"]')) {
-              var row = document.createElement('div');
-              row.className = 'flex items-center gap-2 border border-base-300 rounded-box px-2 py-1';
-              row.setAttribute('data-assignment', '');
-              row.dataset.memberId = d.id;
-              row.dataset.memberName = d.name;
-              row.innerHTML = '<span class="flex-1 text-sm"></span>' +
-                '<input type="number" min="1" value="1" class="input-sm w-20 assignment-qty" />' +
-                '<button type="button" class="btn btn-ghost btn-sm assignment-remove" aria-label="${t("common.remove")}">×</button>';
-              row.querySelector('span').textContent = d.name;
-              row.querySelector('.assignment-qty').id = 'assignment-qty-' + d.id;
-              list.appendChild(row);
-              syncBatchAssignments();
-            }
-            picker.querySelector('.picker-clear').click();
-          });
-          document.body.addEventListener('click', function(e) {
-            if (e.target.closest('.assignment-remove')) {
-              e.target.closest('[data-assignment]').remove();
-              syncBatchAssignments();
-            }
-          });
-          document.body.addEventListener('input', function(e) {
-            if (e.target.classList.contains('assignment-qty')) syncBatchAssignments();
-          });
-        }
-      `,
-        }}
-      />
+      <script src="/js/batch-assignments.min.js" defer />
     </div>
   );
 }
@@ -778,6 +738,7 @@ function FieldConfigurator({
       <div
         id={id}
         popover="auto"
+        data-fields-popover
         class="qrf-popup qrf-editor bg-base-100 border border-base-300 rounded-box shadow-lg p-4 m-0 w-96 max-w-full"
       >
         <span
@@ -833,29 +794,7 @@ function FieldConfigurator({
           </button>
         </div>
       </div>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function(){
-          var pop=document.getElementById('${id}'), btn=document.querySelector('button[popovertarget="${id}"]');
-          // Popup unter dem Button; der Zeiger zeigt auf die Button-Mitte (unter sm: Bottom-Sheet per CSS).
-          function place(){
-            if(!pop.matches(':popover-open')) return;
-            if(window.innerWidth<640){ pop.removeAttribute('style'); return; } // Bottom-Sheet per CSS
-            var r=btn.getBoundingClientRect(), m=4;
-            pop.style.position='fixed'; pop.style.inset='auto';
-            pop.style.top=(r.bottom+8)+'px';
-            var left=Math.max(m,Math.min(r.left,window.innerWidth-pop.offsetWidth-m));
-            pop.style.left=left+'px';
-            var a=pop.querySelector('[data-arrow]');
-            if(a) a.style.left=Math.max(8,Math.min(pop.offsetWidth-20,r.left+r.width/2-left-6))+'px';
-          }
-          pop.addEventListener('toggle',function(e){ if(e.newState==='open') place(); });
-          ['scroll','resize'].forEach(function(ev){ window.addEventListener(ev,place,{capture:true,passive:true}); }); // folgt dem Button beim Scrollen
-        })();
-      `,
-        }}
-      />
+      <script src="/js/form-fields-popover.min.js" defer />
     </div>
   );
 }
@@ -1680,19 +1619,9 @@ inventoryRoutes.get("/", requireAuth("inventory:read"), async (c) => {
         />
       </div>
       <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function() {
-          const saved = localStorage.getItem('inventory_pageSize');
-          const url = new URL(window.location.href);
-          if (saved && !url.searchParams.has('pageSize')) {
-            url.searchParams.set('pageSize', saved);
-            url.searchParams.set('page', '1');
-            window.location.replace(url.toString());
-          }
-        })();
-      `,
-        }}
+        src="/js/page-size-restore.min.js"
+        data-page-size-restore
+        data-key="inventory_pageSize"
       />
     </Layout>,
   );
@@ -1988,12 +1917,7 @@ function InventoryForm({
                       />
                       <link rel="stylesheet" href="/css/trix.css" />
                       <script src="/js/trix.min.js"></script>
-                      <script
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            'document.addEventListener("trix-file-accept",function(e){e.preventDefault()})',
-                        }}
-                      ></script>
+                      <script src="/js/trix-no-files.min.js" defer></script>
                       {lendable.errors?.publicDescription && (
                         <p class="text-error text-sm mt-1">{lendable.errors.publicDescription}</p>
                       )}

@@ -92,6 +92,38 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/batch-assignments.ts`],
+  outfile: `${root}public/js/batch-assignments.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/form-fields-popover.ts`],
+  outfile: `${root}public/js/form-fields-popover.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/page-size-restore.ts`],
+  outfile: `${root}public/js/page-size-restore.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/trix-no-files.ts`],
+  outfile: `${root}public/js/trix-no-files.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/permission-form.ts`],
   outfile: `${root}public/js/permission-form.min.js`,
   bundle: true,
