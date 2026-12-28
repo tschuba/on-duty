@@ -407,7 +407,7 @@ function RoleCheckboxes({
   checkedIds: Set<string>;
 }) {
   return (
-    <div class="role-picker flex flex-col gap-2">
+    <div class="role-picker flex flex-col gap-2 min-w-0">
       <script src="/js/user-roles.min.js" defer />
       <label class="input input-sm flex items-center gap-2 w-full">
         <Icon name="icon-[tabler--search]" class="w-4 h-4 opacity-60" />
@@ -424,7 +424,7 @@ function RoleCheckboxes({
           <label
             key={r.id}
             data-role-item={`${r.name} ${r.description ?? ""} ${permissionSearchText(permsByRole.get(r.id) ?? [])}`.toLowerCase()}
-            class="flex items-start gap-3 border border-base-300 rounded-lg px-3 py-1.5 cursor-pointer pointer-coarse:min-h-11 has-[:checked]:border-primary"
+            class="flex items-start gap-3 min-w-0 border border-base-300 rounded-lg px-3 py-1.5 cursor-pointer pointer-coarse:min-h-11 has-[:checked]:border-primary"
           >
             <input
               type="checkbox"
@@ -435,7 +435,7 @@ function RoleCheckboxes({
             />
             <div class="flex flex-col min-w-0">
               <span class="font-medium text-sm">{r.name}</span>
-              {r.description && <span class="text-xs opacity-60 truncate">{r.description}</span>}
+              {r.description && <span class="text-xs opacity-60 md:truncate">{r.description}</span>}
               <button
                 type="button"
                 class="btn btn-ghost btn-xs gap-1 self-start -ml-2"
