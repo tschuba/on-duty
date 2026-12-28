@@ -49,7 +49,7 @@ export function Field({
 // Gruppe zusammengehöriger Felder (Radio-Liste, Von/Bis).
 export function FieldGroup({ legend, children }: { legend: string; children: unknown }) {
   return (
-    <fieldset class="fieldset p-0 gap-3">
+    <fieldset class="fieldset p-0 gap-3 min-w-0">
       <legend class="fieldset-legend">{legend}</legend>
       {children as never}
     </fieldset>
