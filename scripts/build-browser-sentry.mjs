@@ -92,6 +92,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/inventory-form-toggle.ts`],
+  outfile: `${root}public/js/inventory-form-toggle.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/batch-assignments.ts`],
   outfile: `${root}public/js/batch-assignments.min.js`,
   bundle: true,

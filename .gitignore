@@ -40,6 +40,7 @@ public/js/role-form.min.js
 public/js/inventory-num-lists.min.js
 public/js/local-times.min.js
 public/js/batch-assignments.min.js
+public/js/inventory-form-toggle.min.js
 public/js/form-fields-popover.min.js
 public/js/page-size-restore.min.js
 public/js/rsvp-swap-422.min.js
