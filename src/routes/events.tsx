@@ -221,55 +221,11 @@ async function fetchEvents(
 function LocalTimes({ tz }: { tz: string }) {
   return (
     <script
-      dangerouslySetInnerHTML={{
-        __html: `
-    (function () {
-      var TZ = ${JSON.stringify(tz)}, here = ${JSON.stringify(t("events.localTime.here"))};
-      var fmtParts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      function tzOffset(ms) {
-        var p = {}; fmtParts.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
-        return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
-      }
-      function differs(ms) { return tzOffset(ms) !== -new Date(ms).getTimezoneOffset() * 60000; }
-      var tf = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
-      var df = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
-      function fmt(ms) {
-        var d = new Date(ms), wallDay = new Date(ms + tzOffset(ms)).getUTCDate();
-        return (d.getDate() !== wallDay ? df.format(d) + " " : "") + tf.format(d);
-      }
-      window.localTimes = function (root) {
-        (root || document).querySelectorAll("[data-utc-start]").forEach(function (el) {
-          if (el.dataset.done) return;
-          el.dataset.done = "1";
-          var s = +el.dataset.utcStart, e = +el.dataset.utcEnd;
-          if (!differs(s)) return;
-          var span = document.createElement("span");
-          span.className = "opacity-70";
-          span.textContent = " (" + here + " " + fmt(s) + "–" + fmt(e) + ")";
-          el.appendChild(span);
-        });
-      };
-      window.localTimes();
-      function wallToMs(v) {
-        var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v);
-        if (!m) return NaN;
-        var g = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-        return g - tzOffset(g - tzOffset(g));
-      }
-      document.querySelectorAll("[data-local-hint]").forEach(function (hint) {
-        var input = document.getElementById(hint.dataset.localHint), allDay = document.getElementById("event-allday");
-        function update() {
-          var ms = allDay && allDay.checked ? NaN : wallToMs(input.value);
-          hint.hidden = isNaN(ms) || !differs(ms);
-          if (!hint.hidden) hint.textContent = "= " + fmt(ms) + " " + here;
-        }
-        input.addEventListener("input", update);
-        if (allDay) allDay.addEventListener("change", update);
-        update();
-      });
-    })();
-  `,
-      }}
+      src="/js/local-times.min.js"
+      defer
+      data-local-times
+      data-tz={tz}
+      data-here={t("events.localTime.here")}
     />
   );
 }
