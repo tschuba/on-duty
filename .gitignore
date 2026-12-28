@@ -37,6 +37,7 @@ public/js/loan-form.min.js
 public/js/user-roles.min.js
 public/js/permission-form.min.js
 public/js/role-form.min.js
+public/js/inventory-num-lists.min.js
 public/js/config-form.min.js
 public/js/popovers.min.js
 public/js/entity-picker.min.js

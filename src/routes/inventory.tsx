@@ -390,37 +390,7 @@ function NumberListField({
         />
       </div>
       {error && <span class="text-error text-sm">{error}</span>}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        if (!window.__numListBound) {
-          window.__numListBound = true;
-          function syncNumLists() {
-            var qf = document.getElementById('inventory-quantity');
-            var multi = (parseInt(qf && qf.value, 10) || 1) > 1;
-            document.querySelectorAll('[data-numlist]').forEach(function(root) {
-              var was = root.dataset.mode;
-              var mode = multi ? 'multi' : 'single';
-              if (was === mode) return;
-              root.dataset.mode = mode;
-              var single = root.querySelector('[data-numlist-single] input');
-              var chipRoot = root.querySelector('[data-chip-input]');
-              root.querySelector('[data-numlist-single]').classList.toggle('hidden', multi);
-              root.querySelector('[data-numlist-multi]').classList.toggle('hidden', !multi);
-              single.disabled = multi;
-              chipRoot.querySelectorAll('[data-chip] input[type=hidden]').forEach(function(h){ h.disabled = !multi; });
-              if (was && !multi && !single.value) { var first = chipRoot.querySelector('[data-chip]'); if (first) single.value = first.dataset.chip; }
-              if (was && multi && single.value.trim() && window.chipAdd) window.chipAdd(chipRoot, single.value);
-              if (window.chipRefresh) window.chipRefresh(chipRoot);
-            });
-          }
-          document.addEventListener('input', syncNumLists);
-          document.addEventListener('DOMContentLoaded', syncNumLists);
-        }
-        if (typeof syncNumLists === 'function') syncNumLists();
-      `,
-        }}
-      />
+      <script src="/js/inventory-num-lists.min.js" defer />
     </div>
   );
 }
