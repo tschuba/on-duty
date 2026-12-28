@@ -259,6 +259,13 @@ describe("GET /roles/new", () => {
   it("renders the create-role form", async () => {
     expect((await roleRoutes.request("/roles/new")).status).toBe(200);
   });
+
+  it("loads the role form module instead of an inline script", async () => {
+    const html = await (await roleRoutes.request("/roles/new")).text();
+    expect(html).toContain('src="/js/role-form.min.js"');
+    expect(html).not.toContain("role-type-select').");
+    expect(html).not.toContain("JSON.parse(sel.dataset.allows)");
+  });
 });
 
 describe("Overlay oder Vollseite (HX-Request): Rollen und Rollenarten", () => {

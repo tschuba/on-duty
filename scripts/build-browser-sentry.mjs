@@ -68,6 +68,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/role-form.ts`],
+  outfile: `${root}public/js/role-form.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/permission-form.ts`],
   outfile: `${root}public/js/permission-form.min.js`,
   bundle: true,

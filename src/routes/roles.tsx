@@ -655,23 +655,7 @@ function RoleForm({
           {t("admin.roles.modal.affected", { count: affected ?? 0 })}
         </span>
       )}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function () {
-          var sel = document.getElementById('role-type-select'), cb = document.getElementById('role-grants-active'), hint = document.getElementById('role-grants-hint');
-          var allows = JSON.parse(sel.dataset.allows);
-          function sync() {
-            var ok = allows[sel.value];
-            if (!ok) cb.checked = false;
-            cb.disabled = !ok;
-            hint.classList.toggle('hidden', !!ok);
-          }
-          sel.addEventListener('change', sync); sync();
-        })();
-      `,
-        }}
-      />
+      <script src="/js/role-form.min.js" defer />
     </>
   );
 }
