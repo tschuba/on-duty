@@ -44,7 +44,7 @@ function PrivacyGroup({ values, editable }: { values: Record<string, string>; ed
   const mode = privacyMode(values);
   const opts = ["none", "url", "text"] as const;
   return (
-    <fieldset class="fieldset sm:col-span-4 group">
+    <fieldset class="fieldset sm:col-span-4 group min-w-0 grid-cols-[minmax(0,1fr)]">
       <div class="flex flex-wrap gap-x-6 gap-y-2">
         {opts.map((o) => (
           <label class="label cursor-pointer gap-2">
