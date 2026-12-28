@@ -1883,13 +1883,7 @@ eventRoutes.get("/:id", requireAuth(), async (c) => {
         {hasCash(user.permissions, "read") && <EventCash eventId={ev.id} />}
         {ev.rsvpEnabled && <RsvpSection ev={ev} user={user} tz={tz} />}
         {canManage && !ev.rsvpEnabled && <DeliverySection ev={ev} rows={delivery} />}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `document.body.addEventListener('htmx:beforeSwap', function (e) {
-        if (e.detail.xhr.status === 422 && e.detail.requestConfig.elt.closest('#rsvp-section')) { e.detail.shouldSwap = true; e.detail.isError = false; }
-      });`,
-          }}
-        />
+        <script src="/js/rsvp-swap-422.min.js" defer />
       </div>
     </Layout>,
   );
@@ -2219,11 +2213,7 @@ function MailChoiceDialog({
         )}
       </dialog>
       {auto && (
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `document.getElementById('${id}').showModal();history.replaceState(null,'',location.pathname)`,
-          }}
-        />
+        <script src="/js/auto-show-modal.min.js" data-auto-show-modal data-dialog-id={id} defer />
       )}
     </>
   );
@@ -2846,24 +2836,11 @@ async function RsvpSection({
               />
               <div id="rsvp-list" class="space-y-4" hidden>
                 <script
-                  dangerouslySetInnerHTML={{
-                    __html: `(function(){
-            var k = 'rsvpOpen:${ev.id}', h = document.querySelector('#${SECTION} h2'), l = document.getElementById('rsvp-list'), c = h.querySelector('[data-rsvp-chevron]');
-            function apply() { var o = open(); l.hidden = !o; if (c) c.classList.toggle('rotate-180', o); h.setAttribute('aria-expanded', o); }
-            function open() { try { return sessionStorage.getItem(k) === '1'; } catch (e) { return false; } }
-            function toggle() { try { sessionStorage.setItem(k, open() ? '0' : '1'); } catch (e) {} apply(); }
-            l.addEventListener('click', function (e) { // Tipp/Klick auf Zeile wählt sie aus: Handy = Leiste unten, größer = Aktionen inline (CSS, [data-selected])
-              var r = e.target.closest('tr[data-id]'); if (!r || e.target.closest('[data-buttons]')) return;
-              var was = r.hasAttribute('data-selected'); l.querySelectorAll('tr[data-selected]').forEach(function (x) { x.removeAttribute('data-selected'); }); if (!was) r.setAttribute('data-selected', '');
-              window.rsvpSel = was ? null : r.dataset.id;
-            });
-            setTimeout(function () { var s = window.rsvpSel && l.querySelector('tr[data-id="' + window.rsvpSel + '"]'); if (s) s.setAttribute('data-selected', ''); }); // Auswahl überlebt den HTMX-Tausch des Abschnitts (Zu-/Absage)
-            h.style.cursor = 'pointer'; h.tabIndex = 0; // Zustand pro Termin und Tab in sessionStorage
-            h.addEventListener('click', function (e) { if (!e.target.closest('button,a,input')) toggle(); });
-            h.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === h) { e.preventDefault(); toggle(); } });
-            apply();
-          })();`,
-                  }}
+                  src="/js/rsvp-list.min.js"
+                  data-rsvp-list
+                  data-event-id={ev.id}
+                  data-section={SECTION}
+                  defer
                 />
                 {/* Edit: Treffer ab 3 Zeichen laden als Gruppe "Nicht eingeladen" unter die Tabelle (nichts verdeckt). */}
                 <input
