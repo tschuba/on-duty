@@ -92,6 +92,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/inspection-history-filter.ts`],
+  outfile: `${root}public/js/inspection-history-filter.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/inspection-rows.ts`],
   outfile: `${root}public/js/inspection-rows.min.js`,
   bundle: true,

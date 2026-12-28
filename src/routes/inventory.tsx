@@ -3036,12 +3036,6 @@ const isLegacyRecord = (r: { result: unknown; recordedBy: unknown; inspectorPers
 
 const personName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 
-const INSPECTION_DIALOG_SCRIPT = `
-  function filterHistory(sel) {
-    document.querySelectorAll('[data-history-row]').forEach(function(r) { r.hidden = sel.value !== '' && r.dataset.historyRow !== sel.value; });
-  }
-`;
-
 function ResultDot({ result, legacy }: { result: "passed" | "failed" | null; legacy: boolean }) {
   const cls =
     result === "passed"
@@ -3259,11 +3253,7 @@ function InspectionList({
       <div class="mt-8 flex items-center justify-between">
         <div class="text-sm opacity-60">{t("inventory.inspection.history")}</div>
         <label class="select select-sm w-auto">
-          <select
-            id="inspection-history"
-            aria-label={t("inventory.inspection.history")}
-            onchange="filterHistory(this)"
-          >
+          <select id="inspection-history" aria-label={t("inventory.inspection.history")}>
             <option value="">{t("inventory.inspection.historyAll")}</option>
             {rows.map((r) => (
               <option value={r.id}>{r.name}</option>
@@ -3319,7 +3309,7 @@ function InspectionList({
           ))}
         </tbody>
       </table>
-      <script dangerouslySetInnerHTML={{ __html: INSPECTION_DIALOG_SCRIPT }} />
+      <script src="/js/inspection-history-filter.min.js" defer />
     </div>
   );
 }
@@ -3533,7 +3523,7 @@ inventoryRoutes.get(
             </textarea>
           </Field>
         </form>
-        <script dangerouslySetInnerHTML={{ __html: INSPECTION_DIALOG_SCRIPT }} />
+        <script src="/js/inspection-history-filter.min.js" defer />
       </Layout>,
     );
   },
