@@ -84,6 +84,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/local-times.ts`],
+  outfile: `${root}public/js/local-times.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/permission-form.ts`],
   outfile: `${root}public/js/permission-form.min.js`,
   bundle: true,
