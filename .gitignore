@@ -42,6 +42,7 @@ public/js/local-times.min.js
 public/js/batch-assignments.min.js
 public/js/inventory-form-toggle.min.js
 public/js/inspection-rows.min.js
+public/js/inspection-history-filter.min.js
 public/js/form-fields-popover.min.js
 public/js/page-size-restore.min.js
 public/js/rsvp-swap-422.min.js
