@@ -76,6 +76,14 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/inventory-num-lists.ts`],
+  outfile: `${root}public/js/inventory-num-lists.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/permission-form.ts`],
   outfile: `${root}public/js/permission-form.min.js`,
   bundle: true,
