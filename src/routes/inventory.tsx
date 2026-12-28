@@ -495,21 +495,6 @@ function BatchAssignmentFields({ assignments }: { assignments: AssignmentInput[]
 
 // ── Field-dependent form sections ───────────────────────────────────────────
 
-const INSPECTION_ROWS_SCRIPT = `
-  function addInspectionRow() {
-    document.getElementById('inspection-rows').appendChild(document.getElementById('inspection-row-template').content.cloneNode(true));
-  }
-  // "Aus Vorlage": Name aus dem <datalist> gewählt/getippt -> Standardintervall vorbelegen (nur wenn noch leer).
-  document.addEventListener('change', function(e) {
-    if (e.target.name !== 'insp_name') return;
-    var interval = e.target.closest('[data-inspection-row]').querySelector('[name=insp_interval]');
-    if (interval.value) return;
-    var wanted = e.target.value.trim().toLowerCase();
-    var opt = Array.prototype.find.call(document.querySelectorAll('#inspection-names option'), function(o) { return o.value.toLowerCase() === wanted; });
-    if (opt && opt.dataset.interval) interval.value = opt.dataset.interval;
-  });
-`;
-
 function InspectionRowFields({
   row,
   error,
@@ -564,7 +549,7 @@ function InspectionRowFields({
           class="btn btn-ghost btn-square"
           aria-label={t("common.delete")}
           title={t("common.delete")}
-          onclick="this.closest('[data-inspection-row]').remove()"
+          data-inspection-remove
         >
           <Icon name="icon-[tabler--trash]" class="h-5 w-5" />
         </button>
@@ -941,10 +926,10 @@ export function InventoryFormFields({
           <template id="inspection-row-template">
             <InspectionRowFields row={{ id: "", name: "", interval: "", last: "", due: "" }} />
           </template>
-          <button type="button" class="btn btn-sm" onclick="addInspectionRow()">
+          <button type="button" class="btn btn-sm" data-inspection-add>
             {t("inventory.form.addInspection")}
           </button>
-          <script dangerouslySetInnerHTML={{ __html: INSPECTION_ROWS_SCRIPT }} />
+          <script src="/js/inspection-rows.min.js" defer />
         </SectionCard>
 
         <SectionCard field="location">
