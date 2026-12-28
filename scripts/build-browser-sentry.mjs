@@ -305,6 +305,30 @@ await build({
   target: "es2020",
 });
 await build({
+  entryPoints: [`${root}src/browser/rsvp-swap-422.ts`],
+  outfile: `${root}public/js/rsvp-swap-422.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/auto-show-modal.ts`],
+  outfile: `${root}public/js/auto-show-modal.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
+  entryPoints: [`${root}src/browser/rsvp-list.ts`],
+  outfile: `${root}public/js/rsvp-list.min.js`,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+});
+await build({
   entryPoints: [`${root}src/browser/sentry.ts`],
   outfile: `${root}public/js/sentry.min.js`,
   bundle: true,
