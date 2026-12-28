@@ -495,56 +495,6 @@ function BatchAssignmentFields({ assignments }: { assignments: AssignmentInput[]
 
 // ── Field-dependent form sections ───────────────────────────────────────────
 
-// No precedent in the code for dynamic show/hide of form fields — plain client-side
-// classList toggle (same idea as the pagination <select> inline script in
-// members.tsx), not an HTMX round-trip for a purely visual switch. Two toggles
-// compose here: which fixed fields are checked, and whether quantity > 1 (batch) —
-// data-field/data-show-batch express both without duplicating any input's `name`
-// (duplicate names would silently clobber each other in FormData on submit).
-const FORM_TOGGLE_SCRIPT = `
-  function updateInventoryFormVisibility() {
-    var on = {};
-    document.querySelectorAll('input[name=enabledFields]:checked, input[type=hidden][name=enabledFields]').forEach(function(c) { on[c.value] = true; });
-    var qtyInput = document.getElementById('inventory-quantity');
-    // quantity is only meaningful with the "quantity" field; without it a stale value must not leak into batch mode
-    if (qtyInput && !on.quantity && qtyInput.value !== '1') {
-      qtyInput.value = '1';
-      // programmatic changes fire no event; ChipInput listens for it to refresh label/counter/limit
-      qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    var isBatch = Boolean(on.quantity && qtyInput && Number(qtyInput.value) > 1);
-    document.querySelectorAll('[data-field]').forEach(function(el) {
-      var fieldOk = Boolean(on[el.dataset.field]);
-      var batchOk = el.dataset.showBatch === undefined || (el.dataset.showBatch === 'true') === isBatch;
-      el.classList.toggle('hidden', !(fieldOk && batchOk));
-    });
-  }
-  updateInventoryFormVisibility();
-  // Zähl-Badge im Kartenkopf: erfasste Nummern (bei Menge > 1 "x/Menge"); Chips ändern das DOM, Tippen feuert input.
-  function updateCountBadges() {
-    var q = parseInt((document.getElementById('inventory-quantity') || {}).value, 10) || 1;
-    document.querySelectorAll('[data-count-badge]').forEach(function(b) {
-      var n = 0;
-      document.querySelectorAll('[data-section="' + b.dataset.countBadge + '"] input[name="' + b.dataset.countBadge + '"]:not(:disabled)').forEach(function(i) { if (i.value.trim()) n++; });
-      var txt = q > 1 ? n + '/' + q : String(n);
-      if (b.textContent !== txt) b.textContent = txt; // sonst löst der Observer sich selbst aus
-      b.classList.toggle('badge-success', q > 1 && n >= q);
-      b.classList.toggle('hidden', n === 0 && q <= 1);
-    });
-  }
-  updateCountBadges();
-  document.addEventListener('input', updateCountBadges);
-  new MutationObserver(updateCountBadges).observe(document.body, { childList: true, subtree: true });
-  // Neu aktivierte Bereiche bis zum Speichern dezent markieren (kein Auto-Scroll); freie Felder werden hier ein-/ausgeblendet.
-  function fieldToggled(cb) {
-    updateInventoryFormVisibility();
-    document.querySelectorAll('[data-section="' + cb.dataset.key + '"]').forEach(function(el) {
-      if (cb.dataset.free) el.classList.toggle('hidden', !cb.checked);
-      el.classList.toggle('field-new', cb.checked && !cb.defaultChecked);
-    });
-  }
-`;
-
 const INSPECTION_ROWS_SCRIPT = `
   function addInspectionRow() {
     document.getElementById('inspection-rows').appendChild(document.getElementById('inspection-row-template').content.cloneNode(true));
@@ -715,7 +665,6 @@ function FieldConfigurator({
           disabled={Boolean(lock)}
           data-key={key}
           data-free={free ? "1" : undefined}
-          onchange="fieldToggled(this)"
         />
         {lock && checked && <input type="hidden" name={name} value={value} form={formId} />}
         <span class="flex flex-col">
@@ -846,7 +795,6 @@ export function InventoryFormFields({
                   name="quantity"
                   min="1"
                   value={v.quantity ?? "1"}
-                  oninput="updateInventoryFormVisibility()"
                   class={`input w-full${errors?.quantity ? " input-error" : ""}`}
                   placeholder={t("inventory.form.quantity")}
                 />
@@ -1031,7 +979,7 @@ export function InventoryFormFields({
         </SectionCard>
       </div>
 
-      <script dangerouslySetInnerHTML={{ __html: FORM_TOGGLE_SCRIPT }} />
+      <script src="/js/inventory-form-toggle.min.js" defer />
     </>
   );
 }
@@ -1865,9 +1813,6 @@ function InventoryForm({
                         </div>
                       </div>
                     )}
-                    <script
-                      dangerouslySetInnerHTML={{ __html: "updateInventoryFormVisibility()" }}
-                    />
                     <label class="flex items-start gap-3 cursor-pointer pointer-coarse:min-h-11">
                       <input
                         type="checkbox"
