@@ -45,6 +45,8 @@ public/js/page-size-restore.min.js
 public/js/rsvp-swap-422.min.js
 public/js/auto-show-modal.min.js
 public/js/rsvp-list.min.js
+public/js/event-form.min.js
+public/js/rsvp-filter.min.js
 public/js/trix-no-files.min.js
 public/js/config-form.min.js
 public/js/popovers.min.js

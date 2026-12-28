@@ -1386,87 +1386,7 @@ async function EventForm({
       </Section>
 
       <LocalTimes tz={tz} />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function() {
-          const allDay = document.getElementById('event-allday');
-          const start = document.getElementById('event-start');
-          const end = document.getElementById('event-end');
-          function setType(isAllDay) {
-            document.getElementById('event-durations').hidden = isAllDay;
-            start.type = isAllDay ? 'date' : 'datetime-local';
-            end.type = isAllDay ? 'date' : 'datetime-local';
-            end.required = !isAllDay;
-            const lbl = end.parentElement.firstElementChild;
-            lbl.textContent = isAllDay ? end.dataset.labelOptional : end.dataset.label;
-            if (!isAllDay) { const star = document.createElement('span'); star.className = 'text-error ml-1'; star.textContent = '*'; lbl.appendChild(star); }
-            if (isAllDay) { start.value = start.value.slice(0, 10); end.value = end.value.slice(0, 10); }
-          }
-          allDay.addEventListener('change', function() { setType(allDay.checked); });
-          document.querySelectorAll('[data-duration]').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-              if (!start.value) return;
-              const s = new Date(start.value);
-              const d = btn.dataset.duration;
-              const e = new Date(s);
-              if (d === '1h') e.setHours(e.getHours() + 1);
-              else if (d === '2h') e.setHours(e.getHours() + 2);
-              else if (d === '3h') e.setHours(e.getHours() + 3);
-              else if (d === 'halfDay') e.setHours(e.getHours() + 4);
-              else if (d === 'fullDay') e.setDate(e.getDate() + 1);
-              const pad = (n) => String(n).padStart(2, '0');
-              end.value = e.getFullYear() + '-' + pad(e.getMonth() + 1) + '-' + pad(e.getDate()) + 'T' + pad(e.getHours()) + ':' + pad(e.getMinutes());
-            });
-          });
-          // Mitgliederauswahl: Chips mit Hidden-Feld memberIds; Kategorie-Buttons fügen ihre Treffer mit einem Klick hinzu.
-          const box = document.getElementById('event-members');
-          const picker = box.querySelector('[data-picker]');
-          const chips = picker.querySelector('[data-picker-chips]');
-          const countEl = document.getElementById('event-member-count');
-          const radio = document.getElementById('event-visibility-members');
-          let groups = null;
-          function has(id) { return !!chips.querySelector('[data-chip="' + id + '"]'); }
-          function refresh() {
-            const n = chips.children.length;
-            countEl.textContent = n === 0 ? countEl.dataset.none : (n === 1 ? countEl.dataset.one : countEl.dataset.many.replace('{n}', n));
-            document.getElementById('event-member-clear').hidden = n === 0;
-            box.querySelectorAll('[data-status]').forEach(function(b) {
-              const all = groups ? groups[b.dataset.status] : [];
-              const open = all.filter(function(m) { return !has(m.id); }).length;
-              const full = all.length > 0 && open === 0;
-              b.dataset.remove = full ? '1' : '';
-              b.disabled = all.length === 0;
-              b.classList.toggle('btn-primary', full); b.classList.toggle('btn-outline', !full);
-              b.textContent = (full ? '× ' : '+ ') + b.dataset.label + (groups ? ' (' + (full ? all.length : open) + ')' : '');
-            });
-          }
-          function addChip(id, name) { window.pickerAddChip(picker, id, name); }
-          document.getElementById('event-member-clear').addEventListener('click', function() {
-            if (confirm(this.dataset.confirm)) { chips.textContent = ''; refresh(); }
-          });
-          picker.addEventListener('picker:change', refresh);
-          box.querySelectorAll('[data-status]').forEach(function(b) {
-            b.addEventListener('click', function() {
-              const remove = b.dataset.remove === '1';
-              groups[b.dataset.status].forEach(function(m) {
-                if (!remove) addChip(m.id, m.name);
-                else { const c = chips.querySelector('[data-chip="' + m.id + '"]'); if (c) c.remove(); }
-              });
-              refresh();
-            });
-          });
-          function loadGroups() {
-            if (groups || !radio.checked) return;
-            fetch('/events/members-by-status', { headers: { Accept: 'application/json' } })
-              .then(function(r) { return r.json(); }).then(function(g) { groups = g; refresh(); });
-          }
-          document.querySelectorAll('input[name=visibility]').forEach(function(r) { r.addEventListener('change', loadGroups); });
-          refresh(); loadGroups();
-        })();
-      `,
-        }}
-      />
+      <script src="/js/event-form.min.js" defer />
     </form>
   );
 }
@@ -2862,62 +2782,11 @@ async function RsvpSection({
                     : {})}
                 />
                 <script
-                  dangerouslySetInnerHTML={{
-                    __html: `(function(){
-            var i = document.querySelector('[data-rsvp-filter]');
-            i.addEventListener('input', function () {
-              var q = i.value.trim().toLowerCase();
-              document.querySelectorAll('#${SECTION} tr[data-name]').forEach(function (r) { r.hidden = q && r.dataset.name.indexOf(q) < 0; });${
-                edit
-                  ? `
-              if (q.length < 3) { var cl = document.getElementById('rsvp-candidates'); if (cl) cl.textContent = ''; } // zu kurz: Kandidaten sofort weg`
-                  : ""
-              }
-            });${
-              edit
-                ? `
-            var sec = document.getElementById('${SECTION}'), cand = function () { return document.getElementById('rsvp-candidates'); };
-            function flash(r) { r.scrollIntoView({ block: 'nearest' }); r.classList.remove('row-flash'); void r.offsetWidth; r.classList.add('row-flash'); }
-            var dirty = false; // vorgemerkte Einladungen sind erst mit „Speichern“ gespeichert
-            window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-            var form = document.getElementById('event-form'); if (form) form.addEventListener('submit', function () { dirty = false; });
-            function bump(sel, d) { var e = document.querySelector(sel); if (e) e.textContent = (parseInt(e.textContent, 10) || 0) + (d || 1); }
-            function tidy() { // Zähler nachziehen; ohne Treffer auch Kopf und Hinweis entfernen
-              var n = cand().querySelectorAll('[data-cand]').length, c = cand().querySelector('[data-cand-count]');
-              if (c) c.textContent = n;
-              if (!n && cand().querySelector('[data-cand-head]')) cand().textContent = ''; // Hinweis „kein Treffer“ bleibt stehen
-            }
-            sec.addEventListener('click', function (e) { // Ausladen: Chip im Formular entfernen, Zeile weg (gespeichert beim Speichern)
-              var b = e.target.closest('[data-uninvite]'); if (!b) return;
-              var row = b.closest('tr'), pk = document.querySelector('#event-members [data-picker]'), chip = pk && pk.querySelector('[data-chip="' + row.dataset.id + '"]');
-              if (chip) { chip.remove(); pk.dispatchEvent(new CustomEvent('picker:change', { bubbles: true })); }
-              row.remove(); bump('#' + sec.id + ' h2 .badge', -1); bump('[data-stat=open]', -1); dirty = true;
-              var q = document.querySelector('[data-rsvp-filter]'); if (q && q.value.trim().length >= 3) htmx.trigger(q, 'input');
-            });
-            sec.addEventListener('htmx:afterSwap', function (e) {
-              var t = e.detail.target;
-              if (t.id === 'rsvp-rows') { // Mitglied per Button eingetragen: Zeile steht oben, Kandidat verschwindet
-                var r = t.firstElementChild, id = r.dataset.id, same = t.querySelectorAll('tr[data-id="' + id + '"]');
-                var empty = t.querySelector('[data-rsvp-empty]'); if (empty) empty.remove();
-                if (same.length > 1) { r.remove(); r = same[1]; }
-                var c = cand().querySelector('[data-cand="' + id + '"]');
-                if (c && same.length < 2) { // neu in der Liste: Einladung im Formular vormerken (gespeichert beim Speichern), Zähler nachziehen
-                  var pk = document.querySelector('#event-members [data-picker]');
-                  if (pk && window.pickerAddChip && window.pickerAddChip(pk, id, c.dataset.fullName)) pk.dispatchEvent(new CustomEvent('picker:change', { bubbles: true }));
-                  bump('#' + sec.id + ' h2 .badge'); bump('[data-stat=open]');
-                  dirty = true;
-                }
-                if (c) c.remove();
-                tidy(); flash(r);
-              } else if (t.id === 'rsvp-candidates') { // bereits eingetragene (noch ohne Antwort) ausblenden
-                cand().querySelectorAll('[data-cand]').forEach(function (c) { if (document.querySelector('#rsvp-rows tr[data-id="' + c.dataset.cand + '"]')) c.remove(); });
-                tidy();
-              }
-            });`
-                : ""
-            }
-          })();`,
-                  }}
+                  src="/js/rsvp-filter.min.js"
+                  data-rsvp-filter-init
+                  data-section={SECTION}
+                  data-edit={edit ? "" : undefined}
+                  defer
                 />
                 <div class="overflow-x-auto max-sm:overflow-x-clip">
                   <table class="table w-full max-sm:block max-sm:[&_thead]:hidden max-sm:[&_tbody]:block">
