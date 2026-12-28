@@ -2251,20 +2251,10 @@ memberRoutes.get(
 
           {/* Restore pageSize from localStorage on first load */}
           <script
-            dangerouslySetInnerHTML={{
-              __html: `
-        (function() {
-          const saved = localStorage.getItem('members_pageSize');
-          const url = new URL(window.location.href);
-          if (saved && !url.searchParams.has('pageSize')) {
-            url.searchParams.set('pageSize', saved);
-            url.searchParams.set('page', '1');
-            history.replaceState(null, '', url.toString());
-            window.location.reload();
-          }
-        })();
-      `,
-            }}
+            src="/js/page-size-restore.min.js"
+            defer
+            data-page-size-restore
+            data-key="members_pageSize"
           />
         </Layout>,
       ),
