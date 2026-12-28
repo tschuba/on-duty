@@ -277,12 +277,7 @@ organisationRoutes.get("/", guard, async (c) => {
         <>
           <link rel="stylesheet" href="/css/trix.css" />
           <script src="/js/trix.min.js"></script>
-          <script
-            dangerouslySetInnerHTML={{
-              __html:
-                'document.addEventListener("trix-file-accept",function(e){e.preventDefault()})',
-            }}
-          ></script>
+          <script src="/js/trix-no-files.min.js" defer></script>
         </>
       )}
     </Layout>,
