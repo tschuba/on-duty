@@ -308,8 +308,36 @@ details:not([open]) > summary .section-actions {
 }
 
 /* Das Floating Label ragt eine halbe Zeile über das erste Feld; der (höher gestapelte) PageHeader würde es sonst abschneiden. */
-.page-header + form {
+.page-header + form,
+.page-header + .form-action-bar + form {
   padding-top: 0.75rem;
+}
+
+/* Mobile Aktionsleiste (FormActionBar, page-header.tsx): unter md stehen Speichern/Speichern & Neu unten fest, nur wenn PageHeader sie gerendert hat (data-bar). */
+@media (max-width: 47.99rem) {
+  .page-header[data-bar] [data-bar-hide] {
+    display: none;
+  }
+  /* Platz, damit das letzte Feld nicht unter der Leiste liegt (Leiste ≈ 4.5rem, mit Summary ≈ 7.5rem). */
+  main:has(.form-action-bar) {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+  main:has(.form-action-bar[data-summary]) {
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+  }
+}
+/* Tastatur offen (Touch, Fokus in einem Textfeld): Leiste ausblenden, sie läge sonst über den Feldern oder hinter der Tastatur. Enter speichert weiter (Buttons hängen per form=). */
+@media (pointer: coarse) {
+  body:has(
+      :is(
+        input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"]),
+        textarea,
+        [contenteditable="true"]
+      ):focus
+    )
+    .form-action-bar {
+    display: none;
+  }
 }
 
 /* Rich-Text aus dem Trix-Editor (Datenschutzerklärung): Tailwinds Preflight entfernt Listen-/Überschriftenstile. */

@@ -246,6 +246,18 @@ const signedEur = (v: number | string) => `${Number(v) < 0 ? "−" : "+"}${eur(M
 const SET_DATE = (id: string, offset: number) =>
   `var d=new Date();d.setDate(d.getDate()+(${offset}));document.getElementById('${id}').value=d.toLocaleDateString('sv')`;
 
+// Betrag und Kurzfassung über den Buttons der mobilen Aktionsleiste (cash-form.ts füllt `data-sum-*`).
+function EntrySummary() {
+  return (
+    <>
+      <div class="text-xs opacity-60 truncate" data-sum-short />
+      <div class="text-xl font-bold tabular-nums leading-tight" data-sum-amount>
+        0,00 €
+      </div>
+    </>
+  );
+}
+
 function EntryForm({
   values,
   tags,
@@ -254,7 +266,6 @@ function EntryForm({
   id,
   error,
   lockPaid,
-  saveAndNew,
 }: {
   values: FormValues;
   tags: TagRow[];
@@ -263,7 +274,6 @@ function EntryForm({
   id: string;
   error?: string;
   lockPaid?: boolean;
-  saveAndNew?: boolean;
 }) {
   const split = values.items.length > 1;
   const moreOpen = !!(values.receiptRef || values.eventRef || values.newEvent);
@@ -272,7 +282,7 @@ function EntryForm({
       id={id}
       method="post"
       action={action}
-      class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
+      class="mx-auto max-w-2xl xl:max-w-5xl grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] gap-4 items-start"
     >
       <div class="flex flex-col gap-3 md:gap-4 min-w-0">
         {error && (
@@ -482,30 +492,6 @@ function EntryForm({
           </ul>
         </div>
       </aside>
-      <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-base-200 border-t border-base-content/15 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-3">
-        <div class="grow min-w-0">
-          <div class="text-xs opacity-60 truncate" data-sum-short />
-          <div class="text-xl font-bold tabular-nums leading-tight" data-sum-amount>
-            0,00 €
-          </div>
-        </div>
-        {saveAndNew && (
-          <button
-            type="submit"
-            name="_action"
-            value="save_and_new"
-            class="btn btn-outline btn-primary btn-square"
-            aria-label={t("common.saveAndNew")}
-            title={t("common.saveAndNew")}
-          >
-            <Icon name="icon-[tabler--stack-plus]" class="w-5 h-5" />
-          </button>
-        )}
-        <button type="submit" class="btn btn-primary px-6">
-          <Icon name="icon-[tabler--check]" class="w-5 h-5" />
-          {t("common.save")}
-        </button>
-      </div>
       <script
         type="application/json"
         id="cash-form-i18n"
@@ -685,7 +671,12 @@ cashRoutes.get("/new", manage, async (c) => {
         returnTo={returnTo}
         backLabel={t("common.backToList")}
         actions={
-          <FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} saveAndNew mobileBar />
+          <FormActions
+            formId="cash-form"
+            cancelHref={returnTo ?? "/cash"}
+            saveAndNew
+            summary={<EntrySummary />}
+          />
         }
       />
       <EntryForm
@@ -694,7 +685,6 @@ cashRoutes.get("/new", manage, async (c) => {
         eventLabel={eventLabel}
         action={withReturnTo("/cash/new", returnTo)}
         id="cash-form"
-        saveAndNew
       />
     </Layout>,
   );
@@ -730,7 +720,12 @@ cashRoutes.post("/new", manage, async (c) => {
           backHref="/cash"
           returnTo={returnTo}
           actions={
-            <FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} saveAndNew mobileBar />
+            <FormActions
+              formId="cash-form"
+              cancelHref={returnTo ?? "/cash"}
+              saveAndNew
+              summary={<EntrySummary />}
+            />
           }
         />
         <EntryForm
@@ -739,7 +734,6 @@ cashRoutes.post("/new", manage, async (c) => {
           eventLabel={eventLabel}
           action={withReturnTo("/cash/new", returnTo)}
           id="cash-form"
-          saveAndNew
           error={errText(e)}
         />
       </Layout>,
@@ -784,7 +778,13 @@ cashRoutes.get("/:id/edit", manage, async (c) => {
         title={t("cash.editEntry")}
         backHref="/cash"
         returnTo={returnTo}
-        actions={<FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} mobileBar />}
+        actions={
+          <FormActions
+            formId="cash-form"
+            cancelHref={returnTo ?? "/cash"}
+            summary={<EntrySummary />}
+          />
+        }
       />
       <EntryForm
         values={values}
@@ -826,7 +826,13 @@ cashRoutes.post("/:id/edit", manage, async (c) => {
           title={t("cash.editEntry")}
           backHref="/cash"
           returnTo={returnTo}
-          actions={<FormActions formId="cash-form" cancelHref={returnTo ?? "/cash"} mobileBar />}
+          actions={
+            <FormActions
+              formId="cash-form"
+              cancelHref={returnTo ?? "/cash"}
+              summary={<EntrySummary />}
+            />
+          }
         />
         <EntryForm
           values={v}
