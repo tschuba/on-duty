@@ -176,42 +176,66 @@ export function PageHeader({
 }) {
   const href = returnTo ?? backHref;
   const label = returnTo ? t("common.back") : (backLabel ?? t("common.backToList"));
+  const bar = findFormActions(actions);
   return (
-    <header class="page-header @container sticky z-20 bg-base-100 pt-2 pb-4 min-h-16 flex items-center justify-between gap-4">
-      <div class="min-w-0">
-        {href && (
-          <a href={href} data-keep-filter class="link link-hover text-sm opacity-70">
-            {label}
-          </a>
-        )}
-        <h1
-          class={`text-2xl font-bold truncate [&:has(details)]:overflow-visible ${href ? "mt-1" : ""}`}
-          style="font-family: var(--font-heading)"
-        >
-          {title}
-        </h1>
-        {subtitle && <p class="text-sm opacity-60 mt-1">{subtitle}</p>}
-      </div>
-      {actions && <div class="flex items-center gap-2 shrink-0">{actions}</div>}
-    </header>
+    <>
+      <header
+        class="page-header @container sticky z-20 bg-base-100 pt-2 pb-4 min-h-16 flex items-center justify-between gap-4"
+        data-bar={bar ? "" : undefined}
+      >
+        <div class="min-w-0">
+          {href && (
+            <a href={href} data-keep-filter class="link link-hover text-sm opacity-70">
+              {label}
+            </a>
+          )}
+          <h1
+            class={`text-2xl font-bold truncate [&:has(details)]:overflow-visible ${href ? "mt-1" : ""}`}
+            style="font-family: var(--font-heading)"
+          >
+            {title}
+          </h1>
+          {subtitle && <p class="text-sm opacity-60 mt-1">{subtitle}</p>}
+        </div>
+        {actions && <div class="flex items-center gap-2 shrink-0">{actions}</div>}
+      </header>
+      {bar && <FormActionBar {...bar.props} />}
+    </>
   );
+}
+
+type FormActionsProps = Parameters<typeof FormActions>[0];
+
+// Sucht den FormActions-Knoten im `actions`-Baum (Fragment, Array, Bedingung), damit PageHeader die mobile Leiste daneben rendert.
+function findFormActions(node: unknown): { props: FormActionsProps } | undefined {
+  if (!node || typeof node !== "object") return undefined;
+  if (Array.isArray(node)) {
+    for (const n of node) {
+      const f = findFormActions(n);
+      if (f) return f;
+    }
+    return undefined;
+  }
+  const n = node as { tag?: unknown; props?: FormActionsProps; children?: unknown };
+  if (n.tag === FormActions) return { props: n.props as FormActionsProps };
+  return findFormActions(n.children);
 }
 
 // Standard-Aktionen für Formularseiten: Verwerfen (sekundär, nur bei ungespeicherten Änderungen), Abbrechen (optional, Link mit Rückfrage bei Änderungen),
 // optional Speichern & Neu, Speichern (primär, zuletzt).
-// `mobileBar`: Speichern/Speichern & Neu stehen unter `md` in einer festen Leiste am unteren Rand (Formular), im Kopf nur noch Abbrechen.
+// Unter `md` stehen Speichern/Speichern & Neu in einer festen Leiste am unteren Rand (`FormActionBar`, von `PageHeader` neben dem Kopf gerendert); im Kopf bleiben Verwerfen und Abbrechen.
+// `summary`: optionaler Inhalt über den Buttons der Leiste (z. B. Betrag der Kassenbuchung).
 export function FormActions({
   formId,
   saveAndNew,
   cancelHref,
-  mobileBar,
 }: {
   formId: string;
   saveAndNew?: boolean;
   cancelHref?: string;
-  mobileBar?: boolean;
+  summary?: Child;
 }) {
-  const hide = mobileBar ? " max-md:hidden" : "";
+  const hide = { "data-bar-hide": "" };
   // Verwerfen-Button ist nur bei Änderungen sichtbar → dient als Dirty-Flag
   const confirmJs = `var d=document.querySelector('[data-discard="${formId}"]');return !d||d.classList.contains('hidden')||confirm(${JSON.stringify(t("common.cancelConfirm"))})`;
   return (
@@ -240,7 +264,8 @@ export function FormActions({
           form={formId}
           name="_action"
           value="save_and_new"
-          class={`btn-outline btn-primary${hide}`}
+          class="btn-outline btn-primary"
+          attrs={hide}
         />
       )}
       <HeaderAction
@@ -248,9 +273,42 @@ export function FormActions({
         icon="icon-[tabler--check]"
         label={t("common.save")}
         form={formId}
-        class={`btn-primary${hide}`}
+        class="btn-primary"
+        attrs={hide}
       />
     </>
+  );
+}
+
+// Feste Aktionsleiste unter `md` (Speichern & Neu als Icon, Speichern mit Label). Steht als Geschwister hinter dem Kopf,
+// weil dessen `@container` sonst den Bezugsrahmen für `fixed` bildet. Buttons hängen per `form=` am Formular.
+function FormActionBar({ formId, saveAndNew, summary }: FormActionsProps) {
+  return (
+    <div
+      class="form-action-bar md:hidden fixed inset-x-0 bottom-0 z-30 bg-base-200 border-t border-base-content/15 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+      data-summary={summary ? "" : undefined}
+    >
+      {summary && <div class="mb-2 min-w-0">{summary}</div>}
+      <div class="flex gap-2">
+        {saveAndNew && (
+          <button
+            type="submit"
+            form={formId}
+            name="_action"
+            value="save_and_new"
+            class="btn btn-outline btn-primary btn-square"
+            aria-label={t("common.saveAndNew")}
+            title={t("common.saveAndNew")}
+          >
+            <Icon name="icon-[tabler--stack-plus]" class="w-5 h-5" />
+          </button>
+        )}
+        <button type="submit" form={formId} class="btn btn-primary flex-1">
+          <Icon name="icon-[tabler--check]" class="w-5 h-5" />
+          {t("common.save")}
+        </button>
+      </div>
+    </div>
   );
 }
 

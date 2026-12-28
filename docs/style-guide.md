@@ -200,7 +200,14 @@ Seiten, die von mehreren Stellen erreichbar sind (Mitglied, Spender, Spende, Ver
 
 Speichern/Abbrechen/Verwerfen stehen im Kopf, nicht unter dem Formular. Löschen steht bei Detailseiten nur in der Read-only-Ansicht (siehe „Detail-Seiten“), sonst ebenfalls im Kopf. Jedes Formular bekommt eine feste `id`; der Kopf-Button verweist per `form="<id>"` darauf (kein JS, Enter im Feld funktioniert weiter). Löschen = eigenes kleines `<form>` im Inhalt, Button im Kopf zeigt per `form=` darauf. Bei mehreren Formularen zeigt der Kopf nur auf das Hauptformular.
 
-**Ausnahme Handy (Kassenbuchung `/cash/new`, `/cash/:id/edit`):** Unter `md` stehen Speichern und Speichern & Neu in einer festen Leiste am unteren Rand (`fixed inset-x-0 bottom-0`, `env(safe-area-inset-bottom)`), zusammen mit Betrag und Kurzfassung; der Kopf zeigt dort nur Abbrechen. Umsetzung: `FormActions mobileBar` blendet die Kopf-Buttons unter `md` aus, das Formular rendert die Leiste (beide Buttons verweisen per Submit auf dasselbe Formular). Nur für lange Formulare mit Live-Zusammenfassung verwenden.
+**Mobile Aktionsleiste (alle Seiten mit `FormActions`):** Unter `md` stehen Speichern (Icon + Label, volle Breite) und, wo vorhanden, Speichern & Neu (Icon-Button links davon) in einer festen Leiste am unteren Rand (`fixed inset-x-0 bottom-0 z-30`, `env(safe-area-inset-bottom)`). Verwerfen und Abbrechen bleiben im Kopf, ebenso Nebenaktionen (Senden, Löschen, Zurücksetzen, Feld-Konfigurator; ab drei Nebenaktionen im „⋯“-Menü, siehe „Icon-only“). Ab `md` steht alles im Kopf, die Leiste entfällt.
+
+- **Umsetzung:** `PageHeader` erkennt `FormActions` im `actions`-Baum und rendert `FormActionBar` als Geschwister **hinter** dem `<header>` (dessen `@container` würde sonst den Bezugsrahmen für `fixed` bilden). Aufrufer ändern nichts. Der Kopf trägt dann `data-bar`; nur dann blendet `app.css` die Kopf-Buttons mit `data-bar-hide` (Speichern, Speichern & Neu) unter `md` aus. Fehlt die Leiste, bleiben sie sichtbar.
+- **`summary`:** `FormActions summary={…}` setzt Inhalt über die Buttons der Leiste (Kassenbuchung: Betrag und Kurzfassung, `EntrySummary` in `src/routes/cash.tsx`). Das Flag `mobileBar` gibt es nicht mehr.
+- **Platz unten:** `main:has(.form-action-bar)` bekommt unter `md` Innenabstand (6 rem, mit `summary` 9 rem), damit das letzte Feld nicht verdeckt wird. Eigene `pb-…`-Klassen an Formularen entfallen.
+- **Tastatur:** Auf Touchgeräten blendet `app.css` die Leiste aus, solange ein Textfeld, eine Textarea oder ein `contenteditable` den Fokus hat. Enter speichert weiter, weil die Buttons per `form=` am Formular hängen.
+- **Overlays:** Gilt nicht für `OverlayContent`; dort ist die Aktionsleiste Teil des Overlays (siehe „Bearbeiten-Overlay“).
+- **Offen:** `viewport-fit=cover` fehlt in `layout.tsx`; `env(safe-area-inset-bottom)` ist deshalb in Safari 0 (harmlos). Wird es später gesetzt, braucht es einen eigenen Audit für Navbar, Drawer und Toasts.
 
 ### Icon-only (Container-Queries)
 
@@ -443,7 +450,7 @@ Gemeinsame Komponenten werden nie lokal nachgebaut. Der Index wird vom Drift-Tes
 
 | Komponenten | Datei | Zweck |
 |---|---|---|
-| `PageHeader`, `HeaderAction`, `ActionMenu`, `FormActions`, `DetailActions` | `src/components/page-header.tsx` | Seitenkopf, Aktionen, Detail-/Formular-Header |
+| `PageHeader`, `HeaderAction`, `ActionMenu`, `FormActions`, `DetailActions` | `src/components/page-header.tsx` | Seitenkopf, Aktionen, Detail-/Formular-Header; `FormActions` rendert unter `md` die Leiste `FormActionBar` (nicht exportiert, kommt über `PageHeader`) |
 | `TitleSwitch` | `src/components/title-switch.tsx` | Ansichten-Umschalter im Titel |
 | `HelpLink` | `src/components/help-link.tsx` | Hilfe-Link neben dem Titel |
 | `PageSearch` | `src/components/page-search.tsx` | Seitensuche in der Navbar |
