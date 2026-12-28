@@ -295,8 +295,8 @@ importers:
         specifier: ^5.3.2
         version: 5.3.2
       '@fontsource/oswald':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@iconify-json/tabler':
         specifier: ^1.2.54
         version: 1.2.54
@@ -717,8 +717,8 @@ packages:
   '@fontsource/inter@5.3.2':
     resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
 
-  '@fontsource/oswald@5.3.1':
-    resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
+  '@fontsource/oswald@6.0.0':
+    resolution: {integrity: sha512-6w0ek6OfOhBBmxTz03jsQ7nj1+H9rcIoU2bla+wTOIxW8c5IZka5tLzMHqqkO0hDpcxtIyK9OhDMECfZ3OmbYQ==}
 
   '@grpc/grpc-js@1.14.6':
     resolution: {integrity: sha512-SgC/B3/VZ8lTyOZ4Cwk6f1skWhmkNAaVfiX90qd5u1rRXGKk1//8FTUEN9GvOUq7rfWIqAYkA3CoyumYVpOS6g==}
@@ -3313,7 +3313,7 @@ snapshots:
 
   '@fontsource/inter@5.3.2': {}
 
-  '@fontsource/oswald@5.3.1': {}
+  '@fontsource/oswald@6.0.0': {}
 
   '@grpc/grpc-js@1.14.6':
     dependencies:
