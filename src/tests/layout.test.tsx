@@ -85,9 +85,11 @@ describe("layout script", () => {
     const app = new Hono();
     app.get("/", (c) => c.html(<Layout>x</Layout>));
     const html = await (await app.request("/")).text();
-    expect(html).toContain('<script src="/js/layout.min.js" defer');
+    expect(html).toContain('<script src="/js/layout.min.js"');
     expect(html).not.toContain("function showToast");
     expect(html).not.toContain("draft-clear");
+    expect(html).not.toContain("openGlobalSearch");
+    expect(html).not.toContain('nav-menu"),nav');
   });
 });
 

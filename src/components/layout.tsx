@@ -22,14 +22,13 @@ import { Icon } from "./icon.js";
 import { getContext } from "hono/context-storage";
 import { countCashAttention } from "../lib/cash.js";
 import { loadDecoration } from "../lib/decoration.js";
-import { GlobalSearch, GLOBAL_SEARCH_SCRIPT } from "./global-search.js";
+import { GlobalSearch } from "./global-search.js";
 import { Menu } from "./menu.js";
 import {
   attentionItems,
   CountBadge,
   NavMenu,
   type NavCounts,
-  NAV_SCRIPT,
   NAV_STATE_SCRIPT,
 } from "./nav-menu.js";
 import { DecorationToggle, ThemeSwitch } from "./account-controls.js";
@@ -161,7 +160,6 @@ export const Layout = async ({ title, children, user, path }: Props) => {
           <script src="/js/menu.min.js" defer />
           <script src="/js/popovers.min.js" defer />
           <script src="/js/overlay.min.js" defer />
-          <script src="/js/layout.min.js" defer />
           {decoration === "snow" && <script src="/js/snow.min.js" defer />}
           {user && readDsn() && <script src="/js/sentry.min.js" />}
         </head>
@@ -481,9 +479,8 @@ export const Layout = async ({ title, children, user, path }: Props) => {
               </div>
             )}
           </div>
-
-          {user && <script dangerouslySetInnerHTML={{ __html: NAV_SCRIPT }} />}
-          {user && <script dangerouslySetInnerHTML={{ __html: GLOBAL_SEARCH_SCRIPT }} />}
+          {/* Ohne defer am Body-Ende: setzt den Anfangszustand von Suche und Filter vor dem ersten Paint (wie zuvor das Inline-Skript). */}
+          <script src="/js/layout.min.js" />
         </body>
       </html>
     </>
