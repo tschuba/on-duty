@@ -89,6 +89,71 @@ describe("PageHeader", () => {
   });
 });
 
+describe("FormActions: mobile Aktionsleiste", () => {
+  const bar = (html: string) => html.slice(html.indexOf('class="form-action-bar'));
+
+  it("rendert die Leiste hinter dem Kopf, nicht darin (der @container würde fixed einfangen)", async () => {
+    const html = await render(
+      <PageHeader title="T" actions={<FormActions formId="f1" cancelHref="/x" />} />,
+    );
+    expect(html).toContain("data-bar");
+    expect(html.indexOf("</header>")).toBeLessThan(html.indexOf("form-action-bar"));
+    expect(html.match(/form-action-bar/g)).toHaveLength(1);
+  });
+  it("findet FormActions auch in Fragmenten und hinter Bedingungen", async () => {
+    const html = await render(
+      <PageHeader
+        title="T"
+        actions={
+          <>
+            {false && <span>weg</span>}
+            <HeaderAction icon="icon-[tabler--mail]" label="Senden" href="/s" />
+            <FormActions formId="f2" />
+          </>
+        }
+      />,
+    );
+    expect(html).toContain("form-action-bar");
+    expect(bar(html)).toContain('form="f2"');
+  });
+  it("ohne FormActions keine Leiste und kein data-bar", async () => {
+    const html = await render(
+      <PageHeader
+        title="T"
+        actions={<HeaderAction icon="icon-[tabler--x]" label="X" href="/x" />}
+      />,
+    );
+    expect(html).not.toContain("form-action-bar");
+    expect(html).not.toContain("data-bar");
+  });
+  it("Leiste: Speichern mit Label, Speichern & Neu nur auf Wunsch; Kopf-Buttons tragen data-bar-hide", async () => {
+    const one = await render(<PageHeader title="T" actions={<FormActions formId="f" />} />);
+    const two = await render(
+      <PageHeader title="T" actions={<FormActions formId="f" saveAndNew />} />,
+    );
+    expect(bar(one)).not.toContain("save_and_new");
+    expect(bar(two)).toContain('value="save_and_new"');
+    expect(bar(two)).toContain('form="f"');
+    // Kopf: Speichern und Speichern & Neu verschwinden unter md (nur mit Leiste), Abbrechen/Verwerfen bleiben.
+    const head = two.slice(0, two.indexOf("</header>"));
+    expect(head.match(/data-bar-hide/g)).toHaveLength(2);
+  });
+  it("summary erscheint über den Buttons und markiert die Leiste (mehr Platz unten)", async () => {
+    const html = await render(
+      <PageHeader title="T" actions={<FormActions formId="f" summary={<b>42,00 €</b>} />} />,
+    );
+    expect(bar(html)).toContain("42,00 €");
+    expect(html).toContain("data-summary");
+  });
+  it("Verwerfen-Button bleibt einmal im Kopf (Dirty-Flag für Abbrechen)", async () => {
+    const html = await render(
+      <PageHeader title="T" actions={<FormActions formId="f" cancelHref="/x" />} />,
+    );
+    expect(html.match(/<button[^>]*data-discard="f"/g)).toHaveLength(1);
+    expect(bar(html)).not.toContain("data-discard");
+  });
+});
+
 describe("no freestanding <h1> in routes", () => {
   it("only login keeps its own h1 (bare 403 strings are ignored) keep their own h1", () => {
     const dir = new URL("../routes/", import.meta.url);
