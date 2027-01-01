@@ -109,6 +109,15 @@ describe("loanStatus", () => {
     ).toBe("overdue");
   });
 
+  it("is pickupMissing when plannedTo is past and never picked up", () => {
+    expect(
+      loanStatus(
+        { plannedFrom: "2026-06-01", plannedTo: "2026-06-10", pickedUpAt: null, returnedAt: null },
+        today,
+      ),
+    ).toBe("pickupMissing");
+  });
+
   it("is active once picked up and not yet overdue", () => {
     expect(
       loanStatus(

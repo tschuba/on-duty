@@ -36,9 +36,11 @@ vi.mock("../lib/events.js", () => ({ countPendingRsvps: async () => pendingRsvps
 
 let overdueLoans = 0;
 let openLoanRequests = 0;
+let pickupMissingLoans = 0;
 vi.mock("../lib/lending.js", () => ({
   countOverdueLoans: async () => overdueLoans,
   countOpenLoanRequests: async () => openLoanRequests,
+  countPickupMissingLoans: async () => pickupMissingLoans,
 }));
 
 const { Layout } = await import("../components/layout.js");
@@ -49,6 +51,7 @@ beforeEach(() => {
   openDonationsFixture = [];
   overdueLoans = 0;
   openLoanRequests = 0;
+  pickupMissingLoans = 0;
 });
 
 function userWith(...permissions: string[]) {
@@ -151,7 +154,15 @@ describe("Verleih-Zähler", () => {
     openLoanRequests = 2;
     overdueLoans = 1;
     const html = await renderAt("/", "lending:read", "lending:manage");
-    expect(html).toContain('data-tip="Verleih · 1 überfällig, 2 Anfragen"');
+    expect(html).toContain('data-tip="Verleih · 1 nicht zurückgegeben, 2 Anfragen"');
     expect(html).not.toContain("indicator-item badge badge-error badge-xs is-drawer-open:hidden");
+  });
+
+  it("zählt nie abgeholte Leihen getrennt und nur mit lending:manage", async () => {
+    pickupMissingLoans = 1;
+    const manage = await renderAt("/", "lending:read", "lending:manage");
+    expect(manage).toContain('data-tip="Verleih · 1 Abholung nicht erfasst"');
+    const readOnly = await renderAt("/", "lending:read");
+    expect(readOnly).not.toContain("Abholung nicht erfasst");
   });
 });

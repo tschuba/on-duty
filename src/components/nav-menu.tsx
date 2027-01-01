@@ -11,6 +11,7 @@ export type NavCounts = {
   cash: number;
   inspections: number;
   loans: number;
+  pickupMissing: number;
   loanRequests: number;
   events: number;
   org: boolean;
@@ -136,9 +137,10 @@ function menuDefinition(user: AuthedUser, c: NavCounts): Group[] {
           label: t("inventory.tabs.lending"),
           href: "/inventory/lending",
           show: has("lending:read") || has("lending:manage"),
-          count: c.loans + c.loanRequests,
+          count: c.loans + c.pickupMissing + c.loanRequests,
           tip: [
             c.loans > 0 && t("common.nav.tip.overdue", { count: c.loans }),
+            c.pickupMissing > 0 && t("common.nav.tip.pickupMissing", { count: c.pickupMissing }),
             c.loanRequests > 0 &&
               t(c.loanRequests === 1 ? "common.nav.tip.request" : "common.nav.tip.requests", {
                 count: c.loanRequests,
@@ -146,7 +148,7 @@ function menuDefinition(user: AuthedUser, c: NavCounts): Group[] {
           ]
             .filter(Boolean)
             .join(", "),
-          tone: c.loans > 0 ? "badge-error" : "badge-primary",
+          tone: c.loans > 0 ? "badge-error" : c.pickupMissing > 0 ? "badge-warning" : "badge-primary",
         },
       ],
     },
@@ -220,6 +222,7 @@ const NO_COUNTS: NavCounts = {
   cash: 0,
   inspections: 0,
   loans: 0,
+  pickupMissing: 0,
   loanRequests: 0,
   events: 0,
   org: false,

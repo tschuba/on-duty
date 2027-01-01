@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { donors, lendingLoans, loanRequests, members, persons } from "../db/schema/index.js";
 import { todayInAppZone } from "./datetime.js";
@@ -61,11 +61,33 @@ async function personsUsedElsewhere(personIds: string[]): Promise<Set<string>> {
   );
 }
 
+// Nicht zurückgegeben: abgeholt, Frist vorbei (gleiche Regel wie `loanStatus` = "overdue").
 export async function countOverdueLoans(): Promise<number> {
   const [row] = await db
     .select({ n: count() })
     .from(lendingLoans)
-    .where(and(lt(lendingLoans.plannedTo, todayInAppZone()), isNull(lendingLoans.returnedAt)));
+    .where(
+      and(
+        lt(lendingLoans.plannedTo, todayInAppZone()),
+        isNull(lendingLoans.returnedAt),
+        isNotNull(lendingLoans.pickedUpAt),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+// Abholung nicht erfasst: Frist vorbei, nie abgeholt (`loanStatus` = "pickupMissing").
+export async function countPickupMissingLoans(): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(lendingLoans)
+    .where(
+      and(
+        lt(lendingLoans.plannedTo, todayInAppZone()),
+        isNull(lendingLoans.returnedAt),
+        isNull(lendingLoans.pickedUpAt),
+      ),
+    );
   return row?.n ?? 0;
 }
 
@@ -104,13 +126,14 @@ export function rangesOverlap(
   return a.from <= b.to && b.from <= a.to;
 }
 
-export type LoanStatus = "planned" | "active" | "overdue" | "returned";
+// overdue = abgeholt, Frist vorbei (nicht zurückgegeben); pickupMissing = Frist vorbei, nie abgeholt (Datenpflege).
+export type LoanStatus = "planned" | "active" | "overdue" | "pickupMissing" | "returned";
 
 // Gleiche Regel wie der inline `overdue`-Badge in routes/lending.tsx
 // (Vorgangsseite) — hier benannt für die Vorgangsübersicht.
 export function loanStatus(l: LoanRange, today: string): LoanStatus {
   if (l.returnedAt) return "returned";
-  if (l.plannedTo && l.plannedTo < today) return "overdue";
+  if (l.plannedTo && l.plannedTo < today) return l.pickedUpAt ? "overdue" : "pickupMissing";
   return l.pickedUpAt ? "active" : "planned";
 }
 
