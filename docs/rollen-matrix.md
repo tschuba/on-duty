@@ -59,8 +59,33 @@ Diese Matrix bei jeder Änderung dort mitpflegen. Aufgeführt sind die Werte aus
 
 ## Mitglieder-Eingrenzung nach Status
 
-Eine Rolle mit `members:read`/`write`/`delete` kann optional auf Status eingegrenzt werden (Kinder, Jugend, Aktiv, Passiv, Fördernd, Ausgetreten, Verstorben). Nichts angehakt = alle (wie bisher). Gilt für Liste, Detail, Bearbeiten, Löschen, Export und Jubiläen; Zugriff außerhalb → 404.
+Eine Rolle mit `members:read`/`write`/`delete` kann optional auf Status eingegrenzt werden (Kinder, Jugend, Aktiv, Passiv, Fördernd, Ausgetreten, Verstorben). Nichts angehakt = alle (wie bisher). Gilt für Liste, Detail, Bearbeiten, Löschen, Export und Jubiläen; Zugriff außerhalb → 404. Die Startseite (`/`) hält sich daran: Mitgliederzahl, Ein-/Austritte und der Jubiläen-Block zählen nur Mitglieder im Bereich der Rolle, die Jubiläen außerdem nur mit `members:read`.
 
 - Mehrere Rollen: Sichtbereiche werden vereinigt; eine Rolle ohne Eingrenzung ergibt „alle“. Je Recht getrennt berechnet.
 - Der Status ist abgeleitet: ein Statuswechsel (z. B. Geburtstag Jugend → aktiv) verschiebt das Mitglied automatisch aus dem Bereich.
 - Nicht gescopt: Mail-/Termin-Empfängerlisten, Spenden-, Verleih-, Ausbildungs- und Importseiten; Bankdaten-Rechte wirken nur innerhalb des Bereichs.
+
+## Startseite (`/`)
+
+Eine Seite für alle; jeder Block prüft sein Recht serverseitig (auch die nachgeladenen Fragmente `/home/soon` und `/home/stats`). Details und Darstellung: `docs/style-guide.md` → „Startseite“.
+
+| Block | Recht |
+|---|---|
+| Schnellaktionen | je Aktion wie im Menü (`createLinks`): `events:manage`, `members:write`, `donations:record`, `cash:manage`, `inventory:manage`, `lending:manage` |
+| Für mich (Leihe, Leihanfrage, Ausbildung, Termin ohne Antwort) | keines; nötig ist ein Login, der über `persons.userId` mit einer Person (für Ausbildung und Termine mit einem aktiven Mitglied) verknüpft ist |
+| Kachel Offene Anträge | `applications:read` |
+| Kachel Quittungen offen | `donations:issue-receipts` |
+| Kacheln Offene Kassenposten, Spenden ohne Kassenbuchung | `cash:manage` |
+| Kachel Prüfungen überfällig | `inventory:read` |
+| Kachel Leihen nicht zurückgegeben / Leihanfragen / Abholung nicht erfasst | `lending:manage` |
+| Kachel Neue Nutzer | `system:admin` |
+| Hinweise Mail-Konflikte, fehlgeschlagene Mails, SMTP | `system:admin` |
+| Hinweise Impressum, Quittungs-Pflichtfelder | `org:write` (Quittungsfelder nur für lesbare Reiter) |
+| Termine | Sichtbarkeit wie `/events` |
+| Jubiläen | `members:read`, gefiltert nach Mitgliederbereich |
+| Kennzahl Mitglieder | `members:read`, Mitgliederbereich |
+| Kennzahl Spenden | `donations:read` |
+| Kennzahl Kassenstand | `cash:read` (schließt `cash:manage` ein); `cash:report` allein genügt nicht |
+| Kennzahl Inventar | `inventory:read` |
+| Kennzahl Verleih | `lending:read` oder `lending:manage` |
+| Kennzahl Ausbildung | `training:read` |

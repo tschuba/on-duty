@@ -52,6 +52,11 @@ function menuDefinition(user: AuthedUser, c: NavCounts): Group[] {
   const donations = any("donations:read", "donations:record", "donations:issue-receipts");
   return [
     {
+      icon: "icon-[tabler--home]",
+      label: t("common.nav.home"),
+      items: [{ label: t("common.nav.home"), href: "/", show: true }],
+    },
+    {
       icon: "icon-[tabler--calendar]",
       label: t("common.nav.events"),
       items: [{ label: t("common.nav.events"), href: "/events", show: true, count: c.events }],
