@@ -3800,7 +3800,7 @@ function LendingCard({
               const inner = (
                 <>
                   <span
-                    class={`badge badge-sm ${state === "overdue" ? "badge-error" : state === "active" ? "badge-info" : "badge-ghost"}`}
+                    class={`badge badge-sm ${state === "overdue" ? "badge-error" : state === "pickupMissing" ? "badge-warning" : state === "active" ? "badge-info" : "badge-ghost"}`}
                   >
                     {t(`lending.overview.status.${state}`)}
                   </span>

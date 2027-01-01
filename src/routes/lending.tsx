@@ -104,15 +104,17 @@ async function fetchLoan(id: string): Promise<LoanWithBorrower | undefined> {
 // Gegenstände werden unter /inventory verwaltet, hier nur Vorgänge.
 
 const LOAN_STATUS_BADGE: Record<LoanStatus, string> = {
-  planned: "badge badge-ghost badge-sm",
-  active: "badge badge-info badge-sm",
-  overdue: "badge badge-error badge-sm",
-  returned: "badge badge-success badge-sm",
+  planned: "badge badge-ghost badge-sm whitespace-nowrap",
+  active: "badge badge-info badge-sm whitespace-nowrap",
+  overdue: "badge badge-error badge-sm whitespace-nowrap",
+  pickupMissing: "badge badge-warning badge-sm whitespace-nowrap",
+  returned: "badge badge-success badge-sm whitespace-nowrap",
 };
 const LOAN_STATUS_LABEL: Record<LoanStatus, string> = {
   planned: t("lending.overview.status.planned"),
   active: t("lending.overview.status.active"),
   overdue: t("lending.overview.status.overdue"),
+  pickupMissing: t("lending.overview.status.pickupMissing"),
   returned: t("lending.overview.status.returned"),
 };
 
@@ -223,6 +225,7 @@ function LendingStats({
     selected === st ? { selected: true, href: "/inventory/lending" } : { href };
   const open = loans.filter((l) => !l.returnedAt);
   const overdue = loans.filter((l) => loanStatus(l, today) === "overdue").length;
+  const pickupMissing = loans.filter((l) => loanStatus(l, today) === "pickupMissing").length;
   // Leere start/end heben das Standardfenster auf, sonst weicht die Liste von der Kartenzahl ab.
   const statusHref = (st: LoanStatus) => `/inventory/lending?status=${st}&start=&end=`;
   return (
@@ -253,7 +256,7 @@ function LendingStats({
         </>
       }
     >
-      <StatGrid id="lending-stats" cols={openRequests === null ? 4 : 5}>
+      <StatGrid id="lending-stats" cols={(openRequests === null ? 4 : 5) + (pickupMissing > 0 ? 1 : 0)}>
         <StatCard
           label={t("lending.stats.overdue")}
           value={overdue}
@@ -261,6 +264,15 @@ function LendingStats({
           link="filter"
           {...sx("overdue", statusHref("overdue"))}
         />
+        {pickupMissing > 0 && (
+          <StatCard
+            label={t("lending.stats.pickupMissing")}
+            value={pickupMissing}
+            tone="text-warning"
+            link="filter"
+            {...sx("pickupMissing", statusHref("pickupMissing"))}
+          />
+        )}
         {openRequests !== null && (
           <StatCard
             label={t("lending.stats.requests")}
@@ -332,10 +344,11 @@ const STATE_TONE: Partial<Record<RowState, string>> = {
   planned: "btn-neutral",
   active: "btn-info",
   overdue: "btn-error",
+  pickupMissing: "btn-warning",
   returned: "btn-success",
   requested: "btn-primary",
 };
-const LOAN_STATES: RowState[] = ["planned", "active", "overdue", "returned"];
+const LOAN_STATES: RowState[] = ["planned", "active", "overdue", "pickupMissing", "returned"];
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
@@ -409,7 +422,7 @@ lendingRoutes.get("/", requireAuth([...LENDING_READ]), async (c) => {
     const state = loanStatus(l, today);
     const r = effectiveRange(l);
     // Überfällige sind noch draußen: offenes Ende statt plannedTo.
-    if (r && state === "overdue") r.to = "9999-12-31T23:59";
+    if (r && (state === "overdue" || state === "pickupMissing")) r.to = "9999-12-31T23:59";
     return {
       id: l.id,
       kind: "loan",
@@ -612,6 +625,10 @@ lendingRoutes.get("/", requireAuth([...LENDING_READ]), async (c) => {
             : []),
           { label: ROW_STATE_LABEL.overdue, values: { status: ["overdue"], range: ["all"] } },
           {
+            label: ROW_STATE_LABEL.pickupMissing,
+            values: { status: ["pickupMissing"], range: ["all"] },
+          },
+          {
             label: t("lending.filter.quick.notReturned"),
             values: { status: ["active", "overdue"], range: ["all"] },
           },
@@ -709,7 +726,9 @@ lendingRoutes.get("/", requireAuth([...LENDING_READ]), async (c) => {
                     const edge =
                       r.state === "overdue"
                         ? "border-l-error"
-                        : r.state === "requested"
+                        : r.state === "pickupMissing"
+                          ? "border-l-warning"
+                          : r.state === "requested"
                           ? r.conflict
                             ? "border-l-warning"
                             : "border-l-primary"
@@ -717,7 +736,7 @@ lendingRoutes.get("/", requireAuth([...LENDING_READ]), async (c) => {
                     return (
                       <tr
                         key={`${r.kind}-${r.id}`}
-                        class={`max-md:grid-cols-[1fr_auto] max-md:border-l-4! ${clickable ? "cursor-pointer hover" : ""}${r.state === "rejected" ? " opacity-60" : ""} ${r.state === "overdue" ? "max-md:border-l-error!" : r.state === "requested" ? (r.conflict ? "max-md:border-l-warning!" : "max-md:border-l-primary!") : ""}`}
+                        class={`max-md:grid-cols-[1fr_auto] max-md:border-l-4! ${clickable ? "cursor-pointer hover" : ""}${r.state === "rejected" ? " opacity-60" : ""} ${r.state === "overdue" ? "max-md:border-l-error!" : r.state === "pickupMissing" ? "max-md:border-l-warning!" : r.state === "requested" ? (r.conflict ? "max-md:border-l-warning!" : "max-md:border-l-primary!") : ""}`}
                         {...(clickable ? { onclick: rowClick(r.href, true) } : {})}
                       >
                         <td

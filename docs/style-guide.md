@@ -50,7 +50,7 @@ Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `inf
 |---|---|---|
 | Gelb (`warning`) | Offene Aufgabe, über die jemand entscheiden muss (Ausnahme Verleih: dort `primary`, Gelb steht für Konflikt, siehe „Zeitleisten-Listen mit Zuständen“) | „Antrag offen“ in `/members` (Zeile `bg-warning/10`, linker Rand, Badge `badge-warning badge-outline`) |
 | Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `row-missing` = `accent` 10 %, im Dark-Theme 26 %, weil sie sonst untergeht; Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
-| Rot (`error`) | Fehler, Überfälliges, Destruktives | Überfällig in `/inventory/lending`, Löschen-Buttons |
+| Rot (`error`) | Fehler, Überfälliges, Destruktives | Nicht zurückgegeben in `/inventory/lending`, Löschen-Buttons |
 
 Fehlt eine Info, die die Liste bei kleinem Fenster nicht als Spalte zeigt, steht zusätzlich ein Hinweisband über der Liste (`MissingBirthDateBand`: `rounded-box border border-accent/60 bg-accent/10`, Icon, Zähler, Link auf den Filter), nur für Nutzer, die es nachtragen können. Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.
 
@@ -353,7 +353,8 @@ Element für Termine in `EventCards`; `/cash?view=events` nutzt dieselben Farben
 
 | Zeile | Rand | Badge |
 |---|---|---|
-| Überfällig | `border-l-error` (Zeitraum `text-error`) | `badge-error` |
+| Nicht zurückgegeben (abgeholt, Frist vorbei) | `border-l-error` (Zeitraum `text-error`) | `badge-error` |
+| Abholung offen (Frist vorbei, nie abgeholt; Datenpflege) | `border-l-warning` | `badge-warning` |
 | Offene Anfrage | `border-l-primary` | `badge-primary badge-outline` |
 | Offene Anfrage mit Konflikt | `border-l-warning` + Dreieck `text-warning` vor dem Zeitraum | wie oben |
 | Abgelehnte Anfrage | transparent, Zeile `opacity-60` (nur auf Auswahl im Filter) | `badge-ghost` |
