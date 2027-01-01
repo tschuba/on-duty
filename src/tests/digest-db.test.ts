@@ -114,7 +114,14 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
       borrowerPersonId: applicant,
       plannedFrom: ymd(-5),
       plannedTo: ymd(-1),
-    });
+    }); // nie abgeholt: Abholung nicht erfasst
+    await db.insert(s.lendingLoans).values({
+      lendingItemId: lend.id,
+      borrowerPersonId: applicant,
+      plannedFrom: ymd(-5),
+      plannedTo: ymd(-1),
+      pickedUpAt: ymd(-5),
+    }); // abgeholt, Frist vorbei: nicht zurückgegeben
     await db.insert(s.loanRequests).values({
       lendingItemId: lend.id,
       personId: applicant,
@@ -132,7 +139,7 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
       lastLoginAt: now,
     });
 
-    const after = await d.buildDigest({ id: admin }, { newSince: at(-1) });
+    const after = await d.buildDigest({ id: admin }, { newSince: at(-2) });
     for (const k of [
       "events",
       "applications",
@@ -152,12 +159,18 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     expect(sec(after, "receipts")!.more).toBe(0);
     expect(sec(after, "cash")!.count).toBeGreaterThanOrEqual(base("cash") + 2); // Eintrag + ungebuchte Spende
     expect(sec(after, "inspections")!.items.some((i) => i.includes("Pumpe"))).toBe(true);
-    expect(sec(after, "lending")!.count).toBe(base("lending") + 2);
+    expect(sec(after, "lending")!.count).toBe(base("lending") + 3);
+    const lendingItems = sec(after, "lending")!.items;
+    expect(lendingItems.some((i) => i.includes("Pumpe") && i.includes("nicht zurückgegeben seit"))).toBe(true);
+    expect(lendingItems.some((i) => i.includes("Pumpe") && i.includes("Abholung nicht erfasst"))).toBe(true);
+    const lendingParts = sec(after, "lending")!.parts.join(" | ");
+    expect(lendingParts).toContain("nicht zurückgegeben");
+    expect(lendingParts).toContain("Abholung nicht erfasst");
     expect(sec(after, "users")!.count).toBe(base("users") + 1);
     expect(sec(after, "events")!.fresh).toBeGreaterThanOrEqual(1);
     expect(sec(after, "receipts")!.fresh).toBeGreaterThanOrEqual(1);
     expect(sec(after, "cash")!.fresh).toBeGreaterThanOrEqual(2);
-    expect(sec(after, "lending")!.fresh).toBeGreaterThanOrEqual(1);
+    expect(sec(after, "lending")!.fresh).toBeGreaterThanOrEqual(2);
     expect(sec(after, "users")!.fresh).toBeGreaterThanOrEqual(1);
     expect(sec(after, "inspections")!.fresh).toBeGreaterThanOrEqual(0);
     expect(after.hasNew).toBe(true);
