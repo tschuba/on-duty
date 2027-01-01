@@ -10,6 +10,7 @@ import { setFlash } from "../lib/flash.js";
 import { memberStatus } from "../lib/member-status.js";
 import { loadMembersWithRelations } from "../lib/members-query.js";
 import {
+  anniversaryLabel,
   filterByYears,
   generateEvents,
   mergeEvents,
@@ -83,15 +84,6 @@ function filterEvents(events: AnniversaryEvent[], filters: string[]): Anniversar
     e.kind === "birthday"
       ? filters.includes(BIRTHDAYS_FILTER)
       : e.types?.some((ty) => filters.includes(ty)),
-  );
-}
-
-function anniversaryLabel(e: AnniversaryEvent): string {
-  if (e.types?.length === 2) return t("anniversaries.event.serviceAndMembership");
-  return t(
-    e.types?.[0] === "membership"
-      ? "anniversaries.event.membership"
-      : "anniversaries.event.service",
   );
 }
 

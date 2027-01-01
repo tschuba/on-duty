@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { isFormer, type MemberStatus } from "./status.js";
 
 export type EventKind = "birthday" | "anniversary";
@@ -126,6 +127,16 @@ export function generateEvents(
 
   events.sort((a, b) => a.date.localeCompare(b.date) || a.lastName.localeCompare(b.lastName, "de"));
   return events;
+}
+
+/** Art des Jubiläums als Text (Dienst, Mitgliedschaft oder beides). */
+export function anniversaryLabel(e: Pick<AnniversaryEvent, "types">): string {
+  if (e.types?.length === 2) return t("anniversaries.event.serviceAndMembership");
+  return t(
+    e.types?.[0] === "membership"
+      ? "anniversaries.event.membership"
+      : "anniversaries.event.service",
+  );
 }
 
 // Merges service and membership events of one person (same ceremony and years, different
