@@ -3,6 +3,7 @@ import { deleteCookie, getCookie } from "hono/cookie";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
 import { Icon } from "../components/icon.js";
+import { MemberLink } from "../components/member-mark.js";
 import { PageHeader } from "../components/page-header.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
 import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
@@ -294,7 +295,11 @@ export function SoonSection({
                 <li class="flex gap-3 px-4 py-2">
                   <AnniversaryIcon type={a.type} label={a.kind} />
                   <div class="min-w-0">
-                    <div class="font-medium break-words">{a.name}</div>
+                    <div class="font-medium break-words">
+                      <MemberLink memberId={a.memberId} canLink>
+                        {a.name}
+                      </MemberLink>
+                    </div>
                     <div class="text-sm opacity-70">
                       {t("home.soon.years", {
                         kind: a.kind,

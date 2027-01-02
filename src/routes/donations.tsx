@@ -688,6 +688,8 @@ export type SortKey = "date" | "donor" | "amount";
 const SORT_KEYS: readonly SortKey[] = ["date", "donor", "amount"];
 const DONOR_SORT_KEYS: readonly DonorSortKey[] = ["donor", "count", "amount", "last"];
 const RECEIPT_STATUSES = ["open", "issued", "not_required"] as const;
+// Cash booking filter: "none" = no open/booked cash entry (home tile "Spenden ohne Kassenbuchung").
+const BOOKING_FILTERS = ["none"] as const;
 
 type Sortable = {
   date: string;
@@ -809,8 +811,13 @@ donationRoutes.get(
           ? "asc"
           : "desc";
     const receipt = donorView ? [] : parseMulti(c.req.queries("receipt"), RECEIPT_STATUSES);
+    // Booking status is cash data: only offered to users who may read the cash book.
+    const canCashFilter = !donorView && hasCash(user.permissions, "read");
+    const booking = canCashFilter ? parseMulti(c.req.queries("booking"), BOOKING_FILTERS) : [];
 
     const all = await fetchDonations();
+    const booked =
+      booking.length > 0 ? await donationEntries(all.map((d) => d.id)) : new Map<string, string>();
     const withFile = new Set(
       (await db.select({ id: donationReceiptFiles.donationId }).from(donationReceiptFiles)).map(
         (r) => r.id,
@@ -825,6 +832,7 @@ donationRoutes.get(
       (d) =>
         matchesName(d.donor.person) &&
         (receipt.length === 0 || receipt.includes(d.receiptStatus)) &&
+        (booking.length === 0 || !booked.has(d.id)) &&
         inRange(d),
     );
     const { page: reqPage, pageSize } = parsePagination(q);
@@ -857,6 +865,7 @@ donationRoutes.get(
       sort: q.sort ? sort : undefined,
       sort_dir: q.sort ? dir : undefined,
       receipt,
+      booking,
     };
     const sortUrl = (col: string) =>
       buildListUrl("/donations", state, {
@@ -962,6 +971,7 @@ donationRoutes.get(
             ...keep,
             ...rangeHidden,
             ...receipt.map((r): [string, string] => ["receipt", r]),
+            ...booking.map((b): [string, string] => ["booking", b]),
           ]}
         />
         <FilterDialog
@@ -1037,6 +1047,17 @@ donationRoutes.get(
                     })),
                   },
                 ]),
+            ...(canCashFilter
+              ? [
+                  {
+                    type: "chips" as const,
+                    param: "booking",
+                    title: t("donations.filter.booking"),
+                    selected: booking,
+                    options: [{ value: "none", label: t("donations.filter.booking.none") }],
+                  },
+                ]
+              : []),
           ]}
         />
 

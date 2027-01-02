@@ -832,6 +832,8 @@ export const de = {
   "donations.table.purpose": "Verwendungszweck",
   "donations.table.receipt": "Bestätigung",
   "donations.filter.allReceipts": "Bestätigung",
+  "donations.filter.booking": "Kasse",
+  "donations.filter.booking.none": "Ohne Kassenbuchung",
   "donations.filter.title": "Spenden filtern",
   "donations.filter.quick": "Schnellauswahl",
   "donations.filter.quick.open": "Beleg offen",

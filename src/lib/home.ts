@@ -209,7 +209,7 @@ export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
     label: t("home.tile.unbooked"),
     value: unbooked,
     detail: t("home.tile.unbooked.detail"),
-    href: "/donations",
+    href: "/donations?booking=none",
     tone: "warn",
   });
   add(inspections, {
