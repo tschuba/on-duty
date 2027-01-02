@@ -205,7 +205,7 @@ function EventRow({ ev, tz }: { ev: SoonEvent; tz: string }) {
   const noon = new Date(`${day}T12:00:00Z`);
   const fmt = (o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", ...o }).format(noon);
-  // Datumsblock wie in der Terminliste: öffentlich gefüllt, intern umrandet.
+  // Datumsblock wie in der Terminliste: öffentlich gefüllt (mit Globus-Plakette), intern umrandet.
   const block = ev.isPublic
     ? "bg-primary text-primary-content"
     : "border-2 border-primary text-primary";
@@ -215,12 +215,20 @@ function EventRow({ ev, tz }: { ev: SoonEvent; tz: string }) {
       class="flex gap-3 py-2 px-4 hover:bg-base-300 focus-visible:outline-2 focus-visible:outline-primary"
     >
       <div
-        class={`rounded-box shrink-0 w-14 h-16 self-start flex flex-col items-center justify-center leading-tight ${block}`}
+        class={`relative rounded-box shrink-0 w-14 h-16 self-start flex flex-col items-center justify-center leading-tight ${block}`}
       >
         <span class="sr-only">{t(ev.isPublic ? "home.event.public" : "home.event.internal")}</span>
         <span class="text-xs">{fmt({ weekday: "short" })}</span>
         <span class="text-xl font-bold">{Number(day.slice(8, 10))}</span>
         <span class="text-xs uppercase">{fmt({ month: "short" })}</span>
+        {ev.isPublic && (
+          <span
+            class="absolute -top-2 -right-2 size-6 rounded-full bg-gold text-black border-2 border-base-100 flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <Icon name="icon-[tabler--world]" class="h-3.5 w-3.5" />
+          </span>
+        )}
       </div>
       <div class="min-w-0 flex-1 space-y-0.5">
         <div class="font-medium break-words">{ev.title}</div>
