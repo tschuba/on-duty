@@ -77,8 +77,20 @@ export type TaskLayout =
   | { mode: "none" }
   | { mode: "empty" }
   | { mode: "error" }
-  | { mode: "flat"; rows: TaskItem[] }
-  | { mode: "grouped"; own: TaskItem[]; ownExtra: number; tiles: TaskTile[]; notes: TaskItem[] };
+  | { mode: "flat"; rows: TaskItem[]; partial: boolean }
+  | {
+      mode: "grouped";
+      own: TaskItem[];
+      ownExtra: number;
+      tiles: TaskTile[];
+      notes: TaskItem[];
+      partial: boolean;
+    };
+
+const TONE_ORDER: Record<Tone, number> = { err: 0, warn: 1, info: 2 };
+/** Dringendes zuerst (rot, gelb, Info); bei gleicher Stufe bleibt die Reihenfolge erhalten. */
+const byTone = <T extends { tone: Tone }>(list: T[]): T[] =>
+  [...list].sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone]);
 
 export function buildTaskLayout(input: {
   /** Hat der Nutzer überhaupt eine Aufgabenquelle (Recht oder verknüpfte Person)? */
@@ -103,14 +115,19 @@ export function buildTaskLayout(input: {
         tone: x.tone,
       }),
     );
-    return { mode: "flat", rows: [...input.own, ...tileRows, ...input.notes] };
+    return {
+      mode: "flat",
+      rows: [...input.own, ...byTone([...tileRows, ...input.notes])],
+      partial: !!input.failed,
+    };
   }
   return {
     mode: "grouped",
     own,
     ownExtra: Math.max(0, input.own.length - OWN_TASK_LIMIT),
-    tiles: input.tiles,
-    notes: input.notes,
+    tiles: byTone(input.tiles),
+    notes: byTone(input.notes),
+    partial: !!input.failed,
   };
 }
 
@@ -300,6 +317,16 @@ export async function loadSystemNotes(user: AuthedUser): Promise<TaskItem[]> {
 
 const URGENCY = { overdue: 0, soon: 1, open: 2, info: 3 } as const;
 type Ranked = TaskItem & { rank: number };
+
+/** Ist das Login mit einer Person verknüpft? Nur dann gibt es eigene Aufgaben (und „Alles erledigt“ ist aussagekräftig). */
+export async function hasLinkedPerson(user: AuthedUser): Promise<boolean> {
+  const [row] = await db
+    .select({ id: persons.id })
+    .from(persons)
+    .where(eq(persons.userId, user.id))
+    .limit(1);
+  return !!row;
+}
 
 /**
  * Eigene Aufgaben des Logins: Leihen, Leihanfragen, Ausbildungen, Termine ohne Antwort.
@@ -509,10 +536,12 @@ export async function loadUpcomingEvents(user: AuthedUser): Promise<SoonEvent[]>
   }));
 }
 
+export type AnniversaryType = "service" | "membership" | "both";
 export type SoonAnniversary = {
   memberId: string;
   name: string;
   kind: string;
+  type: AnniversaryType;
   years: number;
   date: string;
 };
@@ -550,6 +579,8 @@ export async function loadUpcomingAnniversaries(user: AuthedUser): Promise<SoonA
       memberId: e.memberId,
       name: `${e.lastName}, ${e.firstName}`,
       kind: anniversaryLabel(e),
+      type:
+        e.types?.length === 2 ? "both" : e.types?.[0] === "membership" ? "membership" : "service",
       years: e.years,
       date: e.date,
     }));
@@ -693,7 +724,10 @@ async function trainingStat(user: AuthedUser, today: string): Promise<Stat | nul
     key: "training",
     label: t("home.stat.training"),
     value: `${Math.round((valid / current.length) * 100)} %`,
-    detail: tn("home.stat.training.detail", soon, { days: TRAINING_SOON_DAYS }),
+    detail:
+      soon > 0
+        ? tn("home.stat.training.detail", soon, { days: TRAINING_SOON_DAYS })
+        : t("home.stat.training.detail.none"),
     href: "/members?view=training",
   };
 }

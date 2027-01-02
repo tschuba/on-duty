@@ -21,12 +21,14 @@ import { safeReturnTo } from "../lib/return-to.js";
 import {
   MIN_STATS,
   buildTaskLayout,
+  hasLinkedPerson,
   loadOwnTasks,
   loadStats,
   loadSystemNotes,
   loadTaskTiles,
   loadUpcomingAnniversaries,
   loadUpcomingEvents,
+  type AnniversaryType,
   type SoonAnniversary,
   type SoonEvent,
   type Stat,
@@ -88,8 +90,10 @@ function TaskRow({ item }: { item: TaskItem }) {
   );
 }
 
+// Wenige Einträge nutzen die Breite: 1 Zeile einspaltig, 2 Zeilen zweispaltig.
+const ROW_COLS = ["", "", "sm:grid-cols-2", "sm:grid-cols-2 lg:grid-cols-3"] as const;
 const RowGrid = ({ items }: { items: TaskItem[] }) => (
-  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+  <div class={`grid gap-2 ${ROW_COLS[Math.min(items.length, 3)]}`}>
     {items.map((i) => (
       <TaskRow item={i} />
     ))}
@@ -116,7 +120,7 @@ const TileGrid = ({ tiles }: { tiles: TaskTile[] }) => (
 );
 
 const GroupTitle = ({ children }: { children?: unknown }) => (
-  <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70 mb-2">{children as never}</h3>
+  <h3 class="text-xs font-semibold uppercase tracking-wide opacity-80 mb-2">{children as never}</h3>
 );
 
 export function TasksSection({ layout }: { layout: TaskLayout }) {
@@ -125,13 +129,24 @@ export function TasksSection({ layout }: { layout: TaskLayout }) {
     <section class="mb-6">
       <h2 class="text-lg font-semibold mb-2">{t("home.tasks")}</h2>
       {layout.mode === "empty" && (
-        <p class="text-center opacity-70 py-6">
-          <Icon name="icon-[tabler--circle-check]" class="h-5 w-5 align-text-bottom mr-1" />
+        <p class="rounded-box bg-base-200 text-center py-6">
+          <Icon
+            name="icon-[tabler--circle-check]"
+            class="h-6 w-6 text-success align-text-bottom mr-1"
+          />
           <span class="font-semibold">{t("home.tasks.done")}</span>
-          <span class="block text-sm">{t("home.tasks.doneHint")}</span>
+          <span class="block text-sm opacity-80">{t("home.tasks.doneHint")}</span>
         </p>
       )}
-      {layout.mode === "error" && <LoadError />}
+      {layout.mode === "error" && <LoadError area={t("home.tasks")} />}
+      {(layout.mode === "flat" || layout.mode === "grouped") && layout.partial && (
+        <div role="alert" class="alert alert-soft alert-warning mb-3 text-sm">
+          {t("home.partial")}{" "}
+          <a class="link" href="/">
+            {t("home.reload")}
+          </a>
+        </div>
+      )}
       {layout.mode === "flat" && <RowGrid items={layout.rows} />}
       {layout.mode === "grouped" && (
         <div class="space-y-4">
@@ -141,7 +156,9 @@ export function TasksSection({ layout }: { layout: TaskLayout }) {
               <RowGrid items={layout.own} />
               {layout.ownExtra > 0 && (
                 <p class="text-sm opacity-70 mt-2">
-                  {t("home.tasks.ownMore", { count: layout.ownExtra })}
+                  {t(layout.ownExtra === 1 ? "home.tasks.ownMore.one" : "home.tasks.ownMore", {
+                    count: layout.ownExtra,
+                  })}
                 </p>
               )}
             </div>
@@ -156,6 +173,26 @@ export function TasksSection({ layout }: { layout: TaskLayout }) {
         </div>
       )}
     </section>
+  );
+}
+
+// „Alle …“-Link unter einer Liste: als Link erkennbar, auf Touch groß genug.
+const MORE_LINK =
+  "link link-primary no-underline hover:underline text-sm px-4 mt-2 inline-flex items-center gap-1 pointer-coarse:min-h-11";
+
+// Art des Jubiläums als Icon; der Text steht als Label für Screenreader und Tooltip.
+function AnniversaryIcon({ type, label }: { type: AnniversaryType; label: string }) {
+  const cls = "h-5 w-5 shrink-0 mt-0.5 opacity-80";
+  return (
+    <span class="shrink-0" title={label} role="img" aria-label={label}>
+      {type === "both" ? (
+        <Icon name="icon-[tabler--award]" class={cls} />
+      ) : type === "membership" ? (
+        <Icon name="icon-[tabler--users]" class={cls} />
+      ) : (
+        <Icon name="icon-[tabler--shield]" class={cls} />
+      )}
+    </span>
   );
 }
 
@@ -228,17 +265,15 @@ export function SoonSection({
           {events.length === 0 ? (
             <p class="px-4 text-sm opacity-70">{t("home.soon.noEvents")}</p>
           ) : (
-            <div>
+            <div class="divide-y divide-base-300/60">
               {events.map((ev) => (
                 <EventRow ev={ev} tz={tz} />
               ))}
             </div>
           )}
-          <a
-            href="/events"
-            class="link link-hover text-sm px-4 mt-2 inline-flex items-center pointer-coarse:min-h-11"
-          >
+          <a href="/events" class={MORE_LINK}>
             {t("home.soon.eventsAll")}
+            <Icon name="icon-[tabler--arrow-right]" class="h-4 w-4" />
           </a>
         </div>
         {wide && (
@@ -246,25 +281,26 @@ export function SoonSection({
             <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70 px-4 mb-1">
               {t("home.soon.anniversaries")}
             </h3>
-            <ul>
+            <ul class="divide-y divide-base-300/60">
               {anniversaries.map((a) => (
-                <li class="px-4 py-2">
-                  <div>{a.name}</div>
-                  <div class="text-sm opacity-70">
-                    {t("home.soon.years", {
-                      kind: a.kind,
-                      years: a.years,
-                      date: formatDate(a.date).slice(0, 6),
-                    })}
+                <li class="flex gap-3 px-4 py-2">
+                  <AnniversaryIcon type={a.type} label={a.kind} />
+                  <div class="min-w-0">
+                    <div class="font-medium break-words">{a.name}</div>
+                    <div class="text-sm opacity-70">
+                      {t("home.soon.years", {
+                        kind: a.kind,
+                        years: a.years,
+                        date: formatDate(a.date).slice(0, 6),
+                      })}
+                    </div>
                   </div>
                 </li>
               ))}
             </ul>
-            <a
-              href="/anniversaries"
-              class="link link-hover text-sm px-4 mt-2 inline-flex items-center pointer-coarse:min-h-11"
-            >
+            <a href="/anniversaries" class={MORE_LINK}>
               {t("home.soon.anniversariesAll")}
+              <Icon name="icon-[tabler--arrow-right]" class="h-4 w-4" />
             </a>
           </div>
         )}
@@ -324,9 +360,13 @@ const Lazy = ({ src, minH }: { src: string; minH: string }) => (
   </div>
 );
 
-const LoadError = () => (
+// Mit Bereichsname und Neu-laden-Link; ohne Name der allgemeine Text.
+const LoadError = ({ area }: { area?: string }) => (
   <div role="alert" class="alert alert-soft alert-warning mb-6 text-sm">
-    {t("home.loadError")}
+    {area ? t("home.loadError.area", { area }) : t("home.loadError")}{" "}
+    <a class="link" href="/">
+      {t("home.reload")}
+    </a>
   </div>
 );
 
@@ -352,17 +392,21 @@ homeRoutes.get("/", requireAuth(), async (c) => {
   }
 
   const tz = resolveTimezone(c);
-  const [ownR, tilesR, notesR] = await Promise.all([
+  const [ownR, tilesR, notesR, linked] = await Promise.all([
     safe("own tasks", () => loadOwnTasks(user)),
     safe("task tiles", () => loadTaskTiles(user)),
     safe("system notes", () => loadSystemNotes(user)),
+    safe("linked person", () => hasLinkedPerson(user)),
   ]);
   const own = ownR ?? [];
   const tiles = tilesR ?? [];
   const notes = notesR ?? [];
   const failed = ownR === null || tilesR === null || notesR === null;
   const hasSource =
-    SOURCE_PERMISSIONS.some((p) => user.permissions.has(p)) || own.length > 0 || failed;
+    SOURCE_PERMISSIONS.some((p) => user.permissions.has(p)) ||
+    own.length > 0 ||
+    linked === true ||
+    failed;
   const layout = buildTaskLayout({ hasSource, own, tiles, notes, failed });
   const quick = createLinks(user);
   const firstName = user.name.trim().split(/\s+/)[0] ?? user.name;
@@ -384,7 +428,7 @@ homeRoutes.get("/", requireAuth(), async (c) => {
           class="flex gap-2 overflow-x-auto mb-6 pb-1 [scrollbar-width:none]"
         >
           {quick.map((l) => (
-            <a href={l.href} class="btn btn-sm btn-outline shrink-0">
+            <a href={l.href} class="btn btn-sm btn-soft shrink-0">
               <Icon name={l.icon} class="h-4 w-4" />
               {l.label}
             </a>
@@ -423,7 +467,7 @@ homeRoutes.get("/home/soon", requireAuth(), async (c) => {
     );
   } catch (err) {
     logger.error({ err }, "home: soon failed");
-    return c.html(<LoadError />);
+    return c.html(<LoadError area={t("home.soon")} />);
   }
 });
 
@@ -433,6 +477,6 @@ homeRoutes.get("/home/stats", requireAuth(), async (c) => {
     return c.html(<StatsSection stats={await loadStats(c.get("user"))} />);
   } catch (err) {
     logger.error({ err }, "home: stats failed");
-    return c.html(<LoadError />);
+    return c.html(<LoadError area={t("home.stats")} />);
   }
 });
