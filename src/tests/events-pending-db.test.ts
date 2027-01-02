@@ -52,7 +52,8 @@ describe.skipIf(!url)("countPendingRsvps (real DB)", () => {
     s = await import("../db/schema/index.js");
     await migrate(db, { migrationsFolder: "./drizzle" });
     // DB-Tests teilen sich eine Datenbank: Termine anderer Testdateien würden die Zählung verfälschen.
-    await db.delete(s.events);
+    // Nicht löschen: Kassenposten verweisen auf Termine (cash_events_name_check, Fremdschlüssel).
+    await db.update(s.events).set({ rsvpEnabled: false });
   });
   afterAll(async () => {
     await pool.end();
