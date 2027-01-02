@@ -19,6 +19,30 @@ describe("Startseite: Blöcke", () => {
     expect(html).toBe("");
   });
 
+  it("Aufgabe mit offenem Termin: Link und Antwort-Buttons nebeneinander, Buttons nicht im Link", async () => {
+    const layout = buildTaskLayout({
+      hasSource: true,
+      own: [
+        {
+          title: "Antwort fehlt",
+          detail: "Termin am 15.01.",
+          href: "/events/e1",
+          tone: "info",
+          rsvpEventId: "e1",
+        },
+      ],
+      tiles: [],
+      notes: [],
+    });
+    const html = await render(<TasksSection layout={layout} />);
+    expect(html).toContain('hx-post="/events/e1/rsvp/quick"');
+    expect(html).toContain('name="status" value="yes"');
+    expect(html).toContain('name="status" value="no"');
+    const link = html.match(/<a [^>]*href="\/events\/e1"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    expect(link).toContain("Antwort fehlt");
+    expect(link).not.toContain("<button");
+  });
+
   it("Leerzustand „Alles erledigt“", async () => {
     const html = await render(
       <TasksSection layout={buildTaskLayout({ hasSource: true, own: [], tiles: [], notes: [] })} />,

@@ -598,6 +598,21 @@ describe("event cancel / RSVP access", () => {
       expect(res.headers.get("location")).toBe("/events?month=2026-11");
       expect(rsvpMocks.setRsvp).toHaveBeenCalledWith("e1", "m1", "yes", false);
     });
+    it("answers HTMX requests (home page) with the result instead of a redirect", async () => {
+      const htmx = (status: string) =>
+        eventRoutes.request("/e1/rsvp/quick", {
+          method: "POST",
+          headers: { "HX-Request": "true" },
+          body: formBody({ status }),
+        });
+      const yes = await htmx("yes");
+      expect(yes.status).toBe(200);
+      expect(await yes.text()).toContain("badge-success");
+      rsvpMocks.setRsvp.mockResolvedValue("full");
+      const full = await htmx("yes");
+      expect(full.status).toBe(200);
+      expect(await full.text()).toContain("badge-warning");
+    });
     it("rejects unknown status and members who are not invited", async () => {
       expect((await post("maybe")).status).toBe(403);
       rsvpMocks.invitedMembers.mockResolvedValue(["other"]);

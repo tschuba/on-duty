@@ -6,6 +6,7 @@ import { db } from "../db/index.js";
 import { events, mailLog, members, persons } from "../db/schema/index.js";
 import { requireAuth, type Variables, type AuthedUser } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
+import { RsvpInlineResult } from "../components/rsvp-inline.js";
 import {
   ActionContent,
   ActionMenu,
@@ -2906,7 +2907,10 @@ eventRoutes.post("/:id/rsvp/quick", requireAuth(), async (c) => {
   const member = await memberForUser(user.id);
   if (!status || !member || !(await invitedMembers(ev)).includes(member.id))
     return c.text("forbidden", HTTP_STATUS.FORBIDDEN);
-  await setRsvp(ev.id, member.id, status, user.permissions.has("events:manage")); // gesperrt/voll: Liste zeigt danach den echten Stand
+  const result = await setRsvp(ev.id, member.id, status, user.permissions.has("events:manage")); // gesperrt/voll: Liste zeigt danach den echten Stand
+  // Startseite (HTMX): nur das Ergebnis statt Redirect; "failed" bleibt 200, HTMX tauscht 4xx nicht ein.
+  if (c.req.header("HX-Request"))
+    return c.html(<RsvpInlineResult outcome={result === "ok" ? status : "failed"} />);
   return c.redirect(
     `/events?month=${toLocalDate(ev.startsAt, resolveTimezone(c)).slice(0, 7)}`,
     303,

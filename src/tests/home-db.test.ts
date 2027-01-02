@@ -224,6 +224,9 @@ describe.skipIf(!url)("Startseite (real DB)", () => {
     expect(titles.some((x) => x.includes("hm-bald"))).toBe(true);
     expect(titles.some((x) => x.includes("hm-gueltig"))).toBe(false);
     expect(titles.some((x) => x.includes("hm-offen"))).toBe(true); // Antwort zum Termin steht aus
+    // Genau ein offener Termin: Zeile mit Antwort-Buttons (rsvpEventId), keine Sammelzeile.
+    expect(withManage.find((i) => i.title.includes("hm-offen"))?.rsvpEventId).toBeTruthy();
+    expect(withManage.some((i) => i.title.includes("Termine warten"))).toBe(false);
     expect(titles.some((x) => x.includes("hm-zugesagt"))).toBe(false);
     // Anfragen: offene und frisch entschiedene, nicht die alte.
     expect(withManage.filter((i) => i.href?.startsWith("/lend/status/"))).toHaveLength(2);

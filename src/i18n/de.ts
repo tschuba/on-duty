@@ -3359,6 +3359,9 @@ export const de = {
   "home.own.training.soon.detail": "Gültig bis {date}",
   "home.own.rsvp": "Zu- oder Absage für „{title}“",
   "home.own.rsvp.detail": "Termin am {date}",
+  "home.own.rsvp.many": "{count} Termine warten auf deine Antwort",
+  "home.own.rsvp.many.detail": "Nächster: {title}, {date}",
+  "home.own.rsvp.failed": "Antwort nicht mehr möglich",
   "home.stat.members": "Aktive Mitglieder",
   "home.stat.members.detail": "{total} gesamt · Eintritte {joined} · Austritte {left} seit {since}",
   "home.stat.members.detail.scoped":
