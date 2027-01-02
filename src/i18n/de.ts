@@ -729,7 +729,8 @@ export const de = {
     "Online angefragt, noch nicht entschieden. Das ist noch keine Zusage.",
   "help.lending.status.planned": "Zeitraum vereinbart, noch nicht ausgegeben.",
   "help.lending.status.active": "Ausgegeben und im vereinbarten Zeitraum.",
-  "help.lending.status.overdue": "Abgeholt, das geplante Ende ist vorbei, der Gegenstand ist nicht zurück.",
+  "help.lending.status.overdue":
+    "Abgeholt, das geplante Ende ist vorbei, der Gegenstand ist nicht zurück.",
   "help.lending.status.pickupMissing":
     "Das geplante Ende ist vorbei, aber es wurde keine Ausgabe erfasst. Ausgabe nachtragen oder den Vorgang löschen.",
   "help.lending.status.returned": "Zurückgenommen, der Vorgang ist abgeschlossen.",
@@ -3346,7 +3347,8 @@ export const de = {
   "home.own.rsvp": "Antwort zu „{title}“",
   "home.own.rsvp.detail": "Termin am {date}, Zu- oder Absage offen",
   "home.stat.members": "Aktive Mitglieder",
-  "home.stat.members.detail": "{total} Mitglieder gesamt · {joined} Eintritte, {left} Austritte seit {since}",
+  "home.stat.members.detail":
+    "{total} Mitglieder gesamt · {joined} Eintritte, {left} Austritte seit {since}",
   "home.stat.members.detail.scoped":
     "{total} Mitglieder in deinem Bereich · {joined} Eintritte, {left} Austritte seit {since}",
   "home.stat.donations": "Spenden",

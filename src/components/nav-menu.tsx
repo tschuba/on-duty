@@ -153,7 +153,8 @@ function menuDefinition(user: AuthedUser, c: NavCounts): Group[] {
           ]
             .filter(Boolean)
             .join(", "),
-          tone: c.loans > 0 ? "badge-error" : c.pickupMissing > 0 ? "badge-warning" : "badge-primary",
+          tone:
+            c.loans > 0 ? "badge-error" : c.pickupMissing > 0 ? "badge-warning" : "badge-primary",
         },
       ],
     },

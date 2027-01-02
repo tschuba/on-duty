@@ -9,7 +9,13 @@ import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
 import { createLinks } from "../components/nav-menu.js";
 import { t } from "../i18n/index.js";
 import { formatDate } from "../lib/format.js";
-import { formatDayLong, formatTime, now, resolveTimezone, todayInAppZone } from "../lib/datetime.js";
+import {
+  formatDayLong,
+  formatTime,
+  now,
+  resolveTimezone,
+  todayInAppZone,
+} from "../lib/datetime.js";
 import { logger } from "../lib/logger.js";
 import { safeReturnTo } from "../lib/return-to.js";
 import {
@@ -64,12 +70,17 @@ function TaskRow({ item }: { item: TaskItem }) {
         </div>
         {item.detail && <div class="text-sm opacity-70">{item.detail}</div>}
       </div>
-      {item.href && <Icon name="icon-[tabler--chevron-right]" class="h-4 w-4 shrink-0 opacity-50" />}
+      {item.href && (
+        <Icon name="icon-[tabler--chevron-right]" class="h-4 w-4 shrink-0 opacity-50" />
+      )}
     </>
   );
   const cls = `rounded-box bg-base-200 border-l-4 ${EDGE[item.tone]} px-3 py-2 pointer-coarse:min-h-11 flex items-center gap-3`;
   return item.href ? (
-    <a href={item.href} class={`${cls} hover:bg-base-300 focus-visible:outline-2 focus-visible:outline-primary`}>
+    <a
+      href={item.href}
+      class={`${cls} hover:bg-base-300 focus-visible:outline-2 focus-visible:outline-primary`}
+    >
       {body}
     </a>
   ) : (
@@ -211,7 +222,9 @@ export function SoonSection({
       <h2 class="text-lg font-semibold mb-2">{t("home.soon")}</h2>
       <div class="grid gap-4 lg:grid-cols-3">
         <div class={`rounded-box bg-base-200 py-3 ${wide ? "lg:col-span-2" : "lg:col-span-3"}`}>
-          <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70 px-4 mb-1">{t("home.soon.events")}</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70 px-4 mb-1">
+            {t("home.soon.events")}
+          </h3>
           {events.length === 0 ? (
             <p class="px-4 text-sm opacity-70">{t("home.soon.noEvents")}</p>
           ) : (
@@ -221,24 +234,36 @@ export function SoonSection({
               ))}
             </div>
           )}
-          <a href="/events" class="link link-hover text-sm px-4 mt-2 inline-flex items-center pointer-coarse:min-h-11">
+          <a
+            href="/events"
+            class="link link-hover text-sm px-4 mt-2 inline-flex items-center pointer-coarse:min-h-11"
+          >
             {t("home.soon.eventsAll")}
           </a>
         </div>
         {wide && (
           <div class="rounded-box bg-base-200 py-3">
-            <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70 px-4 mb-1">{t("home.soon.anniversaries")}</h3>
+            <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70 px-4 mb-1">
+              {t("home.soon.anniversaries")}
+            </h3>
             <ul>
               {anniversaries.map((a) => (
                 <li class="px-4 py-2">
                   <div>{a.name}</div>
                   <div class="text-sm opacity-70">
-                    {t("home.soon.years", { kind: a.kind, years: a.years, date: formatDate(a.date).slice(0, 6) })}
+                    {t("home.soon.years", {
+                      kind: a.kind,
+                      years: a.years,
+                      date: formatDate(a.date).slice(0, 6),
+                    })}
                   </div>
                 </li>
               ))}
             </ul>
-            <a href="/anniversaries" class="link link-hover text-sm px-4 mt-2 inline-flex items-center pointer-coarse:min-h-11">
+            <a
+              href="/anniversaries"
+              class="link link-hover text-sm px-4 mt-2 inline-flex items-center pointer-coarse:min-h-11"
+            >
               {t("home.soon.anniversariesAll")}
             </a>
           </div>
@@ -368,9 +393,16 @@ homeRoutes.get("/", requireAuth(), async (c) => {
       )}
       <TasksSection layout={layout} />
       <Lazy src="/home/soon" minH="min-h-64" />
-      {["members:read", "donations:read", "cash:read", "cash:manage", "inventory:read", "lending:read", "lending:manage", "training:read"].some(
-        (p) => user.permissions.has(p as never),
-      ) && <Lazy src="/home/stats" minH="min-h-32" />}
+      {[
+        "members:read",
+        "donations:read",
+        "cash:read",
+        "cash:manage",
+        "inventory:read",
+        "lending:read",
+        "lending:manage",
+        "training:read",
+      ].some((p) => user.permissions.has(p as never)) && <Lazy src="/home/stats" minH="min-h-32" />}
     </Layout>,
   );
 });
@@ -386,7 +418,9 @@ homeRoutes.get("/home/soon", requireAuth(), async (c) => {
         return [] as SoonAnniversary[];
       }),
     ]);
-    return c.html(<SoonSection events={events} anniversaries={anniversaries} tz={resolveTimezone(c)} />);
+    return c.html(
+      <SoonSection events={events} anniversaries={anniversaries} tz={resolveTimezone(c)} />,
+    );
   } catch (err) {
     logger.error({ err }, "home: soon failed");
     return c.html(<LoadError />);

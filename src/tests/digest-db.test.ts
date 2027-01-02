@@ -161,8 +161,12 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     expect(sec(after, "inspections")!.items.some((i) => i.includes("Pumpe"))).toBe(true);
     expect(sec(after, "lending")!.count).toBe(base("lending") + 3);
     const lendingItems = sec(after, "lending")!.items;
-    expect(lendingItems.some((i) => i.includes("Pumpe") && i.includes("nicht zurückgegeben seit"))).toBe(true);
-    expect(lendingItems.some((i) => i.includes("Pumpe") && i.includes("Abholung nicht erfasst"))).toBe(true);
+    expect(
+      lendingItems.some((i) => i.includes("Pumpe") && i.includes("nicht zurückgegeben seit")),
+    ).toBe(true);
+    expect(
+      lendingItems.some((i) => i.includes("Pumpe") && i.includes("Abholung nicht erfasst")),
+    ).toBe(true);
     const lendingParts = sec(after, "lending")!.parts.join(" | ");
     expect(lendingParts).toContain("nicht zurückgegeben");
     expect(lendingParts).toContain("Abholung nicht erfasst");

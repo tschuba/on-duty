@@ -8,7 +8,11 @@ import { countOpenApplications } from "../lib/applications.js";
 import { countOpenReceipts } from "../lib/donations.js";
 import { countOverdueInspections } from "../lib/inventory.js";
 import { countPendingRsvps } from "../lib/events.js";
-import { countOpenLoanRequests, countOverdueLoans, countPickupMissingLoans } from "../lib/lending.js";
+import {
+  countOpenLoanRequests,
+  countOverdueLoans,
+  countPickupMissingLoans,
+} from "../lib/lending.js";
 import {
   canReadOrgTab,
   loadOrgConfig,

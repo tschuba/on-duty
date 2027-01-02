@@ -256,7 +256,10 @@ function LendingStats({
         </>
       }
     >
-      <StatGrid id="lending-stats" cols={(openRequests === null ? 4 : 5) + (pickupMissing > 0 ? 1 : 0)}>
+      <StatGrid
+        id="lending-stats"
+        cols={(openRequests === null ? 4 : 5) + (pickupMissing > 0 ? 1 : 0)}
+      >
         <StatCard
           label={t("lending.stats.overdue")}
           value={overdue}
@@ -729,10 +732,10 @@ lendingRoutes.get("/", requireAuth([...LENDING_READ]), async (c) => {
                         : r.state === "pickupMissing"
                           ? "border-l-warning"
                           : r.state === "requested"
-                          ? r.conflict
-                            ? "border-l-warning"
-                            : "border-l-primary"
-                          : "border-l-transparent";
+                            ? r.conflict
+                              ? "border-l-warning"
+                              : "border-l-primary"
+                            : "border-l-transparent";
                     return (
                       <tr
                         key={`${r.kind}-${r.id}`}

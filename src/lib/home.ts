@@ -41,7 +41,12 @@ import { canReadLending } from "./lending-perms.js";
 import { memberStatus } from "./member-status.js";
 import { inScope } from "./member-scope.js";
 import { loadMembersWithRelations } from "./members-query.js";
-import { canReadOrgTab, isImpressumComplete, loadOrgConfig, missingReceiptFields } from "./org-config.js";
+import {
+  canReadOrgTab,
+  isImpressumComplete,
+  loadOrgConfig,
+  missingReceiptFields,
+} from "./org-config.js";
 import { isSmtpConfigured } from "./mail.js";
 import { addMonths } from "./quick-range.js";
 import { countPendingUsers } from "./registration.js";
@@ -90,12 +95,14 @@ export function buildTaskLayout(input: {
   const total = input.own.length + input.tiles.length + input.notes.length;
   if (total === 0) return input.failed ? { mode: "error" } : { mode: "empty" };
   if (total <= FLAT_TASK_LIMIT) {
-    const tileRows = input.tiles.map((x): TaskItem => ({
-      title: `${x.label}: ${x.value}`,
-      detail: x.detail,
-      href: x.href,
-      tone: x.tone,
-    }));
+    const tileRows = input.tiles.map(
+      (x): TaskItem => ({
+        title: `${x.label}: ${x.value}`,
+        detail: x.detail,
+        href: x.href,
+        tone: x.tone,
+      }),
+    );
     return { mode: "flat", rows: [...input.own, ...tileRows, ...input.notes] };
   }
   return {
@@ -114,7 +121,11 @@ export function fiscalPeriodStart(
   anniversaryCutoff: string = env.ANNIVERSARY_CUTOFF,
 ): string {
   const cutoff =
-    s.mode === "calendar" ? "12-31" : s.mode === "anniversary" ? s.cutoff || anniversaryCutoff : s.cutoff;
+    s.mode === "calendar"
+      ? "12-31"
+      : s.mode === "anniversary"
+        ? s.cutoff || anniversaryCutoff
+        : s.cutoff;
   const start = startFromCutoff(cutoff) || "01-01";
   const y = Number(today.slice(0, 4));
   const candidate = `${y}-${start}`;
@@ -125,8 +136,17 @@ export function fiscalPeriodStart(
 
 export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
   const canCash = hasCash(user.permissions, "manage");
-  const [applications, receipts, cashOpen, unbooked, inspections, loans, requests, pending, pickupMissing] =
-    await Promise.all([
+  const [
+    applications,
+    receipts,
+    cashOpen,
+    unbooked,
+    inspections,
+    loans,
+    requests,
+    pending,
+    pickupMissing,
+  ] = await Promise.all([
     has(user, "applications:read") ? countOpenApplications() : 0,
     has(user, "donations:issue-receipts") ? countOpenReceipts() : 0,
     canCash ? countOpenEntries() : 0,
@@ -262,7 +282,9 @@ export async function loadSystemNotes(user: AuthedUser): Promise<TaskItem[]> {
       });
     const missing = missingReceiptFields(orgConfig);
     // Nur Reiter zählen, die der Nutzer lesen darf (wie der Menüzähler).
-    const readable = (["master", "tax"] as const).filter((tab) => canReadOrgTab(user.permissions, tab));
+    const readable = (["master", "tax"] as const).filter((tab) =>
+      canReadOrgTab(user.permissions, tab),
+    );
     if (readable.some((tab) => missing[tab].length > 0))
       notes.push({
         title: t("home.note.receipt"),
@@ -393,9 +415,12 @@ export async function loadOwnTasks(user: AuthedUser): Promise<TaskItem[]> {
       title: t(s === "expired" ? "home.own.training.expired" : "home.own.training.soon", {
         title: r.title,
       }),
-      detail: t(s === "expired" ? "home.own.training.expired.detail" : "home.own.training.soon.detail", {
-        date: formatDate(r.expiresAt),
-      }),
+      detail: t(
+        s === "expired" ? "home.own.training.expired.detail" : "home.own.training.soon.detail",
+        {
+          date: formatDate(r.expiresAt),
+        },
+      ),
       href: has(user, "training:read") ? "/members?view=training" : undefined,
       tone: s === "expired" ? "err" : "warn",
       rank: s === "expired" ? URGENCY.overdue : URGENCY.soon,
@@ -484,7 +509,13 @@ export async function loadUpcomingEvents(user: AuthedUser): Promise<SoonEvent[]>
   }));
 }
 
-export type SoonAnniversary = { memberId: string; name: string; kind: string; years: number; date: string };
+export type SoonAnniversary = {
+  memberId: string;
+  name: string;
+  kind: string;
+  years: number;
+  date: string;
+};
 
 export const ANNIVERSARY_MONTHS_AHEAD = 1;
 
@@ -510,7 +541,9 @@ export async function loadUpcomingAnniversaries(user: AuthedUser): Promise<SoonA
     }))
     .filter((m) => inScope(user.memberScope?.read, m.status));
   return mergeEvents(
-    generateEvents(visible, years, env.ANNIVERSARY_CUTOFF, today, end).filter((e) => e.kind === "anniversary"),
+    generateEvents(visible, years, env.ANNIVERSARY_CUTOFF, today, end).filter(
+      (e) => e.kind === "anniversary",
+    ),
   )
     .slice(0, SOON_EVENT_LIMIT)
     .map((e) => ({
@@ -668,7 +701,11 @@ async function trainingStat(user: AuthedUser, today: string): Promise<Stat | nul
 /** Kennzahlen; nur mit passendem Recht, Fehler einer Kennzahl lassen die übrigen stehen. */
 export async function loadStats(user: AuthedUser): Promise<Stat[]> {
   const today = todayInAppZone();
-  const settings = await loadCashSettings().catch(() => ({ mode: "calendar" as const, cutoff: "", basis: "paid" as const }));
+  const settings = await loadCashSettings().catch(() => ({
+    mode: "calendar" as const,
+    cutoff: "",
+    basis: "paid" as const,
+  }));
   const since = fiscalPeriodStart(today, settings);
   const settled = await Promise.allSettled([
     memberStat(user, since, today),

@@ -10,7 +10,12 @@ vi.mock("../components/layout.js", () => ({
 let perms: string[] = [];
 vi.mock("../middleware/auth.js", () => ({
   requireAuth: () => async (c: any, next: () => Promise<void>) => {
-    c.set("user", { id: "u1", name: "Tina Test", permissions: new Set(perms), memberScope: undefined });
+    c.set("user", {
+      id: "u1",
+      name: "Tina Test",
+      permissions: new Set(perms),
+      memberScope: undefined,
+    });
     await next();
   },
 }));
@@ -65,7 +70,15 @@ describe("Startseite: Rechte", () => {
   it("Aufgabenquelle ohne offene Punkte: Alles erledigt; mit Punkten nicht", async () => {
     perms = ["applications:read"];
     expect(await get()).toContain("Alles erledigt");
-    loaders.tiles = [{ label: "Offene Anträge", value: 1, detail: "", href: "/members?status=requested", tone: "warn" }];
+    loaders.tiles = [
+      {
+        label: "Offene Anträge",
+        value: 1,
+        detail: "",
+        href: "/members?status=requested",
+        tone: "warn",
+      },
+    ];
     const html = await get();
     expect(html).not.toContain("Alles erledigt");
     expect(html).toContain("Offene Anträge");

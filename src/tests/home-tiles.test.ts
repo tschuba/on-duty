@@ -10,7 +10,8 @@ vi.mock("../lib/lending.js", () => ({
 }));
 
 const { loadTaskTiles } = await import("../lib/home.js");
-const user = (...perms: string[]) => ({ id: "u1", name: "T", permissions: new Set(perms) }) as never;
+const user = (...perms: string[]) =>
+  ({ id: "u1", name: "T", permissions: new Set(perms) }) as never;
 
 beforeEach(() => {
   counts.overdue = 0;

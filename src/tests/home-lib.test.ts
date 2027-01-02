@@ -5,7 +5,13 @@ vi.mock("../db/index.js", () => ({ db: {} }));
 const { buildTaskLayout, fiscalPeriodStart } = await import("../lib/home.js");
 
 const item = (title: string) => ({ title, detail: "", tone: "info" as const });
-const tile = (label: string) => ({ label, value: 2, detail: "d", href: "/x", tone: "warn" as const });
+const tile = (label: string) => ({
+  label,
+  value: 2,
+  detail: "d",
+  href: "/x",
+  tone: "warn" as const,
+});
 
 describe("buildTaskLayout", () => {
   it("ohne Aufgabenquelle entfällt der Block", () => {
@@ -30,10 +36,13 @@ describe("buildTaskLayout", () => {
   });
 
   it("Ladefehler ohne Aufgaben zeigt Fehler statt „Alles erledigt“", () => {
-    expect(buildTaskLayout({ hasSource: true, own: [], tiles: [], notes: [], failed: true }).mode).toBe("error");
+    expect(
+      buildTaskLayout({ hasSource: true, own: [], tiles: [], notes: [], failed: true }).mode,
+    ).toBe("error");
     // Gibt es trotz Fehler Einträge, bleiben sie sichtbar.
     expect(
-      buildTaskLayout({ hasSource: true, own: [], tiles: [tile("t")], notes: [], failed: true }).mode,
+      buildTaskLayout({ hasSource: true, own: [], tiles: [tile("t")], notes: [], failed: true })
+        .mode,
     ).toBe("flat");
   });
 
