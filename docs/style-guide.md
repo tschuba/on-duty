@@ -16,6 +16,7 @@ Soll-Zustand für die UI von on-duty. Neue Views folgen diesen Regeln von Anfang
 | Suche, Filter, Zeitraum | [Such- und Filterbedienung](#such--und-filterbedienung) |
 | Liste, Tabelle | [Tabellen](#tabellen), [Terminliste](#terminliste-datumsblock-liste), [Zeitleisten-Listen](#zeitleisten-listen-mit-zuständen-verleih) |
 | Kennzahlen über der Liste | [Statistikkarten](#statistikkarten) |
+| Startseite, Dashboard, Aufgaben-Kacheln | [Startseite](#startseite) |
 | Detail-, Einstellungs-, Hilfeseite | [Detail-Seiten](#detail-seiten-read-onlyedit), [Einstellungsseiten](#einstellungsseiten-account-organisation), [Hilfeseiten](#hilfeseiten) |
 | Welche gemeinsame Komponente gibt es? | [Komponentenindex](#komponentenindex), [Automatisch geprüfte Regeln](#automatisch-geprüfte-regeln) |
 | Rechte anzeigen, Auswahl-Cards, QR | [Rechteübersicht](#rechteübersicht-permissionmatrix), [Auswahl-Cards](#auswahl-cards), [QR-Codes](#qr-codes) |
@@ -50,7 +51,7 @@ Sonst daisyUI-Semantikfarben (`base-100`/`-200`/`-300`, `error`, `success`, `inf
 |---|---|---|
 | Gelb (`warning`) | Offene Aufgabe, über die jemand entscheiden muss (Ausnahme Verleih: dort `primary`, Gelb steht für Konflikt, siehe „Zeitleisten-Listen mit Zuständen“) | „Antrag offen“ in `/members` (Zeile `bg-warning/10`, linker Rand, Badge `badge-warning badge-outline`) |
 | Türkis (`accent`) | Fehlende Information, die nachgetragen werden soll | „Geburtsdatum fehlt“ in `/members` (Zeile `row-missing` = `accent` 10 %, im Dark-Theme 26 %, weil sie sonst untergeht; Badge `badge-accent` mit `icon-[tabler--alert-triangle]`) |
-| Rot (`error`) | Fehler, Überfälliges, Destruktives | Überfällig in `/inventory/lending`, Löschen-Buttons |
+| Rot (`error`) | Fehler, Überfälliges, Destruktives | Nicht zurückgegeben in `/inventory/lending`, Löschen-Buttons |
 
 Fehlt eine Info, die die Liste bei kleinem Fenster nicht als Spalte zeigt, steht zusätzlich ein Hinweisband über der Liste (`MissingBirthDateBand`: `rounded-box border border-accent/60 bg-accent/10`, Icon, Zähler, Link auf den Filter), nur für Nutzer, die es nachtragen können. Neue Hinweise dieser Art nehmen die passende Zeile, keine eigene Farbe. `accent` steht zusätzlich für den Inventar-Tag „PSA“ und den QR-Code; auf Mitgliederlisten kommt das nicht vor.
 
@@ -353,7 +354,8 @@ Element für Termine in `EventCards`; `/cash?view=events` nutzt dieselben Farben
 
 | Zeile | Rand | Badge |
 |---|---|---|
-| Überfällig | `border-l-error` (Zeitraum `text-error`) | `badge-error` |
+| Nicht zurückgegeben (abgeholt, Frist vorbei) | `border-l-error` (Zeitraum `text-error`) | `badge-error` |
+| Abholung offen (Frist vorbei, nie abgeholt; Datenpflege) | `border-l-warning` | `badge-warning` |
 | Offene Anfrage | `border-l-primary` | `badge-primary badge-outline` |
 | Offene Anfrage mit Konflikt | `border-l-warning` + Dreieck `text-warning` vor dem Zeitraum | wie oben |
 | Abgelehnte Anfrage | transparent, Zeile `opacity-60` (nur auf Auswahl im Filter) | `badge-ghost` |
@@ -367,6 +369,18 @@ Abwandlung der Datumsblock-Liste als Tabelle (`table-cards` unter `md`): links D
 - **Gruppen:** „Laufend und anstehend“ ist immer sichtbar (`h2`), „Vergangen“ ist ein einklappbares `details` im Archiv-Stil (kleine graue Versalien-Überschrift mit Icon, Zähler und Gesamtergebnis; Tabelle auf `bg-base-200/60` mit dünnem Rand ab `md`). Jahrestrenner nur, wenn die Gruppe mehrere Jahre umfasst.
 - **Offen:** Offene Buchungen erscheinen nur als gelbes Badge („{amount} offen ({count})“), das Ergebnis schließt sie aus. Vergangene Veranstaltungen mit offenen Buchungen bekommen einen Balken in `warning`.
 - **Detail:** Kopf mit Zeitraum, Termin-Link und Primäraktion „Neue Buchung“; Statistikkarten für Einnahmen, Ausgaben, Ergebnis und Offen. Die Offen-Karte ist eine filternde Kachel (Link auf `/cash?status=open&event=<id>`). Darunter Verhältnisbalken und Buchungstabelle mit offenen Buchungen zuerst.
+
+## Startseite
+
+`/` (`src/routes/home.tsx`, Daten in `src/lib/home.ts`) ist ein Dashboard statt einer Weiterleitung. Eine Seite für alle; jeder Block erscheint nur mit dem passenden Recht, die Seite ist nie leer.
+
+- **Aufbau:** Begrüßung (`PageHeader`, Untertitel Datum), Schnellaktionen, „Aufgaben“, „Demnächst“, „Übersicht“. Schnellaktionen und Aufgaben kommen mit der Seite, „Demnächst“ und „Übersicht“ laden einzeln per HTMX (`hx-trigger="load"`); ein Fehler betrifft nur seinen Block.
+- **Schnellaktionen:** `btn btn-sm btn-outline` mit Icon in einer Zeile, mobil waagerecht scrollbar. Quelle ist `createLinks` (`src/components/nav-menu.tsx`), daher rechtegefiltert. Ohne passende Rechte entfällt die Zeile.
+- **Aufgaben:** bis 3 Einträge eine gemeinsame Liste ohne Zwischenüberschriften (eigene zuerst), ab 4 zwei Gruppen mit `h3` („Für mich“, „Verein“): `text-xs font-semibold uppercase tracking-wide opacity-70`. „Für mich“ zeigt höchstens 3 Einträge, sortiert überfällig, bald fällig, offen. Vereinsaufgaben sind `StatCard`s (nur mit Recht und Zähler > 0) und Hinweiszeilen. Ist nichts offen, steht „Alles erledigt“; ohne Aufgabenquelle entfällt der Block.
+- **Dringlichkeit:** Die Zahl bleibt neutral, die Farbe steht nur im linken Rand (siehe „Linker Statusrand“): `error` überfällig, `warning` Entscheidung nötig, `primary` wartet. Zeilen sind `rounded-box bg-base-200 border-l-4`, Kacheln nutzen `accent` der `StatCard`.
+- **Demnächst:** die nächsten 5 Termine mit Datumsblock wie in der Terminliste (Wochentag ergänzt), eigene Antwort als `status`-Punkt mit Text; daneben Jubiläen der nächsten 30 Tage, gefiltert nach dem Mitgliederbereich des Nutzers wie `/anniversaries`. Ohne Jubiläen nehmen die Termine die volle Breite.
+- **Übersicht:** `StatsBar` (`home_statsVisible`) mit neutralen `StatCard`s, erst ab zwei Kennzahlen. Jede Kennzahl hat ihr eigenes Recht; der Kassenstand verlangt mindestens `cash:read`, Mitgliederzahlen folgen dem Mitgliederbereich. Zeiträume beziehen sich auf das Geschäftsjahr der Kasse (ohne Einstellung das Kalenderjahr).
+- **Systemhinweise** (nur wenn zutreffend): Mail-Konflikte, fehlgeschlagene Mails (7 Tage), SMTP fehlt (`system:admin`); Impressum und Quittungs-Pflichtfelder auch für `org:write`.
 
 ## Statistikkarten
 

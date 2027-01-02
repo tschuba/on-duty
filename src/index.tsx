@@ -6,9 +6,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { contextStorage } from "hono/context-storage";
-import { getCookie, deleteCookie } from "hono/cookie";
 import { blockAuthPaths } from "./middleware/block-auth-paths.js";
-import { safeReturnTo } from "./lib/return-to.js";
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 import { validateEnv } from "./env.js";
@@ -39,6 +37,7 @@ import { anniversaryRoutes } from "./routes/anniversaries.js";
 import { mailTemplateRoutes } from "./routes/mail-templates.js";
 import { eventRoutes } from "./routes/events.js";
 import { searchRoutes } from "./routes/search.js";
+import { homeRoutes } from "./routes/home.js";
 import { donationRoutes } from "./routes/donations.js";
 import { cashRoutes } from "./routes/cash.js";
 import { donorRoutes } from "./routes/donors.js";
@@ -46,7 +45,7 @@ import { inventoryRoutes } from "./routes/inventory.js";
 import { lendingRoutes } from "./routes/lending.js";
 import { loanRequestRoutes } from "./routes/loan-requests.js";
 import { importRoutes } from "./routes/import.js";
-import { requireAuth, type Variables } from "./middleware/auth.js";
+import type { Variables } from "./middleware/auth.js";
 import { cspReportRoutes } from "./routes/csp-report.js";
 import { sentryTunnelRoutes } from "./routes/sentry-tunnel.js";
 import { ensureUploadDir } from "./lib/receipt-files.js";
@@ -151,32 +150,8 @@ app.on(["POST", "GET"], "/auth/*", async (c) => {
   return response;
 });
 
-// / → /members (handles returnTo cookie from OIDC redirect)
-app.get("/", requireAuth(), (c) => {
-  const returnTo = safeReturnTo(getCookie(c, "returnTo"));
-  if (returnTo && returnTo !== "/") {
-    deleteCookie(c, "returnTo", { path: "/" });
-    return c.redirect(returnTo);
-  }
-  // First section the user may open, in nav order; /account is open to every active user.
-  const perms = c.get("user").permissions;
-  const landing: [string[], string][] = [
-    [["members:read"], "/members"],
-    [["donations:read", "donations:record", "donations:issue-receipts"], "/donations"],
-    [["cash:report", "cash:read", "cash:manage"], "/cash"],
-    [["inventory:read"], "/inventory"],
-    [["org:read", "org:write", "org:tax-data:read", "org:tax-data:write"], "/organisation"],
-    [["training:read"], "/members?view=training"],
-    [["applications:read"], "/members?status=requested"],
-    [["system:admin"], "/admin"],
-    [["import:run"], "/import"],
-    [["member-roles:read", "member-role-types:read"], "/members?view=roles"],
-    [["anniversary-years:read"], "/anniversaries"],
-  ];
-  return c.redirect(
-    landing.find(([ps]) => ps.some((p) => perms.has(p as never)))?.[1] ?? "/account",
-  );
-});
+// Startseite (Dashboard); wertet auch das returnTo-Cookie des OIDC-Logins aus
+app.route("/", homeRoutes);
 
 // Self-registration: waiting screen + account deletion
 app.route("/pending", pendingRoutes);

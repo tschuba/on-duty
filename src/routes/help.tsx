@@ -808,6 +808,7 @@ helpRoutes.get("/lending", requireAuth([...LENDING_READ]), (c) => {
     ["badge-ghost", t("lending.overview.status.planned"), "planned"],
     ["badge-info", t("lending.overview.status.active"), "active"],
     ["badge-error", t("lending.overview.status.overdue"), "overdue"],
+    ["badge-warning", t("lending.overview.status.pickupMissing"), "pickupMissing"],
     ["badge-success", t("lending.overview.status.returned"), "returned"],
     ["badge-ghost", t("lending.overview.status.rejected"), "rejected"],
   ] as const;

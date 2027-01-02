@@ -8,7 +8,11 @@ import { countOpenApplications } from "../lib/applications.js";
 import { countOpenReceipts } from "../lib/donations.js";
 import { countOverdueInspections } from "../lib/inventory.js";
 import { countPendingRsvps } from "../lib/events.js";
-import { countOpenLoanRequests, countOverdueLoans } from "../lib/lending.js";
+import {
+  countOpenLoanRequests,
+  countOverdueLoans,
+  countPickupMissingLoans,
+} from "../lib/lending.js";
 import {
   canReadOrgTab,
   loadOrgConfig,
@@ -93,6 +97,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       inspections,
       loans,
       loanRequests,
+      pickupMissing,
       events,
       org,
       pendingUsers,
@@ -103,6 +108,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       has("inventory:read") ? countOverdueInspections() : 0,
       has("lending:read") || has("lending:manage") ? countOverdueLoans() : 0,
       has("lending:manage") ? countOpenLoanRequests() : 0,
+      has("lending:manage") ? countPickupMissingLoans() : 0,
       countPendingRsvps(user.id).catch(() => 0), // Badge darf die Seite nie brechen
       loadOrgBadge(),
       has("system:admin") ? countPendingUsers() : 0,
@@ -113,6 +119,7 @@ export const Layout = async ({ title, children, user, path }: Props) => {
       cash,
       inspections,
       loans,
+      pickupMissing,
       loanRequests,
       events,
       org,

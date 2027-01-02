@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   appRolePermissions,
@@ -19,7 +19,7 @@ import { formatDay, resolveTimezone, todayInAppZone } from "./datetime.js";
 import { countOpenReceipts } from "./donations.js";
 import { isActiveMember, memberForUser, pendingRsvpWhere } from "./events.js";
 import { countOverdueInspections } from "./inventory.js";
-import { countOpenLoanRequests, countOverdueLoans } from "./lending.js";
+import { countOpenLoanRequests, countOverdueLoans, countPickupMissingLoans } from "./lending.js";
 import { canReadLending } from "./lending-perms.js";
 import { canReadOrgTab, loadOrgConfig, missingReceiptFields } from "./org-config.js";
 import { countPendingUsers } from "./registration.js";
@@ -283,59 +283,98 @@ export async function buildDigest(
 
   // Verleih: überfällige Leihen zuerst (nur Gerät, nie der Entleiher), danach offene Anfragen.
   if (canReadLending(perms)) {
-    const [loans, reqs] = await Promise.all([
+    const [loans, reqs, missing] = await Promise.all([
       canReadLending(perms) ? countOverdueLoans() : 0,
       has("lending:manage") ? countOpenLoanRequests() : 0,
+      has("lending:manage") ? countPickupMissingLoans() : 0,
     ]);
-    if (loans + reqs > 0) {
-      const [loanRows, reqRows, freshLoans, freshReqs] = await Promise.all([
-        loans
-          ? db
-              .select({ item: inventoryItems.name, due: lendingLoans.plannedTo })
-              .from(lendingLoans)
-              .innerJoin(lendingItems, eq(lendingItems.id, lendingLoans.lendingItemId))
-              .innerJoin(inventoryItems, eq(inventoryItems.id, lendingItems.inventoryItemId))
-              .where(and(lt(lendingLoans.plannedTo, today), isNull(lendingLoans.returnedAt)))
-              .orderBy(asc(lendingLoans.plannedTo))
-              .limit(DIGEST_MAX_ITEMS)
-          : [],
-        reqs
-          ? db
-              .select({ item: inventoryItems.name, at: loanRequests.submittedAt })
-              .from(loanRequests)
-              .innerJoin(lendingItems, eq(lendingItems.id, loanRequests.lendingItemId))
-              .innerJoin(inventoryItems, eq(inventoryItems.id, lendingItems.inventoryItemId))
-              .where(eq(loanRequests.status, "open"))
-              .orderBy(asc(loanRequests.submittedAt))
-              .limit(DIGEST_MAX_ITEMS)
-          : [],
-        loans && sinceDay
-          ? db
-              .select({ n: count() })
-              .from(lendingLoans)
-              .where(
-                and(
-                  lt(lendingLoans.plannedTo, today),
-                  isNull(lendingLoans.returnedAt),
-                  sql`${lendingLoans.plannedTo} >= ${sinceDay}`, // erst seit dem Login überfällig
-                ),
-              )
-          : [],
-        reqs && since
-          ? db
-              .select({ n: count() })
-              .from(loanRequests)
-              .where(and(eq(loanRequests.status, "open"), gt(loanRequests.submittedAt, since)))
-          : [],
-      ]);
+    if (loans + reqs + missing > 0) {
+      const [loanRows, reqRows, freshLoans, freshReqs, missingRows, freshMissing] =
+        await Promise.all([
+          loans
+            ? db
+                .select({ item: inventoryItems.name, due: lendingLoans.plannedTo })
+                .from(lendingLoans)
+                .innerJoin(lendingItems, eq(lendingItems.id, lendingLoans.lendingItemId))
+                .innerJoin(inventoryItems, eq(inventoryItems.id, lendingItems.inventoryItemId))
+                .where(
+                  and(
+                    lt(lendingLoans.plannedTo, today),
+                    isNull(lendingLoans.returnedAt),
+                    isNotNull(lendingLoans.pickedUpAt),
+                  ),
+                )
+                .orderBy(asc(lendingLoans.plannedTo))
+                .limit(DIGEST_MAX_ITEMS)
+            : [],
+          reqs
+            ? db
+                .select({ item: inventoryItems.name, at: loanRequests.submittedAt })
+                .from(loanRequests)
+                .innerJoin(lendingItems, eq(lendingItems.id, loanRequests.lendingItemId))
+                .innerJoin(inventoryItems, eq(inventoryItems.id, lendingItems.inventoryItemId))
+                .where(eq(loanRequests.status, "open"))
+                .orderBy(asc(loanRequests.submittedAt))
+                .limit(DIGEST_MAX_ITEMS)
+            : [],
+          loans && sinceDay
+            ? db
+                .select({ n: count() })
+                .from(lendingLoans)
+                .where(
+                  and(
+                    lt(lendingLoans.plannedTo, today),
+                    isNull(lendingLoans.returnedAt),
+                    isNotNull(lendingLoans.pickedUpAt),
+                    sql`${lendingLoans.plannedTo} >= ${sinceDay}`, // erst seit dem Login überfällig
+                  ),
+                )
+            : [],
+          reqs && since
+            ? db
+                .select({ n: count() })
+                .from(loanRequests)
+                .where(and(eq(loanRequests.status, "open"), gt(loanRequests.submittedAt, since)))
+            : [],
+          missing
+            ? db
+                .select({ item: inventoryItems.name, due: lendingLoans.plannedTo })
+                .from(lendingLoans)
+                .innerJoin(lendingItems, eq(lendingItems.id, lendingLoans.lendingItemId))
+                .innerJoin(inventoryItems, eq(inventoryItems.id, lendingItems.inventoryItemId))
+                .where(
+                  and(
+                    lt(lendingLoans.plannedTo, today),
+                    isNull(lendingLoans.returnedAt),
+                    isNull(lendingLoans.pickedUpAt),
+                  ),
+                )
+                .orderBy(asc(lendingLoans.plannedTo))
+                .limit(DIGEST_MAX_ITEMS)
+            : [],
+          missing && sinceDay
+            ? db
+                .select({ n: count() })
+                .from(lendingLoans)
+                .where(
+                  and(
+                    lt(lendingLoans.plannedTo, today),
+                    isNull(lendingLoans.returnedAt),
+                    isNull(lendingLoans.pickedUpAt),
+                    sql`${lendingLoans.plannedTo} >= ${sinceDay}`,
+                  ),
+                )
+            : [],
+        ]);
       out.push(
         section(
           "lending",
           t("inventory.tabs.lending"),
           "/inventory/lending",
-          loans + reqs,
+          loans + reqs + missing,
           [
             loans > 0 ? t("common.nav.tip.overdue", { count: loans }) : "",
+            missing > 0 ? t("common.nav.tip.pickupMissing", { count: missing }) : "",
             reqs > 0
               ? t(reqs === 1 ? "common.nav.tip.request" : "common.nav.tip.requests", {
                   count: reqs,
@@ -344,11 +383,14 @@ export async function buildDigest(
           ],
           [
             ...loanRows.map((r) => t("digest.item.loan", { item: r.item, date: day(r.due!) })),
+            ...missingRows.map((r) =>
+              t("digest.item.pickupMissing", { item: r.item, date: day(r.due!) }),
+            ),
             ...reqRows.map((r) =>
               t("digest.item.request", { item: r.item, date: formatDay(r.at, resolveTimezone()) }),
             ),
           ],
-          num(freshLoans) + num(freshReqs),
+          num(freshLoans) + num(freshReqs) + num(freshMissing),
         ),
       );
     }

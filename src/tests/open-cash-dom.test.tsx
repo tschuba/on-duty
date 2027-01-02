@@ -7,6 +7,10 @@ const settings = { mode: "calendar" as const, cutoff: "", basis: "paid" as const
 const TODAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: process.env.APP_TIMEZONE ?? "Europe/Berlin",
 }).format(new Date());
+// Morgen (Zukunft) relativ zu heute, damit der Test nicht mit dem Kalender altert.
+const TOMORROW = new Date(`${TODAY}T12:00:00Z`);
+TOMORROW.setUTCDate(TOMORROW.getUTCDate() + 1);
+const FUTURE = TOMORROW.toISOString().slice(0, 10);
 
 const added: Array<[EventTarget, string, any]> = [];
 const orig = document.addEventListener.bind(document);
@@ -109,7 +113,7 @@ describe("Kasse eröffnen: Assistent", () => {
     setAmount("10");
     setDate("2026-12-01");
     expect(q<HTMLInputElement>("[data-amount]").value).toBe("");
-    setDate("2027-01-01");
+    setDate(FUTURE);
     expect(q("[data-err=date]").textContent).not.toBe("");
     expect(q("[data-date]").classList.contains("input-error")).toBe(true);
   });
