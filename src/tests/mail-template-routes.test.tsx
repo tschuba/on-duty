@@ -60,6 +60,12 @@ vi.mock("../lib/mail-template-store.js", () => ({
   deleteCustom,
 }));
 
+let failedMails = 0;
+vi.mock("../lib/mail-failures.js", async (orig) => ({
+  ...(await orig<typeof import("../lib/mail-failures.js")>()),
+  countFailedMails: async () => failedMails,
+}));
+
 const { mailTemplateRoutes } = await import("../routes/mail-templates.js");
 const post = (path: string, f: Record<string, string>) =>
   mailTemplateRoutes.request(path, {
@@ -71,6 +77,7 @@ const post = (path: string, f: Record<string, string>) =>
 beforeEach(() => {
   vi.clearAllMocks();
   perms = new Set(["events:manage"]);
+  failedMails = 0;
   templates = [
     sys("event-created", "events:manage"),
     sys("member-settings-link", "system:admin", "{{settingsUrl}}"),
@@ -93,6 +100,19 @@ describe("mail template routes", () => {
     expect((await mailTemplateRoutes.request("/member-settings-link")).status).toBe(403);
     expect((await post("/member-settings-link/reset", {})).status).toBe(403);
     expect(resetOverride).not.toHaveBeenCalled();
+  });
+
+  it("shows the failed-mails action with a count only for mail rights", async () => {
+    failedMails = 3;
+    expect(await (await mailTemplateRoutes.request("/")).text()).not.toContain('href="/mail/logs"');
+    perms = new Set(["mail:send"]);
+    const withCount = await (await mailTemplateRoutes.request("/")).text();
+    expect(withCount).toContain('href="/mail/logs"');
+    expect(withCount).toContain("badge-error badge-xs");
+    failedMails = 0;
+    const without = await (await mailTemplateRoutes.request("/")).text();
+    expect(without).toContain('href="/mail/logs"');
+    expect(without).not.toContain("badge-error badge-xs");
   });
 
   it("system:admin may edit everything; unknown key is 404", async () => {

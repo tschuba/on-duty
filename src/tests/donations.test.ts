@@ -110,6 +110,17 @@ vi.mock("../lib/org-config.js", async () => {
   };
 });
 
+let bookedDonationIds: string[] = [];
+vi.mock("../lib/cash.js", async () => {
+  const actual = await vi.importActual<typeof import("../lib/cash.js")>("../lib/cash.js");
+  return {
+    ...actual,
+    donationEntries: vi.fn(async (ids: string[]) => {
+      return new Map(ids.filter((i) => bookedDonationIds.includes(i)).map((i) => [i, `e-${i}`]));
+    }),
+  };
+});
+
 const { donationRoutes } = await import("../routes/donations.js");
 
 beforeEach(() => {
@@ -119,6 +130,7 @@ beforeEach(() => {
   deleteCalls.length = 0;
   donationsFindManyResult = [];
   donationsFindFirstResult = undefined;
+  bookedDonationIds = [];
   donorLookupResult = [];
   orgConfigFixture = [];
   openReceiptsFixture = [];
@@ -246,6 +258,30 @@ describe("GET /", () => {
     const byReceipt = await (await donationRoutes.request("/?receipt=open")).text();
     expect(byReceipt).toContain("111,00");
     expect(byReceipt).not.toContain("222,00");
+  });
+
+  it("filters to donations without a cash booking (booking=none)", async () => {
+    donationsFindManyResult = [
+      makeDonation({ amount: "111.00" }),
+      makeDonation({
+        id: "don2",
+        amount: "222.00",
+        donor: { id: "d2", person: { id: "p2", firstName: "Karl", lastName: "Meier" } },
+      }),
+    ];
+    bookedDonationIds = ["don2"];
+    currentUser.permissions.add("cash:read");
+    const html = await (await donationRoutes.request("/?booking=none")).text();
+    expect(html).toContain("111,00");
+    expect(html).not.toContain("222,00");
+    expect(html).toContain('type="hidden" name="booking" value="none"');
+  });
+
+  it("ignores booking=none without cash read permission", async () => {
+    donationsFindManyResult = [makeDonation({ amount: "111.00" })];
+    bookedDonationIds = ["don1"];
+    const html = await (await donationRoutes.request("/?booking=none")).text();
+    expect(html).toContain("111,00");
   });
 
   it("keeps search, range and receipt state in the hidden page search and the navbar filter dialog", async () => {

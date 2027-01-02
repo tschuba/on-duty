@@ -10,7 +10,6 @@ import {
   lendingItems,
   lendingLoans,
   loanRequests,
-  mailLog,
   members,
   persons,
   trainingRecords,
@@ -30,6 +29,7 @@ import {
   loadCashSettings,
   type FiscalMode,
 } from "./cash.js";
+import { countFailedMails, mayReadMailFailures } from "./mail-failures.js";
 import { now, resolveTimezone, todayInAppZone } from "./datetime.js";
 import { countOpenReceipts } from "./donations.js";
 import { isActiveMember, memberForUser, pendingRsvpWhere, visibilityCondition } from "./events.js";
@@ -216,7 +216,7 @@ export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
     label: t("home.tile.unbooked"),
     value: unbooked,
     detail: t("home.tile.unbooked.detail"),
-    href: "/donations",
+    href: "/donations?booking=none",
     tone: "warn",
   });
   add(inspections, {
@@ -262,28 +262,22 @@ export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
   return tiles;
 }
 
-/** Systemhinweise: nur wenn sie zutreffen. Mail-Konflikte, Mailfehler und SMTP nur für `system:admin`, Stammdaten auch für `org:write`. */
+/** Systemhinweise: nur wenn sie zutreffen. Mail-Konflikte und SMTP nur für `system:admin`, Mailfehler auch für `mail:send`/`mail:templates`, Stammdaten auch für `org:write`. */
 export async function loadSystemNotes(user: AuthedUser): Promise<TaskItem[]> {
   const admin = has(user, "system:admin");
   // Stammdaten-Hinweise nur für Nutzer, die sie auch bearbeiten dürfen (sonst führt der Link ins Leere).
   const org = has(user, "org:write");
-  if (!admin && !org) return [];
-  const since = new Date(now().getTime() - 7 * 86_400_000);
-  const [conflicts, failed, orgConfig] = await Promise.all([
+  const mails = mayReadMailFailures(user);
+  if (!admin && !org && !mails) return [];
+  const [conflicts, nFailed, orgConfig] = await Promise.all([
     admin
       ? db.select({ n: count() }).from(users).where(isNotNull(users.pendingEmail))
       : Promise.resolve([{ n: 0 }]),
-    admin
-      ? db
-          .select({ n: count() })
-          .from(mailLog)
-          .where(and(eq(mailLog.status, "failed"), gte(mailLog.sentAt, since)))
-      : Promise.resolve([{ n: 0 }]),
+    mails ? countFailedMails() : Promise.resolve(0),
     org ? loadOrgConfig() : Promise.resolve(null),
   ]);
   const notes: TaskItem[] = [];
   const nConflicts = Number(conflicts[0]?.n ?? 0);
-  const nFailed = Number(failed[0]?.n ?? 0);
   if (nConflicts > 0)
     notes.push({
       title: tn("home.note.mailConflicts", nConflicts),
@@ -295,6 +289,7 @@ export async function loadSystemNotes(user: AuthedUser): Promise<TaskItem[]> {
     notes.push({
       title: tn("home.note.mailFailed", nFailed),
       detail: t("home.note.mailFailed.detail"),
+      href: "/mail/logs",
       tone: "err",
     });
   if (admin && !isSmtpConfigured())

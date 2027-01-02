@@ -22,6 +22,7 @@ import { countOverdueInspections } from "./inventory.js";
 import { countOpenLoanRequests, countOverdueLoans, countPickupMissingLoans } from "./lending.js";
 import { canReadLending } from "./lending-perms.js";
 import { canReadOrgTab, loadOrgConfig, missingReceiptFields } from "./org-config.js";
+import { countFailedMails, mayReadMailFailures } from "./mail-failures.js";
 import { countPendingUsers } from "./registration.js";
 
 // Erinnerungs-Mail zu offenen Punkten. Die Bereiche und Zähler entsprechen den Badges der Navigation (layout.tsx).
@@ -409,6 +410,23 @@ export async function buildDigest(
           [plural(c, "digest.part.users.one", "digest.part.users.other")],
           [],
           since ? await countPendingUsers(since) : 0,
+        ),
+      );
+  }
+
+  // Mails: nur die Zahl; Namen und Vorlagen stehen hinter dem Login (Seite prüft das Recht erneut).
+  if (mayReadMailFailures({ permissions: perms })) {
+    const c = await countFailedMails();
+    if (c > 0)
+      out.push(
+        section(
+          "mail",
+          t("mailTemplates.title"),
+          "/mail/logs",
+          c,
+          [plural(c, "digest.part.mailFailed.one", "digest.part.mailFailed.other")],
+          [],
+          since ? await countFailedMails(since) : 0,
         ),
       );
   }
