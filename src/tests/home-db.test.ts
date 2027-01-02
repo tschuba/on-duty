@@ -258,6 +258,18 @@ describe.skipIf(!url)("Startseite (real DB)", () => {
       .insert(s.inventoryInspections)
       .values({ inventoryItemId: item.id, name: "Sicht", dueDate: ymd(-1) });
     await mkUser("hm-pending", { lastLoginAt: now });
+    // Someone else's never-picked-up loan keeps the club tile visible
+    // (the admin's own one from the test above is only shown under "own tasks").
+    const [otherLend] = await db
+      .insert(s.lendingItems)
+      .values({ inventoryItemId: item.id, individualTracking: false })
+      .returning();
+    await db.insert(s.lendingLoans).values({
+      lendingItemId: otherLend.id,
+      borrowerPersonId: applicant,
+      plannedFrom: ymd(-9),
+      plannedTo: ymd(-1),
+    });
 
     const tiles = await h.loadTaskTiles(user("hm-admin", ALL));
     const byHref = (frag: string) => tiles.find((x) => x.href.includes(frag));

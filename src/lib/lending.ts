@@ -91,6 +91,23 @@ export async function countPickupMissingLoans(): Promise<number> {
   return row?.n ?? 0;
 }
 
+// Davon die Leihen des Logins selbst (Startseite: eigene Aufgabe statt Vereinskachel).
+export async function countOwnPickupMissingLoans(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(lendingLoans)
+    .innerJoin(persons, eq(persons.id, lendingLoans.borrowerPersonId))
+    .where(
+      and(
+        eq(persons.userId, userId),
+        lt(lendingLoans.plannedTo, todayInAppZone()),
+        isNull(lendingLoans.returnedAt),
+        isNull(lendingLoans.pickedUpAt),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
 // Zeiten optional ("HH:MM" oder "HH:MM:SS" aus der DB) — fehlend = ganzer Tag.
 export type LoanRange = {
   plannedFrom: string | null;
