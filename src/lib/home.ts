@@ -63,7 +63,14 @@ import { isFormer } from "./status.js";
 
 export type Tone = "err" | "warn" | "info";
 /** Eine Zeile in „Aufgaben“. Ohne `href` nicht klickbar (Ziel für den Nutzer nicht erreichbar). */
-export type TaskItem = { title: string; detail: string; href?: string; tone: Tone };
+export type TaskItem = {
+  title: string;
+  detail: string;
+  href?: string;
+  tone: Tone;
+  /** Termin mit offener Antwort: die Zeile zeigt Zu-/Absage-Buttons (nur bei genau einem offenen Termin). */
+  rsvpEventId?: string;
+};
 /** Kachel in „Aufgaben · Verein“. */
 export type TaskTile = { label: string; value: number; detail: string; href: string; tone: Tone };
 
@@ -461,14 +468,30 @@ export async function loadOwnTasks(user: AuthedUser): Promise<TaskItem[]> {
       rank: s === "expired" ? URGENCY.overdue : URGENCY.soon,
     });
   }
-  for (const e of rsvps)
+  // Ein offener Termin: direkt antworten. Mehrere: eine Sammelzeile (sonst füllen sie die Aufgabenliste).
+  if (rsvps.length === 1) {
+    const e = rsvps[0];
     out.push({
       title: t("home.own.rsvp", { title: e.title }),
       detail: t("home.own.rsvp.detail", { date: formatDate(todayInAppZone(e.startsAt)) }),
       href: `/events/${e.id}`,
       tone: "info",
       rank: URGENCY.open,
+      rsvpEventId: e.id,
     });
+  } else if (rsvps.length > 1) {
+    const first = rsvps[0];
+    out.push({
+      title: t("home.own.rsvp.many", { count: rsvps.length }),
+      detail: t("home.own.rsvp.many.detail", {
+        title: first.title,
+        date: formatDate(todayInAppZone(first.startsAt)),
+      }),
+      href: "/events",
+      tone: "info",
+      rank: URGENCY.open,
+    });
+  }
   return out.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...item }) => item);
 }
 
