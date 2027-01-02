@@ -108,7 +108,7 @@ const TileGrid = ({ tiles }: { tiles: TaskTile[] }) => (
         value={x.value}
         href={x.href}
         link="view"
-        accent={`border-l-4 ${EDGE[x.tone]}`}
+        accent={`content-start border-l-4 ${EDGE[x.tone]}`}
       >
         <div class="stat-desc text-sm whitespace-normal">
           {TONE_TEXT(x.tone)}
