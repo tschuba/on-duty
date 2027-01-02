@@ -36,7 +36,12 @@ import { isActiveMember, memberForUser, pendingRsvpWhere, visibilityCondition } 
 import { startFromCutoff } from "./fiscal-start.js";
 import { formatDate } from "./format.js";
 import { countOverdueInspections } from "./inventory.js";
-import { countOpenLoanRequests, countOverdueLoans, countPickupMissingLoans } from "./lending.js";
+import {
+  countOpenLoanRequests,
+  countOverdueLoans,
+  countOwnPickupMissingLoans,
+  countPickupMissingLoans,
+} from "./lending.js";
 import { canReadLending } from "./lending-perms.js";
 import { memberStatus } from "./member-status.js";
 import { inScope } from "./member-scope.js";
@@ -163,6 +168,7 @@ export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
     requests,
     pending,
     pickupMissing,
+    ownPickupMissing,
   ] = await Promise.all([
     has(user, "applications:read") ? countOpenApplications() : 0,
     has(user, "donations:issue-receipts") ? countOpenReceipts() : 0,
@@ -174,6 +180,7 @@ export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
     has(user, "lending:manage") ? countOpenLoanRequests() : 0,
     has(user, "system:admin") ? countPendingUsers() : 0,
     has(user, "lending:manage") ? countPickupMissingLoans() : 0,
+    has(user, "lending:manage") ? countOwnPickupMissingLoans(user.id) : 0,
   ]);
   const tiles: TaskTile[] = [];
   const add = (cond: number, tile: TaskTile) => cond > 0 && tiles.push(tile);
@@ -230,7 +237,8 @@ export async function loadTaskTiles(user: AuthedUser): Promise<TaskTile[]> {
       tone: "info",
     });
   // Datenpflege, nicht dringend: Frist vorbei, aber nie eine Ausgabe erfasst.
-  add(pickupMissing, {
+  // Betrifft es nur die eigenen Leihen, steht es schon unter „Für mich“ (keine Doppelung).
+  add(pickupMissing > ownPickupMissing ? pickupMissing : 0, {
     label: t("home.tile.pickupMissing"),
     value: pickupMissing,
     detail: t("home.tile.pickupMissing.detail"),
