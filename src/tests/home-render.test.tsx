@@ -5,6 +5,7 @@ vi.mock("../db/index.js", () => ({ db: {} }));
 const { TasksSection, SoonSection, StatsSection } = await import("../routes/home.js");
 const { buildTaskLayout } = await import("../lib/home.js");
 
+const item = (title: string) => ({ title, detail: "", tone: "info" as const });
 const render = async (node: unknown) =>
   String(await (node as { toString(): Promise<string> | string }).toString());
 
@@ -57,7 +58,7 @@ describe("Startseite: Blöcke", () => {
     });
     const html = await render(<TasksSection layout={layout} />);
     expect(html).toContain("Für mich");
-    expect(html).toContain("Verein");
+    expect(html).toContain("Für den Verein");
     expect(html).toContain("border-l-error");
     expect(html).toContain("border-l-warning");
     expect(html).toContain('href="/members?status=requested"');
@@ -79,20 +80,60 @@ describe("Startseite: Blöcke", () => {
     ];
     const solo = await render(<SoonSection events={ev} anniversaries={[]} tz="Europe/Berlin" />);
     expect(solo).toContain("lg:col-span-3");
-    expect(solo).toContain("Antwort offen");
-    expect(solo).not.toContain("Jubiläen (30 Tage)");
+    expect(solo).toContain("Noch keine Antwort");
+    expect(solo).not.toContain("Jubiläen im nächsten Monat");
     const both = await render(
       <SoonSection
         events={ev}
         anniversaries={[
-          { memberId: "m", name: "Huber, Max", kind: "Dienst", years: 25, date: "2027-02-01" },
+          {
+            memberId: "m",
+            name: "Huber, Max",
+            kind: "Dienst",
+            type: "service" as const,
+            years: 25,
+            date: "2027-02-01",
+          },
         ]}
         tz="Europe/Berlin"
       />,
     );
     expect(both).toContain("lg:col-span-2");
     expect(both).toContain("Huber, Max");
-    expect(both).toContain("Dienst · 25 Jahre");
+    expect(both).toContain("25 Jahre Dienst");
+    expect(both).toContain("icon-[tabler--shield]");
+    expect(both).toContain('aria-label="Dienst"');
+  });
+
+  it("Jubiläen: Icon nach Art", async () => {
+    const a = (type: "service" | "membership" | "both", kind: string) => ({
+      memberId: "m",
+      name: kind,
+      kind,
+      type,
+      years: 10,
+      date: "2027-02-01",
+    });
+    const html = await render(
+      <SoonSection
+        events={[]}
+        anniversaries={[a("membership", "Mitgliedschaft"), a("both", "Dienst + Mitgliedschaft")]}
+        tz="Europe/Berlin"
+      />,
+    );
+    expect(html).toContain("icon-[tabler--users]");
+    expect(html).toContain("icon-[tabler--award]");
+    expect(html).not.toContain("icon-[tabler--shield]");
+  });
+
+  it("Teilausfall: Hinweis über der Liste, sonst keiner", async () => {
+    const base = { hasSource: true, own: [item("a")], tiles: [], notes: [] };
+    expect(
+      await render(<TasksSection layout={buildTaskLayout({ ...base, failed: true })} />),
+    ).toContain("Nicht alle Aufgaben konnten geladen werden");
+    expect(await render(<TasksSection layout={buildTaskLayout(base)} />)).not.toContain(
+      "Nicht alle Aufgaben",
+    );
   });
 
   it("Übersicht erst ab zwei Kennzahlen, einklappbar mit eigenem Schlüssel", async () => {

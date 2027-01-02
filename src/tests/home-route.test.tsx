@@ -24,9 +24,11 @@ const loaders = {
   own: [] as any[],
   tiles: [] as any[],
   notes: [] as any[],
+  linked: false,
 };
 vi.mock("../lib/home.js", async (orig) => ({
   ...(await orig<typeof import("../lib/home.js")>()),
+  hasLinkedPerson: async () => loaders.linked,
   loadOwnTasks: async () => loaders.own,
   loadTaskTiles: async () => loaders.tiles,
   loadSystemNotes: async () => loaders.notes,
@@ -44,6 +46,7 @@ beforeEach(() => {
   loaders.own = [];
   loaders.tiles = [];
   loaders.notes = [];
+  loaders.linked = false;
 });
 
 describe("Startseite: Rechte", () => {
@@ -90,6 +93,12 @@ describe("Startseite: Rechte", () => {
     expect(html).toContain("Gerät zurückgeben");
     // Rechte fehlen trotzdem: der Hinweis bleibt, die eigene Aufgabe steht aber daneben.
     expect(html).toContain("noch keine Bereiche freigeschaltet");
+  });
+
+  it("Mitglied mit verknüpfter Person und ohne offene Aufgabe sieht „Alles erledigt“", async () => {
+    expect(await get()).not.toContain("Alles erledigt");
+    loaders.linked = true;
+    expect(await get()).toContain("Alles erledigt");
   });
 
   it("Fragment /home/soon liefert den Block Demnächst", async () => {

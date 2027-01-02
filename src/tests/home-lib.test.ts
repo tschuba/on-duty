@@ -76,6 +76,50 @@ describe("buildTaskLayout", () => {
   });
 });
 
+describe("buildTaskLayout: Dringlichkeit", () => {
+  const t = (label: string, tone: "err" | "warn" | "info") => ({
+    label,
+    value: 1,
+    detail: "",
+    href: "/x",
+    tone,
+  });
+  const n = (title: string, tone: "err" | "warn" | "info") => ({ title, detail: "", tone });
+
+  it("Kacheln und Hinweise: rot vor gelb vor Info, bei gleicher Stufe Reihenfolge erhalten", () => {
+    const l = buildTaskLayout({
+      hasSource: true,
+      own: [item("a"), item("b")],
+      tiles: [t("gelb1", "warn"), t("rot", "err"), t("info", "info"), t("gelb2", "warn")],
+      notes: [n("nw", "warn"), n("ne", "err")],
+    });
+    expect(l.mode).toBe("grouped");
+    if (l.mode === "grouped") {
+      expect(l.tiles.map((x) => x.label)).toEqual(["rot", "gelb1", "gelb2", "info"]);
+      expect(l.notes.map((x) => x.title)).toEqual(["ne", "nw"]);
+    }
+  });
+
+  it("flache Liste: eigene zuerst, danach nach Dringlichkeit", () => {
+    const l = buildTaskLayout({
+      hasSource: true,
+      own: [item("mein")],
+      tiles: [t("gelb", "warn")],
+      notes: [n("rot", "err")],
+    });
+    expect(l.mode).toBe("flat");
+    if (l.mode === "flat") expect(l.rows.map((r) => r.title)).toEqual(["mein", "rot", "gelb: 1"]);
+  });
+
+  it("partial nur bei Ladefehler", () => {
+    const base = { hasSource: true, own: [item("a")], tiles: [], notes: [] };
+    const ok = buildTaskLayout(base);
+    const bad = buildTaskLayout({ ...base, failed: true });
+    expect(ok.mode === "flat" && ok.partial).toBe(false);
+    expect(bad.mode === "flat" && bad.partial).toBe(true);
+  });
+});
+
 describe("fiscalPeriodStart", () => {
   it("Kalenderjahr ohne Einstellung", () => {
     expect(fiscalPeriodStart("2025-05-14", { mode: "calendar", cutoff: "" })).toBe("2025-01-01");
