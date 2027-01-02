@@ -127,7 +127,9 @@ adminRoutes.get("/mail-log", guard, async (c) => {
       <div class="max-w-2xl mx-auto">
         <PageHeader
           title={t("admin.mailLog.title", { days: MAIL_FAILED_DAYS })}
-          backHref={returnTo ?? "/"}
+          backHref="/"
+          backLabel={t("common.back")}
+          returnTo={returnTo}
         />
         {!rows.length ? (
           <p class="opacity-70">{t("admin.mailLog.empty")}</p>
