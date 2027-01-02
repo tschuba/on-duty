@@ -7,6 +7,7 @@ const dbTests = [
   'src/tests/member-settings-db.test.ts',
   'src/tests/events-pending-db.test.ts',
   'src/tests/digest-db.test.ts',
+  'src/tests/home-db.test.ts',
   'src/tests/search-route.test.tsx',
 ]
 
