@@ -2654,6 +2654,8 @@ export const de = {
   "events.changes.location": "Ort",
   "events.changes.deadline": "Anmeldefrist",
   "events.delivery.title": "Mail-Versand",
+  "admin.mailLog.title": "Fehlgeschlagene Mails ({days} Tage)",
+  "admin.mailLog.empty": "Keine fehlgeschlagenen Mails.",
   "events.mailLog.link": "Mail-Protokoll",
   "events.mailLog.title": "Mail-Protokoll: {title}",
   "events.mailLog.empty": "Für diesen Termin wurde noch nichts versendet.",

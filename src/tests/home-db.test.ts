@@ -308,7 +308,7 @@ describe.skipIf(!url)("Startseite (real DB)", () => {
       .where((await import("drizzle-orm")).eq(s.users.id, "hm-plain"));
     const notes = await h.loadSystemNotes(admin);
     expect(notes.some((n) => n.href === "/admin/users" && n.tone === "warn")).toBe(true);
-    const failed = notes.find((n) => n.tone === "err" && !n.href);
+    const failed = notes.find((n) => n.tone === "err" && n.href === "/admin/mail-log");
     expect(failed).toBeDefined();
 
     // Stammdaten vollständig: Hinweise verschwinden.

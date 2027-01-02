@@ -30,6 +30,7 @@ import {
   loadCashSettings,
   type FiscalMode,
 } from "./cash.js";
+import { MAIL_FAILED_DAYS } from "./constants.js";
 import { now, resolveTimezone, todayInAppZone } from "./datetime.js";
 import { countOpenReceipts } from "./donations.js";
 import { isActiveMember, memberForUser, pendingRsvpWhere, visibilityCondition } from "./events.js";
@@ -261,7 +262,7 @@ export async function loadSystemNotes(user: AuthedUser): Promise<TaskItem[]> {
   // Stammdaten-Hinweise nur für Nutzer, die sie auch bearbeiten dürfen (sonst führt der Link ins Leere).
   const org = has(user, "org:write");
   if (!admin && !org) return [];
-  const since = new Date(now().getTime() - 7 * 86_400_000);
+  const since = new Date(now().getTime() - MAIL_FAILED_DAYS * 86_400_000);
   const [conflicts, failed, orgConfig] = await Promise.all([
     admin
       ? db.select({ n: count() }).from(users).where(isNotNull(users.pendingEmail))
@@ -288,6 +289,7 @@ export async function loadSystemNotes(user: AuthedUser): Promise<TaskItem[]> {
     notes.push({
       title: tn("home.note.mailFailed", nFailed),
       detail: t("home.note.mailFailed.detail"),
+      href: "/admin/mail-log",
       tone: "err",
     });
   if (admin && !isSmtpConfigured())
