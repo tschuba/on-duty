@@ -308,8 +308,14 @@ describe.skipIf(!url)("Startseite (real DB)", () => {
       .where((await import("drizzle-orm")).eq(s.users.id, "hm-plain"));
     const notes = await h.loadSystemNotes(admin);
     expect(notes.some((n) => n.href === "/admin/users" && n.tone === "warn")).toBe(true);
-    const failed = notes.find((n) => n.tone === "err" && n.href === "/admin/mail-log");
+    const failed = notes.find((n) => n.tone === "err" && n.href === "/mail/logs");
     expect(failed).toBeDefined();
+
+    // Mailfehler-Hinweis auch mit mail:send (ohne system:admin), nicht ohne Mailrecht.
+    const mailer = await h.loadSystemNotes(user("hm-plain", ["mail:send"]));
+    expect(mailer.some((n) => n.href === "/mail/logs")).toBe(true);
+    expect(mailer.some((n) => n.href === "/admin/users")).toBe(false);
+    expect(await h.loadSystemNotes(user("hm-plain", ["members:read"]))).toEqual([]);
 
     // Stammdaten vollständig: Hinweise verschwinden.
     const cfg: Record<string, string> = {

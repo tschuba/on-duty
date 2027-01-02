@@ -252,6 +252,42 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     expect(lending!.count).toBeGreaterThan(0);
   });
 
+  it("reports failed mails (count only, no names) to users with a mail right", async () => {
+    const mailer = "dg-mailer";
+    await db
+      .insert(s.users)
+      .values({
+        id: mailer,
+        name: mailer,
+        email: `${mailer}@x.de`,
+        createdAt: now,
+        updatedAt: now,
+      });
+    undo.push(() => db.delete(s.users).where(eq(s.users.id, mailer)));
+    const [role] = await db.insert(s.appRoles).values({ name: "dg-mailer" }).returning();
+    undo.push(() => db.delete(s.appRoles).where(eq(s.appRoles.id, role.id)));
+    await db.insert(s.appRolePermissions).values({ roleId: role.id, permission: "mail:send" });
+    await db.insert(s.userAppRoles).values({ userId: mailer, roleId: role.id });
+
+    const before = sec(await d.buildDigest({ id: mailer }), "mail")?.count ?? 0;
+    const recipient = await person("mail-target");
+    await db.insert(s.mailLog).values({ personId: recipient, template: "x", status: "failed" });
+    await db.insert(s.mailLog).values({ personId: recipient, template: "x", status: "sent" });
+    const old = new Date(Date.now() - 30 * dayMs);
+    await db
+      .insert(s.mailLog)
+      .values({ personId: recipient, template: "x", status: "failed", sentAt: old }); // outside the 7 days
+    const digest = await d.buildDigest({ id: mailer }, { newSince: at(-1) });
+    const mail = sec(digest, "mail")!;
+    expect(mail.count).toBe(before + 1);
+    expect(mail.href).toBe("/mail/logs");
+    expect(mail.items).toEqual([]);
+    expect(mail.fresh).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(digest)).not.toContain("mail-target");
+    // Without any mail right the section is missing.
+    expect(sec(await d.buildDigest({ id: plain }), "mail")).toBeUndefined();
+  });
+
   it("loadPermissions returns the role permissions", async () => {
     expect((await d.loadPermissions(admin)).has("system:admin")).toBe(true);
     expect((await d.loadPermissions(plain)).size).toBe(0);

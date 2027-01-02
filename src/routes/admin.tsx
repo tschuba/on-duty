@@ -3,13 +3,11 @@ import { DeleteDialog } from "../components/delete-dialog.js";
 import { RowAction } from "../components/row-action.js";
 import { EmailField, Field, FieldGroup, ViewField, ViewGrid } from "../components/field.js";
 import { Hono, type Context } from "hono";
-import { eq, and, or, count, asc, desc, gte, inArray, ilike, isNull, sql } from "drizzle-orm";
+import { eq, and, or, count, asc, desc, inArray, ilike, isNull, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   users,
   persons,
-  events,
-  mailLog,
   members,
   sessions,
   accounts,
@@ -44,10 +42,8 @@ import { STATUS_BADGE_CLASS, STATUS_LABELS, StatusBadge } from "../components/st
 import type { MemberStatus } from "../lib/status.js";
 import { PERMISSIONS, PERMISSION_AREAS, type Permission } from "../lib/roles.js";
 import { formatDate } from "../lib/format.js";
-import { formatDateTime, now, resolveTimezone } from "../lib/datetime.js";
-import { returnToOf, withReturnTo } from "../lib/return-to.js";
 import { setFlash } from "../lib/flash.js";
-import { LOCAL_ADMIN_EMAIL, HTTP_STATUS, MAIL_FAILED_DAYS } from "../lib/constants.js";
+import { LOCAL_ADMIN_EMAIL, HTTP_STATUS } from "../lib/constants.js";
 import { isPendingUser } from "../lib/registration.js";
 import {
   SETTINGS,
@@ -99,82 +95,6 @@ const adminViews = (users: boolean): TitleSwitchItem[] => [
 
 // ── /admin → /admin/users ─────────────────────────────────────────────────────
 adminRoutes.get("/", guard, (c) => c.redirect("/admin/users"));
-
-// ── /admin/mail-log ───────────────────────────────────────────────────────────
-// Fehlgeschlagene Mails der letzten Tage: Ziel des Startseiten-Hinweises „E-Mails nicht versendet“.
-const MAIL_LOG_LIMIT = 200;
-adminRoutes.get("/mail-log", guard, async (c) => {
-  const since = new Date(now().getTime() - MAIL_FAILED_DAYS * 86_400_000);
-  const rows = await db
-    .select({
-      at: mailLog.sentAt,
-      template: mailLog.template,
-      eventId: mailLog.eventId,
-      eventTitle: events.title,
-      firstName: persons.firstName,
-      lastName: persons.lastName,
-    })
-    .from(mailLog)
-    .innerJoin(persons, eq(persons.id, mailLog.personId))
-    .leftJoin(events, eq(events.id, mailLog.eventId))
-    .where(and(eq(mailLog.status, "failed"), gte(mailLog.sentAt, since)))
-    .orderBy(desc(mailLog.sentAt))
-    .limit(MAIL_LOG_LIMIT);
-  const tz = resolveTimezone(c);
-  const returnTo = returnToOf(c);
-  return c.html(
-    <Layout title={t("admin.mailLog.title", { days: MAIL_FAILED_DAYS })} user={c.get("user")!}>
-      <div class="max-w-2xl mx-auto">
-        <PageHeader
-          title={t("admin.mailLog.title", { days: MAIL_FAILED_DAYS })}
-          backHref="/"
-          backLabel={t("common.back")}
-          returnTo={returnTo}
-        />
-        {!rows.length ? (
-          <p class="opacity-70">{t("admin.mailLog.empty")}</p>
-        ) : (
-          <div class="overflow-x-auto">
-            <table class="table table-zebra w-full">
-              <thead>
-                <tr>
-                  <th>{t("mailTemplates.log.col.when")}</th>
-                  <th>{t("mailTemplates.log.col.person")}</th>
-                  <th>{t("events.mailLog.template")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr>
-                    <td>{formatDateTime(r.at, tz)}</td>
-                    <td>
-                      {r.lastName}, {r.firstName}
-                    </td>
-                    <td class={r.eventId ? "" : "opacity-70"}>
-                      {r.eventId ? (
-                        <a
-                          href={withReturnTo(`/events/${r.eventId}/mail-log`, "/admin/mail-log")}
-                          class="link link-hover"
-                        >
-                          {r.eventTitle} · {r.template}
-                        </a>
-                      ) : (
-                        r.template
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {rows.length === MAIL_LOG_LIMIT && (
-          <p class="text-sm opacity-60 mt-2">{t("mailTemplates.log.limit")}</p>
-        )}
-      </div>
-    </Layout>,
-  );
-});
 
 // ── /admin/users ──────────────────────────────────────────────────────────────
 adminRoutes.get("/users", guard, async (c) => {

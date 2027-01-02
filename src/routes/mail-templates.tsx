@@ -43,6 +43,7 @@ import { SLUG_RE } from "../lib/slug.js";
 import { PERMISSIONS, type Permission } from "../lib/roles.js";
 import { db } from "../db/index.js";
 import { mailLog, memberRoles, members, persons } from "../db/schema/index.js";
+import { countFailedMails, mayReadMailFailures } from "../lib/mail-failures.js";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { EntityPicker, PickerOptions } from "../components/entity-picker.js";
 import type { CustomMeta } from "../db/schema/mail.js";
@@ -106,6 +107,8 @@ const stamp = (u: { updatedAt: Date; updatedBy: string | null }) => ({
 
 mailTemplateRoutes.get("/", async (c) => {
   const user = c.get("user");
+  // Aktion „Fehlgeschlagene Mails“ nur mit passendem Recht; der Zähler steht nur, wenn es etwas gibt.
+  const failedCount = mayReadMailFailures(user) ? await countFailedMails() : -1;
   const q = (c.req.query("q") ?? "").trim();
   const cat = c.req.query("category") ?? "";
   const all = (await editable(user)).filter(
@@ -132,15 +135,29 @@ mailTemplateRoutes.get("/", async (c) => {
         <PageHeader
           title={t("mailTemplates.title")}
           actions={
-            mayCreate(user) && (
-              <HeaderAction
-                variant="primary"
-                icon="icon-[tabler--plus]"
-                label={t("mailTemplates.new")}
-                href="/mail/templates/new"
-                class="btn-primary"
-              />
-            )
+            <>
+              {failedCount >= 0 && (
+                <span class="indicator">
+                  {failedCount > 0 && (
+                    <span class="indicator-item badge badge-error badge-xs">{failedCount}</span>
+                  )}
+                  <HeaderAction
+                    icon="icon-[tabler--mail-exclamation]"
+                    label={t("mailTemplates.failed.action")}
+                    href="/mail/logs"
+                  />
+                </span>
+              )}
+              {mayCreate(user) && (
+                <HeaderAction
+                  variant="primary"
+                  icon="icon-[tabler--plus]"
+                  label={t("mailTemplates.new")}
+                  href="/mail/templates/new"
+                  class="btn-primary"
+                />
+              )}
+            </>
           }
         />
         {all.length > 0 && (

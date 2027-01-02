@@ -16,7 +16,7 @@ export const HTTP_STATUS = {
 } as const;
 
 export const SEARCH_DEBOUNCE_MS = 300;
-// Zeitraum des Startseiten-Hinweises „E-Mails nicht versendet“ und der Seite /admin/mail-log.
+// Zeitraum des Startseiten-Hinweises „E-Mails nicht versendet“ der Seite /mail/logs und des Digests.
 export const MAIL_FAILED_DAYS = 7;
 
 // Maximale Länge der Notiz einer Funktionszuweisung (inkl. Umbrüche, je 1 Zeichen).

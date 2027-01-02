@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   users,
   persons,
-  mailLog,
   sessions,
   accounts,
   memberRoles,
@@ -52,7 +51,6 @@ let appRolePermissionsFixture: any[] = [];
 let userAppRolesFixture: any[] = [];
 let orgConfigFixture: any[] = [];
 let personsFixture: any[] = [];
-let mailLogFixture: any[] = [];
 
 // Per-table one-shot queues: lets a single request that issues two selects
 // against the same table (e.g. lookup, then a separate email-dupe check)
@@ -86,7 +84,6 @@ const select = vi.fn(() => ({
     if (table === orgConfig) return chainOf(nextRows(orgConfig, orgConfigFixture));
     if (table === accounts) return chainOf(nextRows(accounts, []));
     if (table === persons) return chainOf(nextRows(persons, personsFixture));
-    if (table === mailLog) return chainOf(nextRows(mailLog, mailLogFixture));
     return chainOf([]);
   }),
 }));
@@ -236,43 +233,6 @@ describe("GET /", () => {
     const res = await adminRoutes.request("/");
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/admin/users");
-  });
-});
-
-describe("GET /mail-log", () => {
-  beforeEach(() => {
-    mailLogFixture = [];
-  });
-
-  it("lists failed mails and links event mails to the event log", async () => {
-    mailLogFixture = [
-      {
-        at: new Date("2027-01-02T10:00:00Z"),
-        template: "event.new",
-        eventId: "ev1",
-        eventTitle: "Übung",
-        firstName: "Anna",
-        lastName: "Bauer",
-      },
-      {
-        at: new Date("2027-01-01T10:00:00Z"),
-        template: "reminder",
-        eventId: null,
-        eventTitle: null,
-        firstName: "Karl",
-        lastName: "Meier",
-      },
-    ];
-    const html = await (await adminRoutes.request("/mail-log")).text();
-    expect(html).toContain("Bauer, Anna");
-    expect(html).toContain("/events/ev1/mail-log");
-    expect(html).toContain("Meier, Karl");
-    expect(html).toContain("reminder");
-  });
-
-  it("shows an empty state without failed mails", async () => {
-    const html = await (await adminRoutes.request("/mail-log")).text();
-    expect(html).toContain(t("admin.mailLog.empty"));
   });
 });
 
