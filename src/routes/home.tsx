@@ -3,6 +3,7 @@ import { deleteCookie, getCookie } from "hono/cookie";
 import { requireAuth, type Variables } from "../middleware/auth.js";
 import { Layout } from "../components/layout.js";
 import { Icon } from "../components/icon.js";
+import { RsvpInline } from "../components/rsvp-inline.js";
 import { PageHeader } from "../components/page-header.js";
 import { StatCard, StatGrid } from "../components/stat-card.js";
 import { StatsBar, SummaryBadge } from "../components/stats-bar.js";
@@ -63,6 +64,25 @@ const SOURCE_PERMISSIONS = [
 const TONE_TEXT = (tone: Tone) => <span class="sr-only">{t(`home.tone.${tone}` as never)}</span>;
 
 function TaskRow({ item }: { item: TaskItem }) {
+  // Link und Buttons nebeneinander: Buttons in einem <a> wären ungültig und würden den Zeilenlink auslösen.
+  if (item.rsvpEventId && item.href)
+    return (
+      <div
+        class={`rounded-box bg-base-200 border-l-4 ${EDGE[item.tone]} px-3 py-2 flex items-center gap-x-3 gap-y-1 flex-wrap`}
+      >
+        <a
+          href={item.href}
+          class="min-w-0 flex-1 basis-48 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <div class="font-semibold break-words">
+            {TONE_TEXT(item.tone)}
+            {item.title}
+          </div>
+          {item.detail && <div class="text-sm opacity-70">{item.detail}</div>}
+        </a>
+        <RsvpInline eventId={item.rsvpEventId} />
+      </div>
+    );
   const body = (
     <>
       <div class="min-w-0 flex-1">
