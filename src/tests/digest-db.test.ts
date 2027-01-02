@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { inArray, eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
 // Integration: läuft nur mit TEST_DATABASE_URL (leere Wegwerf-DB, wird migriert), sonst übersprungen.
@@ -18,6 +19,10 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
   const now = new Date();
   let admin: string, plain: string, personId: string, memberId: string;
 
+  // DB test files share one database. afterAll removes what this file created (in reverse order),
+  // otherwise other files (e.g. cash-db) would count our open cash entries.
+  const undo: Array<() => Promise<unknown>> = [];
+
   const sec = (digest: Awaited<ReturnType<typeof d.buildDigest>>, key: string) =>
     digest.sections.find((x) => x.key === key);
 
@@ -26,6 +31,7 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
       .insert(s.persons)
       .values({ lastName: "L", firstName: first, userId })
       .returning();
+    undo.push(() => db.delete(s.persons).where(eq(s.persons.id, p.id)));
     return p.id;
   }
 
@@ -43,7 +49,9 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     plain = "dg-plain";
     await mk(admin);
     await mk(plain);
+    undo.push(() => db.delete(s.users).where(inArray(s.users.id, [admin, plain])));
     const [role] = await db.insert(s.appRoles).values({ name: "dg-all" }).returning();
+    undo.push(() => db.delete(s.appRoles).where(eq(s.appRoles.id, role.id)));
     const perms = [
       "applications:read",
       "donations:issue-receipts",
@@ -67,8 +75,10 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
       .values({ personId, entryDate: "2000-01-01" })
       .returning();
     memberId = m.id;
+    undo.push(() => db.delete(s.members).where(eq(s.members.id, m.id)));
   });
   afterAll(async () => {
+    for (const fn of undo.reverse()) await fn().catch(() => undefined);
     await pool.end();
   });
 
@@ -83,24 +93,36 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     const before = await d.buildDigest({ id: admin });
     const base = (k: string) => sec(before, k)?.count ?? 0;
 
-    await db.insert(s.events).values({
-      title: "Übung",
-      startsAt: at(5),
-      endsAt: at(6),
-      rsvpEnabled: true,
-      visibility: "loggedIn",
-    });
+    const [ev] = await db
+      .insert(s.events)
+      .values({
+        title: "Übung",
+        startsAt: at(5),
+        endsAt: at(6),
+        rsvpEnabled: true,
+        visibility: "loggedIn",
+      })
+      .returning();
+    undo.push(() => db.delete(s.events).where(eq(s.events.id, ev.id)));
 
     const applicant = await person("applicant");
     await db.insert(s.applications).values({ personId: applicant, type: "membership" });
+    undo.push(() => db.delete(s.applications).where(eq(s.applications.personId, applicant)));
 
     const donor = await person("donor");
     const [dn] = await db.insert(s.donors).values({ personId: donor }).returning();
+    undo.push(() => db.delete(s.donors).where(eq(s.donors.id, dn.id)));
     await db.insert(s.donations).values({ donorId: dn.id, amount: "10.00", date: ymd(0) });
+    undo.push(() => db.delete(s.donations).where(eq(s.donations.donorId, dn.id)));
 
-    await db.insert(s.cashEntries).values({ bookingDate: ymd(0), status: "open" });
+    const [ce] = await db
+      .insert(s.cashEntries)
+      .values({ bookingDate: ymd(0), status: "open" })
+      .returning();
+    undo.push(() => db.delete(s.cashEntries).where(eq(s.cashEntries.id, ce.id)));
 
     const [item] = await db.insert(s.inventoryItems).values({ name: "Pumpe" }).returning();
+    undo.push(() => db.delete(s.inventoryItems).where(eq(s.inventoryItems.id, item.id)));
     await db
       .insert(s.inventoryInspections)
       .values({ inventoryItemId: item.id, name: "Dichtheit", dueDate: ymd(-1) });
@@ -109,6 +131,12 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
       .insert(s.lendingItems)
       .values({ inventoryItemId: item.id, individualTracking: false })
       .returning();
+    undo.push(() => db.delete(s.lendingItems).where(eq(s.lendingItems.id, lend.id)));
+    undo.push(() => db.delete(s.lendingLoans).where(eq(s.lendingLoans.lendingItemId, lend.id)));
+    undo.push(() => db.delete(s.loanRequests).where(eq(s.loanRequests.lendingItemId, lend.id)));
+    undo.push(() =>
+      db.delete(s.inventoryInspections).where(eq(s.inventoryInspections.inventoryItemId, item.id)),
+    );
     await db.insert(s.lendingLoans).values({
       lendingItemId: lend.id,
       borrowerPersonId: applicant,
@@ -138,6 +166,7 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
       updatedAt: now,
       lastLoginAt: now,
     });
+    undo.push(() => db.delete(s.users).where(eq(s.users.id, "dg-pending")));
 
     const after = await d.buildDigest({ id: admin }, { newSince: at(-2) });
     for (const k of [
@@ -190,14 +219,19 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
   });
 
   it("caps items at DIGEST_MAX_ITEMS and reports the rest as more", async () => {
-    for (let i = 0; i < d.DIGEST_MAX_ITEMS + 2; i++)
-      await db.insert(s.events).values({
-        title: `Extra ${i}`,
-        startsAt: at(10 + i),
-        endsAt: at(11 + i),
-        rsvpEnabled: true,
-        visibility: "loggedIn",
-      });
+    for (let i = 0; i < d.DIGEST_MAX_ITEMS + 2; i++) {
+      const [x] = await db
+        .insert(s.events)
+        .values({
+          title: `Extra ${i}`,
+          startsAt: at(10 + i),
+          endsAt: at(11 + i),
+          rsvpEnabled: true,
+          visibility: "loggedIn",
+        })
+        .returning();
+      undo.push(() => db.delete(s.events).where(eq(s.events.id, x.id)));
+    }
     const ev = sec(await d.buildDigest({ id: admin }), "events")!;
     expect(ev.items).toHaveLength(d.DIGEST_MAX_ITEMS);
     expect(ev.more).toBe(ev.count - d.DIGEST_MAX_ITEMS);
@@ -208,7 +242,9 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
     await db
       .insert(s.users)
       .values({ id: mgr, name: mgr, email: `${mgr}@x.de`, createdAt: now, updatedAt: now });
+    undo.push(() => db.delete(s.users).where(eq(s.users.id, mgr)));
     const [role] = await db.insert(s.appRoles).values({ name: "dg-mgr" }).returning();
+    undo.push(() => db.delete(s.appRoles).where(eq(s.appRoles.id, role.id)));
     await db.insert(s.appRolePermissions).values({ roleId: role.id, permission: "lending:manage" });
     await db.insert(s.userAppRoles).values({ userId: mgr, roleId: role.id });
     const lending = sec(await d.buildDigest({ id: mgr }), "lending");
