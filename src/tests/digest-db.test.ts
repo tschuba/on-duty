@@ -254,15 +254,13 @@ describe.skipIf(!url)("buildDigest (real DB)", () => {
 
   it("reports failed mails (count only, no names) to users with a mail right", async () => {
     const mailer = "dg-mailer";
-    await db
-      .insert(s.users)
-      .values({
-        id: mailer,
-        name: mailer,
-        email: `${mailer}@x.de`,
-        createdAt: now,
-        updatedAt: now,
-      });
+    await db.insert(s.users).values({
+      id: mailer,
+      name: mailer,
+      email: `${mailer}@x.de`,
+      createdAt: now,
+      updatedAt: now,
+    });
     undo.push(() => db.delete(s.users).where(eq(s.users.id, mailer)));
     const [role] = await db.insert(s.appRoles).values({ name: "dg-mailer" }).returning();
     undo.push(() => db.delete(s.appRoles).where(eq(s.appRoles.id, role.id)));
